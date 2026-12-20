@@ -11,7 +11,7 @@ import { measureWholeModelReceipt } from '../../packages/reploid/src/artifacts/w
 import { openHostedSelfServe } from '../../server/fleet/self-serve-mount.js';
 import { rootKeySessionAuthenticator, testSessionAuthenticator } from '../../server/fleet/self-serve-http.js';
 import { createAccountSessionProof, deriveAccountKeyId } from '../../shared/pool/account-root-proof.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 
 export const SELF_SERVE_MODEL = Object.freeze({ id: 'qwen-3-5-2b-q4k-ef16-af32', identity: 'sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541' });

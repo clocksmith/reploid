@@ -17,7 +17,8 @@ import { signGenerationTerminal } from '../../packages/reploid/src/artifacts/gen
 import { openNativeGenerationJournal } from '../../server/native-generation-journal.js';
 import { createNativeModelFiles } from '../../server/native-model-files.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
+import { startFleetService } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';

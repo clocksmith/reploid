@@ -13,7 +13,8 @@ import { measureWholeModelReceipt } from '../../packages/reploid/src/artifacts/w
 import { signGenerationTerminal } from '../../packages/reploid/src/artifacts/generation-terminal.js';
 import { GENERATION_SETTINGS_CAPABILITY, effectiveRequestDigest, normalizeGenerationSettings } from '../../packages/reploid/src/mesh/generation-settings.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
+import { startFleetService } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { startFleetTextApi } from '../../server/fleet/text-api.js';

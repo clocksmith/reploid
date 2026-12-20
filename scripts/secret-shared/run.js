@@ -60,7 +60,7 @@ import { acceptSettlementTerms, signSettlementStop, signSettlementTerms, policyD
 import { replaySettlement } from '../../server/fleet/settlement-replay.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { fleetCreditQuote } from '../../server/fleet/contract.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createInference, SECRET_SHARED_BACKEND, describeDisclosure } from '../../packages/reploid/src/inference/index.js';
 import { createSecretSharedExecution } from '../../packages/reploid/src/inference/secret-shared.js';

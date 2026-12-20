@@ -17,7 +17,8 @@ import { OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, createAttemptEviden
   from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA } from '../../packages/reploid/src/settlement/index.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
+import { startFleetService } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { createTextRequester } from '../../server/text-requester.js';

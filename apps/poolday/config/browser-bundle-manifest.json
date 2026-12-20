@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652562,
-      "sha256": "sha256:c0aec01395c5a11c0f1da0c98860be441953ef1b6e09edcbf068017bc4a7b330"
+      "sha256": "sha256:2b532061230f80fcf338b24fc952fa11fcf8426717db48842d0b33f6e0054ffa"
     },
     {
       "path": "config/module-registry.json",
@@ -3230,8 +3230,8 @@
     },
     {
       "path": "pool/fleet-pairing-records.js",
-      "byteLength": 1281,
-      "sha256": "sha256:2b2053907e537a7c7bcaec2af369303da05b25f596300c731948558fb6c5681d"
+      "byteLength": 1968,
+      "sha256": "sha256:74e7c9e529880e71e2abe040d2fd31cca277c030deedde1ca340a05d071784a2"
     },
     {
       "path": "pool/fleet-presence.js",
@@ -13599,5 +13599,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:bbef69152734829f842bb0e3e77a517f14b3135980fe997b10070e89c8b0c5fe"
+  "bundleHash": "sha256:8de93d5fffba15ec1bc75f8caf91b3fa3e008a6c9712fbac7cc22d7d6238a53b"
 }

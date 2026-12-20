@@ -12,7 +12,7 @@ import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution
 import { normalizeGenerationSettings } from '../../packages/reploid/src/mesh/generation-settings.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import {
   FLEET_BROWSER_ENROLLMENT_KEY, browserComputerName, enrollBrowserComputer, ensureBrowserComputerIdentity, forgetBrowserEnrollment, isCreditedModel,
   openBrowserFleetProvider, readBrowserEnrollment

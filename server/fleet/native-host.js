@@ -20,7 +20,7 @@ import bootstrap from '../../shared/config/swarm-bootstrap.json' with { type: 'j
 import { startFleetBrowserBridge } from './browser-bridge.js';
 import { startFleetPresence } from '../../shared/pool/fleet-presence.js';
 import { startFleetTextApi } from './text-api.js';
-import { createFleetClient } from './service.js';
+import { createFleetClient } from './client.js';
 import { createFleetRequester, buildFleetRequestOutcome } from './requester.js';
 import { heldStatementProblem, readPinnedCoordinatorKey, takeSettlementStatement } from './held-statement.js';
 import { isCompletedOutcome } from './outcomes.js';

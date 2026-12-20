@@ -13,7 +13,8 @@ import { publicFee, signFeeConsent, feeRequestPrefix } from '../../server/fleet/
 import { Readable } from 'node:stream';
 import { measureWholeModelReceipt } from '../../packages/reploid/src/artifacts/whole-model-receipt.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
-import { createFleetClient, createFleetServiceHandler } from '../../server/fleet/service.js';
+import { createFleetServiceHandler } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { fleetCreditQuote, DEFAULT_UNCLAIMED_RELEASE_MS } from '../../server/fleet/contract.js';
 import { migrateFleetCredits } from '../../server/fleet/credit-migration.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';

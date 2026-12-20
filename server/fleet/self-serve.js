@@ -18,17 +18,12 @@ import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSigna
 import { MAX_REPLAY_ENTRIES, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { assert, integer, text } from './contract.js';
 import { CODE_ALPHABET, inviteStore, randomCode } from './invites.js';
-import { PAIRING_CLAIM_SCHEMA, PAIRING_POLL_SCHEMA, keyFingerprint, pairingClaimBody, pairingPollBody } from '../../shared/pool/fleet-pairing-records.js';
+import { ACCOUNT_KEY_ID_PATTERN, DEFAULT_SERVICE_ORIGIN, PAIRING_CLAIM_SCHEMA, PAIRING_POLL_SCHEMA, keyFingerprint, normalizePairingCode }
+  from '../../shared/pool/fleet-pairing-records.js';
 
 export const SELF_SERVE_SCHEMA = 'reploid.fleet-self-serve/v1';
-// One definition of the pairing records, shared with the browser that enrolls its own key.
-export { PAIRING_CLAIM_SCHEMA, PAIRING_POLL_SCHEMA, keyFingerprint, pairingClaimBody, pairingPollBody };
 /** The alphabet of pairing and invite codes (invites.js). */
 export const PAIRING_ALPHABET = CODE_ALPHABET;
-export const PAIRING_CODE_PATTERN = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/;
-export const ACCOUNT_KEY_ID_PATTERN = /^key:[0-9a-f]{24}$/;
-/** The page and service a computer assumes when `join` is given no `--service`. */
-export const DEFAULT_SERVICE_ORIGIN = 'https://replo.id';
 /** Who may create an account: someone holding an unused invite code, or anyone who can authenticate. */
 export const ACCOUNT_CREATION_MODES = Object.freeze(['invite', 'open']);
 
@@ -49,13 +44,6 @@ export class SelfServeError extends Error {
   constructor(code, message, status = 400) { super(message); this.name = 'SelfServeError'; this.code = code; this.status = status; }
 }
 const refuse = (code, message, status) => { throw new SelfServeError(code, message, status); };
-
-/** Normalize what a person types: case, spaces and a missing dash do not matter. */
-export function normalizePairingCode(value) {
-  const compact = String(value ?? '').toUpperCase().replace(/[\s-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
-  const code = compact.length === 8 ? `${compact.slice(0, 4)}-${compact.slice(4)}` : compact;
-  return PAIRING_CODE_PATTERN.test(code) ? code : null;
-}
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 export const subjectHashFor = (issuer, subject) => sha256(`${issuer}\u0000${subject}`);

@@ -30,7 +30,8 @@ import { hashJson } from '../packages/reploid/src/artifacts/signatures.js';
 import { createReceiptDraft, signReceiptDraft, countersignReceipt } from '../packages/reploid/src/artifacts/receipt.js';
 import { measureWholeModelReceipt } from '../packages/reploid/src/artifacts/whole-model-receipt.js';
 import { openFleetCredits } from '../server/fleet/credits.js';
-import { startFleetService, createFleetClient } from '../server/fleet/service.js';
+import { startFleetService } from '../server/fleet/service.js';
+import { createFleetClient } from '../server/fleet/client.js';
 
 function countBufferOccurrences(haystackBuffer, needleUtf8) {
   const needle = Buffer.from(needleUtf8, 'utf8');

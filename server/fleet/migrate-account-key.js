@@ -12,7 +12,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ACCOUNT_KEY_ID_PATTERN, subjectHashFor } from './self-serve.js';
+import { subjectHashFor } from './self-serve.js';
+import { ACCOUNT_KEY_ID_PATTERN } from '../../shared/pool/fleet-pairing-records.js';
 
 const assert = (ok, message) => { if (!ok) throw Error(message); };
 

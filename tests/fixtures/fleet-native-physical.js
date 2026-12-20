@@ -8,7 +8,7 @@ await fs.mkdir(root,{recursive:true,mode:0o700});
 const reportFile=path.join(root,config.mode+'-physical.json');
 const from=async f=>import(pathToFileURL(pkg.directory+'/'+f));
 const {openFleetNativeHost,openComputerIdentity,createOwnerInference}=await from('server/fleet/native-host.js');
-const {openFleetCredits}=await from('server/fleet/credits.js');const {startFleetService,createFleetClient}=await from('server/fleet/service.js');
+const {openFleetCredits}=await from('server/fleet/credits.js');const {startFleetService}=await from('server/fleet/service.js');const {createFleetClient}=await from('server/fleet/client.js');
 const remoteRoot=config.remote.releaseRoot;
 const ssh=code=>['-o','BatchMode=yes',config.remote.ssh,'node','-e',`"eval(Buffer.from('${Buffer.from(code).toString('base64')}','base64').toString())"`];
 async function remoteWrite(files){const child=spawn('ssh',ssh(`const fs=require('fs');let s='';process.stdin.setEncoding('utf8');process.stdin.on('data',c=>s+=c);process.stdin.on('end',()=>{for(const [p,v] of JSON.parse(s)){fs.mkdirSync(require('path').dirname(p),{recursive:true});fs.writeFileSync(p,v,{mode:384})}});`),{stdio:['pipe','ignore','inherit']});child.stdin.end(JSON.stringify(files));await new Promise((r,j)=>child.on('exit',c=>c===0?r():j(Error('remote write '+c))));}

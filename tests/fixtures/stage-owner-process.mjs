@@ -2,7 +2,7 @@
 // receipts, persistence, HTTP service calls and process termination are real.
 import fs from 'node:fs/promises';
 import { openStageOwner } from '../../server/fleet/stage-owner.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetExecutionAdmission, bindFleetStageAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { openStageReceipts, createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 

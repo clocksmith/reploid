@@ -20,7 +20,7 @@ import { createExecutionPolicy, bindExecutionRoute, edgesExecutionRoute, EDGES_B
 import { createNativeParticipant } from '../../server/native-participant-runtime.js';
 import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
 import { shortcutOrderedParticipation } from '../../server/native-ordered-shortcut.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { openStageOwner } from '../../server/fleet/stage-owner.js';

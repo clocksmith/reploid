@@ -9,7 +9,8 @@ import { EventEmitter } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { runFleetNativeCommands, fleetReconcileDelay, fleetFailureDelay, MAX_FAILURE_WAIT_MS, includeRequesterPresence, withComputerRecords, activeProviderRequests, openComputerIdentity, openFleetNativeHost, createFairLaneScheduler, startFleetPresence } from '../../server/fleet/native-host.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
+import { startFleetService } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 const roots = [];
 afterEach(async () => { await Promise.all(roots.splice(0).map(root => fs.rm(root, { recursive: true, force: true }))); });
 

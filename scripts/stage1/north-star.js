@@ -33,7 +33,7 @@ import { createPeerIdFromPublicJwk, createSigningIdentity } from '../../packages
 import { countersignReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
 import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
 import { describeDisclosure } from '../../packages/reploid/src/inference/protections.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { UNFINISHED_ANSWER_TERMS_V3 } from '../../server/fleet/credit-shares.js';
 import { createPrivateRedactor } from '../private-redactor.js';

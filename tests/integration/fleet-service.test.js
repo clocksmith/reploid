@@ -12,7 +12,8 @@ import { measureWholeModelReceipt } from '../../packages/reploid/src/artifacts/w
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { startFleetTextApi } from '../../server/fleet/text-api.js';
-import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
+import { startFleetService } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';

@@ -30,6 +30,12 @@ Outputs: durable balances, statements, work records, placement decisions.
 - Credits are non-cash, conserved, per owner account (journal keeps the computer);
   debt limits bound debt; own work is unbilled. Holds end by deadline+window.
 - Fence admission before release; retain signed proof across restarts.
+- Two sides and what they share. The Node host (native-host.js, join.js, `reploid`) reaches the coordinator
+  only through client.js and the pairing records in `shared/pool/fleet-pairing-records.js`. The hosted ledger
+  (service.js, credits.js and its credit-* journal, placement.js, self-serve*, invites.js,
+  ledger-edge-worker.js) is never in the host's imports. Both use the signed-statement verification
+  (settlement-*, coordinator-key.js, credit-shares.js, adapter-fee.js)
+  ([closure check](../../tests/unit/fleet-host-closure.test.js)).
 - Delegation requires pairing/TLS-or-loopback/origins (browser) or bearer/TLS/enrolled-recipient checks (HTTP); keys stay native.
 - Split settlement replays from signed records alone.
 - Signed Stop settles, proving no GPU cleanup.

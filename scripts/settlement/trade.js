@@ -39,7 +39,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { openComputerIdentity } from '../../server/fleet/computer-identity.js';
 import { openCoordinatorKey, publicCoordinatorKey } from '../../server/fleet/coordinator-key.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { canonicalJson } from './independent/replay.js';
 import { COORDINATOR_PUBLICATION_SCHEMA, checkPublication, coordinatorFingerprint, readCoordinatorKey, recordsCommand } from './verify-records.js';
 

@@ -22,7 +22,7 @@ import { verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { openComputerIdentity } from './computer-identity.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { openFleetNativeHost, runFleetNativeCommands } from './native-host.js';
-import { ACCOUNT_KEY_ID_PATTERN, DEFAULT_SERVICE_ORIGIN, keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from './self-serve.js';
+import { ACCOUNT_KEY_ID_PATTERN, DEFAULT_SERVICE_ORIGIN, keyFingerprint, normalizePairingCode, pairingClaimBody, pairingPollBody } from '../../shared/pool/fleet-pairing-records.js';
 
 export { DEFAULT_SERVICE_ORIGIN };
 export const DEFAULT_BRIDGE_PORT = 18784;

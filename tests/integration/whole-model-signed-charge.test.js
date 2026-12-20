@@ -17,7 +17,8 @@ import { acceptMeshOperationCharge, openMeshOperationCharge, wholeModelOperation
 import { STAGE_RECEIPT_SCHEMA, OUTPUT_ACKNOWLEDGMENT_SCHEMA, createAttemptEvidenceSigner } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import { SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, acceptSettlementTerms, signStageFaultRecord } from '../../packages/reploid/src/settlement/index.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { startFleetService, createFleetClient } from '../../server/fleet/service.js';
+import { startFleetService } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';
 import { startFleetTextApi } from '../../server/fleet/text-api.js';

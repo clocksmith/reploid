@@ -6,7 +6,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { joinFleetByCode } from '../../server/fleet/join.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import { createFleetExecutionAdmission } from '../../shared/pool/fleet-execution-admission.js';

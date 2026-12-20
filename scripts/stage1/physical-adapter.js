@@ -17,7 +17,7 @@ import fs from 'node:fs/promises';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createPeerIdFromPublicJwk, createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { countersignReceipt } from '../../packages/reploid/src/artifacts/receipt.js';
-import { createFleetClient } from '../../server/fleet/service.js';
+import { createFleetClient } from '../../server/fleet/client.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 import { openAgentSession, parseControlReply } from './command-transport.js';
 import { describeMemoryPressure, withinMemoryLimit } from './host-control.js';
