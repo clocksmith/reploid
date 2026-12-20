@@ -166,8 +166,8 @@ selector. Higher levels load the upgraded substrate and select modules through
 [extension contract](x/zero-extension.json) checks that X adds rather than
 forks or shadows Zero. This does not mean higher modes use an identical boot
 path today. The [node map](../INTENT.md#nodes) lists ownership surfaces; it
-doesn't require two unrelated agent engines. The map's separate-origin target
-and the [research firewall](../self/INTENT.md#invariants-that-must-survive-redesigns)
+doesn't require two unrelated agent engines. The map's separate entry points
+and storage and the [research firewall](../self/INTENT.md#invariants-that-must-survive-redesigns)
 still apply. A shared codebase is not a shared trust boundary.
 
 **Recommended architecture.** Keep Zero as the base agent runtime/profile

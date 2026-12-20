@@ -24,5 +24,3 @@ the code remains and is still served on the specialist routes.
 | [../archive/room-1-pilot-charter.md](../archive/room-1-pilot-charter.md) | Archived Room-1 protein annotation adjudication pilot charter (inactive) |
 | [receipt-backed-retrieval.md](receipt-backed-retrieval.md) | Retrieval and embedding direction for the research lane |
 | [product-intent.md](product-intent.md) | Compatibility links only |
-| [remote-operations.md](remote-operations.md) | Pointer; content moved to complete-pack-jobs.md and document-search.md |
-| [threat-model.md](threat-model.md), [receipt-schema.md](receipt-schema.md), [reputation-ledger.md](reputation-ledger.md), [canary-and-challenge-policy.md](canary-and-challenge-policy.md), [policy-classes.md](policy-classes.md), [agent-api.md](agent-api.md) | Pointers into coordinator-protocol.md |

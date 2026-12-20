@@ -140,12 +140,11 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - **[docs/poolday/README.md](./poolday/README.md)** - What the coordinator and research-lane files cover and which are current
 - **[docs/browser-inference-pool.md](./browser-inference-pool.md)** - Legacy coordinator-lane runtime, peer, coordinator and deployment reference; not the launch route
 - **[docs/poolday/claims-and-nonclaims.md](./poolday/claims-and-nonclaims.md)** - Poolday claim boundary
-- **[docs/poolday/coordinator-protocol.md](./poolday/coordinator-protocol.md)** - The hosted coordinator lane (journeys retired 2026-11-26; code remains on specialist routes): [threat model](./poolday/coordinator-protocol.md#threat-model), [receipt schema](./poolday/coordinator-protocol.md#receipt-schema), [reputation ledger](./poolday/coordinator-protocol.md#reputation-ledger), [canary and challenge policy](./poolday/coordinator-protocol.md#canary-and-challenge-policy), [policy classes](./poolday/coordinator-protocol.md#policy-classes) and [agent API](./poolday/coordinator-protocol.md#agent-api). The old per-topic files are pointers into it
+- **[docs/poolday/coordinator-protocol.md](./poolday/coordinator-protocol.md)** - The hosted coordinator lane (journeys retired 2026-11-26; code remains on specialist routes): [threat model](./poolday/coordinator-protocol.md#threat-model), [receipt schema](./poolday/coordinator-protocol.md#receipt-schema), [reputation ledger](./poolday/coordinator-protocol.md#reputation-ledger), [canary and challenge policy](./poolday/coordinator-protocol.md#canary-and-challenge-policy), [policy classes](./poolday/coordinator-protocol.md#policy-classes) and [agent API](./poolday/coordinator-protocol.md#agent-api).
 - **[docs/poolday/artifact-manifest.md](./poolday/artifact-manifest.md)** - Hugging Face/GCS custody, exact model and adapter identity, and private delivery (journeys retired 2026-11-26; code remains on specialist routes)
 - **[docs/poolday/receipt-backed-retrieval.md](./poolday/receipt-backed-retrieval.md)** - Target strategy for receipt-backed embeddings, retrieval, reranking, and vector memory
 - **[docs/poolday/document-search.md](./poolday/document-search.md)** - Local document workflow, exact Pack configuration, privacy, and release prerequisites
 - **[docs/poolday/complete-pack-jobs.md](./poolday/complete-pack-jobs.md)** - Explicit public operation delegation, bounded recovery, signed streams and archived acceptance
-- [docs/poolday/remote-operations.md](./poolday/remote-operations.md) - Pointer; content moved to complete-pack-jobs.md and document-search.md
 - **[docs/poolday/biological-sequence-lane.md](./poolday/biological-sequence-lane.md)** - Governed protein/DNA sequence execution, receipt, privacy, and AdapterPack boundary (journeys retired 2026-11-26; code remains on specialist routes)
 - **[docs/archive/room-1-pilot-charter.md](./archive/room-1-pilot-charter.md)** - Archived prospective protein annotation adjudication pilot charter (inactive)
 - **[docs/poolday/p2p-envelope-protocol.md](./poolday/p2p-envelope-protocol.md)** - Signed peer envelope contract
@@ -158,7 +157,6 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - **[docs/adapters.md](./adapters.md)** - Catalog adapters: picker facts, identity through an answer, preparation, serving and held-out evaluation
 - **[docs/intent-bundle-lora.md](./intent-bundle-lora.md)** - Intent bundle LoRA workflow
 - **[docs/trained-adapter-promotion.md](./trained-adapter-promotion.md)** - Tinker adapter evidence, Shadow staging, and human-only promotion
-- [docs/local-models.md](./local-models.md) - Redirect to the local-model setup in [X/Zero setup](zero-x-quick-start.md#local-models-x-and-returning-instances)
 
 ---
 
@@ -200,7 +198,6 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - **[docs/status-index.md](status-index.md)** - What the status files are and which one to read for each surface
 - **[docs/status/surface-claim-index.json](./status/surface-claim-index.json)** - Machine-checked surface status, evidence, blockers, and claim permission
 - **[docs/critical-user-journeys.md](./critical-user-journeys.md)** - The one Reploid journey catalogue: journeys grouped by actor (requester, contributor, operator), shared privacy checks and network acceptance scenarios, each with acceptance criteria and evidence; the owner's four first-visit promises (FIRST-01 to FIRST-04) as a release checklist over them; and retired IDs. Specs and the public-page runner cite it by ID status, and coverage variants
-- **[docs/first-visit-journeys.md](./first-visit-journeys.md)** - Redirect to the public-page bar in the journey catalogue
 - **[docs/status/zero-critical-user-journeys.json](./status/zero-critical-user-journeys.json)** - Canonical Zero user outcomes, evidence, limitations, and remaining work
 - **[docs/zero/critical-user-journeys.md](./zero/critical-user-journeys.md)** - Human-readable Zero journey status
 - **[docs/status/x-critical-user-journeys.json](./status/x-critical-user-journeys.json)** - Canonical X user outcomes, evidence, limitations, and remaining work
@@ -264,21 +261,8 @@ reploid/
 │   ├── kernel/                 # Immutable boot shell
 │   ├── capsule/                # Capsule UI
 │   │
-│   ├── core/                   # Core substrate
-│   │   ├── agent-loop.js       # Cognitive cycle (Think -> Act -> Observe)
-│   │   ├── vfs.js              # Virtual filesystem (IndexedDB)
-│   │   ├── llm-client.js       # Multi-provider LLM abstraction
-│   │   ├── tool-runner.js      # Dynamic tool loading/execution
-│   │   └── verification-manager.js  # Pre-flight safety checks
-│   │
-│   ├── infrastructure/         # Support services
-│   │   ├── di-container.js     # Dependency injection
-│   │   ├── hitl-controller.js  # Human-in-the-loop oversight
-│   │   └── audit-logger.js     # Execution logging
-│   │
+│   ├── core/, infrastructure/  # Runtime modules, listed in API.md
 │   ├── capabilities/           # Extended capabilities
-│   │   └── communication/      # Swarm sync, WebRTC transport
-│   │
 │   ├── tools/                  # Agent tools (CamelCase)
 │   │
 │   ├── config/                 # Configuration
@@ -341,27 +325,6 @@ does not create Markdown blueprints unless a module introduces an architectural 
 1. [SECURITY.md](./SECURITY.md) - Security model and containment
 2. [blueprints/0x000040-verification-manager.md](../self/blueprints/0x000040-verification-manager.md) - Verification and sandbox design
 3. [blueprints/0x00005C-circuit-breaker-pattern.md](../self/blueprints/0x00005C-circuit-breaker-pattern.md) - Failure containment
-
----
-
-## Quick Reference
-
-**Key Files:**
-- `./self/config/genesis-levels.json` - Module registry and worker types
-- `./self/entry/seed-vfs.js` - VFS hydration compatibility shim
-- `./self/entry/start-app.js` - Application bootstrap compatibility shim
-- `./self/kernel/index.html` - Substrate boot entry
-
-**Key Directories:**
-- `./self/` - Agent substrate modules; one served tree overlays this with `shared/` and `apps/poolday/`
-- `./self/tools/` - Dynamic agent tools
-- `./self/infrastructure/` - Support services
-- `./self/ui/` - Proto UI
-- `./self/blueprints/` - Architectural specifications
-- `docs/` - Human-facing documentation. Component ownership and invariants live in the applicable CATSCAN chain; the owner's private roadmap owns active implementation work.
-
-**External Links:**
-- [DOPPLER](https://github.com/clocksmith/doppler) - WebGPU inference engine (separate repo)
 
 ---
 

@@ -122,33 +122,7 @@ Key blueprints:
 
 ## Adding New Modules
 
-Use the factory pattern:
-
-```javascript
-const MyModule = {
-  metadata: {
-    id: 'MyModule',
-    version: '1.0.0',
-    genesis: { introduced: 'full' },
-    dependencies: ['Utils', 'EventBus'],
-    async: true,
-    type: 'capability'
-  },
-
-  factory: (deps) => {
-    const { Utils, EventBus } = deps;
-
-    const init = async () => {
-      // Initialize
-      return true;
-    };
-
-    return { init };
-  }
-};
-
-export default MyModule;
-```
+Use the [module factory pattern](API.md#module-conventions).
 
 Which genesis level loads a module is set in
 [`self/config/genesis-levels.json`](../self/config/genesis-levels.json); see

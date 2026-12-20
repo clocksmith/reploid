@@ -416,7 +416,7 @@ for (const width of [320, 390, 1280]) {
 
 
 /**
- * Journey 3 acceptance (docs/first-visit-journeys.md, "Contribution acceptance"): a visitor downloads a model
+ * Journey 3 acceptance (docs/critical-user-journeys.md, "Contribution acceptance"): a visitor downloads a model
  * after opting out of sharing, explicitly offers storage, compute or both, reaches Ready, another peer sees and uses the
  * offer, and Pause withdraws it. Real page, real catalog model files and, for compute, real WebGPU inference on
  * this machine, in a private room on the local signaling server. Nothing reaches the public mesh.

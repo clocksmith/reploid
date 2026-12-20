@@ -120,8 +120,8 @@ current state. Other nodes may use what a node offers and never what it owns.
   inference or Doppler's signed execution records.
 - Zero may keep a pinned copy of library code inside its instance, because it
   edits its own source. Its model requests still go through the client API.
-- Zero and X need their own web origin. Separate storage names on one origin
-  are not isolation.
+- Zero and X keep their own entry points and storage. The nodes do not need four
+  web origins, but separate storage names on one origin are not isolation.
 - Nodes are units of code ownership, not further forms of Reploid.
 - Change Passport (`packages/change-passport`) is a separate tool with its own package, not one of these nodes.
 - Changing a name used in peer messages requires accepting both names while

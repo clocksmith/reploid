@@ -210,14 +210,9 @@ tokens, transport encryption and signatures do not keep content from executors.
 Each request states its `protection` (`plaintext`, `secret-sharing`,
 `homomorphic` or `attested`) and its `route` (`local`, `remote`, `split`,
 `split-local-edges` or `auto`, as that protection allows). Only `plaintext` runs on
-shipped surfaces; the others are refused before anything is sent. The chat's
-"Who can read it?" dialog lists the four protections, unranked, as Standard,
-Secret sharing, Compute on encrypted data and Verified hardware, with the
-unavailable ones disabled and their reasons, and a separate "Where it runs"
-route choice (This device, One computer, Several computers, "Several computers,
-your devices at both ends", Let it choose). "Only your devices" is a
-participants choice: the devices paired with this one, which read the content in
-plaintext. Any plaintext split shows how many computers can read the message. See [confidential-execution.md](confidential-execution.md).
+shipped surfaces; the others are refused before anything is sent. Any plaintext
+split shows how many computers can read the message. The "Who can read it?" dialog and
+its labels are in [confidential-execution.md](confidential-execution.md#who-can-read-it-in-the-poolday-chat).
 Qualifying plaintext split routes and researching `homomorphic` fixtures are steps
 toward the north star; [GOALS.md](../GOALS.md#operating-mission) states it and what
 proving it requires.
