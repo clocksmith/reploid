@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652600,
-      "sha256": "sha256:192c6db38442eb590e6e0ad394ef1a32cca28141f37aa9b7566db1613552c203"
+      "sha256": "sha256:c7c9d595e6dd55efcfedf565dccbfb80664affdcc574f74ffbdec8ee148fa8db"
     },
     {
       "path": "config/module-registry.json",
@@ -1990,8 +1990,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 76495,
-      "sha256": "sha256:11b6c290945cb84117aee1ab1d426ef895d047ee73930e56f0ce5ec899c7779a"
+      "byteLength": 78542,
+      "sha256": "sha256:fc5c9c0cbb386c1d5eefb793de988e2e212e5436ae018526c462323b7a3ffebe"
     },
     {
       "path": "host/chat-view.js",
@@ -2606,7 +2606,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:4a885dddab948a35529ca1057dd989de99948db1bc3ab1d3b9560de3cddb4427"
+      "sha256": "sha256:324294cda4f0ba6b4d0cbd96da015d715d1c48e77a7b291318b0ce551a88955d"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2851,7 +2851,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:edf514802b9371d4bcce2be8780b86b5e9999106138198bafe19ea5a56c5219c"
+      "sha256": "sha256:ebaaf0acaf3f5717476e3c4e464449b12565afd3dd7b62098c016a86b4ae83c5"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4380,8 +4380,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 908755,
-      "sha256": "sha256:ed011398c0681a5748d53212f8d058ba0adb45f913bf14aace592c2ab1ff17a6"
+      "byteLength": 909769,
+      "sha256": "sha256:4d229fd4b895a1ed7bab0595cc5b9552d618d2b84d8bbcd5ba6ca318d35d297f"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:3aab51e4c202071a6fc8cee59f314ba00a7f234b3fdddf893880770a255a8e68"
+  "bundleHash": "sha256:55efc0feb546a663d7a699614b21de5bbfd143dc2e215858361cd3b5c08c1189"
 }

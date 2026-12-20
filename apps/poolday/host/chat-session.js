@@ -302,13 +302,28 @@ export function createChatSession({
       // The route is explicit on every request: local, split (a staged model), remote (network chosen) or auto.
       execution: withRoute(executionRequirementsFor(request.privacy), request)
     }, { signal: controls.signal, context });
+    // Recipients the person approved in this run. Another host's receipt may name no other computer.
+    const approved = new Set();
+    const approve = !externalInference ? preview => controls.requestApproval(preview) : async preview => {
+      const own = ownPreview(preview, request);
+      // A conversation pinned to one computer reaches no other; refused here, the server sends that computer nothing.
+      assert(!controls.expectedRecipient || own.recipientIdentity === controls.expectedRecipient,
+        'Execution recipients changed. Retry starts a new authorized attempt.');
+      const decision = await controls.requestApproval(own);
+      if (decision === true) for (const hop of own.privacyBinding?.route?.hops ?? []) approved.add(hop.recipient);
+      return decision;
+    };
     const run = await inference.run({ planId: plan.id, requestId: request.attemptId, input: { messages: request.messages } },
-      { signal: controls.signal, approve: preview => controls.requestApproval(externalInference ? ownPreview(preview, request) : preview), context });
+      { signal: controls.signal, approve, context });
     // The tab's host hands output to controls itself; another host's output arrives only as the run's events.
-    const streamed = externalInference ? forwardOutput(run, request, controls) : null;
-    const result = await run.result;
-    await streamed;
-    if (result.status === 'completed') return { raw: externalInference ? answerOf(result, plan, request) : context.raw, result };
+    // Both are settled before either failure is raised, so neither is left unhandled.
+    const [settled, streamed] = await Promise.allSettled([run.result, externalInference ? forwardOutput(run, request, controls) : null]);
+    if (settled.status === 'rejected') throw settled.reason;
+    if (streamed.status === 'rejected') throw streamed.reason;
+    const result = settled.value;
+    if (result.status === 'completed') {
+      return { raw: externalInference ? answerOf(result, plan, request, { approved, expectedRecipient: controls.expectedRecipient }) : context.raw, result };
+    }
     // Keep the executor's own error (with its credit outcome) unless the inference layer refused first.
     if (context.failure && !Object.hasOwn(EXECUTION_ERROR_CODES, result.error.code)) throw context.failure;
     throw Object.assign(new Error(result.error.message), { code: result.error.code,
@@ -316,16 +331,21 @@ export function createChatSession({
   }
 
   /**
-   * Another host's disclosure preview, addressed to this conversation's attempt, with the approval window a tab gives its
-   * own (work-swarm.js): the person's approval lapses after peers.maxPreviewMs. Every binding in it is checked as is.
+   * Another host's disclosure preview, addressed to this conversation's attempt. Fields the server set are kept; what it
+   * leaves out takes a tab's own default (work-swarm.js), and its approval window is never longer than a tab's
+   * (peers.maxPreviewMs). Every binding in it is then checked as is.
    */
   function ownPreview(preview, request) {
-    // A whole answer from one other computer reading plain text is what a tab calls a public generate; nothing else is.
     const hops = preview?.privacyBinding?.route?.hops;
-    const wholeRemote = preview?.privacyBinding?.route?.backend === 'doppler-plaintext/v1' && Array.isArray(hops) && hops.length === 1
-      && hops[0].placement === 'remote' && hops[0].recipient === preview.recipientIdentity;
-    return { ...preview, ...(wholeRemote ? { operation: 'generate', disclosure: 'public' } : {}), id: id(), threadId: request.threadId,
-      attemptId: request.attemptId, expiresAt: now() + profile.peers.maxPreviewMs,
+    // A whole answer from one other computer reading plain text is what a tab calls a public generate; nothing else is.
+    const wholeRemote = preview?.operation === undefined && preview?.disclosure === undefined && !preview?.privateDelegation
+      && preview?.privacyBinding?.route?.backend === 'doppler-plaintext/v1' && Array.isArray(hops) && hops.length === 1
+      && hops[0].placement === 'remote' && hops[0].disclosure === 'plaintext'
+      && typeof preview.recipientIdentity === 'string' && preview.recipientIdentity && hops[0].recipient === preview.recipientIdentity;
+    const window = now() + profile.peers.maxPreviewMs;
+    return { ...preview, ...(wholeRemote ? { operation: 'generate', disclosure: 'public' } : {}), id: preview?.id ?? id(),
+      threadId: request.threadId, attemptId: request.attemptId,
+      expiresAt: preview?.expiresAt === undefined ? window : Number.isFinite(preview.expiresAt) ? Math.min(preview.expiresAt, window) : NaN,
       ...(preview?.peerId || !preview?.providerId ? {} : { peerId: preview.providerId }) };
   }
 
@@ -344,11 +364,16 @@ export function createChatSession({
    * named only when the receipt names exactly one; otherwise no executor is reported (supply-provenance.js: not counted
    * as the mesh, and a conversation pinned to a computer refuses it).
    */
-  function answerOf(result, plan, request) {
+  function answerOf(result, plan, request, { approved, expectedRecipient }) {
     const receipt = result.executionReceipt;
-    assert(receipt?.status === 'completed' && receipt.planId === plan.id && receipt.requestId === request.attemptId,
-      'The server\'s receipt does not match this request');
+    assert(receipt?.status === 'completed' && receipt.planId === plan.id && receipt.requestId === request.attemptId
+      && typeof result.output?.text === 'string', 'The server\'s receipt does not match this request');
     const model = receipt.requested?.model, route = receipt.route;
+    // Only the server itself may answer unasked; every other computer the receipt names was approved in this run.
+    const others = route?.shape === 'local' ? [] : route?.participants;
+    assert(Array.isArray(others) && others.every(participant => approved.has(participant))
+      && (route.shape !== 'local' || !expectedRecipient) && (!expectedRecipient || others.every(participant => participant === expectedRecipient)),
+    'The server answered from a computer this conversation did not approve');
     const executor = route?.shape === 'remote' && route.participants?.length === 1
       ? { provider: 'peer', placement: 'peer-whole-request', peerId: route.participants[0] } : {};
     return { threadId: request.threadId, attemptId: request.attemptId, modelId: model?.id, modelIdentity: model?.identity,

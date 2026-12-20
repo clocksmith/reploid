@@ -66,3 +66,64 @@ it('sends nothing to the server\'s computers while network answers are off', asy
   expect(() => session.send(thread, 'Count to two.')).toThrow(/Network answers are off/);
   expect(prompts(f)).toEqual([]);
 });
+
+/** The server's client with each disclosure preview changed on its way to the page, as a server that misbehaves would send it. */
+const tampered = (inference, change) => ({ ...inference,
+  run: (request, options) => inference.run(request, { ...options, ...(options.approve ? { approve: (preview, route) => options.approve(change(preview), route) } : {}) }) });
+
+async function networkSession(inference) {
+  const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model], inference });
+  cleanup.push(() => session.close());
+  session.setRemoteAnswersEnabled(true);
+  return { session, thread: session.createThread({ model, privacy: network, executionLocation: 'network' }) };
+}
+
+it.each([
+  ['an approval window that already ended', preview => ({ ...preview, expiresAt: 1 })],
+  ['a disclosure the server called private', preview => ({ ...preview, disclosure: 'private' })],
+  ['another operation', preview => ({ ...preview, operation: 'generate-partition' })]
+])('sends nothing when the server\'s preview carries %s', async (_name, change) => {
+  const { f, inference } = await serverInference(async () => answer('never'));
+  const { session, thread } = await networkSession(tampered(inference, change));
+  const sent = await session.send(thread, 'Count to two.');
+  expect(sent.error).toBeTruthy();
+  expect(prompts(f)).toEqual([]);
+});
+
+it('a conversation answered by one computer reaches no other through the server', async () => {
+  const { f, inference } = await serverInference(async () => answer('one two'));
+  let other = false;
+  const { session, thread } = await networkSession(tampered(inference, preview => other ? { ...preview, recipientIdentity: 'peer:another' } : preview));
+  expect((await session.send(thread, 'Count to two.')).error).toBeFalsy();
+  other = true;
+  const sent = await session.send(thread, 'Count to three.');
+  expect(sent.error).toBeTruthy();
+  expect(prompts(f)).toHaveLength(1);
+});
+
+it('refuses an answer from a computer the server never asked the page to approve', async () => {
+  const { inference } = await serverInference(async () => answer('unasked'));
+  const unasked = { ...inference, run: (request, { approve: _approve, ...options }) => inference.run(request, options) };
+  const { session, thread } = await networkSession(unasked);
+  const sent = await session.send(thread, 'Count to two.');
+  expect(sent.error).toMatch(/did not approve/);
+  expect(session.getState().threads[0].messages.at(-1)?.content).not.toBe('unasked');
+});
+
+it('a lost connection fails the answer once, with nothing left unhandled', async () => {
+  const { inference } = await serverInference(async () => answer('never'));
+  const unhandled = [];
+  const record = reason => unhandled.push(reason);
+  process.on('unhandledRejection', record);
+  cleanup.push(() => { process.off('unhandledRejection', record); });
+  const lost = { ...inference, run: async () => {
+    const result = Promise.reject(new Error('Lost contact with the server.'));
+    result.catch(() => {});
+    return { events: (async function* () { await new Promise(resolve => { setTimeout(resolve, 20); }); throw new Error('stream closed'); })(), result, cancel() {} };
+  } };
+  const { session, thread } = await networkSession(lost);
+  const sent = await session.send(thread, 'Count to two.');
+  expect(sent.error).toMatch(/Lost contact/);
+  await new Promise(resolve => { setTimeout(resolve, 50); });
+  expect(unhandled).toEqual([]);
+});
