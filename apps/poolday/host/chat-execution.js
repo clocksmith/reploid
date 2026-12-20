@@ -216,6 +216,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       // The same attempt re-sends to the approved computer only (mesh/request-delivery.js); a new computer needs Retry.
       onDelivery: delivery => {
         if (!approvedProviderId || controls.signal?.aborted) return;
+        controls.onDelivery?.(delivery);
         state('executing', { provider: 'peer', placement: 'peer-whole-request', peerId: approvedProviderId,
           ...(delivery === 'reconnecting' ? { delivery: 'reconnecting' } : {}) });
       },

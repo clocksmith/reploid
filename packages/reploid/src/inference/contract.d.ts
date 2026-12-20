@@ -27,7 +27,7 @@ export type EvidenceClaimCode = 'content-stayed-on-requester-device' | 'content-
   | 'activation-only-recipients' | 'share-recipients' | 'fresh-shares-every-round' | 'evaluator-session-binding' | 'no-evaluator-requests-answered'
   | 'model-identity' | 'adapter-identities' | 'stream-matches-answer' | 'known-answer-traps' | 'frame-binding';
 export declare const EVIDENCE_CLAIMS: readonly EvidenceClaimCode[];
-export type InferenceEventType = 'admitted' | 'output.delta' | 'completed' | 'cancelled' | 'failed';
+export type InferenceEventType = 'admitted' | 'delivery' | 'output.delta' | 'completed' | 'cancelled' | 'failed';
 export declare const INFERENCE_EVENT_TYPES: readonly InferenceEventType[];
 export type RouteShape = 'local' | 'remote' | 'split';
 export type RouteSelection = 'all' | 'one-of' | 'any-eligible';
@@ -121,6 +121,8 @@ export interface InferenceResult {
 }
 export type InferenceEvent =
   | { type: 'admitted'; requestId: string; attemptId: string; route: AdmittedRoute }
+  /** The connection to the admitted computer stalled and the same request is being re-sent to it, or it answered again. */
+  | { type: 'delivery'; requestId: string; attemptId: string; state: 'reconnecting' | 'connected' }
   | { type: 'output.delta'; requestId: string; attemptId: string; sequence: number; text: string }
   | { type: 'completed' | 'cancelled' | 'failed'; result: InferenceResult };
 

@@ -50,11 +50,14 @@ export interface ProtectionCapability {
 export interface Capabilities { advisory: true; checkedAt: string; capabilities: ProtectionCapability[] }
 export interface InferenceRun {
   requestId: string; attemptId: string; planId: string;
+  /** Each iteration reads the run from its first event, so a second reader misses nothing. */
   events: AsyncIterable<InferenceEvent>; result: Promise<InferenceResult>; cancel(reason?: unknown): void;
 }
 export interface Inference {
   listCapabilities(input?: { model?: ModelPin; constraints?: CapabilityConstraints }, options?: { signal?: AbortSignal; context?: unknown }): Promise<Capabilities>;
   prepare(request: PrepareRequest, options?: { signal?: AbortSignal; context?: unknown }): Promise<ExecutionPlan>;
   run(request: RunRequest, options?: { signal?: AbortSignal; approve?: ((preview: unknown, route: AdmittedRoute) => boolean | Promise<boolean>) | null; context?: unknown }): Promise<InferenceRun>;
+  /** Rejoin a run this instance still holds. Sends nothing; `afterSequence` skips the output.delta events already read. */
+  attach(request: { requestId: string; afterSequence?: number }): Promise<InferenceRun>;
 }
 export declare function createInference(ports: InferencePorts): Inference;

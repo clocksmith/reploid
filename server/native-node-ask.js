@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../apps/poolday/host/partition-release.js';
 import { createExecutionPolicy, compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, PROTECTIONS,
   PROTECTION_ROUTES, partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
-import { createInference, describeDisclosure, FREE } from '../shared/vendor/reploid/inference/index.js';
+import { createInference, describeDisclosure, executionError, FREE } from '../shared/vendor/reploid/inference/index.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import chatModels from '../shared/config/chat-models.json' with { type: 'json' };
 import { sendIntentArtifact, sendIntentPermits, sendIntentRefusal, validateSendIntent } from '../shared/vendor/reploid/chat/index.js';
@@ -60,6 +60,35 @@ function validateGenerationMs(generationMs) {
   }
 }
 
+/**
+ * The client API of this Node server's mesh participant: a caller prepares, runs, cancels and rejoins a run with it and
+ * needs nothing else from this host. A caller that has already chosen a route passes it as `context` ({ route, stages,
+ * threadId }), as `ask` does. Without one, only a whole model on one other computer is offered, because the caller of a
+ * split checks its stages itself. Charge: free; nothing here reserves or pays.
+ */
+export function createParticipantInference({ participant }) {
+  const whole = pin => (participant.getState().models || []).find(candidate => !candidate.partition && candidate.id === pin.id && candidate.identity === pin.identity
+    && JSON.stringify(partitionAdapterIdentities(candidate)) === JSON.stringify(pin.adapterIdentities) && askableRoute(candidate, participant.executionClass));
+  return createInference({
+    resolveRoute({ model, policy }, { context } = {}) {
+      if (context?.stages) return { shape: 'split', backend: 'doppler-partition-plaintext/v1', participants: context.stages, selection: 'all',
+        planIdentity: context.route.partition.planId ?? null, maxCharge: FREE };
+      // Nothing below leaves this process, so a request that must stay on this device has no route here.
+      if (policy.placement !== 'network-allowed' || !(context?.route ?? whole(model))) {
+        throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'No ready provider serves this model. Nothing was sent.');
+      }
+      return policy.recipients.kind === 'named'
+        ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge: FREE }
+        : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: FREE };
+    },
+    // A split binds its exact stages; the plan already checked they are within the caller's participants.
+    execute: ({ plan, policy, request }, controls, context = {}) => participant.generate({ model: context.route ?? whole(plan.route.model),
+      threadId: context.threadId ?? request.attemptId, attemptId: request.attemptId, messages: request.messages,
+      privacy: context.stages ? createExecutionPolicy({ ...policy, recipients: { kind: 'named', ids: context.stages } }) : policy },
+    { ...controls, ...(context.onThinking ? { onThinking: context.onThinking } : {}), onState() {} })
+  });
+}
+
 /** One prompt through `@reploid/core/inference`, the same API the browser and the SDK use. */
 export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = ASK_DEFAULT_TIMEOUT_MS,
   execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null } = {}) {
@@ -103,19 +132,8 @@ export async function askMesh(participant, model, prompt, { signal, report = con
   const stages = route.partition && [...new Set(route.partition.route?.stages?.map(stage => stage.participantId)
     ?? [route.partition.participantA, route.partition.participantB])];
   const messages = [{ role: 'user', content: prompt }];
-  // Charge: free. `ask` sends through a mesh participant with no service-credit path; nothing here reserves or pays.
-  const inference = createInference({
-    resolveRoute: (_request, { context }) => context.stages
-      ? { shape: 'split', backend: 'doppler-partition-plaintext/v1', participants: context.stages, selection: 'all', planIdentity: route.partition.planId ?? null, maxCharge: FREE }
-      : context.execution.participants.kind === 'named'
-        ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...context.execution.participants.ids], selection: 'one-of', maxCharge: FREE }
-        : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: FREE },
-    // A split binds its exact stages; the plan already checked they are within the caller's participants.
-    execute: ({ policy, request }, controls) => participant.generate({ model: route, threadId, attemptId, messages: request.messages,
-      privacy: stages ? createExecutionPolicy({ ...policy, recipients: { kind: 'named', ids: stages } }) : policy },
-      { ...controls, ...(typeof onThinking === 'function' ? { onThinking } : {}), onState() {} })
-  });
-  const context = { stages, execution };
+  const inference = createParticipantInference({ participant });
+  const context = { route, stages, threadId, ...(typeof onThinking === 'function' ? { onThinking } : {}) };
   const runSignal = AbortSignal.any([signal, AbortSignal.timeout(generationMs)]);
   const plan = await inference.prepare({ model: { id: model.id, identity: model.identity, adapterIdentities: partitionAdapterIdentities(route) },
     execution }, { signal: runSignal, context });

@@ -15,7 +15,7 @@ export interface PrivacyRequest { model: { id: string; identity: string; partiti
 export declare const EXECUTION_POLICY_SCHEMA: 'reploid.execution-policy/v2';
 export declare const EXECUTION_BINDING_SCHEMA: 'reploid.execution-binding/v2';
 export type ExecutionErrorCode = 'CONFIDENTIAL_EXECUTION_UNAVAILABLE' | 'LEAKAGE_NOT_ALLOWED' | 'EXECUTION_PLAN_EXPIRED'
-  | 'EXECUTION_PLAN_CHANGED' | 'RESULT_UNVERIFIED' | 'EXECUTION_REQUEST_INVALID' | 'EXECUTION_ROUTE_UNAVAILABLE';
+  | 'EXECUTION_PLAN_CHANGED' | 'RESULT_UNVERIFIED' | 'EXECUTION_REQUEST_INVALID' | 'EXECUTION_ROUTE_UNAVAILABLE' | 'EXECUTION_RUN_UNKNOWN';
 export declare const EXECUTION_ERROR_CODES: Readonly<{ [K in ExecutionErrorCode]: K }>;
 export declare function executionError(code: ExecutionErrorCode, message: string): Error & { code: ExecutionErrorCode };
 export type ExecutionMetadata = 'model-id' | 'timing' | 'length' | 'access-patterns';

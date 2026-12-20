@@ -182,7 +182,7 @@ const plan = await inference.prepare({
 }, { signal });
 
 const run = await inference.run({ planId: plan.id, requestId: 'caller-key-1', input: { messages } }, { signal });
-for await (const event of run.events) { /* admitted, output.delta…, then completed | cancelled | failed */ }
+for await (const event of run.events) { /* admitted, output.delta… or delivery, then completed | cancelled | failed */ }
 const result = await run.result;
 ```
 
@@ -401,6 +401,13 @@ A plan runs once. `requestId` is the caller's idempotency key: a repeated
 ran is never dispatched or charged again (`EXECUTION_REQUEST_INVALID`), and a
 run refused before anything was sent frees its `requestId`.
 
+`attach({ requestId, afterSequence })` rejoins a run the same instance still
+holds, running or ended, and sends nothing. Its events start at the first one;
+`afterSequence` leaves out the `output.delta` events up to that sequence.
+Cancelling a rejoined run cancels the run. Runs are held in memory, the last 256
+of them: after a reload or a restart, or for an unknown id, the refusal is
+`EXECUTION_RUN_UNKNOWN`.
+
 Protected input never goes through an ordinary JSON endpoint that can read it:
 the HTTP adapters and the browser bridge refuse every protection but
 `plaintext`.
@@ -414,6 +421,11 @@ Events, in order:
 { "type": "output.delta", "requestId": "caller-key-1", "attemptId": "attempt_…", "sequence": 0, "text": "Hel" }
 { "type": "completed", "result": { … } }
 ```
+
+A `delivery` event may come at any point after `admitted`:
+`{ "type": "delivery", "requestId": …, "attemptId": …, "state": "reconnecting" }`
+while the same request is being sent again to the admitted computer, then
+`"connected"` when that computer answers. No other computer is asked.
 
 Exactly one of `completed`, `cancelled` or `failed` ends the stream. The result:
 
@@ -521,6 +533,7 @@ kept only in `digest`. A signed bill is not proof of confidentiality.
 | `RESULT_UNVERIFIED` | The answer names another model or adapters, contradicts its stream, exceeds the limit, or arrives without an admitted route | The plan's participants already had the content; no result is returned |
 | `EXECUTION_REQUEST_INVALID` | Requirements outside the per-protection union (a route that protection does not take, `participants` on a `local` request, a missing `protection` or `route`, an old `confidentiality`, `placement` or `topology` field), a prompt or tool given to `prepare`, an invalid or already-run `requestId` | Nothing |
 | `EXECUTION_ROUTE_UNAVAILABLE` | No route meets the requirements, for example `local` on a network-only deployment, an explicit route with no such route available, a route outside the named participants, a network route that cannot cap its charge, or `split-local-edges` whose two edges cannot be established as bound to the requester (it never falls back to an ordinary split) | Nothing |
+| `EXECUTION_RUN_UNKNOWN` | `attach` names a run this instance does not hold | Nothing |
 
 On the research protected route, `RESULT_UNVERIFIED` also covers a failed
 known-answer trap and a protocol violation the evaluator signed (an

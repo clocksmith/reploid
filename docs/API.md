@@ -60,6 +60,15 @@ codes, the execution receipt and who can read what are specified once, in
 for the browser, [`native-node-ask.js`](../server/native-node-ask.js) for the CLI
 and [`text-requester.js`](../server/text-requester.js) for HTTP.
 
+Starting, streaming, cancelling and rejoining a whole-model request on another
+computer behave the same in both forms. The browser tab's entry is
+`createPeerInference({ swarm, models }).inference`
+([`peer-inference.js`](../apps/poolday/providers/peer-inference.js)) and the Node
+server's is `createParticipantInference({ participant })`
+([`native-node-ask.js`](../server/native-node-ask.js)).
+[`client-api-contract.test.js`](../tests/integration/client-api-contract.test.js)
+runs the same cases against both.
+
 ---
 
 ## Source of Truth

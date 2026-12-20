@@ -1,0 +1,172 @@
+// @vitest-environment node
+/**
+ * One client API, two hosts. Every case below is written once and runs unchanged against the browser tab's peer route
+ * (apps/poolday/providers/peer-inference.js over the tab's own swarm) and the Node server's participant
+ * (server/native-node-ask.js over its own requester). Both answer through the real peer mesh; the link between the two
+ * computers and the text generator are the test's.
+ */
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createPeerInference } from '../../apps/poolday/providers/peer-inference.js';
+import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { createParticipantInference } from '../../server/native-node-ask.js';
+import { createWholeModelRequester } from '../../server/whole-model-requester.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
+import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
+
+const tabLink = vi.hoisted(() => ({ create: null }));
+vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(),
+  createSwarmTransport: () => tabLink.create() }));
+
+const cleanup = [];
+afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
+
+const model = { id: 'model', identity: 'sha256:' + 'a'.repeat(64), name: 'Model', provider: 'doppler' };
+const pin = { id: model.id, identity: model.identity };
+const messages = [{ role: 'user', content: 'private question' }];
+const execution = (participants = { kind: 'open' }) => ({ protection: 'plaintext', route: 'remote', participants,
+  allowMetadata: ['model-id', 'timing', 'length', 'access-patterns'] });
+const ACK_MS = 60;
+
+const hosts = {
+  async 'browser tab'(options) {
+    const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)),
+      removeItem: key => values.delete(key) };
+    let swarm;
+    const f = await createRecoveryMesh(cleanup, { ...options, async openRequester(createTransport) {
+      tabLink.create = () => ({ getConnectedPeers: () => [], getIntroductions: () => null, ...createTransport() });
+      swarm = createWorkSwarm({ storage, service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
+        createPartitions: () => ({ getModels: () => [], stop: async () => {}, close: async () => {} }),
+        createModelFiles: () => ({ attach: async () => {}, announce() {}, stop: async () => {}, close: async () => {}, getState: () => ({}) }),
+        networkOptions: () => ({ autoConnect: false, discoveryScope: 'test', getInviteUrl: () => 'https://example.invalid/',
+          config: resolveConfig({ overrides: { mesh: { enabled: true, roomId: 'recovery', requestAckTimeoutMs: ACK_MS } } }) }) });
+      cleanup.push(() => swarm.close());
+      await swarm.connect();
+    } });
+    await vi.waitFor(() => expect(swarm.getState().consumer?.peers?.some(peer => peer.readiness === 'ready')).toBe(true));
+    return { f, inference: createPeerInference({ swarm, models: () => [model] }).inference };
+  },
+  async 'Node server'(options) {
+    let whole;
+    const f = await createRecoveryMesh(cleanup, { ...options, meshConfig: i => i ? {} : { requestAckTimeoutMs: ACK_MS },
+      authorize: async input => input.action === 'mesh.dispatch' ? whole.authorize(input) : true });
+    whole = createWholeModelRequester({ mesh: f.requesterMesh, models: [model] });
+    await vi.waitFor(() => expect(whole.getModels()).toHaveLength(1));
+    return { f, inference: createParticipantInference({ participant: { executionClass: 'public-pool',
+      getState: () => ({ models: whole.getModels() }), generate: (request, controls) => whole.generate(request, controls) } }) };
+  }
+};
+
+/** A provider that sends `parts` one at a time, waiting for `gate` before the last one. */
+function streaming(parts, gate = Promise.resolve()) {
+  const seen = { signal: null };
+  return { seen, async execute(_messages, update, controls) {
+    seen.signal = controls.signal;
+    for (const part of parts.slice(0, -1)) await update(part);
+    await Promise.race([gate, new Promise((_, reject) => controls.signal.addEventListener('abort', () => reject(controls.signal.reason), { once: true }))]);
+    await update(parts.at(-1));
+    return { model: model.id, modelIdentity: model.identity, provider: 'doppler', adapterIdentities: [], content: parts.join(''),
+      completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 7, generatedTokenCount: parts.length, stopReason: 'eos-token' } };
+  } };
+}
+const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
+const collect = async (events, until = () => false) => {
+  const seen = [];
+  for await (const event of events) { seen.push(event); if (until(event)) break; }
+  return seen;
+};
+const shape = events => events.map(event => {
+  if (event.type === 'output.delta') return `${event.sequence}:${event.text}`;
+  return event.type === 'delivery' ? event.state : event.type;
+});
+const sent = f => f.wire.filter(row => row.i === 0 && row.type === 'reploid:generation-request');
+const leaked = f => f.wire.filter(row => JSON.stringify(row.payload).includes(messages[0].content));
+
+describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) => {
+  const start = async (inference, requestId, { participants, ...options } = {}) => {
+    const plan = await inference.prepare({ model: pin, execution: execution(participants) });
+    return inference.run({ planId: plan.id, requestId, input: { messages } }, { approve: () => true, ...options });
+  };
+
+  it('starts a request, streams it in order and ends with one result', async () => {
+    const { f, inference } = await boot(streaming(['one ', 'two ', 'three']));
+    const run = await start(inference, 'stream');
+    const events = await collect(run.events);
+    expect(shape(events)).toEqual(['admitted', '0:one ', '1:two ', '2:three', 'completed']);
+    expect(events[0].route).toMatchObject({ shape: 'remote', backend: 'doppler-plaintext/v1', participants: [f.identities[1].peerId] });
+    const result = await run.result;
+    expect(events.at(-1).result).toEqual(result);
+    expect(result).toMatchObject({ requestId: 'stream', status: 'completed', output: { text: 'one two three', finishReason: 'stop' },
+      usage: { inputTokens: 7, outputTokens: 3 } });
+  });
+
+  it('cancels a running request: the provider stops and no partial text becomes a result', async () => {
+    const provider = streaming(['one ', 'never'], new Promise(() => {}));
+    const { f, inference } = await boot(provider);
+    const run = await start(inference, 'cancel');
+    const events = await collect(run.events, event => { if (event.type === 'output.delta') run.cancel(); return false; });
+    expect(shape(events)).toEqual(['admitted', '0:one ', 'cancelled']);
+    expect(await run.result).toMatchObject({ status: 'cancelled', output: null });
+    await vi.waitFor(() => expect(provider.seen.signal.aborted).toBe(true));
+    expect(f.executions).toBe(1);
+  });
+
+  it('reports a lost connection and its return, and the provider runs the request once', async () => {
+    let lost = 0;
+    const { f, inference } = await boot({ ...streaming(['one ', 'two']), drop: (type, _payload, i) => i === 0 && type === 'reploid:generation-request' && lost++ === 0 });
+    const run = await start(inference, 'reconnect');
+    expect(shape(await collect(run.events))).toEqual(['admitted', 'reconnecting', 'connected', '0:one ', '1:two', 'completed']);
+    expect(sent(f)).toHaveLength(2);
+    expect(new Set(sent(f).map(row => row.payload.requestId)).size).toBe(1);
+    expect(f.executions).toBe(1);
+  });
+
+  it('lets a client that dropped off rejoin the same request and miss nothing', async () => {
+    const gate = deferred(), { f, inference } = await boot(streaming(['one ', 'two ', 'three'], gate.promise));
+    const run = await start(inference, 'rejoin');
+    expect(shape(await collect(run.events, event => event.type === 'output.delta'))).toEqual(['admitted', '0:one ']);
+    const again = await inference.attach({ requestId: 'rejoin', afterSequence: 0 });
+    expect(again).toMatchObject({ requestId: 'rejoin', attemptId: run.attemptId });
+    const rest = collect(again.events);
+    gate.resolve();
+    expect(shape(await rest)).toEqual(['admitted', '1:two ', '2:three', 'completed']);
+    // After it ended, the whole run can still be read, and starting it again joins it instead of sending it twice.
+    expect(shape(await collect((await inference.attach({ requestId: 'rejoin' })).events))).toEqual(['admitted', '0:one ', '1:two ', '2:three', 'completed']);
+    expect(await inference.run({ planId: run.planId, requestId: 'rejoin', input: { messages } })).toBe(run);
+    expect(sent(f)).toHaveLength(1);
+    expect(f.executions).toBe(1);
+    await expect(inference.attach({ requestId: 'never-ran' })).rejects.toMatchObject({ code: 'EXECUTION_RUN_UNKNOWN' });
+    await expect(inference.attach({ requestId: 'rejoin', afterSequence: -2 })).rejects.toMatchObject({ code: 'EXECUTION_REQUEST_INVALID' });
+  });
+
+  it('a rejoined client can cancel the run', async () => {
+    const provider = streaming(['one ', 'never'], new Promise(() => {}));
+    const { inference } = await boot(provider);
+    const run = await start(inference, 'rejoin-cancel');
+    await collect(run.events, event => event.type === 'output.delta');
+    (await inference.attach({ requestId: 'rejoin-cancel' })).cancel();
+    expect(await run.result).toMatchObject({ status: 'cancelled', output: null });
+  });
+
+  it('sends nothing when the caller says no, or for a model or placement this route cannot serve', async () => {
+    const { f, inference } = await boot(streaming(['one']));
+    const refused = await start(inference, 'refused', { approve: () => false });
+    expect(shape(await collect(refused.events))).toEqual(['failed']);
+    expect(await refused.result).toMatchObject({ status: 'failed', output: null });
+    await expect(inference.prepare({ model: { id: 'other', identity: model.identity }, execution: execution() }))
+      .rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+    await expect(inference.prepare({ model: pin, execution: { protection: 'plaintext', route: 'local', allowMetadata: execution().allowMetadata } }))
+      .rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+    const { capabilities } = await inference.listCapabilities({ model: pin, constraints: { participants: { kind: 'open' } } });
+    expect(capabilities.filter(row => row.status === 'available').map(row => row.protection)).toEqual(['plaintext']);
+    expect(sent(f)).toEqual([]);
+    expect(leaked(f)).toEqual([]);
+    expect(f.executions).toBe(0);
+  });
+
+  it('reports a provider failure as a failed run, with the text so far not returned as a result', async () => {
+    const { inference } = await boot({ async execute(_messages, update) { await update('one '); throw new Error('device lost'); } });
+    const run = await start(inference, 'provider-failed');
+    expect(shape(await collect(run.events))).toEqual(['admitted', '0:one ', 'failed']);
+    expect(await run.result).toMatchObject({ status: 'failed', output: null, error: { message: expect.any(String) } });
+  });
+});

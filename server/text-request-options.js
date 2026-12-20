@@ -6,7 +6,7 @@ import { sendIntentArtifact, sendIntentRefusal, validateSendIntent } from '../sh
 /** HTTP status for each stable inference refusal code. The body's error.code is the code in lower case. */
 export const EXECUTION_ERROR_STATUS = Object.freeze({
   EXECUTION_REQUEST_INVALID: 400, CONFIDENTIAL_EXECUTION_UNAVAILABLE: 422, LEAKAGE_NOT_ALLOWED: 422,
-  EXECUTION_ROUTE_UNAVAILABLE: 503, EXECUTION_PLAN_EXPIRED: 409, EXECUTION_PLAN_CHANGED: 409, RESULT_UNVERIFIED: 502
+  EXECUTION_RUN_UNKNOWN: 404, EXECUTION_ROUTE_UNAVAILABLE: 503, EXECUTION_PLAN_EXPIRED: 409, EXECUTION_PLAN_CHANGED: 409, RESULT_UNVERIFIED: 502
 });
 /**
  * A service-credit refusal (server/fleet/contract.js `creditRefusal`) made before any hold or disclosure: 402 when

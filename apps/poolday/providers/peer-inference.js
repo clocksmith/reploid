@@ -41,22 +41,29 @@ const inferenceAnswer = raw => {
     ...(raw.usage ? { usage: raw.usage } : {}), execution: { completion, stopReason: completion?.stopReason ?? null } };
 };
 
-export function createPeerInference({ swarm }) {
+/**
+ * `inference` is the client API of this tab's peer route: a caller prepares, runs, cancels and rejoins a run with it and
+ * needs nothing else from this host. `models()` lists the whole models it may name. `generate` is the older one-call form.
+ */
+export function createPeerInference({ swarm, models = () => [] }) {
+  const named = pin => models().find(model => model.provider === 'doppler' && !model.partition && model.id === pin.id && model.identity === pin.identity
+    && JSON.stringify(adapterIdentitiesOf(model)) === JSON.stringify(pin.adapterIdentities));
   const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
   const inference = createInference({
     // Describes the route the swarm will bind, without sending anything.
-    resolveRoute({ policy }) {
+    resolveRoute({ policy, model }, { context } = {}) {
       if (policy.placement !== 'network-allowed' || policy.recipients.kind === 'none') throw unavailable('Peer inference needs network placement.');
-      if (typeof swarm?.generate !== 'function') throw unavailable('No connected participant can execute this model.');
+      if (typeof swarm?.generate !== 'function' || !(context?.model ?? named(model))) throw unavailable('No connected participant can execute this model.');
       return policy.recipients.kind === 'named'
         // Free: a peer step places no charge; this provider has no spending path.
         ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge: { kind: 'free' } }
         : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: { kind: 'free' } };
     },
-    async execute({ policy, request }, controls, context) {
+    async execute({ plan, policy, request }, controls, context = { model: named(plan.route.model) }) {
       try {
         context.raw = await generateOnPeer({ swarm, model: context.model, privacy: policy, messages: request.messages,
-          signal: controls.signal, contextId: context.contextId, onProgress: context.onProgress, record: context.record,
+          signal: controls.signal, contextId: context.contextId ?? request.attemptId, onProgress: context.onProgress, record: context.record ?? (async () => {}),
+          onDelivery: controls.onDelivery,
           approve: preview => controls.requestApproval(preview),
           onPartial: text => { controls.onDelta({ text }); context.onPartial?.(text); } });
         return inferenceAnswer(context.raw);
@@ -85,5 +92,5 @@ export function createPeerInference({ swarm }) {
     if (context.failure && !Object.hasOwn(EXECUTION_ERROR_CODES, result.error.code)) throw context.failure;
     throw Object.assign(new Error(result.error.message), { code: result.error.code, executionReceipt: result.executionReceipt });
   }
-  return Object.freeze({ generate });
+  return Object.freeze({ generate, inference });
 }

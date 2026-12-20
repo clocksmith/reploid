@@ -162,6 +162,10 @@ export function createWholeModelRequester({ mesh, models }) {
             requireValue(item.providerId, 'Whole-model thinking preceded disclosure');
             return controls.onThinking({ threadId, attemptId, text });
           } } : {}),
+          // The same request re-sent to the approved provider, or answered again by it. No other provider is asked.
+          ...(typeof controls.onDelivery === 'function' ? { onDelivery: state => {
+            if (item.providerId && !controls.signal.aborted) controls.onDelivery(state);
+          } } : {}),
           requestContext: {
             id,
             recoverable: true,

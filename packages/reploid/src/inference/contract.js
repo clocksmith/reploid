@@ -39,7 +39,7 @@ export const EVIDENCE_CLAIMS = Object.freeze(['content-stayed-on-requester-devic
 export const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 export const isoTime = ms => new Date(ms).toISOString();
 export const FREE = Object.freeze({ kind: 'free' });
-export const INFERENCE_EVENT_TYPES = Object.freeze(['admitted', 'output.delta', 'completed', 'cancelled', 'failed']);
+export const INFERENCE_EVENT_TYPES = Object.freeze(['admitted', 'delivery', 'output.delta', 'completed', 'cancelled', 'failed']);
 export const ROUTE_SHAPES = Object.freeze(['local', 'remote', 'split']);
 /** all: every participant reads content. one-of: exactly one named participant will. any-eligible: one provider chosen at admission. */
 export const ROUTE_SELECTIONS = Object.freeze(['all', 'one-of', 'any-eligible']);

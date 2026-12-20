@@ -44,6 +44,7 @@ jobs:
           tests/unit/execution-privacy.test.js
           tests/unit/auxiliary-privacy.test.js
           tests/unit/privacy-controls.test.js
+          tests/integration/client-api-contract.test.js
           tests/integration/execution-privacy-routes.test.js
           tests/integration/retrieval-privacy.test.js
           tests/integration/local-browser.test.js

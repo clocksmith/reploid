@@ -19,7 +19,9 @@ export async function createRecoveryMesh(cleanup, { execute, settle = async () =
   // Mesh settings for mesh `i` (0 requester, 1 provider), merged over the fixture's own.
   meshConfig = () => ({}),
   // Awaited whenever mesh `i` saves its identity document (its receipt counts), for a test that acts in that gap.
-  onIdentitySave = async () => {} } = {}) {
+  onIdentitySave = async () => {},
+  // `openRequester(createTransport)` builds mesh 0 outside this fixture, on its link, for a test of a host that owns its mesh.
+  openRequester = null } = {}) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'generation-recovery-'));
   cleanup.push(() => fs.rm(directory, { recursive: true, force: true }));
   const identities = suppliedIdentities || await Promise.all(['ECDSA', 'Ed25519'].map(algorithm => createSigningIdentity({ algorithm })));
@@ -59,18 +61,20 @@ export async function createRecoveryMesh(cleanup, { execute, settle = async () =
       // Extra host ports for mesh `i` (0 requester, 1 provider), for example a settings capability.
       ...ports(i),
       generate: async (...args) => { executions++; return execute ? execute(...args) : response; },
-      createTransport: () => ({ init: async () => true, disconnect() {}, getPeerId: () => channels[i],
-        getPeerStates: () => [{ id: channels[1-i], attemptId: 'attempt-' + channels[1-i], phase: 'connected',
-          transport: 'webrtc', channelState: 'open' }],
-        getPeerBinding: () => ({ local: 'cert-' + channels[i] + ':' + channelEpoch, remote: 'cert-' + channels[1-i] + ':' + channelEpoch }),
-        onMessage: (type, fn) => handlers[i].set(type, fn), broadcast: (type, payload) => deliver(i, type, payload),
-        sendToPeer: (_peer, type, payload) => deliver(i, type, payload) })
+      createTransport: () => link(i)
     } });
     await meshes[i].connect();
   }
-  await open(0); await open(1); meshes[1].refreshAdvertisement();
-  cleanup.push(async () => { await Promise.all(meshes.map(mesh => mesh.close())); journal?.close(); });
-  await vi.waitFor(() => expect(meshes[0].getSwarmSnapshot().peers.some(peer => peer.readiness === 'ready')).toBe(true));
+  const link = i => ({ init: async () => true, disconnect() {}, getPeerId: () => channels[i],
+    getPeerStates: () => [{ id: channels[1-i], attemptId: 'attempt-' + channels[1-i], phase: 'connected',
+      transport: 'webrtc', channelState: 'open' }],
+    getPeerBinding: () => ({ local: 'cert-' + channels[i] + ':' + channelEpoch, remote: 'cert-' + channels[1-i] + ':' + channelEpoch }),
+    onMessage: (type, fn) => handlers[i].set(type, fn), broadcast: (type, payload) => deliver(i, type, payload),
+    sendToPeer: (_peer, type, payload) => deliver(i, type, payload) });
+  if (openRequester) await openRequester(() => link(0)); else await open(0);
+  await open(1); meshes[1].refreshAdvertisement();
+  cleanup.push(async () => { await Promise.all(meshes.filter(Boolean).map(mesh => mesh.close())); journal?.close(); });
+  if (!openRequester) await vi.waitFor(() => expect(meshes[0].getSwarmSnapshot().peers.some(peer => peer.readiness === 'ready')).toBe(true));
   return { requesterMesh: meshes[0], wire, errors,
     // The raw frame handlers, connection names and event buses of mesh `i`, for a test that delivers a frame or a
     // connection event itself.
