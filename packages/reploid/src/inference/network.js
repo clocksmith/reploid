@@ -23,6 +23,8 @@ function createEvents() {
 
 // A name @reploid/core/inference accepts. A computer that advertises any other is left out, so it cannot fail the whole list.
 const isModelName = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value === value.trim();
+/** How long a plan waits for a named computer to prove its identity. One that stays silent is treated as absent. */
+const PROOF_MS = 5000;
 const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
 
 /**
@@ -83,10 +85,14 @@ export function openNetworkInference({ room, name = 'page', profile = null, mesh
   /** Whether one of the named computers serves the model. One that has not proved its identity yet is asked to first. */
   async function servedByNamed(active, model, recipientIds, signal) {
     if (served(active, model, { recipientIds })) return true;
-    await Promise.allSettled(active.getSwarmSnapshot().peers
-      .filter(peer => peer.modelIdentity === model.identity && !active.getVerifiedPeerIdentity(peer.peerId))
-      .map(peer => active.verifyPeerIdentity(peer.peerId, signal)));
-    signal?.throwIfAborted();
+    // The first proof that names one of them decides; the other questions are dropped.
+    const found = new AbortController(), timer = setTimeout(() => found.abort(), PROOF_MS);
+    const until = signal ? AbortSignal.any([signal, found.signal]) : found.signal;
+    try {
+      await Promise.any(active.getSwarmSnapshot().peers
+        .filter(peer => peer.model === model.id && peer.modelIdentity === model.identity && !active.getVerifiedPeerIdentity(peer.peerId))
+        .map(async peer => { if (!recipientIds.includes(await active.verifyPeerIdentity(peer.peerId, until))) throw new Error('Another computer'); }));
+    } catch { signal?.throwIfAborted(); } finally { clearTimeout(timer); found.abort(); }
     return served(active, model, { recipientIds });
   }
 

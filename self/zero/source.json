@@ -304,8 +304,8 @@
     },
     {
       "path": "vendor/reploid/inference/network.js",
-      "bytes": 8502,
-      "sha256": "a4ac159a1160bd2c8498dc54e8bb1ba69536afe538d7453945801a2c1b4296d8"
+      "bytes": 9082,
+      "sha256": "b932d6aed3a625ff632e3077da450e010234f5abbc4f0af2e3c2ead1bfee8d2f"
     },
     {
       "path": "vendor/reploid/inference/protection-evidence.js",
