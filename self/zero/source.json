@@ -599,8 +599,8 @@
     },
     {
       "path": "zero/request-inference.js",
-      "bytes": 7870,
-      "sha256": "aee8753655b53fa638d7c52fbb210a570b5bad595b363a1a8b431301dff324a8"
+      "bytes": 8101,
+      "sha256": "6ef49b27fcb43c1a78ac2965c3a6591c3c16528cd6b138d2e63b601cc09751da"
     },
     {
       "path": "zero/store.js",
