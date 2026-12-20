@@ -95,6 +95,7 @@ const SHARED_NODES = Object.freeze({
   'host/earning/client.js': ['Hosted services', 'the client of its earning routes'],
   'config/ordered-participation.json': ['Browser tab host', 'ordered participation limits and the tab storage names they use'],
   'infrastructure/search-response.js': ['Library', 'the environment-neutral reader of search provider replies'],
+  'capabilities/communication/chosen-server.js': ['Node server', 'the page address that names a Node server for Zero, X and Poolday to ask'],
   'core/verification-worker.js': ['Zero', 'the Verification Worker sandbox'],
   'core/vendor/acorn.js': ['Zero', 'the parser of the Verification Worker sandbox'],
   'favicon.svg': ['Poolday UI', 'the site icon that Zero and X pages also show']

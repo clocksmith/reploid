@@ -5,11 +5,11 @@
  * The checks the session's own projections use live in chat-view.js, which must stay import-free
  * (scripts/verify-layers.js); they are re-exported here so every other reader has one place to import from.
  */
-import { SERVING_STATUSES, USABLE_STATUSES, featuredRank, servesPublicAnswers, storedHere } from '../chat-view.js';
+import { SERVING_STATUSES, USABLE_STATUSES, featuredRank, reachableNow, servesPublicAnswers, storedHere } from '../chat-view.js';
 import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
 
 export { modelKey, modelDownloadKey, automaticSharingModel } from '../../../../shared/host/model-selection.js';
-export { SERVING_STATUSES, USABLE_STATUSES, servesPublicAnswers, storedHere };
+export { SERVING_STATUSES, USABLE_STATUSES, reachableNow, servesPublicAnswers, storedHere };
 
 /**
  * The featured model families, first choices for a request nobody chose a model for and listed first in the picker.

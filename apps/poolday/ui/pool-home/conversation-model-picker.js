@@ -3,7 +3,7 @@ import { isDownloadableBaseModel, modelExecutionState, modelVariantKey, modelVar
 import { allowsOpenPlaintext } from './privacy-controls.js';
 import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
-import { modelKey, preparingStatus, storedHere } from '../../host/decisions/model-state.js';
+import { modelKey, preparingStatus, reachableNow, storedHere } from '../../host/decisions/model-state.js';
 
 export const canDownloadModelHere = (model, state, canDownload) => canDownload && isDownloadableBaseModel(model)
   && !model.fleet && !model.localStored && !storedHere(model) && !state.localDownloadIssue;
@@ -14,7 +14,7 @@ export function recoverySharedModel(state, selectedId, location, privacy) {
   if (location === 'local' || !allowsOpenPlaintext(privacy)) return null;
   return state.models?.find(model => modelKey(model) !== selectedId
     && !model.fleet && !model.partition && model.networkAvailability === 'ready'
-    && model.reachableProviderIds?.length > 0) ?? null;
+    && reachableNow(model)) ?? null;
 }
 
 /** Browser storage quota and GPU memory are distinct resources. The browser exposes no free VRAM counter. */

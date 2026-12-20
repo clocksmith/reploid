@@ -97,7 +97,10 @@ const CONTRIBUTOR_SEARCH_SERVICES = Object.freeze(['google-browser', 'bing']);
 export function createProductSession({ storage, networkOptions, swarmNetworkOptions, operationNetwork = null,
   canonical = null, ordered = null, eventTarget = window, onChanges = () => {}, onDocuments = () => {}, onSharing = () => {},
   historyPorts = {}, earning = null, participantIdentity = null, webAccess = null, webContribution = null, getCircleOwnerRequest,
-  search = createServerSearch({ baseUrl: HOSTED_API_ORIGIN, authorization: getPoolAuthToken }) }) {
+  search = createServerSearch({ baseUrl: HOSTED_API_ORIGIN, authorization: getPoolAuthToken }),
+  // A Node server's client API (createInferenceClient) in place of this tab's own network: conversations ask that
+  // server, and this tab opens no peer connection, shares no file and contributes nothing.
+  inference = null }) {
   let notifySearch = () => {};
   let training, runtime, work, chat, modelCache, documents, operationSharing, closed = false, closing, ownsNetwork = false;
   const service = engine.wholeModel();
@@ -115,11 +118,11 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   // whole conversation state. In a busy room on a loaded computer that kept the page too busy to answer its peers'
   // pings for minutes, so swarm-driven refreshes are coalesced (coalesced-refresh.js).
   const networkRefresh = createCoalescedRefresh(() => chat?.refreshNetwork(), { minimumMs: NETWORK_REFRESH_MS });
-  const { network: swarm } = openBrowserTab({ storage, eventTarget, openPeerOffers: ports => createWorkPeerOffers({ ...ports, evolution }), service, getBlockedComputers: () => computers?.getBlocked() || [],
+  const { network: swarm } = inference ? { network: null } : openBrowserTab({ storage, eventTarget, openPeerOffers: ports => createWorkPeerOffers({ ...ports, evolution }), service, getBlockedComputers: () => computers?.getBlocked() || [],
     rankProviders: (candidates, route) => rankRoutes(candidates, routePreference.get(), routeObservations(chat?.getState().threads, route?.modelIdentity)), networkOptions: swarmNetworkOptions, canonical, ordered, webWorker: webContribution,
     ...(participantIdentity && !canonical ? { participantIdentity } : {}), onChange: () => { networkRefresh.request(); notifySearch(); } });
   computers = createComputerPreferences({ storage,
-    verifyPeer: (id, signal) => swarm.verifyPeerIdentity(id, signal) });
+    verifyPeer: (id, signal) => swarm ? swarm.verifyPeerIdentity(id, signal) : Promise.resolve(false) });
   // A changed block list changes which models have a computer that can answer.
   let blockedKey = JSON.stringify(computers.getBlocked());
   computers.subscribe(() => {
@@ -153,7 +156,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     enabled: () => typeof webAccess.enabled === 'function' && webAccess.enabled() === true && !webSearch.state().url,
     server: () => webAccess.server }) : null;
   // Google in a contributor's dedicated browser when one offers it, otherwise a contributor's Bing search.
-  const contributorSearch = createContributorSearch({ network: () => swarm.getWebNetwork?.(), service: CONTRIBUTOR_SEARCH_SERVICES });
+  const contributorSearch = createContributorSearch({ network: () => swarm?.getWebNetwork?.(), service: CONTRIBUTOR_SEARCH_SERVICES });
   // A search contributor first; otherwise the server's own search service when the deployment configures one.
   defaultSearchProvider = () => contributorSearch.qualified() ? contributorSearch.provider.searchProvider
     : search.available() ? search.state().provider || '' : '';
@@ -166,7 +169,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   });
   notifySearch = () => { for (const listener of searchListeners) listener(searchStatus.state()); };
   // `earning` (earning/attempts.js) is off unless the embedding host composes an explicitly configured client.
-  const chatOptions = { service, storage, eventTarget, swarm, routePreference, getCircleOwnerRequest,
+  const chatOptions = { service, storage, eventTarget, swarm, routePreference, getCircleOwnerRequest, ...(inference ? { inference } : {}),
     automaticSearchAllowed(route, model = null) {
       const setting = webSearch.state();
       // The default does not cover a model measured to answer wrongly from its sources; a saved on still does.
@@ -179,7 +182,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
         : route === SEARCH_ROUTE && search.available() && setting.builtInProvider === search.state().provider;
     },
     resolveLocalSource: (model, controls) => localFiles.prepareSource(model, { ...controls, cacheOnly: true }),
-    partitions: swarm.partitions, peers: createWorkPeerJobs({ getNetwork }),
+    partitions: swarm?.partitions ?? null, peers: createWorkPeerJobs({ getNetwork }),
     // Search-backed answers use the server's Brave route or the device-side route, each answer under its own
     // per-answer search permission; the device-side route's permission names the person's search server.
     retrieval: { routes: { [CONTRIBUTOR_SEARCH_ROUTE]: { ...contributorSearch, permission: 'search-answer', available: contributorSearch.qualified }, default: { provider: webSearch.provider },
@@ -191,6 +194,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   const closeOwners = createSettledCloser();
   const failOpening = error => failProductOpening(closeOwners, () => ownerCloseEntries(
     modelCache, routePreference, webSearch, webAccess, networkRefresh, computers, swarm, chat, localFiles), error);
+  // A Node server keeps its own history of what it answered; this tab keeps ordinary history.
+  if (inference) return finish(createChatSession(chatOptions));
   if (canonical) return openCanonicalChatSession({ ...chatOptions, canonical,
     meshId: canonical.meshId, participantId: canonical.participantId }).then(finish).catch(failOpening);
   // Canonical participants are the authenticated swarm peer (work-swarm.js refuses another). Local
@@ -202,12 +207,12 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   function finish(openedChat) {
     chat = openedChat;
     let cachedModels = [];
-    modelCache = watchModelCache({ eventTarget, onChange: models => {
+    modelCache = !swarm ? null : watchModelCache({ eventTarget, onChange: models => {
       cachedModels = models;
       chat.setCachedModels(globalThis.navigator?.gpu ? models : []);
       void swarm.shareCachedModels(models);
     } });
-    const autoconnect = startSwarmAutoconnect({ connect: async options => { await swarm.connect(options); void swarm.shareCachedModels(cachedModels); },
+    const autoconnect = !swarm ? { pause() {}, resume() {}, close() {} } : startSwarmAutoconnect({ connect: async options => { await swarm.connect(options); void swarm.shareCachedModels(cachedModels); },
       enabled: () => swarm.autoConnectEnabled(), isConnected: () => {
         const state = swarm.getState();
         if (swarm.needsBootstrapRecovery()) return false;
@@ -252,7 +257,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       resume() { if (!closed) autoconnect.resume(); },
       async pause() {
         autoconnect.pause(); computers.cancel(); work?.cancelAll(); chat.cancelAll(); chat.cancelModelDownload(); documents?.cancel();
-        return Promise.allSettled([training?.disconnect(), swarm.disconnect({ automatic: true }), operationSharing?.stop()]);
+        return Promise.allSettled([training?.disconnect(), swarm?.disconnect({ automatic: true }), operationSharing?.stop()]);
       },
       close() {
         if (closing) return closing;

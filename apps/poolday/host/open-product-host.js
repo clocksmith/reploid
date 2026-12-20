@@ -10,13 +10,18 @@ import { getCurrentReploidStorage } from '../../../shared/instance.js';
 import { resolveRtcConfig } from '../../../shared/pool/p2p-transport.js';
 import { configuredSearchExtension, createBrowserSearch } from './browser-search.js';
 import { createBrowserTabSearch } from './browser-tab-search.js';
+import { chosenServer } from '../../../shared/capabilities/communication/chosen-server.js';
+import { createInferenceClient } from '../../../packages/reploid/src/inference/index.js';
 
 /** This instance's ordered participation; a malformed stage throws here, before any binding. */
 export const resolveOrderedParticipation = () => getOrderedParticipation(getCurrentReploidStorage());
 
 export function openProductHost({ operationNetwork = null, canonical = null, ordered, onChanges = () => {}, onDocuments = () => {}, onSharing = () => {} } = {}) {
   const storage = getCurrentReploidStorage();
-  const earningOpening = (globalThis.REPLOID_SWARM_BOOTSTRAP ? Promise.resolve(null) : openBrowserEarning({ storage })).catch(error => {
+  // `?server=` names a Node server on this computer whose client API answers instead of this tab's network
+  // (shared/capabilities/communication/chosen-server.js); this tab then earns nothing.
+  const server = chosenServer(globalThis.location);
+  const earningOpening = (globalThis.REPLOID_SWARM_BOOTSTRAP || server ? Promise.resolve(null) : openBrowserEarning({ storage })).catch(error => {
     console.warn('[Reploid] Credits are unavailable', error);
     return null;
   });
@@ -32,7 +37,7 @@ export function openProductHost({ operationNetwork = null, canonical = null, ord
       ordered: ordered === undefined ? getOrderedParticipation(storage) : ordered, earning: deferredEarning(earningOpening),
       participantIdentity: async () => (await earningOpening)?.identity ?? null,
       networkOptions: () => ({ roomId: getPeerRoomId(), roomBusFactory: getPeerRoomBusFactory(), rtcConfig: resolveRtcConfig() }),
-      onChanges, onDocuments, onSharing
+      onChanges, onDocuments, onSharing, ...(server ? { inference: createInferenceClient({ baseUrl: server }) } : {})
     });
   } catch (error) {
     try { webAccess?.close?.(); } catch { /* cleanup */ }

@@ -16,6 +16,11 @@ export const storedHere = model => !!model && !model.partition && !model.fleet
  * agree: the evidence that ends "Finding computers…" early (chat-session.js) and the capacity a visitor who chose
  * nothing is sent to (decisions/conversation-controller.js). A private pool's model and a split route are neither.
  */
+/**
+ * Whether a computer the page can reach would take a request for this model now: one it can see, or, for a model a
+ * Node server serves (`served`, chat-session.js), that server, which reaches its own computers and refuses for them.
+ */
+export const reachableNow = model => !!model && (model.served === true || model.reachableProviderIds?.length > 0);
 export const servesPublicAnswers = model => !model.fleet && !model.partition && SERVING_STATUSES.includes(model.networkAvailability);
 
 /**

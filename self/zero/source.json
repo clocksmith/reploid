@@ -3,6 +3,11 @@
   "version": 1,
   "files": [
     {
+      "path": "capabilities/communication/chosen-server.js",
+      "bytes": 1227,
+      "sha256": "e4fe0efa770ee43fd1aa253e0243b0938449577ddf3871aea15998105c3274de"
+    },
+    {
       "path": "capabilities/communication/swarm-join-policy.js",
       "bytes": 2981,
       "sha256": "bfa3eaa7a97a3e63ddced86b30d94ba0a708b6c84a5b2fb04c3b305da468a605"
@@ -539,8 +544,8 @@
     },
     {
       "path": "zero/image.js",
-      "bytes": 9648,
-      "sha256": "db6560ef4dab851631b48e9154d37fe875f6e46ec690312225a4916b5d4c04d1"
+      "bytes": 9695,
+      "sha256": "99c6118635cbefbd13c06b4647790a83e2052bcb209adcc4c69aa9bb4872f8b6"
     },
     {
       "path": "zero/index.html",
@@ -564,8 +569,8 @@
     },
     {
       "path": "zero/request-inference.js",
-      "bytes": 3081,
-      "sha256": "3b964c3fd96b5237ea40b2f248088339a893b79dea383f653ea3e020ccdb1b42"
+      "bytes": 2212,
+      "sha256": "178f0085be32bc00f68e3a2eb4c580e6ab9f246b573a78ef0162251272e62e48"
     },
     {
       "path": "zero/store.js",

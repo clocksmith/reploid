@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { openNetworkInference } from '../../packages/reploid/src/inference/network.js';
-import { chosenServer, openRequestInference, openZeroHost } from '../../self/zero/request-inference.js';
+import { openRequestInference, openZeroHost } from '../../self/zero/request-inference.js';
+import { chosenServer } from '../../shared/capabilities/communication/chosen-server.js';
 
 const identity = 'sha256:' + 'a'.repeat(64);
 const listing = async peers => {

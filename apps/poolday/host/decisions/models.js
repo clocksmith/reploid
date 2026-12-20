@@ -4,7 +4,7 @@
  * Pure decision logic with zero DOM or markup references.
  */
 import { adapterEvidence } from '../../ui/pool-home/model-adapters.js';
-import { compatibleAdapters, storedHere } from '../chat-view.js';
+import { compatibleAdapters, reachableNow, storedHere } from '../chat-view.js';
 import { findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../ui/pool-home/answer-choice.js';
 import { computerCountLabel, modelExecutionState } from '../../ui/components/model-select.js';
 import { policyForPreset } from '../../ui/pool-home/privacy-controls.js';
@@ -74,7 +74,7 @@ export function parseHuggingFaceModelUrl(raw) {
 function networkStatus(model) {
   const { status } = modelExecutionState(model, 'network');
   // A stale advertisement alone does not make a provider reachable.
-  return status === 'ready' && !model.fleet && model.reachableProviderIds?.length === 0 ? 'unavailable' : status;
+  return status === 'ready' && !model.fleet && Array.isArray(model.reachableProviderIds) && !reachableNow(model) ? 'unavailable' : status;
 }
 
 function modelAvailability(model) {

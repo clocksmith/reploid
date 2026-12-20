@@ -560,6 +560,60 @@ test('Allow once shares exactly the displayed answer and keeps network answers o
   await page.evaluate(() => window.fixture.close());
 });
 
+test('Poolday asks a Node server that ?server= names, over HTTP, with no network connection of its own', async ({ page, baseURL }) => {
+  const { createServer } = await import('node:http');
+  const { createTextApi } = await import('../../server/text-api.js');
+  const { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } = await import('../../packages/reploid/src/chat/execution-policy.js');
+  const [served] = LOCAL_DOPPLER_MODELS;
+  const ANSWERING = 'peer:' + 'd'.repeat(24);
+  const asked = [];
+  const api = createTextApi({ production: false, allowUnbilledTest: true, authorize: async () => true, authenticate: async () => ({ subject: 'poolday-page' }),
+    inference: { origins: [new URL(baseURL).origin] },
+    executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }),
+    participant: { executionClass: 'public-pool', getState: () => ({ models: [{ id: served.id, identity: served.identity, availability: 'ready' }] }),
+      // A stand-in for one other computer: it binds the route it would send on as the peer mesh does
+      // (mesh/peer-generation.js), then answers.
+      async generate(request, controls) {
+        asked.push(request.model.id);
+        const privacyRequest = { model: { id: served.id, identity: served.identity, adapters: [] }, privacy: request.privacy };
+        const privacyBinding = await bindExecutionRoute(privacyRequest, plaintextExecutionRoute(privacyRequest, { recipients: [ANSWERING],
+          route: { schema: 'reploid.mesh-route/v1', providerId: ANSWERING, offerId: 'offer-node-server-test', backend: 'doppler' } }));
+        const approved = await controls.requestApproval({ threadId: request.threadId, attemptId: request.attemptId, modelId: served.id,
+          modelIdentity: served.identity, adapterIdentities: [], providerId: ANSWERING, recipientIdentity: ANSWERING, recipients: [ANSWERING],
+          input: { messages: request.messages }, privacyBinding });
+        if (approved !== true) throw new Error('The test route was not approved');
+        const content = 'The Node server answered this question.';
+        return { model: served.id, modelIdentity: served.identity, provider: 'doppler', adapterIdentities: [], content,
+          completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 7, generatedTokenCount: 6, stopReason: 'eos-token' } };
+      } } });
+  const server = createServer(api.handle);
+  await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
+  const nodeServer = `http://127.0.0.1:${server.address().port}`;
+  const sockets = [];
+  page.on('websocket', socket => sockets.push(socket.url()));
+  await page.addInitScript(() => {
+    window.peerConnections = 0;
+    const Native = window.RTCPeerConnection;
+    if (Native) window.RTCPeerConnection = class extends Native { constructor(...args) { super(...args); window.peerConnections += 1; } };
+  });
+  try {
+    await page.goto(`/?server=${encodeURIComponent(nodeServer)}`);
+    await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Ready$/, { timeout: 30000 });
+    await page.locator('[data-composer-input]').fill('Say hello.');
+    await page.locator('[data-composer-send]').click();
+    const permission = page.locator('[data-remote-permission] [data-remote-permission-allow]');
+    const answer = page.locator('[data-message-stream] [data-message-role=assistant]').last();
+    await expect(answer.or(permission)).toBeVisible({ timeout: 30000 });
+    if (await permission.isVisible()) await allowRemoteOnce(page);
+    await expect(answer).toContainText('The Node server answered this question.', { timeout: 30000 });
+    expect(asked).toEqual([served.id]);
+    expect(sockets).toEqual([]);
+    expect(await page.evaluate(() => window.peerConnections)).toBe(0);
+  } finally {
+    await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); });
+  }
+});
+
   });
 
   test.describe("@ui document-comparison", () => {

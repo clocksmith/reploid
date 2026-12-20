@@ -25,6 +25,8 @@ export function usableStatus(status: string | null | undefined): boolean;
 export function preparingStatus(status: string | null | undefined): boolean;
 export function selectableStatus(status: string | null | undefined): boolean;
 export function storedHere(model: ModelLike | null | undefined): boolean;
+/** A computer the page can reach would take a request for this model now: one it sees, or the Node server that serves it. */
+export function reachableNow(model: ModelLike | null | undefined): boolean;
 export function servesPublicAnswers(model: ModelLike): boolean;
 export function sharedModelChoice(model: ModelLike): boolean;
 

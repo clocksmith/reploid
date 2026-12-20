@@ -211,7 +211,8 @@ export function createChatSession({
     if (known?.partition || !whole.length || adapters.length > 1 || adapters.some(adapter => !adapter)) return [];
     return [{ ...(known ?? { id: row.id, identity: row.identity, name: row.id, provider: 'doppler' }), adapters,
       ...(adapters.length ? { name: adapters[0].name, selectionId: row.id + '/' + adapters[0].id } : {}),
-      availability: whole.some(route => route.availability === 'ready') ? 'ready' : 'busy', providerIds: [], reachableProviderIds: [] }];
+      // The server's own computers are not seen here: `served` marks a model the server answers for (chat-view.js reachableNow).
+      availability: whole.some(route => route.availability === 'ready') ? 'ready' : 'busy', providerIds: [], reachableProviderIds: [], served: true }];
   });
   // Discovery has seen enough once a public computer advertises a whole model it serves over an open channel: from
   // then on "Finding computers…" would only hide a computer that can answer. A private pool's model or a split route

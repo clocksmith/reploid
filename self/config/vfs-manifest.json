@@ -215,6 +215,7 @@
     "capabilities/cognition/symbolic/rule-unification.js",
     "capabilities/cognition/symbolic/symbol-grounder.js",
     "capabilities/cognition/vector-math.js",
+    "capabilities/communication/chosen-server.js",
     "capabilities/communication/consensus.js",
     "capabilities/communication/library-adapter.js",
     "capabilities/communication/swarm-join-policy.js",

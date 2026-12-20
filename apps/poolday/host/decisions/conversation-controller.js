@@ -31,7 +31,7 @@ import { answerChoiceOf, findAnswerChoice, readAnswerChoice, writeAnswerChoice }
 import { localOutputTokenUsage, reportedOutputTokenUsage } from './computer-token-usage.js';
 import { projectModelChoices } from './model-choices.js';
 import { promptDisclosure, promptExposure } from './prompt-disclosure.js';
-import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
+import { FEATURED_CHAT_MODEL_FAMILIES, featuredChatModelRank, modelKey, preparingStatus, reachableNow, selectableStatus, servesPublicAnswers, storedHere, localBindingLimitMessage } from './model-state.js';
 import { answeringNames, createTranscript, sentToName } from './transcript.js';
 import { attemptComputerIds, attemptPin, conversationPin } from './attempt-computer.js';
 import { createDownloadDialog } from './download-dialog.js';
@@ -81,7 +81,7 @@ const starterGroups = [
 ];
 
 function readyPublicSelection(model) {
-  return !!model && servesPublicAnswers(model) && model.networkAvailability === 'ready' && !!model.reachableProviderIds?.length;
+  return !!model && servesPublicAnswers(model) && model.networkAvailability === 'ready' && reachableNow(model);
 }
 
 function readyBaseModel(model, local) {
@@ -271,7 +271,8 @@ function conversationComputer(state, thread, model, execution) {
     || computerName(computerLabel(state, pin.recipient));
   const own = new Set([pin.recipient, ...(attempt ? attemptComputerIds(attempt) : [])].map(canonical));
   const serving = new Set((model.providerIds || []).map(canonical));
-  const offline = ![...serving].some(id => own.has(id));
+  // A Node server's computers are not seen here; the server sends only to the pinned one, or refuses.
+  const offline = model.served !== true && ![...serving].some(id => own.has(id));
   const routeChanged = !offline && execution.source === 'local';
   return { kind: 'remote', name, identity: pin.recipient, attemptId: pin.attemptId, offline, routeChanged,
     available: !offline && !routeChanged, others: [...serving].some(id => !own.has(id)) };
@@ -509,7 +510,7 @@ export function createConversationController(session, {
     if (!candidates.length) return false;
     const bestRank = Math.min(...candidates.map(preferenceRank));
     return candidates.some(model => preferenceRank(model) === bestRank
-      && model.networkAvailability === 'ready' && model.reachableProviderIds?.length > 0);
+      && model.networkAvailability === 'ready' && reachableNow(model));
   };
   const choiceWaitOver = state => state.peerDiscoveryTimedOut === true && state.discoveryPhase === 'observed';
   const choiceSettled = state => choiceWaitOver(state) || (state.discoveryPhase === 'observed' && topPreferredReady(state));
@@ -666,7 +667,7 @@ export function createConversationController(session, {
     const model = state.models?.find(item => modelKey(item) === currentKey);
     return !disposed && !provisionalChoice(state) && holdable(state, model, effectiveLocation(state))
       && queueScope(state, model) === intent.scope && model.networkAvailability === 'ready'
-      && model.reachableProviderIds?.length > 0 && pinServes(state, model);
+      && reachableNow(model) && pinServes(state, model);
   }
   /** A conversation pinned to a remote computer: its sends wait for that computer, whatever its execution location. */
   const pinnedRemote = state => conversationPin(state.activeThread)?.kind === 'remote';
@@ -1178,7 +1179,7 @@ export function createConversationController(session, {
         && latest.remoteNetworkId === state.remoteNetworkId && latest.remoteAnswersEnabled === state.remoteAnswersEnabled
         && (threadLocation === 'network' || targetThreadId != null && pinnedRemote(latest)) && allowsOpenPlaintext(threadPrivacy)
         && modelIdentity(current) === modelIdentity(model)
-        && current?.networkAvailability === 'ready' && !!current.reachableProviderIds?.length && pinServes(latest, current);
+        && current?.networkAvailability === 'ready' && reachableNow(current) && pinServes(latest, current);
     };
     const dispatch = async () => {
       try {

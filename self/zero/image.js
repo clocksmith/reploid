@@ -18,7 +18,7 @@ const sourceAssets = new Set(['instance.js', 'sw.js', 'zero/config.json', 'zero/
   'config/file-tool-schemas.json', 'config/hosted-api.json', 'vendor/reploid/config/defaults.json',
   'vendor/reploid/config/request-overrides.json', 'vendor/reploid/config/schema.json',
   'vendor/reploid/rules/routing.rules.json', 'core/vendor/ACORN-LICENSE.txt',
-  'capabilities/communication/swarm-join-policy.js', 'config/reploid-library.json', 'config/swarm-bootstrap.json',
+  'capabilities/communication/swarm-join-policy.js', 'capabilities/communication/chosen-server.js', 'config/reploid-library.json', 'config/swarm-bootstrap.json',
   'vendor/reploid/mesh/computer-identity.policy.json',
   'vendor/reploid/mesh/partitions/partition-receiver-policy.json', 'vendor/reploid/rules/contribution.rules.json',
   'vendor/reploid/transport/capability-directory-policy.json', 'vendor/reploid/transport/introduction-policy.json',
