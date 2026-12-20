@@ -8,19 +8,7 @@
  * partitions therefore use its shaders.
  */
 import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL,
-  DOPPLER_TOOLING_URL, DOPPLER_TRAINING_URL, selectDopplerBrowserAssets } from '../config/doppler-local-models.js';
-
-/**
- * Applies the page's dopplerBase parameter and saved base (doppler-asset-base.js) to `target`, the page's window, for
- * every loader here. Called once by a page before its application loads (page.js).
- */
-export function chooseDopplerPageBuild({ pageUrl = globalThis.location.href, openStorage = () => globalThis.localStorage, target = globalThis } = {}) {
-  const assets = selectDopplerBrowserAssets({ pageUrl, openStorage });
-  Object.assign(target, { DOPPLER_BASE_URL: assets.baseUrl, REPLOID_DOPPLER_MODULE_URL: assets.moduleUrl,
-    REPLOID_DOPPLER_KERNEL_BASE_URL: assets.kernelBaseUrl, REPLOID_DOPPLER_STORAGE_MODULE_URL: assets.storageModuleUrl,
-    __DOPPLER_KERNEL_BASE_PATH__: assets.kernelBaseUrl });
-  return assets;
-}
+  DOPPLER_TOOLING_URL, DOPPLER_TRAINING_URL } from '../config/doppler-local-models.js';
 
 const absolute = (path, base = globalThis.location.href) => new URL(path, base).href;
 const moduleUrl = () => globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL;

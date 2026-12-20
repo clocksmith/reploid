@@ -251,5 +251,9 @@ describe('Other Doppler base readers', () => {
     expect(html.indexOf('choosePageBuild(')).toBeGreaterThan(0);
     expect(html.indexOf('choosePageBuild(')).toBeLessThan(html.indexOf('import(`${productBundle}'));
     expect(html).not.toMatch(/DOPPLER/);
+    // Before the application, the page fetches only the address rules: no model catalog.
+    const imports = file => [...readRepoFile(file).matchAll(/^(?:import|export) [^;]*? from '([^']+)';/gm)].map(match => match[1]);
+    expect(imports('shared/engine/page.js')).toEqual(['./doppler-page.js']);
+    expect(imports('shared/engine/doppler-page.js')).toEqual(['../config/doppler-asset-base.js']);
   });
 });
