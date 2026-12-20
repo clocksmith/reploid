@@ -36,6 +36,10 @@
       "types": "./src/inference/index.d.ts",
       "import": "./src/inference/index.js"
     },
+    "./inference/network": {
+      "types": "./src/inference/network.d.ts",
+      "import": "./src/inference/network.js"
+    },
     "./inference/homomorphic": {
       "types": "./src/inference/protected.d.ts",
       "import": "./src/inference/protected.js"

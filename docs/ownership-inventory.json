@@ -23,7 +23,7 @@
     "apps/poolday": 358,
     "self": 474,
     "shared": 1672,
-    "packages/reploid/src": 255
+    "packages/reploid/src": 256
   },
   "pendingMoves": 0,
   "violations": [],
@@ -13984,6 +13984,11 @@
     {
       "served": "vendor/reploid/inference/index.js",
       "source": "packages/reploid/src/inference/index.js",
+      "owner": "packages/reploid/src"
+    },
+    {
+      "served": "vendor/reploid/inference/network.js",
+      "source": "packages/reploid/src/inference/network.js",
       "owner": "packages/reploid/src"
     },
     {

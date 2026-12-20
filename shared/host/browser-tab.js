@@ -7,7 +7,7 @@
  *   const plan = await tab.inference.prepare(...);   // the client API, @reploid/core/inference
  *
  * `network` is the connection itself (work-swarm.js), for an app that shows computers, sharing and earning.
- * A page that only asks needs less: self/zero/request-inference.js.
+ * A page that only asks needs less: @reploid/core/inference/network.
  */
 import { LOCAL_DOPPLER_MODELS } from '../config/doppler-local-models.js';
 import { engine } from '../engine/browser.js';

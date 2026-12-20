@@ -9,6 +9,7 @@ One requester-side inference API (`@reploid/core/inference`) shared by the brows
 Owns capabilities, prepare/run, route pinning, plan expiry, admission, events, results and receipts.
 Hosts supply `resolveRoute` (describe, send nothing) and `execute` (the existing peer binding).
 [`http-client.js`](http-client.js) is the same API on a Node server; its routes are in [server](../../../../server/CATSCAN.md).
+[`network.js`](network.js) is the same API for a page that only asks other computers; the app supplies the room to join.
 The [conversation workspace](../chat/CATSCAN.md) owns history and approval; the peer policy compiler and backend registry live in `chat/execution-policy.js`.
 
 ## Scope

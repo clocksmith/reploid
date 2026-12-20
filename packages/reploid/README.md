@@ -40,6 +40,7 @@ charter states what it owns and guarantees; the table only says where to look.
 | @reploid/core/resident | Scoped resident model execution adapter |  |
 | @reploid/core/improve | Existing signed improvement episode ledger and promotion-readiness checks |  |
 | @reploid/core/inference | Requester-side inference API shared by the browser, the CLI and the SDK | [inference](src/inference/CATSCAN.md) |
+| @reploid/core/inference/network | The same API for a page that only asks other computers and never answers for them | [inference](src/inference/CATSCAN.md) |
 | @reploid/core/inference/homomorphic | Unreviewed execution port for encrypted inputs; off unless a host passes it and the flag | [inference](src/inference/CATSCAN.md) |
 | @reploid/core/inference/secret-sharing | Unreviewed execution port for secret-shared splits; off unless a host passes it and the flag | [inference](src/inference/CATSCAN.md) |
 | @reploid/core/retrieval | Search provider, passage extractor and support checker interfaces; provenance records and citation checks | [retrieval](src/retrieval/CATSCAN.md) |

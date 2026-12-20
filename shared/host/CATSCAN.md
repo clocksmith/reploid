@@ -30,7 +30,7 @@ Outputs: `openBrowserTab()` gives `inference` ([client API](../../packages/replo
 Evidence: [client API](../../tests/integration/client-api-contract.test.js), [routes](../../tests/unit/tab-inference.test.js), [races](../../tests/unit/work-swarm-lifecycle.test.js), [choices](../../tests/unit/network-choices.test.js), `npm run verify:ownership-inventory`.
 
 ## Non-goals
-- A page that only asks; [Zero's host](../../self/zero/request-inference.js) is smaller.
+- A page that only asks; [`@reploid/core/inference/network`](../../packages/reploid/src/inference/network.js) is smaller.
 
 ## Freedom
 Any mechanism that preserves these boundaries.

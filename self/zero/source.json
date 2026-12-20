@@ -303,6 +303,11 @@
       "sha256": "732925ad4dda550e448346c5a131cc770d5eca28762c860ac1e55b896c11f061"
     },
     {
+      "path": "vendor/reploid/inference/network.js",
+      "bytes": 6995,
+      "sha256": "3b42c47da84cee2fd8b0bffa2e44d63bb75aedd72d92e3d89768a45ea459adc9"
+    },
+    {
       "path": "vendor/reploid/inference/protection-evidence.js",
       "bytes": 5090,
       "sha256": "1fb66360bc4937fc2aac8e52d1fe1e11c5e82b8454d6b6a9549bb06f43ecb403"
@@ -554,8 +559,8 @@
     },
     {
       "path": "zero/request-inference.js",
-      "bytes": 8101,
-      "sha256": "6ef49b27fcb43c1a78ac2965c3a6591c3c16528cd6b138d2e63b601cc09751da"
+      "bytes": 1709,
+      "sha256": "b7eb6b9f48649036395325ef6b3cc6f712a0421e106bb6c862dddb13b94f5c58"
     },
     {
       "path": "zero/store.js",

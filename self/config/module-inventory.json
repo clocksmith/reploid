@@ -3021,7 +3021,7 @@
     {
       "path": "self/host/browser-tab.js",
       "owner": "self",
-      "sha256": "sha256:f2d09a0d10d0f2f22b6d46a0a99651a7758bfe8772f1ef040d2232768a529f51",
+      "sha256": "sha256:e7673e823215e2275990df5dbf8f59cbe7ffcea51071c3eecf8bda7efe9cc6db",
       "imports": [
         "../config/doppler-local-models.js",
         "../engine/browser.js",
@@ -17607,6 +17607,18 @@
       ]
     },
     {
+      "path": "vendor/reploid/inference/network.js",
+      "owner": "vendor",
+      "sha256": "sha256:3b42c47da84cee2fd8b0bffa2e44d63bb75aedd72d92e3d89768a45ea459adc9",
+      "imports": [
+        "../artifacts/identity.js",
+        "../mesh/generation-settings.js",
+        "../mesh/peer-generation.js",
+        "../transport/room.js",
+        "./index.js"
+      ]
+    },
+    {
       "path": "vendor/reploid/inference/protected.js",
       "owner": "vendor",
       "sha256": "sha256:2ec5e876112930acfb0f8968230e97e1b81f23760a45e2393badbfb365ba1c58",
@@ -18969,18 +18981,14 @@
     {
       "path": "zero/request-inference.js",
       "owner": "zero",
-      "sha256": "sha256:6ef49b27fcb43c1a78ac2965c3a6591c3c16528cd6b138d2e63b601cc09751da",
+      "sha256": "sha256:b7eb6b9f48649036395325ef6b3cc6f712a0421e106bb6c862dddb13b94f5c58",
       "imports": [
         "../capabilities/communication/swarm-join-policy.js",
         "../config/reploid-library.json",
         "../config/swarm-bootstrap.json",
         "../instance.js",
-        "../vendor/reploid/artifacts/identity.js",
         "../vendor/reploid/config/index.js",
-        "../vendor/reploid/inference/index.js",
-        "../vendor/reploid/mesh/generation-settings.js",
-        "../vendor/reploid/mesh/peer-generation.js",
-        "../vendor/reploid/transport/room.js"
+        "../vendor/reploid/inference/network.js"
       ]
     },
     {

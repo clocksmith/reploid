@@ -70,8 +70,9 @@ when it holds the model, and otherwise on one other computer or an approved spli
 It also answers for others and shares model files as the person chose, and loads no
 Poolday code. Poolday's conversations use the same API
 ([`tab-inference.js`](../shared/host/tab-inference.js)). A tab that
-only asks, as Zero and X do, uses `openRequestInference().inference`
-([`request-inference.js`](../self/zero/request-inference.js)). The Node server's is `createParticipantInference({ participant })`
+only asks, as Zero and X do, uses `openNetworkInference({ room }).inference` from
+`@reploid/core/inference/network`; `room` says which network to join
+([Zero's](../self/zero/request-inference.js)). The Node server's is `createParticipantInference({ participant })`
 ([`participant-inference.js`](../server/participant-inference.js)). A page or
 program elsewhere uses the Node server through
 `createInferenceClient({ baseUrl, token })`, which has the same methods, events
