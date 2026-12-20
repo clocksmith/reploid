@@ -45,6 +45,26 @@ export function createTextApi({ participant, authenticate, authorize, accounting
       throw Object.assign(Error('Selected distributed route is unavailable or not qualified for this API'), { status: 503 });
     }
   };
+  const narrowPolicy = async (request, controls) => {
+    // The operator's policy bounds every request. The caller's requirements arrive compiled by the inference
+    // API (the standard ones when the body has no extension) and may only narrow it, never widen it.
+    const operator = assertAvailableExecutionPolicy(executionPolicyFor === null ? createExecutionPolicy()
+      : await executionPolicyFor(structuredClone(request), controls));
+    const caller = assertAvailableExecutionPolicy(request.privacy);
+    // The caller's metadata allowance always narrows the operator's, whatever the placement.
+    let privacy = assertAvailableExecutionPolicy({ ...operator, leakage: operator.leakage.filter(item => caller.leakage.includes(item)) });
+    if (operator.placement !== 'network-allowed' && caller.recipients.kind === 'named') {
+      throw Object.assign(Error('Network execution is not authorized by this API operator'), { status: 403 });
+    }
+    if (operator.placement === 'network-allowed') {
+      if (caller.placement !== 'network-allowed') throw Object.assign(Error('This API runs requests on network participants only'), { status: 403 });
+      const allowed = operator.recipients.kind === 'open' ? null : operator.recipients.ids;
+      const ids = caller.recipients.kind === 'open' ? allowed : caller.recipients.ids.filter(id => !allowed || allowed.includes(id));
+      if (ids !== null && !ids.length) throw Object.assign(Error('Requested participants are not authorized by this API operator'), { status: 403 });
+      privacy = assertAvailableExecutionPolicy({ ...privacy, recipients: ids === null ? operator.recipients : { kind: 'named', ids } });
+    }
+    return privacy;
+  };
   const execute = (request, controls) => { assertRoute(request); return participant.generate(request, controls); };
   const requester = { ...participant,
     /**
@@ -55,29 +75,15 @@ export function createTextApi({ participant, authenticate, authorize, accounting
       if (!accounting) return { kind: 'free' };
       return typeof accounting.chargeCeiling === 'function' ? accounting.chargeCeiling(structuredClone(request), controls) : null;
     },
+    /** The caller's policy within the operator's, or a 403. A plan has no messages yet, so the operator's port gets none then. */
+    narrowPolicy,
     getState() {
       const state = participant.getState();
       return { ...state, models: (state.models || []).filter(model => !model.partition || availablePartitionRoute(model, approvals)) };
     },
     async generate(request, controls) {
       assertRoute(request);
-      // The operator's policy bounds every request. The caller's requirements arrive compiled by the inference
-      // API (the standard ones when the body has no extension) and may only narrow it, never widen it.
-      const operator = assertAvailableExecutionPolicy(executionPolicyFor === null ? createExecutionPolicy()
-        : await executionPolicyFor(structuredClone(request), controls));
-      const caller = assertAvailableExecutionPolicy(request.privacy);
-      // The caller's metadata allowance always narrows the operator's, whatever the placement.
-      let privacy = assertAvailableExecutionPolicy({ ...operator, leakage: operator.leakage.filter(item => caller.leakage.includes(item)) });
-      if (operator.placement !== 'network-allowed' && caller.recipients.kind === 'named') {
-        throw Object.assign(Error('Network execution is not authorized by this API operator'), { status: 403 });
-      }
-      if (operator.placement === 'network-allowed') {
-        if (caller.placement !== 'network-allowed') throw Object.assign(Error('This API runs requests on network participants only'), { status: 403 });
-        const allowed = operator.recipients.kind === 'open' ? null : operator.recipients.ids;
-        const ids = caller.recipients.kind === 'open' ? allowed : caller.recipients.ids.filter(id => !allowed || allowed.includes(id));
-        if (ids !== null && !ids.length) throw Object.assign(Error('Requested participants are not authorized by this API operator'), { status: 403 });
-        privacy = assertAvailableExecutionPolicy({ ...privacy, recipients: ids === null ? operator.recipients : { kind: 'named', ids } });
-      }
+      const privacy = await narrowPolicy(request, controls);
       controls.signal.throwIfAborted();
       request = { ...request, privacy };
       return accounting ? accounting.run(request, controls, (nextRequest = request, nextControls = controls) => execute(nextRequest, nextControls))

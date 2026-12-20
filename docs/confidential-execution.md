@@ -423,8 +423,10 @@ status. `run` and `attach` stream server-sent events.
   origin is refused unless the operator lists that exact origin
   (`textApi.inferenceOrigins` on a fleet requester).
 - **Permission.** The operator's policy, credit cap and recipient check apply as
-  they do on the other routes. A caller that passes `approve` is asked as well,
-  before anything is sent.
+  they do on the other routes, to the plan as well as the run. `prepare` carries
+  no messages, so an operator whose credit cap needs an accepted quote for the
+  exact messages cannot plan here and refuses. A caller that passes `approve` is
+  asked as well, before anything is sent.
 - **Lost connections.** Closing the connection does not cancel the run. The
   client rejoins at the next event. A run nobody reads for 60 seconds is
   cancelled, and none lasts longer than the server's time limit. If the client

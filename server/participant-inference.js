@@ -3,6 +3,8 @@ import { createInference, executionError, FREE } from '../shared/vendor/reploid/
 
 const sameAdapters = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
+
 /** The whole model a pin names, if another computer serves it now. */
 export const servedWholeModel = (participant, pin) => (participant.getState().models || []).find(candidate => !candidate.partition && !candidate.canonical
   && candidate.id === pin.id && candidate.identity === pin.identity && ['ready', 'busy'].includes(candidate.availability)
@@ -13,21 +15,25 @@ export const servedWholeModel = (participant, pin) => (participant.getState().mo
  * needs nothing else from this host. A caller that has already chosen a route passes it as `context` ({ route, stages,
  * threadId }), as `ask` does. Without one, only a whole model on one other computer is offered, because the caller of a
  * split checks its stages itself. Charge: the participant's own `chargeCeiling`; one without that port has no credit path
- * and is free. `maxRuns` is createInference's.
+ * and is free. Its optional `narrowPolicy` holds an operator's limits on recipients. `maxRuns` is createInference's.
  */
 export function createParticipantInference({ participant, maxRuns }) {
   const limitOf = generation => generation.maxOutputTokens === null ? {}
     : { settings: normalizeGenerationSettings({ maxOutputTokens: generation.maxOutputTokens }) };
   return createInference({ ...(maxRuns === undefined ? {} : { maxRuns }),
-    async resolveRoute({ model, policy, generation }, { context } = {}) {
+    async resolveRoute({ model, policy, generation }, { signal, context } = {}) {
       const route = context?.route ?? servedWholeModel(participant, model);
-      const maxCharge = route && typeof participant.chargeCeiling === 'function'
-        ? await participant.chargeCeiling({ model: structuredClone(route), ...limitOf(generation) }, context?.controls) : FREE;
+      const request = route && { model: structuredClone(route), ...limitOf(generation) }, controls = { ...context?.controls, signal };
+      const maxCharge = route && typeof participant.chargeCeiling === 'function' ? await participant.chargeCeiling(request, controls) : FREE;
       if (context?.stages) return { shape: 'split', backend: 'doppler-partition-plaintext/v1', participants: context.stages, selection: 'all',
         planIdentity: route.partition.planId ?? null, maxCharge };
       // Nothing below leaves this process, so a request that must stay on this device has no route here.
-      if (policy.placement !== 'network-allowed' || !route) {
-        throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'No ready provider serves this model. Nothing was sent.');
+      if (policy.placement !== 'network-allowed' || !route) throw unavailable('No ready provider serves this model.');
+      // An operator's limits apply to the plan as they do to the run, so a plan never names a computer the run would refuse.
+      if (typeof participant.narrowPolicy === 'function') {
+        try { policy = await participant.narrowPolicy({ ...request, privacy: policy }, controls); }
+        catch (error) { throw error?.status === 403 ? unavailable(`${error.message}.`) : error; }
+        if (policy.placement !== 'network-allowed' || policy.recipients.kind === 'none') throw unavailable('This server may not send this request to any computer.');
       }
       return policy.recipients.kind === 'named'
         ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge }

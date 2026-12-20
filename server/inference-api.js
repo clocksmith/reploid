@@ -41,6 +41,12 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
   const requests = createHttpRequestOwner({ timeoutMs: policy.controlChannel.timeoutMs });
   const admitted = requesterAdmissionOf(participant);
   const callers = new Map(), active = new Set();
+  const { maxOutputCharacters } = policy.inputLimits;
+  const bounded = { ...participant, async generate(request, controls) {
+    const result = await participant.generate(request, controls);
+    if (result?.content?.length > maxOutputCharacters) throw Error('Output text limit exceeded');
+    return result;
+  } };
 
   const json = (res, status, body) => {
     if (res.destroyed || res.writableEnded) return;
@@ -64,7 +70,7 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
         if (!idle) throw fail(429, 'Too many callers have running requests');
         callers.delete(idle[0]);
       }
-      caller = { subject, principal: freeze({ subject }), inference: createParticipantInference({ participant, maxRuns: MAX_RUNS_PER_CALLER }),
+      caller = { subject, principal: freeze({ subject }), inference: createParticipantInference({ participant: bounded, maxRuns: MAX_RUNS_PER_CALLER }),
         plans: new Map(), entries: new Map() };
       callers.set(subject, caller);
     }
@@ -82,11 +88,13 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
       res.setHeader('access-control-allow-private-network', 'true');
       return;
     }
-    if (!URL.canParse(origin) || new URL(origin).host !== req.headers.host) throw fail(403, 'This browser origin may not call this API');
+    // A proxy may end TLS before this server, so only an encrypted connection here proves which scheme the page must have.
+    const page = URL.canParse(origin) ? new URL(origin) : null;
+    if (page?.host !== req.headers.host || req.socket?.encrypted && page.protocol !== 'https:') throw fail(403, 'This browser origin may not call this API');
   }
 
   const frame = (event, data, id = null) => `event: ${event}\n${id === null ? '' : `id: ${id}\n`}data: ${JSON.stringify(data)}\n\n`;
-  const ask = (res, approval) => res.write(frame('approval', { approvalId: approval.id, preview: approval.preview, route: approval.route }));
+  const ask = (res, approval) => !res.destroyed && !res.writableEnded && res.write(frame('approval', { approvalId: approval.id, preview: approval.preview, route: approval.route }));
 
   /** Write one run's events after event number `afterEvent`, until it ends or this connection does. */
   async function stream(entry, res, afterEvent = -1) {
@@ -170,13 +178,14 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
       const stop = new AbortController();
       const controls = { principal: caller.principal, onDelta({ text }) {
         written += text.length;
-        if (written > policy.inputLimits.maxOutputCharacters) throw Error('Output text limit exceeded');
+        if (written > maxOutputCharacters) throw Error('Output text limit exceeded');
       } };
       const started = await caller.inference.run(input, { context: { controls }, attemptId, signal: stop.signal,
         approve: (preview, route) => approveDisclosure(entry, request, approval === 'caller', preview, route, stop.signal) });
       // Every stop goes through one signal, so it also ends a wait for the caller's approval.
       entry.run = { ...started, cancel: reason => stop.abort(reason) };
       entry.deadline = setTimeout(() => entry.run.cancel(new Error('The request reached this server\'s time limit')), runTimeoutMs);
+      entry.deadline.unref?.();
       entry.run.result.finally(settle).catch(() => {});
       while (caller.entries.size > MAX_RUNS_PER_CALLER) {
         const ended = [...caller.entries].find(([, value]) => !active.has(value));

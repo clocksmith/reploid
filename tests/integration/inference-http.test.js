@@ -25,7 +25,7 @@ const collect = async (events, until = () => false) => {
   return seen.map(event => event.type === 'output.delta' ? event.text : event.type);
 };
 
-async function boot({ parts = ['one ', 'two'], gate = Promise.resolve(), authorize = async () => true, inference = {} } = {}) {
+async function boot({ parts = ['one ', 'two'], gate = Promise.resolve(), authorize = async () => true, inference = {}, recipients = { kind: 'open', ids: [] } } = {}) {
   const seen = { generated: 0, signals: [] };
   const participant = { executionClass: 'public-pool', getState: () => ({ models: [model] }), async generate(request, controls) {
     seen.generated++; seen.signals.push(controls.signal);
@@ -44,7 +44,7 @@ async function boot({ parts = ['one ', 'two'], gate = Promise.resolve(), authori
   } };
   const api = createTextApi({ participant, production: false, allowUnbilledTest: true, authorize, inference,
     authenticate: async req => /^Bearer (\w+)$/.test(req.headers.authorization || '') ? { subject: req.headers.authorization.slice(7) } : null,
-    executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) });
+    executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients }) });
   const server = http.createServer(api.handle);
   await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
   cleanup.push(async () => { await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); }); });
@@ -121,6 +121,23 @@ it('refuses callers without a credential, operations the operator denies, and ma
   // A refused run frees its place: both places are usable again.
   denied.clear();
   expect(await (await start(client(), 'after')).result).toMatchObject({ status: 'completed' });
+});
+
+it('plans only for computers the operator allows', async () => {
+  const planned = async (recipients, participants) => {
+    const { client, seen } = await boot({ recipients });
+    const request = { model: { id: model.id, identity: model.identity }, execution: { ...execution, participants } };
+    const { capabilities } = await client().listCapabilities({ model: request.model, constraints: { participants } });
+    const { status, code } = capabilities.find(row => row.protection === 'plaintext');
+    const plan = await client().prepare(request).catch(error => error.code);
+    expect(seen.generated).toBe(0);
+    return { status, code, participants: plan.route?.participants ?? plan };
+  };
+  const named = ids => ({ kind: 'named', ids }), allowed = named(['peer:provider']);
+  expect(await planned(allowed, { kind: 'open' })).toEqual({ status: 'available', code: null, participants: ['peer:provider'] });
+  const refused = { status: 'unavailable', code: 'EXECUTION_ROUTE_UNAVAILABLE', participants: 'EXECUTION_ROUTE_UNAVAILABLE' };
+  expect(await planned(allowed, named(['peer:other']))).toEqual(refused);
+  expect(await planned({ kind: 'none', ids: [] }, { kind: 'open' })).toEqual(refused);
 });
 
 it('answers only listed browser origins and pages of this same server', async () => {
