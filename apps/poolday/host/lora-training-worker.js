@@ -1,11 +1,11 @@
 /** Worker isolation keeps training separate from the chat pipeline and adapter state. */
 import { createDopplerTrainingExecutor } from './lora-training-executor.js';
 import policy from '../config/lora-training.json' with { type: 'json' };
-import { DOPPLER_TRAINING_URL } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 const controller = new AbortController();
 const executor = createDopplerTrainingExecutor({ policy,
   modelUrl: new URL(policy.modelPath, self.location.origin).href,
-  loadRuntime: () => import(DOPPLER_TRAINING_URL),
+  loadRuntime: () => engine.load('training'),
   onProgress: progress => self.postMessage({ progress }) });
 self.addEventListener('message', async ({ data }) => {
   if (data.action === 'cancel') { controller.abort(new Error('Training stopped')); return; }

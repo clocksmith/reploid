@@ -1,13 +1,14 @@
 /** Read-only, origin-wide inventory. Cached bytes are not a prepared GPU session.
  * The execution loader verifies every file again and refuses missing bytes. */
-import { DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 
 export const MODEL_CACHE_EVENT = 'reploid:model-cache-changed';
 const namespace = 'reploid-chat-artifacts-v1';
 const key = file => `${file.hashAlgorithm}-${file.hash}`;
 
 export async function findCachedModels({ models = LOCAL_DOPPLER_MODELS, storage = globalThis.navigator?.storage,
-  loadTooling = () => import(globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL) } = {}) {
+  loadTooling = () => engine.load('modelStore') } = {}) {
   if (!storage?.getDirectory) return [];
   const doppler = [];
   try {

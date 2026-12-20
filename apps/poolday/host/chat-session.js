@@ -44,7 +44,8 @@ import { attachmentInput, comparisonInput, comparisonSources, comparisonExport, 
 import { readonlyView } from './readonly-view.js';
 import profile from '../../../shared/config/work-profile.json' with { type: 'json' };
 import requesterWeights from '../config/requester-weights.json' with { type: 'json' };
-import { DOPPLER_MODULE_URL, LOCAL_DOPPLER_MODELS, findCatalogModel, sameCatalogModel } from '../../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS, findCatalogModel, sameCatalogModel } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 import { openCanonicalChatHistory } from './chat-history.js';
 export { openChatHistory } from './chat-history.js';
 
@@ -162,7 +163,7 @@ export function createChatSession({
   let cachedModels = [], failedLocalModel = null, cacheInventoryReady = false, triedAutomaticDownload = false;
   let unsavedDownloadOptOut = false;
   const downloadSizes = new Map();
-  let fitRegistry;
+  let fitSizes;
   const hasStoredFiles = model => !zeroRequesterWeights && !model.partition && !model.adapters?.length
     && cachedModels.some(item => sameCatalogModel(item, model));
   const isCached = model => failedLocalModel !== model.id && hasStoredFiles(model);
@@ -679,13 +680,12 @@ export function createChatSession({
     },
     async getLocalModelFit(model, { signal } = {}) {
       assertOpen();
-      if (!fitRegistry) fitRegistry = fetch(new URL('config/quickstart-registry.json', new URL(DOPPLER_MODULE_URL, location.href)),
-        { signal: AbortSignal.timeout(8000) }).then(response => response.ok ? response.json() : null)
+      fitSizes ||= engine.load('modelSizes').then(({ readModelSizes }) => readModelSizes({ signal: AbortSignal.timeout(8000) }))
         .catch(() => null);
-      const [registry, storage] = await Promise.all([fitRegistry,
+      const [sizes, storage] = await Promise.all([fitSizes,
         Promise.resolve().then(() => globalThis.navigator?.storage?.estimate?.()).catch(() => null)]);
       signal?.throwIfAborted();
-      const entry = registry?.models?.find(row => row.modelId === model.id);
+      const entry = sizes?.get(model.id);
       const catalogFile = model.source?.files.find(item => item.role === 'model-manifest');
       let sizeBytes = downloadSizes.get(modelDownloadKey(model)) ?? (model.adapters?.length ? null : entry?.sizeBytes) ?? null;
       if (sizeBytes === null && catalogFile?.url?.startsWith('/config/model-manifests/')) {
@@ -694,7 +694,7 @@ export function createChatSession({
       }
       const freeBytes = Number.isFinite(storage?.quota) && Number.isFinite(storage?.usage)
         ? Math.max(0, storage.quota - storage.usage) : null;
-      return { sizeBytes, freeBytes, gpuBytes: model.adapters?.length ? null : entry?.quickstartRequirements?.vramRequiredBytes ?? null };
+      return { sizeBytes, freeBytes, gpuBytes: model.adapters?.length ? null : entry?.gpuBytes ?? null };
     },
     checkLocalGraphics() {
       assertOpen();

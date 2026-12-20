@@ -34,7 +34,19 @@ export const ENGINE_CAPABILITIES = Object.freeze({
   /** Hash model files. */
   storage: Object.freeze(['createBlake3Hasher']),
   /** Say which adapter features a model manifest needs. */
-  gpuNeeds: Object.freeze(['readModelGpuNeeds'])
+  gpuNeeds: Object.freeze(['readModelGpuNeeds']),
+  /** List, read and remove the models a browser keeps. */
+  modelStore: Object.freeze(['computeHash', 'deleteStorageEntry', 'listModels', 'listStorageInventory', 'openModelReadSession']),
+  /** Download a whole model, or reopen a downloaded one. */
+  modelCache: Object.freeze(['ensureModelCachedSource', 'loadPersistentModelSource']),
+  /** Open a model from files the caller supplies. */
+  modelFiles: Object.freeze(['createArtifactStorageContext']),
+  /** Open a downloaded model's stored files directly. */
+  modelDirectory: Object.freeze(['openModelDirectory', 'usesPinnedFiles']),
+  /** Say how large each model is. */
+  modelSizes: Object.freeze(['readModelSizes']),
+  /** Train an adapter. */
+  training: Object.freeze(['createNativeQwenLoRATrainer', 'loadNativeQwenTrainingPipeline'])
 });
 
 const refuse = (message, code) => { throw new ReploidError(message, { code }); };

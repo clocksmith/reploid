@@ -1,5 +1,5 @@
 /** Download consent and lifetime; Doppler owns acquisition, verification and resume. */
-import { DOPPLER_MODULE_URL } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 // Imports and adapter discovery cannot be cancelled by their native APIs. Stop
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../../../shared/vendor/reploid/cancellation.js';
@@ -8,8 +8,7 @@ import policy from '../../../shared/config/chat-files.json' with { type: 'json' 
 import { createLocalGraphicsCheck } from './local-graphics.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
 
-export const loadModelCache = () => import(new URL('./storage/model-cache.js',
-  new URL(globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL, location.href)).href);
+export const loadModelCache = () => engine.load('modelCache');
 
 export async function retainedModelSource(model, load = loadModelCache, { verification = policy.retainedModelVerification.method, signal, concurrency, pipeline = false } = {}) {
   if (verification === 'wasm-workers' && model.identity === policy.retainedModelVerification.identity) {

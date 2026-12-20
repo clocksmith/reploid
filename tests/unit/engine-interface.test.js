@@ -1,7 +1,11 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { ENGINE_CAPABILITIES, defineEngine } from '../../packages/reploid/src/engine/index.js';
+import { pathToFileURL } from 'node:url';
+import dopplerPin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { engine } from '../../server/engine/index.js';
+import { resolveServedFile } from '../../server/browser-roots.js';
+import { engine as browserEngine } from '../../shared/engine/browser.js';
 import { fleetHardwareSnapshot, loadHardwareReaders } from '../../server/fleet/native-host.js';
 import { compareEngineBoundary, engineBoundary } from '../../scripts/verify-engine-boundary.mjs';
 
@@ -52,7 +56,7 @@ describe('the engine interface', () => {
 });
 
 describe('the Node server engine', () => {
-  it.each(Object.keys(ENGINE_CAPABILITIES))('installed Doppler carries every %s name', async id => {
+  it.each(engine.capabilities.filter(id => id !== 'whole-model'))('installed Doppler carries every %s name', async id => {
     expect(Object.keys(await engine.load(id)).sort()).toEqual([...ENGINE_CAPABILITIES[id]].sort());
   });
 
@@ -64,6 +68,41 @@ describe('the Node server engine', () => {
   it('runs whole models and names its package', () => {
     expect(engine.wholeModel().open).toBeTypeOf('function');
     expect(engine.packageEntry()).toContain('dopplerx');
+  });
+});
+
+describe('the browser tab engine', () => {
+  const src = `/vendor/doppler/${dopplerPin.version}/src/`;
+  it.each([['split', 'partitions.js'], ['memory', 'partitions.js'], ['pieces', 'partitions.js'], ['signed', 'index.js'],
+    ['modelStore', 'tooling-exports/storage.js'], ['modelCache', 'storage/model-cache.js'],
+    ['modelFiles', 'storage/artifact-storage-context.js'], ['training', 'training-browser.js']])(
+    'the served Doppler files carry every %s name', async (id, file) => {
+      const module = await import(pathToFileURL(resolveServedFile(src + file)).href);
+      expect(ENGINE_CAPABILITIES[id].filter(name => !(name in module))).toEqual([]);
+      expect(browserEngine.supports(id)).toBe(true);
+    });
+
+  it('sees when the page runs another Doppler build', async () => {
+    vi.stubGlobal('location', new URL('http://localhost:8000/'));
+    const { usesPinnedFiles } = await browserEngine.load('modelDirectory');
+    expect(usesPinnedFiles()).toBe(true);
+    vi.stubGlobal('REPLOID_DOPPLER_MODULE_URL', src + 'index.js');
+    expect(usesPinnedFiles()).toBe(true);
+    vi.stubGlobal('REPLOID_DOPPLER_MODULE_URL', '/doppler/src/index.js');
+    expect(usesPinnedFiles()).toBe(false);
+    vi.unstubAllGlobals();
+  });
+
+  it('reads model sizes from the pinned release', async () => {
+    vi.stubGlobal('location', new URL('http://localhost:8000/'));
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, json: async () => ({ models: [
+      { modelId: 'a', sizeBytes: 5, quickstartRequirements: { vramRequiredBytes: 7 } }, { modelId: 'b' }] }) })));
+    const { readModelSizes } = await browserEngine.load('modelSizes');
+    expect([...await readModelSizes()]).toEqual([['a', { sizeBytes: 5, gpuBytes: 7 }], ['b', { sizeBytes: null, gpuBytes: null }]]);
+    expect(fetch.mock.calls[0][0]).toBe('http://localhost:8000' + src + 'config/quickstart-registry.json');
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }));
+    await expect(readModelSizes()).rejects.toThrow('HTTP 404');
+    vi.unstubAllGlobals();
   });
 });
 

@@ -1,6 +1,6 @@
 /** Optional verifier for the pinned Inkling RDRR. A successful verification owns the exact File snapshots used for inference. */
 import { digestChunkBytes } from './blake3-file-digest.js';
-import { DOPPLER_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 
 import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
 const unsupported = message => Object.assign(new Error(message), { code: 'RETAINED_VERIFIER_UNAVAILABLE' });
@@ -43,14 +43,7 @@ async function openLane(signal) {
   }
 }
 
-async function openModelDirectory(modelId) {
-  const tooling = await import(DOPPLER_STORAGE_TOOLING_URL);
-  const { getRuntimeConfig } = await import(new URL('runtime.js', new URL(DOPPLER_STORAGE_TOOLING_URL, globalThis.location.href)));
-  const storage = getRuntimeConfig().loading;
-  const store = tooling.createOpfsStore({ opfsRootDir: storage.opfsPath.opfsRootDir, useSyncAccessHandle: false,
-    maxConcurrentHandles: storage.storage.backend.opfs.maxConcurrentHandles });
-  try { return await store.openModel(modelId, { create: false }); } finally { await store.close(); }
-}
+const openModelDirectory = async modelId => (await engine.load('modelDirectory')).openModelDirectory(modelId);
 
 function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, pipelined = false, onClose = null } = {}) {
   let closed = false;
@@ -225,17 +218,16 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     cacheState: 'verified-hit', storageBackend: 'opfs', storageContext, verification, verificationReady };
 }
 
-function supportsWasmVerification() {
-  // A local engine override may have a different cache layout. Keep its own retained loader.
-  const override = globalThis.REPLOID_DOPPLER_MODULE_URL;
-  if (override && new URL(override, globalThis.location.href).href !== new URL(DOPPLER_MODULE_URL, globalThis.location.href).href) return false;
+async function supportsWasmVerification() {
+  // Another engine build may have a different cache layout. Keep its own retained loader.
+  if (!engine.supports('modelDirectory') || !(await engine.load('modelDirectory')).usesPinnedFiles()) return false;
   return typeof Worker === 'function' && typeof WebAssembly === 'object'
     && !!globalThis.crypto?.subtle && typeof globalThis.navigator?.storage?.getDirectory === 'function';
 }
 
 // Undefined delegates to the existing verifier when this browser cannot run the worker.
 export async function openVerifiedInklingCache(model, { signal, openDirectory = openModelDirectory, openWorker = openLane, concurrency, pipeline = false } = {}) {
-  if (model.identity !== policy.retainedModelVerification.identity || !supportsWasmVerification()) return undefined;
+  if (model.identity !== policy.retainedModelVerification.identity || !await supportsWasmVerification()) return undefined;
   let directory;
   try {
     directory = await openDirectory(model.id);

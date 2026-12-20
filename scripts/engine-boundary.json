@@ -1,14 +1,6 @@
 {
   "note": "Files that still name where Doppler is served in the browser instead of using the engine interface. Move one and delete its line; never add one.",
   "browserUrls": [
-    "apps/poolday/host/chat-session.js",
-    "apps/poolday/host/lora-training-worker.js",
-    "apps/poolday/host/model-acquisition.js",
-    "apps/poolday/host/model-storage.js",
-    "apps/poolday/host/verified-inkling-cache.js",
-    "apps/poolday/host/work-model-cache.js",
-    "apps/poolday/host/work-model-files.js",
-    "apps/poolday/host/work-partitions.js",
     "apps/poolday/pool-entry.html",
     "apps/poolday/pool/doppler-runtime.js",
     "apps/poolday/repair-smoke.html",

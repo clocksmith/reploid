@@ -24,6 +24,7 @@ Outputs:
 
 ## Invariants
 - Shared files load only shared files.
+- `engine/` is the browser tab's [engine](../packages/reploid/src/engine/CATSCAN.md): code that needs Doppler asks it for a capability instead of naming a Doppler file.
 - Host bridges accept runtime and policy ports; reusable execution lifecycle and device admission belong to `packages/reploid/src`, while browser storage and native filesystem decisions stay with their hosts.
 - A file keeps its served path and bytes when it moves between source roots.
 - A file used by only one side belongs to that side.

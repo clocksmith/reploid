@@ -1,5 +1,6 @@
 /** Measured, catalog-scoped browser storage. Inventories grant no execution readiness. */
-import { DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 import { withUnusedModelStorage } from '../infrastructure/model-storage-lock.js';
 import { announceModelCacheChange } from './work-model-cache.js';
 
@@ -8,7 +9,7 @@ const key = file => ['sha256', 'blake3'].includes(file.hashAlgorithm) && /^[a-f0
 const hash = async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('');
 
 export function createModelStorage({ models = LOCAL_DOPPLER_MODELS, storage = globalThis.navigator?.storage,
-  locks = globalThis.navigator?.locks, loadTooling = () => import(globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL),
+  locks = globalThis.navigator?.locks, loadTooling = () => engine.load('modelStore'),
   getState = () => ({}), unload = async () => {}, onRemoved = () => {}, announce = announceModelCacheChange } = {}) {
   const catalog = [...new Map(models.filter(m => !m.partition && !m.adapters?.length).map(m => [m.id, m])).values()];
   let tools;

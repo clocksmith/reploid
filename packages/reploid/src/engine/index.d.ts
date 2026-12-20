@@ -1,4 +1,5 @@
-export type EngineCapability = 'split' | 'signed' | 'memory' | 'pieces' | 'device' | 'teardown' | 'storage' | 'gpuNeeds';
+export type EngineCapability = 'split' | 'signed' | 'memory' | 'pieces' | 'device' | 'teardown' | 'storage' | 'gpuNeeds'
+  | 'modelStore' | 'modelCache' | 'modelFiles' | 'modelDirectory' | 'modelSizes' | 'training';
 
 export declare const ENGINE_CAPABILITIES: Readonly<Record<EngineCapability, readonly string[]>>;
 

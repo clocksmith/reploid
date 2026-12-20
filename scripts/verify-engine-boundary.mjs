@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = 'scripts/engine-boundary.json';
-export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'server/engine/doppler-gpu-needs.js', 'packages/reploid/src/adapters/doppler.js']);
+export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'server/engine/doppler-gpu-needs.js',
+  'shared/engine/doppler-browser.js', 'packages/reploid/src/adapters/doppler.js']);
 const MODULE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bresolve\(\s*)(['"])dopplerx(?:\/[^'"\n]*)?\1/;
 // Any constant or global that names where Doppler is served, whatever its prefix.
 const BROWSER_URL = /DOPPLER_[A-Z_]*(?:URL|BASE_PATH__)(?![A-Za-z0-9_])/;

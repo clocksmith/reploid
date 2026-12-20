@@ -14,7 +14,8 @@ import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../../share
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { openBrowserSupplyBudget, openBrowserAcquisitionBudget } from '../infrastructure/custody-supply-budget.js';
 import { openPeerPackFileCheckpoints } from '../infrastructure/pack-transfer-storage.js';
-import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 import policy from '../../../shared/config/chat-files.json' with { type: 'json' };
 
 /** How much a file offer may download: none, up to an allowance, or the whole model (full-model seeding). */
@@ -143,7 +144,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
     limits: getFileContributionLimits(), seedingBytes: { ...SEEDING_BYTES } });
   const notify = () => onChange(getState());
   const tools = async () => {
-    tooling ||= await import(globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL);
+    tooling ||= await engine.load('modelStore');
     return tooling;
   };
   const check = async (file, bytes) => {
@@ -479,7 +480,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
         const descriptor = files.find(file => file.role === 'model-piece-index');
         assert(descriptor, 'Model requires a pinned piece index for selective partition acquisition');
         const indexBytes = await read(descriptor, { signal, onProgress });
-        const { createVerifiedPieceStorage } = await import(DOPPLER_PARTITIONS_MODULE_URL);
+        const { createVerifiedPieceStorage } = await engine.load('pieces', ['createVerifiedPieceStorage']);
         let sourceClosed = false;
         const acquire = async (piece, controls) => {
           assert(!sourceClosed, 'Partition artifact source is closed');
@@ -547,7 +548,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
       signal = AbortSignal.any([lifetime.signal, acquisition.signal, ...(signal ? [signal] : [])]);
       const reads = new Map();
       const { manifest, manifestText, files } = await modelFiles(model, signal, onProgress, { cacheOnly });
-      storageFactory ||= (await import(new URL('./storage/artifact-storage-context.js', new URL(globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL, location.href)).href)).createArtifactStorageContext;
+      storageFactory ||= (await engine.load('modelFiles', ['createArtifactStorageContext'])).createArtifactStorageContext;
       const get = path => {
         const file = files.find(file => file.path === path); assert(file, 'Model requested an undeclared file'); return file;
       };
@@ -667,7 +668,7 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
               throw new Error('This model was downloaded before file sharing could use it. Download it again, or share with a download allowance.');
             }
             const indexBytes = await read(descriptor, { signal, onProgress, ...controls });
-            const { createVerifiedPieceStorage } = await import(DOPPLER_PARTITIONS_MODULE_URL);
+            const { createVerifiedPieceStorage } = await engine.load('pieces', ['createVerifiedPieceStorage']);
             const verified = await createVerifiedPieceStorage({ manifestBytes: new TextEncoder().encode(manifestText).buffer,
               indexBytes: indexBytes.slice().buffer, indexIdentity: 'sha256:' + descriptor.hash, signal,
               acquire: async () => { throw new Error('Index validation cannot acquire pieces'); } });

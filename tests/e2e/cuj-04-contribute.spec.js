@@ -634,7 +634,7 @@ async function localName(page) {
 /** Read the actual ready model choice. The network selector itself stays usable with an empty roster. */
 async function contributorChoice(peer) {
   const { page } = peer;
-  if (!await page.locator('[data-chat-workspace]').isVisible()) await navigateWorkspace(page, 'chat');
+  if (!await page.locator('[data-open-model]').isVisible()) await navigateWorkspace(page, 'chat');
   await page.locator('[data-open-model]').click();
   await expect(page.locator('[data-model-picker]')).toBeVisible();
   const choice = page.locator('[data-execution-choice=network]');

@@ -1,7 +1,7 @@
 import { createPartitionPreparationOwner } from '../../../shared/vendor/reploid/mesh/partitions/preparation-owner.js';
 /** Host composition of explicit manifest or signed Capsule residents and verified pieces. */
 import { createResidentPartition, createPartitionStageCommitAuthority } from '../../../shared/vendor/reploid/mesh/index.js';
-import { DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_KERNEL_BASE_URL } from '../../../shared/config/doppler-local-models.js';
+import { engine } from '../../../shared/engine/browser.js';
 import { resolvePartitionGeneration } from '../../../shared/config/partition-generation.js';
 import { createWorkAdapterResolver } from '../providers/work-adapter.js';
 import policy from '../../../shared/config/partition-policy.json' with { type: 'json' };
@@ -20,13 +20,12 @@ export async function loadWorkPartition(files, selected, index, { signal, partic
   const stage = snapshotWorkPartitionStage(selected, index, participantId, ordered, canonical);
   const model = { ...selected, generation: resolvePartitionGeneration(selected) };
   const openedAt = performance.now();
-  globalThis.__DOPPLER_KERNEL_BASE_PATH__ = DOPPLER_KERNEL_BASE_URL;
-  const runtime = await import(DOPPLER_PARTITIONS_MODULE_URL);
+  const runtime = await engine.load('split'), memory = await engine.load('memory');
   const orderedOptions = workOrderedResidentOptions(runtime, stage);
   if (canonical && (typeof runtime.canonicalGenerationIdentity !== 'function'
     || canonical.identity?.peerId !== participantId || !/^[a-f0-9]{32}$/.test(canonical.participantEpoch)
     || !selected.canonicalGeneration)) throw new Error('Canonical contribution requires declared generation and provider capability');
-  await runtime.configureDeviceMemoryBudget({ maxBytes: selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes });
+  await memory.configureDeviceMemoryBudget({ maxBytes: selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes });
   const acquisitionStarted = performance.now();
   const source = await files.preparePartitionSource(selected, { signal, onProgress });
   const manifest = source.manifest;
@@ -58,7 +57,7 @@ export async function loadWorkPartition(files, selected, index, { signal, partic
       }
       release = await prepareLocalPackRelease({ model });
       cleanupOwner.release = release;
-      const { openCapsule } = await import(DOPPLER_MODULE_URL);
+      const { openCapsule } = await engine.load('signed', ['openCapsule']);
       factory = createSignedResidentFactory({ createFactory: runtime.createResidentPartitionFactory,
         openCapsule, model, artifactStore: source.artifactStore, release,
         assertSession: assertWorkResidentCapsule, closeSources, trackSession,
@@ -77,11 +76,11 @@ export async function loadWorkPartition(files, selected, index, { signal, partic
     tokenizer.assertAvailable();
     const preparation = { openMs: performance.now() - openedAt,
       acquisitionAndMaterializationMs: performance.now() - acquisitionStarted,
-      memoryAtOpen: runtime.inspectDeviceMemory() };
+      memoryAtOpen: memory.inspectDeviceMemory() };
     return { runtime, model, plan, planId, resident: canonical ? Object.freeze({ ...resident,
       close() { commitAuthority.close(); return resident.close(); } }) : resident,
       getReceipt: () => ({ ...(selected.capsule === undefined ? source.getReceipt() : { sourceAcquisition: source.getReceipt() }),
-        preparation, memory: runtime.inspectDeviceMemory(),
+        preparation, memory: memory.inspectDeviceMemory(),
         openingMode: selected.capsule === undefined ? 'pinned-manifest' : 'signed-capsule', capsuleVerification }) };
   } catch (error) {
     const openingError = tokenizer.explain(error);
