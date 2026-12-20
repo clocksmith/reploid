@@ -1,4 +1,6 @@
 import { assertPartition as assert } from './partition-contract.js';
+import { validateRouteCostPolicy } from '../../contracts/route-cost-policy.js';
+export { ROUTE_COST_POLICY_SCHEMA, validateRouteCostPolicy } from '../../contracts/route-cost-policy.js';
 
 /** Expected-cost ranking of eligible prepared routes (DR-6; Launch 3, opt-in). It ranks complete
  * assignments of distinct prepared stages by expected cost per completed answer under an explicit,
@@ -23,48 +25,16 @@ import { assertPartition as assert } from './partition-contract.js';
  * outcome probabilities always include the declared prior counts. Totals are compared in units of
  * `resolution`, so routes equal within it tie and fall back to participant ids. Answer quality is
  * route-independent under one model, plan and numerical tolerance and is not a ranking input. */
-export const ROUTE_COST_POLICY_SCHEMA = 'reploid.route-cost-policy/v1';
 export const ROUTE_SELECTION_SCHEMA = 'reploid.route-selection/v1';
 export const ROUTE_RANKING_WORK_LIMIT = 'Route ranking work limit exceeded';
 const RUNTIME = 'executionMs';
-const POLICY_GROUPS = Object.freeze({
-  prices: ['latencyPerMs', 'queueingPerMs', 'transferPerMs', 'preparationPerMs', 'refundPerFailure', 'retryPerFailure'],
-  unknown: ['prefillMsPerToken', 'decodeMsPerToken', 'transferMsPerToken', 'openingMs', 'maxObservationAgeMs'],
-  readiness: ['priorAttempts', 'priorRefusals'],
-  failure: ['priorAttempts', 'priorFailures'],
-  reserve: ['spareSlots', 'perMissingSlot']
-});
 const COMPONENTS = Object.freeze(['latency', 'queueing', 'transfer', 'preparation', 'readiness', 'failure', 'reserve']);
 const finite = value => typeof value === 'number' && Number.isFinite(value) && value >= 0;
 const count = value => Number.isSafeInteger(value) && value >= 0;
 const mean = row => row && row.count > 0 && finite(row.total) ? row.total / row.count : null;
-const exact = (value, keys) => !!value && typeof value === 'object' && !Array.isArray(value)
-  && Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 const freeze = value => { if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); } return value; };
 const stageKey = stages => JSON.stringify(stages.map(({ participantId, transportId, residentId, executionId }) =>
   [participantId, transportId ?? null, residentId ?? null, executionId ?? null]));
-
-/** Validates one complete cost policy and returns a frozen copy; a missing or unknown member fails. */
-export function validateRouteCostPolicy(policy) {
-  const fail = path => { throw new Error('Explicit route cost policy required: ' + path); };
-  if (!exact(policy, ['schema', 'id', 'unit', 'resolution', ...Object.keys(POLICY_GROUPS)])) fail('members');
-  if (policy.schema !== ROUTE_COST_POLICY_SCHEMA) fail('schema');
-  for (const key of ['id', 'unit']) if (typeof policy[key] !== 'string' || !policy[key].length || policy[key].length > 128) fail(key);
-  if (!finite(policy.resolution) || policy.resolution <= 0) fail('resolution');
-  for (const [group, keys] of Object.entries(POLICY_GROUPS)) {
-    if (!exact(policy[group], keys)) fail(group);
-    for (const key of keys) if (!finite(policy[group][key])) fail(group + '.' + key);
-  }
-  const { unknown, readiness, failure, reserve } = policy;
-  // Unmeasured computation is never free; transfer and opening priors may be zero only by declaration.
-  if (unknown.prefillMsPerToken <= 0) fail('unknown.prefillMsPerToken');
-  if (unknown.decodeMsPerToken <= 0) fail('unknown.decodeMsPerToken');
-  if (!Number.isSafeInteger(unknown.maxObservationAgeMs) || unknown.maxObservationAgeMs <= 0) fail('unknown.maxObservationAgeMs');
-  if (readiness.priorAttempts <= 0 || readiness.priorRefusals >= readiness.priorAttempts) fail('readiness');
-  if (failure.priorAttempts <= 0 || failure.priorFailures >= failure.priorAttempts) fail('failure');
-  if (!count(reserve.spareSlots)) fail('reserve.spareSlots');
-  return freeze(structuredClone(policy));
-}
 
 /** Bounded per (plan, participant, stage) estimates and per-route execution outcomes, measured by this
  * coordinator. Latency and opening fold by exponential smoothing so a recovered or slowed contributor is

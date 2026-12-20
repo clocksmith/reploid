@@ -9,7 +9,7 @@ import {
   createAdapterRevocation,
   createAdapterUseApproval,
   createSignedAdapterPublication,
-} from '../../apps/poolday/pool/adapter-publication.js';
+} from '../../shared/pool/adapter-publication.js';
 import { buildPromotedAdapterPack } from '../../shared/pool/adapter-pack.js';
 import { createSigningKeyPair, exportPublicKey } from '../../shared/pool/inference-receipt.js';
 import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';

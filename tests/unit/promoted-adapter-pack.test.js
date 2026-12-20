@@ -7,7 +7,7 @@ import {
   createAdapterRevocation,
   createSignedAdapterPublication,
   verifyAdapterPublication,
-} from '../../apps/poolday/pool/adapter-publication.js';
+} from '../../shared/pool/adapter-publication.js';
 import {
   createSigningKeyPair,
   exportPublicKey,

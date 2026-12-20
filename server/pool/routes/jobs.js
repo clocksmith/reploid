@@ -15,8 +15,8 @@ import {
   validatePublishedAdapterRequirement,
   verifyAdapterPublication,
   verifyAdapterUseApproval
-} from '../../../apps/poolday/pool/adapter-publication.js';
-import { verifyPoolIdentityClaims } from '../../../apps/poolday/pool/identity-claims.js';
+} from '../../../shared/pool/adapter-publication.js';
+import { verifyPoolIdentityClaims } from '../../../shared/pool/identity-claims.js';
 import { PARTICIPATION_CAPABILITIES } from '../../../shared/pool/participation-profile.js';
 
 export function registerJobRoutes(router, {

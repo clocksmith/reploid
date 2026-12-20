@@ -7,16 +7,16 @@ import {
   adapterRequirementsEqual,
   validateAdapterRequirement,
   verifyAdapterPack
-} from '../../../shared/pool/adapter-pack.js';
+} from './adapter-pack.js';
 import {
   SIGNATURE_DOMAINS,
   hashJson,
   signCanonical,
   verifyCanonicalSignature
-} from '../../../shared/pool/inference-receipt.js';
+} from './inference-receipt.js';
 
-import { ADAPTER_PUBLICATION_SCHEMA, adapterPublicationSigningPayload, validAnswerFee, verifyAdapterPublication } from '../../../shared/pool/adapter-publication-proof.js';
-export { ADAPTER_PUBLICATION_SCHEMA, adapterPublicationSigningPayload, verifyAdapterPublication } from '../../../shared/pool/adapter-publication-proof.js';
+import { ADAPTER_PUBLICATION_SCHEMA, adapterPublicationSigningPayload, validAnswerFee, verifyAdapterPublication } from './adapter-publication-proof.js';
+export { ADAPTER_PUBLICATION_SCHEMA, adapterPublicationSigningPayload, verifyAdapterPublication } from './adapter-publication-proof.js';
 export const ADAPTER_USE_APPROVAL_SCHEMA = 'reploid.pool.adapter-use-approval/v2';
 export const ADAPTER_REVOCATION_SCHEMA = 'reploid.pool.adapter-revocation/v2';
 

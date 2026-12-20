@@ -2,7 +2,7 @@ import { bindFleetStageAdmission } from './fleet/execution-admission.js';
 import { createHostRequesterRule } from './circles/guest-access.js';
 import { randomUUID } from 'node:crypto';
 import { createNativeWholeModel } from './native-whole-model.js';
-import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
+import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../shared/host/work-partition-plan.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
 import { createPeerIdFromPublicJwk, signGenerationTerminal, createCustodyKeyCertifier } from '../shared/vendor/reploid/artifacts/index.js';
 import { createAttemptEvidenceSigner } from '../shared/vendor/reploid/settlement/index.js';
@@ -35,7 +35,7 @@ import { engine } from './engine/index.js';
  * new contribution, stage attempts and piece supply; it never cancels admitted work.
  * The persistent identity certifies the per-process custody key at startup and on
  * renewal; `onCustodyCertificate` observes each certificate (public, no secrets).
- * `earning` (self/host/earning/contribution.js over an explicitly configured client)
+ * `earning` (server/native-earning-contribution.js over an explicitly configured client)
  * claims this host's settled stage shares and supplied deliveries and submits the
  * evidence of deliveries it acquired; it needs the owner policy and is off by default.
  * Claim failures are reported to the logger and never stop contribution.

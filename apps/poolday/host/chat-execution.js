@@ -1,5 +1,5 @@
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, executionError } from '../../../shared/vendor/reploid/chat/index.js';
-import { currentPartitionRoute } from './partition-release.js';
+import { currentPartitionRoute } from '../../../shared/host/partition-release.js';
 import { findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 /** Adapt identified chat attempts to existing execution ports; own only the scheduler we create. */
 import { createChatScheduler, CHAT_SCHEDULER_POLICY, remoteDisclosureKind } from '../../../shared/vendor/reploid/chat/index.js';

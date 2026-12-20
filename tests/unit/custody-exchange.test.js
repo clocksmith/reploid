@@ -4,7 +4,7 @@ import { createCustodyExchange } from '../../packages/reploid/src/artifacts/cust
 import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createPeerPackSupplier, createPeerPackArtifactStore } from '../../apps/poolday/pool/peer-pack-custody.js';
-import { createPeerPackDataChannel } from '../../apps/poolday/pool/peer-pack-data-channel.js';
+import { createPeerPackDataChannel } from '../../shared/pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { DELIVERY_ATTESTATION_SCHEMA } from '../../packages/reploid/src/artifacts/delivery-attestation.js';

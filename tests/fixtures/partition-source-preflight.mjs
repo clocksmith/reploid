@@ -7,7 +7,7 @@ import { mkdtemp, open, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import * as runtime from 'dopplerx/partitions';
-import { createWorkPartitionPlan, isWorkOrderedModel } from '../../apps/poolday/host/work-partition-plan.js';
+import { createWorkPartitionPlan, isWorkOrderedModel } from '../../shared/host/work-partition-plan.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { resolveServedFile } from '../../server/browser-roots.js';
 import { openNativeModelSource } from '../../server/native-model-source.js';

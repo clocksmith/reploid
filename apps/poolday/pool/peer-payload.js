@@ -15,7 +15,7 @@ import {
   normalizeSequenceInput,
   validateSequenceRequest
 } from '../../../shared/pool/sequence-workload.js';
-import { requirePeerString } from './peer-protocol.js';
+import { requirePeerString } from '../../../shared/pool/peer-protocol.js';
 
 export async function createPeerPromptPayload({ assignment, prompt, fromPeerId, toPeerId } = {}) {
   const resolvedPrompt = requirePeerString(prompt, 'prompt');

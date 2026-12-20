@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { prepareLocalPackRelease } from '../../apps/poolday/pool/pack-release-policy.js';
+import { prepareLocalPackRelease } from '../../shared/pool/pack-release-policy.js';
 
 // Synthetic verification objects isolate application checkpoint ownership.
 const digest = letter => `sha256:${letter.repeat(64)}`;
@@ -53,5 +53,8 @@ describe('local Pack release policy', () => {
     await expect(prepareLocalPackRelease({ model, openCheckpoints: async () => storage })).rejects.toThrow('Disk unavailable');
     expect(storage.close).toHaveBeenCalledOnce();
     await expect(prepareLocalPackRelease({ model: { ...model, packOpenOptions: {} } })).rejects.toThrow('authority');
+  });
+  it('needs the host to say where release checkpoints are kept', async () => {
+    await expect(prepareLocalPackRelease({ model })).rejects.toThrow('release checkpoint store required');
   });
 });

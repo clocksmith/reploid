@@ -5,13 +5,14 @@ import { engine } from '../../../shared/engine/browser.js';
 import { resolvePartitionGeneration } from '../../../shared/config/partition-generation.js';
 import { createWorkAdapterResolver } from '../providers/work-adapter.js';
 import policy from '../../../shared/config/partition-policy.json' with { type: 'json' };
-import { prepareLocalPackRelease } from '../pool/pack-release-policy.js';
-import { assertWorkResidentCapsule } from './work-partition-capsule.js';
+import { openPackReleaseCheckpoints } from '../infrastructure/pack-release-storage.js';
+import { prepareLocalPackRelease } from '../../../shared/pool/pack-release-policy.js';
+import { assertWorkResidentCapsule } from '../../../shared/host/work-partition-capsule.js';
 import { createSignedResidentFactory } from '../../../shared/vendor/reploid/mesh/partitions/signed-resident-factory.js';
 import { residentPreparationProgress } from '../../../shared/vendor/reploid/mesh/partitions/partition-preparation-progress.js';
 import { snapshotWorkPartitionSelection, createWorkPartitionPlan,
-  snapshotWorkPartitionStage, workOrderedResidentOptions } from './work-partition-plan.js';
-import { createPartitionTokenizerGuard } from './work-partition-tokenizer-guard.js';
+  snapshotWorkPartitionStage, workOrderedResidentOptions } from '../../../shared/host/work-partition-plan.js';
+import { createPartitionTokenizerGuard } from '../../../shared/host/work-partition-tokenizer-guard.js';
 
 export async function loadWorkPartition(files, selected, index, { signal, participantId, onProgress, registerCleanup, canonical = null, ordered = null,
   device = null, attemptBytes, evidenceSigner = null }) {
@@ -55,7 +56,7 @@ export async function loadWorkPartition(files, selected, index, { signal, partic
       if (!source.artifactStore || !selected.packOpenOptions || !selected.executablePack) {
         throw new Error('Signed resident requires an explicit Capsule, release policy and pinned artifact source');
       }
-      release = await prepareLocalPackRelease({ model });
+      release = await prepareLocalPackRelease({ model, openCheckpoints: openPackReleaseCheckpoints });
       cleanupOwner.release = release;
       const { openCapsule } = await engine.load('signed', ['openCapsule']);
       factory = createSignedResidentFactory({ createFactory: runtime.createResidentPartitionFactory,

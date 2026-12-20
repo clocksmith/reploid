@@ -1,9 +1,8 @@
 /** Hosts carry an explicit Doppler plan; Doppler validates its geometry and storage. */
-import { freezeJson } from '../../../shared/vendor/reploid/config/index.js';
-import { partitionActivationContract } from '../../../shared/vendor/reploid/execution/index.js';
-import { validateRouteCostPolicy } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-ranking.js';
-import { selectWorkAdapters } from '../providers/work-adapter.js';
-import partitionPolicy from '../../../shared/config/partition-policy.json' with { type: 'json' };
+import { freezeJson } from '../vendor/reploid/config/index.js';
+import { partitionActivationContract, validateRouteCostPolicy } from '../vendor/reploid/execution/index.js';
+import { selectModelAdapters as selectWorkAdapters } from '../vendor/reploid/adapters/resident.js';
+import partitionPolicy from '../config/partition-policy.json' with { type: 'json' };
 
 export function snapshotWorkPartitionSelection(selected) {
   const adapters = selectWorkAdapters(selected);

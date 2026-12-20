@@ -10,10 +10,10 @@ import { orderedPartitionDisclosure } from '../../packages/reploid/src/mesh/part
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
-// Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
+// Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). The injected ordered route below is approved so the host admits it.
 const releases = vi.hoisted(() => []);
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals: releases } }));
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 
 const sha = text => 'sha256:' + createHash('sha256').update(text).digest('hex');
 const DOCUMENTS = [

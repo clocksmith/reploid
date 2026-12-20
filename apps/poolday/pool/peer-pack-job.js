@@ -4,7 +4,7 @@ import { normalizeExecutionAdapterSet, dopplerExecutionAdapterSet } from './adap
 import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
 import { assertOperationLimits } from '../../../shared/pool/pack-operation-policy.js';
 import { hashJson, sha256Hex } from '../../../shared/pool/inference-receipt.js';
-import { createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES } from './peer-protocol.js';
+import { createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { sealPeerAssignmentIdentity } from './peer-assignment.js';
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';

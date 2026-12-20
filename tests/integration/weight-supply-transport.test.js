@@ -16,7 +16,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { createCustodyExchange } from '../../packages/reploid/src/artifacts/custody/exchange.js';
 import { pieceFile } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../apps/poolday/pool/peer-pack-custody.js';
-import { createPeerPackDataChannel } from '../../apps/poolday/pool/peer-pack-data-channel.js';
+import { createPeerPackDataChannel } from '../../shared/pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { ROOM_POLICY } from '../fixtures/weight-supply-room.js';

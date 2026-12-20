@@ -1,5 +1,5 @@
 import { sealAdapterPack } from '../../shared/pool/adapter-pack.js';
-import { createSignedAdapterPublication } from '../../apps/poolday/pool/adapter-publication.js';
+import { createSignedAdapterPublication } from '../../shared/pool/adapter-publication.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 

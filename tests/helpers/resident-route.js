@@ -18,7 +18,7 @@ import { MODEL } from './reward-fixture.js';
 
 /**
  * Release approvals for the fixture routes built here. A test that executes them through the
- * Poolday host mocks apps/poolday/config/partition-releases.json with this list; it is never
+ * Poolday host mocks shared/config/partition-releases.json with this list; it is never
  * production release authority.
  */
 export const FIXTURE_ROUTE_APPROVALS = [];

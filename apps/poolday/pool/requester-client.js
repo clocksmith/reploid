@@ -7,8 +7,8 @@ import { ACCEPTANCE_V2, canonicalAcceptanceTerms, acceptanceSigningPayload, veri
 import { buildLaunchModelRequirements } from '../../../shared/pool/model-contract.js';
 import { DETERMINISTIC_GENERATION_CONFIG, FASTEST_RECEIPT_POLICY_ID, getPolicy } from './policy-router.js';
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
-import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from './peer-protocol.js';
-import { createAdapterUseApproval } from './adapter-publication.js';
+import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
+import { createAdapterUseApproval } from '../../../shared/pool/adapter-publication.js';
 import { createPackPeerRequester } from './peer-pack-requester.js';
 import { createPackPeerJob, createPackPeerConnection } from './peer-pack-job.js';
 import { snapshotPackOperationData } from './pack-operation.js';

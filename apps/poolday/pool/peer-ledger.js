@@ -7,7 +7,7 @@ import {
   PEER_MESSAGE_TYPES,
   createSignedPeerMessage,
   requirePeerString
-} from './peer-protocol.js';
+} from '../../../shared/pool/peer-protocol.js';
 
 export async function createPeerLedgerEvents({
   agreement,

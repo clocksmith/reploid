@@ -1,7 +1,7 @@
 import {
   REPUTATION_EVENT_TYPES,
   reduceReputationEvents
-} from '../../apps/poolday/pool/reputation.js';
+} from '../../shared/pool/reputation.js';
 
 const evidenceFields = [
   'acceptedReceipts',

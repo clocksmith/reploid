@@ -13,11 +13,11 @@ import {
   PARTICIPATION_CAPABILITIES
 } from '../../../shared/pool/participation-profile.js';
 
-import { verifyAdapterUseApproval } from "./adapter-publication.js";
+import { verifyAdapterUseApproval } from "../../../shared/pool/adapter-publication.js";
 
 import { isSequenceWorkload } from "../../../shared/pool/sequence-workload.js";
 
-import { PEER_MESSAGE_TYPES, verifyPeerMessage } from "./peer-protocol.js";
+import { PEER_MESSAGE_TYPES, verifyPeerMessage } from "../../../shared/pool/peer-protocol.js";
 
 import {
   agreementFieldForIntent,

@@ -12,7 +12,7 @@ import {
   signPeerMessage,
   validatePeerMessage,
   verifyPeerMessage
-} from './peer-protocol.js';
+} from '../../../shared/pool/peer-protocol.js';
 import {
   PEER_CONTROL_BUS_VERSION,
   createDataChannelPeerBus,

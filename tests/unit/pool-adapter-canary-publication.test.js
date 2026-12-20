@@ -7,8 +7,8 @@ import {
   ADAPTER_RUNTIME_CANARY_RECEIPT_SCHEMA,
   createSignedAdapterCanaryPublication,
   verifyAdapterCanaryPublication
-} from '../../apps/poolday/pool/adapter-canary-publication.js';
-import { verifyAdapterPublication } from '../../apps/poolday/pool/adapter-publication.js';
+} from '../../shared/pool/adapter-canary-publication.js';
+import { verifyAdapterPublication } from '../../shared/pool/adapter-publication.js';
 import {
   createSigningKeyPair,
   exportPublicKey

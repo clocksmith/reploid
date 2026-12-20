@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import bootstrap from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
-import { availablePartitionRoute } from '../../apps/poolday/host/partition-release.js';
+import { availablePartitionRoute } from '../../shared/host/partition-release.js';
 import { canonicalPartitionRoute } from '../../packages/reploid/src/contracts/partition.js';
 
 const [configPath, statePath, modelsPath, requestPath] = process.argv.slice(2);

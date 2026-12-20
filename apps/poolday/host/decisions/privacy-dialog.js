@@ -5,7 +5,7 @@
  */
 import { executionRequirementsFor, validateExecutionPolicy } from '../../../../shared/vendor/reploid/execution/index.js';
 import { PROTECTION_DISPLAY } from '../../../../shared/vendor/reploid/inference/index.js';
-import { availablePartitionRoute, currentPartitionRoute } from '../partition-release.js';
+import { availablePartitionRoute, currentPartitionRoute } from '../../../../shared/host/partition-release.js';
 import { locationForRoute } from '../execution-route.js';
 import { conversationRoute, presetForPolicy, policyForPreset } from '../../ui/pool-home/privacy-controls.js';
 import { ownDevicesChoice, protectionChoices, routeChoices } from '../../ui/pool-home/choice-availability.js';

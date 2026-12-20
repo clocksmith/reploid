@@ -10,7 +10,7 @@ Connect browser tabs and Node servers to earning routes: partition-attempt spend
 - Excludes prices, terms, outcomes, rewards, identity decisions, disclosure permissions and UI.
 
 ## Scope
-This directory.
+This directory, the [client](../../../../shared/host/earning/client.js) both forms use and the Node server's [claims](../../../../server/native-earning-contribution.js).
 
 ## Contracts
 Inputs: explicit `reploid.earning-client/v1` config; provider/storage/fetch/spending-decision ports; host participant identity; partition route summaries, activity, receipts and failure codes; resident admissions; custody delivery records; whole-model claim references from countersigned execution receipts (resolved by the service to its own kept settlement, never contributor-authored charges).

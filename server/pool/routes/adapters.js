@@ -9,8 +9,8 @@ import { isDeepStrictEqual } from 'node:util';
 import {
   verifyAdapterPublication,
   verifyAdapterRevocation
-} from '../../../apps/poolday/pool/adapter-publication.js';
-import { verifyAdapterCanaryPublication } from '../../../apps/poolday/pool/adapter-canary-publication.js';
+} from '../../../shared/pool/adapter-publication.js';
+import { verifyAdapterCanaryPublication } from '../../../shared/pool/adapter-canary-publication.js';
 
 export function registerAdapterRoutes(router, {
   store,

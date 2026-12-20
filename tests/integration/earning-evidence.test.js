@@ -8,7 +8,7 @@
 // Firestore stores; test-only provider, policies, windows and amounts.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // The fixture routes are approved for release only inside this test.
-vi.mock('../../apps/poolday/config/partition-releases.json', async () => ({
+vi.mock('../../shared/config/partition-releases.json', async () => ({
   default: { approvals: (await import('../helpers/resident-route.js')).FIXTURE_ROUTE_APPROVALS } }));
 
 import { MAX_UNACKNOWLEDGED_OUTPUTS, createAttemptEvidenceSigner, openOutputAcknowledgments } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';

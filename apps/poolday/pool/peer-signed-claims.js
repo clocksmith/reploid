@@ -9,8 +9,8 @@ import { validatePooldayPolicyClasses } from './policy-router.js';
 
 import { buildLaunchModelRequirements, buildLaunchProviderModel, getPoolModelWorkload, validateLaunchModelRequirement, validateProviderModelContract } from "../../../shared/pool/model-contract.js";
 
-import { verifyPoolIdentityClaims } from './identity-claims.js';
-import { createAdapterUseApproval, validatePublishedAdapterRequirement } from "./adapter-publication.js";
+import { verifyPoolIdentityClaims } from '../../../shared/pool/identity-claims.js';
+import { createAdapterUseApproval, validatePublishedAdapterRequirement } from "../../../shared/pool/adapter-publication.js";
 
 import {
   SEQUENCE_PUBLIC_SENSITIVITY,
@@ -20,7 +20,7 @@ import {
   validateSequenceRequest
 } from '../../../shared/pool/sequence-workload.js';
 
-import { PEER_MESSAGE_TYPES, createSignedPeerMessage, requirePeerString as requireString } from "./peer-protocol.js";
+import { PEER_MESSAGE_TYPES, createSignedPeerMessage, requirePeerString as requireString } from "../../../shared/pool/peer-protocol.js";
 
 import { peerIdForMessage } from "./peer-planning.js";
 

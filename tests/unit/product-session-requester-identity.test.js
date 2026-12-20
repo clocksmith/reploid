@@ -17,10 +17,10 @@ import orderedPolicy from '../../shared/config/ordered-participation.json' with 
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [] }));
-// Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
+// Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). Each test approves the exact fixture route it sends on.
 const releases = vi.hoisted(() => []);
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals: releases } }));
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 vi.mock('../../shared/identity.js', async original => ({ ...await original(), ensureIdentityBundle: async () => ports.identity }));
 vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...await original(),
   createPeerGenerationMesh: ({ ports: input }) => {

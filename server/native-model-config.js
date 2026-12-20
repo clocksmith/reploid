@@ -4,7 +4,7 @@ import path from 'node:path';
 import { sha256Digest } from './hashing.js';
 import { resolveServedFile } from './browser-roots.js';
 import { resolveGenerationOptions } from '../shared/config/doppler-generation-contract.js';
-import { createWorkPartitionPlan } from '../apps/poolday/host/work-partition-plan.js';
+import { createWorkPartitionPlan } from '../shared/host/work-partition-plan.js';
 import { modelToolCallFormat } from '../shared/infrastructure/tool-call-constraint.js';
 import { isDigest } from '../shared/vendor/reploid/contracts/computer-records.js';
 import { engine } from './engine/index.js';

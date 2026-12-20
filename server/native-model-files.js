@@ -1,6 +1,6 @@
 import { fetchPieceIndex, isExternalPieceIndex, retainPieceIndex } from './native-piece-index.js';
 import { fetchAdapterFile } from '../shared/vendor/reploid/adapters/model-adapter.js';
-import { resolvePartitionArtifactSource } from '../apps/poolday/host/work-partition-artifact-source.js';
+import { resolvePartitionArtifactSource } from '../shared/host/work-partition-artifact-source.js';
 /** Filesystem host ports for the existing signed custody protocol. Model weights come from the approved local
  * directory, then authorized custody peers, then the model's pinned origin (native-model-origin.js) when one is
  * pinned; every byte is verified against pinned identities. Explicit adapter acquisition permits its pinned origin. */
@@ -14,7 +14,7 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { sha256Hex } from './hashing.js';
 import { createCustodyExchange, createCustodyContracts, createPieceAcquisition } from '../shared/vendor/reploid/artifacts/custody/runtime.js';
 import { createSigningKeyPair, exportPublicKey, sha256Digest, signCanonical, verifyCanonicalSignature } from '../shared/vendor/reploid/artifacts/index.js';
-import { createPeerPackDataChannel } from '../apps/poolday/pool/peer-pack-data-channel.js';
+import { createPeerPackDataChannel } from '../shared/pool/peer-pack-data-channel.js';
 import { hashDopplerEvidence, validateExecutablePack, executablePacksMatch } from '../shared/pool/executable-pack.js';
 import policy from '../shared/config/chat-files.json' with { type: 'json' };
 import { resolveServedFile } from './browser-roots.js';

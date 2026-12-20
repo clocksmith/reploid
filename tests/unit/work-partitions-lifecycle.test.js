@@ -12,8 +12,8 @@ vi.mock('../../shared/config/doppler-local-models.js', () => ({
   DOPPLER_PARTITIONS_MODULE_URL: 'dopplerx/partitions',
   DOPPLER_KERNEL_BASE_URL: '/vendor/doppler/0.6.31/src/gpu/kernels',
 }));
-vi.mock('../../apps/poolday/host/work-partition-capsule.js', () => ({ assertWorkResidentCapsule: async () => {} }));
-vi.mock('../../apps/poolday/pool/pack-release-policy.js', () => ({ prepareLocalPackRelease: ports.release }));
+vi.mock('../../shared/host/work-partition-capsule.js', () => ({ assertWorkResidentCapsule: async () => {} }));
+vi.mock('../../shared/pool/pack-release-policy.js', () => ({ prepareLocalPackRelease: ports.release }));
 vi.mock('dopplerx/partitions', () => ({
   get ORDERED_LAYER_PARTITION_SCHEMA() { return ports.orderedSchema; },
   validateOrderedLayerPartitionPlan: ports.validateOrderedPlan, hashPartitionGeneration: ports.generationHash,

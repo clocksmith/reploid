@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { compareServerAppImports, serverAppImports } from '../../scripts/verify-server-app-imports.mjs';
+import { serverAppImports } from '../../scripts/verify-server-app-imports.mjs';
 
 function tree(files) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'server-app-imports-'));
@@ -28,18 +28,7 @@ describe('server imports of app code', () => {
     } finally { rmSync(root, { recursive: true, force: true }); }
   });
 
-  it('rejects a new import and a listed import that no longer exists', () => {
-    const listed = ['server/a.js -> apps/poolday/config/x.json'];
-    expect(compareServerAppImports(listed, listed)).toEqual([]);
-    expect(compareServerAppImports([...listed, 'server/n.js -> apps/poolday/pool/p.js'], listed))
-      .toEqual(['new server import of app code: server/n.js -> apps/poolday/pool/p.js']);
-    expect(compareServerAppImports([], listed)[0]).toMatch(/listed import is gone/);
-  });
-
-  it('keeps shared generation and partition policy out of the app tree', () => {
-    const found = serverAppImports();
-    for (const name of ['work-profile.json', 'partition-policy.json', 'partition-generation.js']) {
-      expect(found.filter(edge => edge.endsWith('/' + name))).toEqual([]);
-    }
+  it('finds none in this repository', () => {
+    expect(serverAppImports()).toEqual([]);
   });
 });

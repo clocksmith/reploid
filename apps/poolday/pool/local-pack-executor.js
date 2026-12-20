@@ -3,7 +3,8 @@ import { assertPackSession, hashDopplerEvidence } from '../../../shared/pool/exe
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { assertPackOperationRequest, runPackOperation, snapshotPackOperationData } from './pack-operation.js';
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
-import { prepareLocalPackRelease } from './pack-release-policy.js';
+import { openPackReleaseCheckpoints } from '../infrastructure/pack-release-storage.js';
+import { prepareLocalPackRelease } from '../../../shared/pool/pack-release-policy.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
 import defaultSessionPolicy from './local-session-policy.json' with { type: 'json' };
@@ -11,7 +12,7 @@ import defaultSessionPolicy from './local-session-policy.json' with { type: 'jso
 /** Application-selected sessions do not admit a model to the public peer catalog.
  * Remote callers must validate delegation before supplying an assignment. */
 export function createLocalPackExecutor({ service = DopplerRuntimeService, scope = `reploid:documents:${crypto.randomUUID()}`,
-  prepareRelease = prepareLocalPackRelease, registry = createPackOperationRegistry(), sessionPolicy = defaultSessionPolicy } = {}) {
+  prepareRelease = options => prepareLocalPackRelease({ openCheckpoints: openPackReleaseCheckpoints, ...options }), registry = createPackOperationRegistry(), sessionPolicy = defaultSessionPolicy } = {}) {
   sessionPolicy = snapshotPackOperationData(sessionPolicy);
   if (sessionPolicy.schema !== 'reploid.local-session-policy/v1'
     || ['maxSessions', 'maxReservedBytes', 'artifactBytesMultiplier', 'workingBytesPerSession']

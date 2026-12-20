@@ -8,7 +8,7 @@ import { assertAvailableExecutionPolicy, requestExecutionPolicy, canonicalPartit
 import { randomUUID } from 'node:crypto';
 import catalog from '../shared/config/chat-models.json' with { type: 'json' };
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
-import { projectChatCatalog } from '../apps/poolday/host/chat-view.js';
+import { projectChatCatalog } from '../shared/host/model-providers.js';
 import { readWorkGenerationCompletion } from '../shared/infrastructure/generation-completion.js';
 
 const requireValue = (ok, message) => { if (!ok) throw Error(message); };

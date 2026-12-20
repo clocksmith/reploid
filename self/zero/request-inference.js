@@ -29,6 +29,8 @@ function createEvents() {
   };
 }
 
+// A name @reploid/core/inference accepts. A computer that advertises any other is left out, so it cannot fail the whole list.
+const isModelName = value => typeof value === 'string' && value.length > 0 && value.length <= 256 && value === value.trim();
 const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
 
 /**
@@ -85,7 +87,7 @@ export function openRequestInference({ location = globalThis.location, storage =
   const inference = createInference({
     async listModels() {
       const active = await connect();
-      const named = new Map(active.getSwarmSnapshot().peers.filter(peer => peer.model && peer.modelIdentity)
+      const named = new Map(active.getSwarmSnapshot().peers.filter(peer => isModelName(peer.model) && peer.modelIdentity)
         .map(peer => [`${peer.model} ${peer.modelIdentity}`, { id: peer.model, identity: peer.modelIdentity, adapterIdentities: [] }]));
       return [...named.values()].filter(model => served(active, model))
         .map(model => ({ ...model, routes: [{ route: 'remote', availability: served(active, model, false) ? 'ready' : 'busy' }] }));

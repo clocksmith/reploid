@@ -2,14 +2,14 @@ import { openGovernedChatAdapters } from './governed-chat-adapters.js';
 import { retainModelStorage } from '../infrastructure/model-storage-lock.js';
 import { retainedModelSource } from './model-acquisition.js';
 import { announceModelCacheChange } from './work-model-cache.js';
-import { resolvePartitionArtifactSource } from './work-partition-artifact-source.js';
+import { resolvePartitionArtifactSource } from '../../../shared/host/work-partition-artifact-source.js';
 /** Host grants and pinned catalog composition for the library's signed artifact custody. */
 import { createCustodyExchange } from '../../../shared/vendor/reploid/artifacts/custody/exchange.js';
 import { createSharedFileInventory } from '../../../shared/vendor/reploid/artifacts/custody/shared-inventory.js';
 import { pieceFile, pinnedModelPieces } from '../../../shared/vendor/reploid/contracts/weight-supply.js';
 import { createCustodyKeyCertifier } from '../../../shared/vendor/reploid/artifacts/index.js';
 import { createPeerPackSupplier, createPeerPackArtifactStore } from '../pool/peer-pack-custody.js';
-import { createPeerPackDataChannel } from '../pool/peer-pack-data-channel.js';
+import { createPeerPackDataChannel } from '../../../shared/pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { openBrowserSupplyBudget, openBrowserAcquisitionBudget } from '../infrastructure/custody-supply-budget.js';

@@ -9,7 +9,7 @@ import { createCustodyExchange } from '../../../packages/reploid/src/artifacts/c
 import { verifyDeliveryAttestation } from '../../../packages/reploid/src/artifacts/delivery-attestation.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../../apps/poolday/pool/peer-pack-custody.js';
-import { createPeerPackDataChannel } from '../../../apps/poolday/pool/peer-pack-data-channel.js';
+import { createPeerPackDataChannel } from '../../../shared/pool/peer-pack-data-channel.js';
 import { acquirePeerAdapterFile } from '../../../apps/poolday/host/work-model-files.js';
 import { channels } from '../../helpers/memory-peer-network.js';
 import catalog from '../../../shared/config/chat-models.json' with { type: 'json' };

@@ -1,6 +1,6 @@
 import { canonicalize, hashJson, sha256Hex, buildPoolReceipt, signProviderReceipt, countersignReceipt,
   receiptSigningPayload, acceptanceSigningPayload, verifyCanonicalSignature, SIGNATURE_DOMAINS } from '../../../shared/pool/inference-receipt.js';
-import { createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES } from './peer-protocol.js';
+import { createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { sealPeerAssignmentIdentity } from './peer-assignment.js';
 import { exactModelContractKey } from '../../../shared/pool/model-contract.js';
 import { evaluateProviderRouteCandidate, compareProviderRouteCandidates, sealArtifactRouteDecision } from './artifact-router.js';

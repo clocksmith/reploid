@@ -2,7 +2,7 @@
 import { freezeOperationPolicy } from '../../../shared/pool/pack-operation-policy.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { adapterRequirementFromPack, modelIdentityMatchesAdapterRequirement } from '../../../shared/pool/adapter-pack.js';
-import { verifyAdapterPublication } from './adapter-publication.js';
+import { verifyAdapterPublication } from '../../../shared/pool/adapter-publication.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(`Adapter execution: ${message}`); };

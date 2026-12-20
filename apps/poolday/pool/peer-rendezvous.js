@@ -2,7 +2,7 @@
  * @fileoverview Peer-room rendezvous buses for Reploid browser peers.
  */
 
-import { verifyPeerMessage } from './peer-protocol.js';
+import { verifyPeerMessage } from '../../../shared/pool/peer-protocol.js';
 import { boundedRetryDelay, retryAfterMsFromError } from './retry-policy.js';
 
 export const PEER_ROOM_RELAY_VERSION = 'reploid_peer_room_relay/v1';

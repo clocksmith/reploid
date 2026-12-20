@@ -9,7 +9,7 @@ import {
   peerRoomMessageFromPeerId
 } from '../../apps/poolday/pool/peer-rendezvous.js';
 import { createSigningKeyPair, exportPublicKey } from '../../shared/pool/inference-receipt.js';
-import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../apps/poolday/pool/peer-protocol.js';
+import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 describe('pool peer rendezvous', () => {

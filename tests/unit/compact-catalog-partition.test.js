@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as native from 'dopplerx/partitions';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
-import { createWorkPartitionPlan, selectPartitionPlan } from '../../apps/poolday/host/work-partition-plan.js';
+import { createWorkPartitionPlan, selectPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import { readNativeModelConfiguration } from '../../server/native-model-config.js';
 import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/config/doppler-local-models.js';
 import { resolveServedFile } from '../../server/browser-roots.js';

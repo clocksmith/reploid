@@ -2,7 +2,7 @@
   "schema": "reploid.deep-library-imports/v1",
   "counts": {
     "server": 23,
-    "apps/poolday": 25,
+    "apps/poolday": 24,
     "self": 13,
     "shared": 5
   }

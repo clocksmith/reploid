@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 // The fixture routes are approved for release only inside this test.
-vi.mock('../../apps/poolday/config/partition-releases.json', async () => ({
+vi.mock('../../shared/config/partition-releases.json', async () => ({
   default: { approvals: (await import('../helpers/resident-route.js')).FIXTURE_ROUTE_APPROVALS } }));
 
 import { canonicalize } from '../../packages/reploid/src/artifacts/canonical-json.js';
@@ -23,8 +23,8 @@ import { installJsonBodyMiddleware } from '../../server/json-body-middleware.js'
 import { billableEventIdFor } from '../../server/ledger/attempt-outcomes.js';
 import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
 import { createEarningAttempts } from '../../apps/poolday/host/earning/attempts.js';
-import { EARNING_CLIENT_SCHEMA, createEarningClient } from '../../apps/poolday/host/earning/client.js';
-import { createEarningContribution } from '../../apps/poolday/host/earning/contribution.js';
+import { EARNING_CLIENT_SCHEMA, createEarningClient } from '../../shared/host/earning/client.js';
+import { createEarningContribution } from '../../server/native-earning-contribution.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { createSessionBinding } from '../../packages/reploid/src/artifacts/participant-proofs.js';
 import { remotePermissionWording } from '../../apps/poolday/ui/pool-home/remote-permission.js';

@@ -1,5 +1,5 @@
 import { assessPeerOperation } from './operation-acceptance.js';
-import { PEER_MESSAGE_TYPES } from './peer-protocol.js';
+import { PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { snapshotPackOperationData as snapshot, assertPackOperationEvent, createPackOperationStream } from './pack-operation.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';

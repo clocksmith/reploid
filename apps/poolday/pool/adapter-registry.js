@@ -9,7 +9,7 @@ import {
   publishedAdapterRequirementsEqual,
   verifyAdapterPublication,
   verifyAdapterRevocation
-} from './adapter-publication.js';
+} from '../../../shared/pool/adapter-publication.js';
 import {
   artifactOriginIdentity,
   resolveArtifactDelivery

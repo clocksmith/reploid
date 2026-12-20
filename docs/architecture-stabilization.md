@@ -139,7 +139,7 @@ ownership boundaries, not a claim of qualified physical inference.
 conversation-controller.js (UI actions; the @reploid/poolday-ui screens render it)
   -> chat-session.js (host composition, storage, lifecycle)
      -> @reploid/core/chat public entry -> workspace.js (attempts, grants, recovery)
-     -> chat-view.js (pure catalog and accepted-history projections)
+     -> chat-view.js (pure catalog and accepted-history projections; provider eligibility from shared/host/model-providers.js)
      -> chat-execution.js (host execution adapter)
         -> @reploid/core/chat public entry -> scheduler.js (local queue and resident slot)
         -> peer-inference.js generateOnPeer (internal peer binding) -> work-swarm.js (mesh placement)

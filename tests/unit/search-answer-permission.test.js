@@ -17,10 +17,10 @@ import { remotePermissionWording } from '../../apps/poolday/ui/pool-home/remote-
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
-// Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
+// Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). The injected ordered route is approved so the host offers and admits it.
 const releases = vi.hoisted(() => []);
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals: releases } }));
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 
 const APPROVED = 'Allow Reploid to send this search query to Brave and share retrieved passages with the listed execution contributors for this answer. Your files and unrelated conversation history are excluded.';
 const peer = c => 'peer:' + c.repeat(24), digest = c => 'sha256:' + c.repeat(64);

@@ -16,10 +16,10 @@ import {
   runtimeHasActiveAdapterRequirement,
   validateAdapterRequirement
 } from '../../../shared/pool/adapter-pack.js';
-import { validatePublishedAdapterRequirement, verifyAdapterUseApproval } from './adapter-publication.js';
+import { validatePublishedAdapterRequirement, verifyAdapterUseApproval } from '../../../shared/pool/adapter-publication.js';
 import { acquireAdapterForAssignment, createAdapterRegistry } from './adapter-registry.js';
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
-import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from './peer-protocol.js';
+import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import {
   PARTICIPATION_CAPABILITIES,
   participationAllows

@@ -15,7 +15,7 @@ export const relayPageResponse = (messages, idField) => {
  * that relay record, not delivery of a computation or scientific result.
  */
 
-import { verifyPeerMessage } from '../../../apps/poolday/pool/peer-protocol.js';
+import { verifyPeerMessage } from '../../../shared/pool/peer-protocol.js';
 
 const peerRoomMessageFromPeerId = (message = {}) => {
   const body = message.body || {};

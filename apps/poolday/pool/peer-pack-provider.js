@@ -1,5 +1,5 @@
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
-import { PEER_MESSAGE_TYPES } from './peer-protocol.js';
+import { PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { createLocalPackExecutor } from './local-pack-executor.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { snapshotPackOperationData as snapshot, assertPackOperationEvent, createPackOperationStream } from './pack-operation.js';

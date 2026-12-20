@@ -1,12 +1,12 @@
-import { openPackReleaseCheckpoints } from '../infrastructure/pack-release-storage.js';
-import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
-import { snapshotPackOperationData } from './pack-operation.js';
-import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
+import { hashDopplerEvidence } from './executable-pack.js';
+import { snapshotPackOperationData } from './pack-operation-data.js';
+import { resolveDopplerExecutionContract } from '../config/doppler-execution-contracts.js';
 
 const requireValue = (value, message) => { if (!value) throw new Error(`Pack release policy: ${message}`); };
 
-/** The application retains anti-rollback state; Doppler retains verification authority. */
-export async function prepareLocalPackRelease({ model, now = Date.now, openCheckpoints = openPackReleaseCheckpoints }) {
+/** The application retains anti-rollback state; Doppler retains verification authority. `openCheckpoints` opens the
+ * store the host keeps that state in: IndexedDB in a browser tab, files on a Node server. */
+export async function prepareLocalPackRelease({ model, now = Date.now, openCheckpoints }) {
   const options = model.packOpenOptions;
   if (!resolveDopplerExecutionContract(model.executablePack.schema).releaseHistory) return { options, assertCurrent() {}, close() {} };
   const authority = options.releaseEvents?.[0]?.signature?.authority;
@@ -16,6 +16,7 @@ export async function prepareLocalPackRelease({ model, now = Date.now, openCheck
   requireValue(Number.isSafeInteger(options.releasePolicy?.minimumSequence)
     && options.releasePolicy.minimumSequence > 0, 'explicit minimum release sequence required');
   const namespace = await hashDopplerEvidence({ authority, applicationId });
+  requireValue(typeof openCheckpoints === 'function', 'release checkpoint store required');
   const storage = await openCheckpoints();
   try {
     let checkpoint = await storage.read(namespace);

@@ -1,6 +1,7 @@
 /** Physical extension of the same signed-job and IndexedDB fixture, one GPU/operator. */
 import { start, storagePolicy } from './independent-units-browser.js';
-import { prepareLocalPackRelease } from '../../apps/poolday/pool/pack-release-policy.js';
+import { openPackReleaseCheckpoints } from '../../apps/poolday/infrastructure/pack-release-storage.js';
+import { prepareLocalPackRelease } from '../../shared/pool/pack-release-policy.js';
 import { hashDopplerEvidence, assertPackSession } from '../../shared/pool/executable-pack.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
 import { packPeerModel } from '../../apps/poolday/pool/peer-pack-job.js';
@@ -27,7 +28,7 @@ export async function startPhysical(saved = null, createFixture = start) {
     executionMode: 'complete_pack_browser', application: config.application, packOpenOptions: config.openOptions,
     executablePack: { ...identity, artifacts: capsule.artifacts, requiredOperation: 'embed',
       acceptedTargetPlanDigests: config.openOptions.acceptedTargetPlanDigests } };
-  const release = await prepareLocalPackRelease({ model });
+  const release = await prepareLocalPackRelease({ model, openCheckpoints: openPackReleaseCheckpoints });
   let session;
   try {
     session = await openCapsule(`${location.origin}/capsule/${encodeURIComponent(config.capsuleFilename)}`, release.options);

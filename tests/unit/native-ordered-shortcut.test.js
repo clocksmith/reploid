@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { shortcutOrderedParticipation } from '../../server/native-ordered-shortcut.js';
-import { snapshotWorkPartitionStage } from '../../apps/poolday/host/work-partition-plan.js';
+import { snapshotWorkPartitionStage } from '../../shared/host/work-partition-plan.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 

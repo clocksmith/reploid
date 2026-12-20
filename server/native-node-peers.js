@@ -9,7 +9,7 @@
  */
 import { setTimeout as delay } from 'node:timers/promises';
 import partitionPolicy from '../shared/config/partition-policy.json' with { type: 'json' };
-import { projectChatCatalog } from '../apps/poolday/host/chat-view.js';
+import { projectChatCatalog } from '../shared/host/model-providers.js';
 import defaultCatalog from '../shared/config/chat-models.json' with { type: 'json' };
 import { findCatalogModel, supersededIdentities } from './native-model-names.js';
 import { askableRoute } from './native-node-ask.js';

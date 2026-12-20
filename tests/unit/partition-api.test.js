@@ -11,10 +11,10 @@ import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createPartitionRuntimeFixture } from '../fixtures/partition-runtime.js';
 import { channels, memoryNetworkPort } from '../helpers/memory-peer-network.js';
 
-// Public partition routes need an owner-reviewed release (apps/poolday/config/partition-releases.json, empty when
+// Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
 // checked in). These injected routes are approved per fixture so the host exercises the partition executor.
 const releases = vi.hoisted(() => []);
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals: releases } }));
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 
 const policy = { maxTokens: 4, maxPromptTokens: 32, maxActivationBytes: 4096, maxOutputCharacters: 1024,
   maxAttempts: 32, maxConcurrentAttempts: 4 };

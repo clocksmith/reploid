@@ -3,7 +3,7 @@ import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { createWorkPeerJobs } from '../../apps/poolday/host/work-peer-jobs.js';
 import { peerAdapterFixture } from '../fixtures/peer-adapter.js';
 import { createAdapterRegistry } from '../../apps/poolday/pool/adapter-registry.js';
-import { createAdapterRevocation } from '../../apps/poolday/pool/adapter-publication.js';
+import { createAdapterRevocation } from '../../shared/pool/adapter-publication.js';
 import { createPeerAdapterResolver } from '../../apps/poolday/pool/peer-adapter-execution.js';
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest';
@@ -14,7 +14,7 @@ import { createPackOperationRegistry, PACK_OPERATION_IMPLEMENTATIONS } from '../
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
 import { createPackPeerJob, createPackProviderAdvert, verifyPackPeerJob, signPackPeerMessage, verifyPackPeerMessage, PACK_CANCEL_SCHEMA } from '../../apps/poolday/pool/peer-pack-job.js';
-import { PEER_MESSAGE_TYPES } from '../../apps/poolday/pool/peer-protocol.js';
+import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { createDopplerChoiceScoringAdapter } from '../../packages/engine-doppler/src/index.js';
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
 import { runPeerOperationJob, resumePeerOperationJob } from '../../apps/poolday/pool/peer-room.js';

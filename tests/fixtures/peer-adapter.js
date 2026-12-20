@@ -1,6 +1,6 @@
 /** Synthetic bytes and promotion evidence for protocol tests only. */
 import { sealAdapterPack } from '../../shared/pool/adapter-pack.js';
-import { createSignedAdapterPublication } from '../../apps/poolday/pool/adapter-publication.js';
+import { createSignedAdapterPublication } from '../../shared/pool/adapter-publication.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { packPeerIdentity } from './peer-pack-operation.js';

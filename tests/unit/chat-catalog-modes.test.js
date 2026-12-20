@@ -1,4 +1,4 @@
-import { availablePartitionRoute } from '../../apps/poolday/host/partition-release.js';
+import { availablePartitionRoute } from '../../shared/host/partition-release.js';
 import { it, expect } from 'vitest';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
 import { choiceStatus, availabilityLabel } from '../../apps/poolday/ui/components/model-select.js';

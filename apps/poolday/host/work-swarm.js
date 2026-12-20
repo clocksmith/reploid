@@ -26,14 +26,14 @@ import { createWorkResidentProvider } from '../providers/work-resident-provider.
 import { openGovernedChatAdapters } from './governed-chat-adapters.js';
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
 import { createWorkPeerOffers } from './work-peer-offers.js';
-import { releasedPartitionCatalog } from './partition-release.js';
+import { releasedPartitionCatalog } from '../../../shared/host/partition-release.js';
 import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
 import { GENERATION_SETTINGS_CAPABILITY } from '../../../shared/vendor/reploid/execution/index.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
 import { createWorkModelFiles, getFileContributionLimits } from './work-model-files.js';
 import { loadWorkPartition } from './work-partitions.js';
 import { createAttemptEvidenceSigner } from '../../../shared/vendor/reploid/settlement/index.js';
-import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from './work-partition-plan.js';
+import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../../../shared/host/work-partition-plan.js';
 import { createWorkPartitionNetworks } from './work-partition-networks.js';
 import { createReadinessRecorder, createReadinessRecordStore } from '../../../shared/vendor/reploid/measurement/index.js';
 import partitionPolicy from '../../../shared/config/partition-policy.json' with { type: 'json' };

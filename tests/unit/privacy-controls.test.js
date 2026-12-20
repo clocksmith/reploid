@@ -3,13 +3,13 @@ import { answerPrivacy, presetForPolicy, policyForPreset, namedPrivacyPreset } f
 import { createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
 import { createExecutionPolicy, PROTECTIONS } from '../../packages/reploid/src/chat/execution-policy.js';
 import { PROTECTION_DISPLAY, ROUTE_DISPLAY, splitReadersLine } from '../../packages/reploid/src/inference/protections.js';
-import releases from '../../apps/poolday/config/partition-releases.json' with { type: 'json' };
+import releases from '../../shared/config/partition-releases.json' with { type: 'json' };
 import { createInference } from '../../packages/reploid/src/inference/index.js';
 
 const desktop = { id: 'peer:' + 'd'.repeat(24), label: 'Studio' };
 const open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 // Keep an exact release fixture even when production approvals are added or withdrawn.
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals: [{
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: [{
   modelId: 'split-model', modelIdentity: 'sha256:' + 'b'.repeat(64), adapterIdentities: [],
   partition: { planId: 'sha256:' + 'a'.repeat(64), participantA: 'peer:' + '1'.repeat(24), participantB: 'peer:' + '2'.repeat(24) },
   evidence: 'exact-route fixture'

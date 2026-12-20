@@ -6,7 +6,7 @@
  * application's limits and identities made for this process.
  */
 import { randomUUID } from 'node:crypto';
-import { isWorkOrderedModel, snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
+import { isWorkOrderedModel, snapshotWorkOrderedParticipation } from '../shared/host/work-partition-plan.js';
 import orderedPolicy from '../shared/config/ordered-participation.json' with { type: 'json' };
 
 /** `stageIndex` is the contributor's stage, or null for a weightless requester. Returns null for other models. */

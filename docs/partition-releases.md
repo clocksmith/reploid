@@ -1,7 +1,7 @@
 # Public partition admission
 
 Poolday's catalog and public text API admit distributed routes only when a current
-ready/busy route matches an entry in `apps/poolday/config/partition-releases.json`.
+ready/busy route matches an entry in `shared/config/partition-releases.json`.
 The checked-in policy is owner-reviewed release authority, not discovery data.
 An empty `approvals` array admits no public partition routes. Whole-model providers
 are unaffected; low-level partition qualification tools remain separate.

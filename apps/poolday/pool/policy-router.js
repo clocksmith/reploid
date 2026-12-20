@@ -16,7 +16,7 @@ import {
   classifyPooldayPrompt,
   validateGenerationConfig,
   validatePooldayPolicyClasses
-} from './policy-validation.js';
+} from '../../../shared/pool/policy-validation.js';
 
 export {
   DETERMINISTIC_GENERATION_CONFIG,

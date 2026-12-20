@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../apps/poolday/host/partition-release.js';
+import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../shared/host/partition-release.js';
 import { compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, PROTECTIONS,
   PROTECTION_ROUTES, partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
 import { describeDisclosure } from '../shared/vendor/reploid/inference/index.js';

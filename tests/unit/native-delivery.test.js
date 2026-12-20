@@ -28,6 +28,8 @@ it('delivers the same native source and all catalog metadata outside the checkou
   expect(manifest.optionalDependencies.webgpu).toBe(application.optionalDependencies.webgpu);
   expect(manifest.overrides?.webgpu).toBe(application.optionalDependencies.webgpu);
   expect(files).not.toContain('server/proxy.js');
+  // A Node server ships without the Poolday web app.
+  expect(files.filter(name => name.startsWith('apps/'))).toEqual([]);
   expect(files).toContain('server/native-canonical-epochs.js');
   expect(files).toContain('server/fleet/native-host.js');
   expect(files).toContain('server/fleet/service.js');

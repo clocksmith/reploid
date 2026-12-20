@@ -9,7 +9,7 @@ import { bindExecutionRoute, plaintextExecutionRoute, requestExecutionPolicy } f
 import { GENERATION_CONTRACT } from '../../shared/config/doppler-generation-contract.js';
 
 const approvals = vi.hoisted(() => []);
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals } }));
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals } }));
 afterEach(() => { approvals.length = 0; });
 
 it('asks any served model by default, accepts a quoted prompt and keeps compute flags out of ask', () => {

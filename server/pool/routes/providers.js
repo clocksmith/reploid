@@ -13,8 +13,8 @@ import {
   adapterRequirementFromPublication,
   publishedAdapterRequirementsEqual,
   validatePublishedAdapterRequirement
-} from '../../../apps/poolday/pool/adapter-publication.js';
-import { verifyPoolIdentityClaims, verifyAdvertisedLimitsAgainstProfile } from '../../../apps/poolday/pool/identity-claims.js';
+} from '../../../shared/pool/adapter-publication.js';
+import { verifyPoolIdentityClaims, verifyAdvertisedLimitsAgainstProfile } from '../../../shared/pool/identity-claims.js';
 import { PARTICIPATION_CAPABILITIES } from '../../../shared/pool/participation-profile.js';
 
 const providerHasLaunchModel = (provider) => (provider?.models || []).find((model) => isLaunchModelRequirement(model));

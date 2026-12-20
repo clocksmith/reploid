@@ -1,13 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { snapshotWorkPartitionSelection, createWorkPartitionPlan, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../apps/poolday/host/work-partition-plan.js';
+import { snapshotWorkPartitionSelection, createWorkPartitionPlan, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../shared/host/work-partition-plan.js';
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { createPartitionPreparationOwner } from '../shared/vendor/reploid/mesh/partitions/preparation-owner.js';
-import { createPartitionTokenizerGuard } from '../apps/poolday/host/work-partition-tokenizer-guard.js';
+import { createPartitionTokenizerGuard } from '../shared/host/work-partition-tokenizer-guard.js';
 import { createResidentPartition, createSignedResidentFactory, createPartitionStageCommitAuthority, residentPreparationProgress } from '../shared/vendor/reploid/mesh/index.js';
-import { prepareLocalPackRelease } from '../apps/poolday/pool/pack-release-policy.js';
+import { prepareLocalPackRelease } from '../shared/pool/pack-release-policy.js';
 import { openNativeReleaseCheckpoints } from './native-release-storage.js';
-import { assertWorkResidentCapsule } from '../apps/poolday/host/work-partition-capsule.js';
+import { assertWorkResidentCapsule } from '../shared/host/work-partition-capsule.js';
 import { createModelAdapterResolver } from '../shared/vendor/reploid/adapters/model-adapter.js';
 import { requireValue } from './native-host-utils.js';
 import { openNativeModelSource } from './native-model-source.js';

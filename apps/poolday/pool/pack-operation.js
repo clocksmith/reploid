@@ -5,21 +5,11 @@ import { assertOperationLimits } from '../../../shared/pool/pack-operation-polic
 import { resolveDopplerOperationContract } from '../../../shared/config/doppler-execution-contracts.js';
 import { assertDopplerGenerationContract, DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { dopplerOperationEvents } from '../../../shared/vendor/engine-doppler/session.js';
+import { snapshotPackOperationData } from '../../../shared/pool/pack-operation-data.js';
+export { snapshotPackOperationData };
 
 const requireValue = (value, message) => { if (!value) throw new Error(`Pack operation: ${message}`); };
 const equal = async (left, right) => await hashDopplerEvidence(left) === await hashDopplerEvidence(right);
-
-export function snapshotPackOperationData(value, depth = 0) {
-  requireValue(depth <= 64, 'observation depth exceeded');
-  if (value === null || typeof value === 'string' || typeof value === 'boolean') return value;
-  if (typeof value === 'number') { requireValue(Number.isFinite(value), 'non-finite observation'); return value; }
-  requireValue(value && typeof value === 'object', 'JSON observation required');
-  if (ArrayBuffer.isView(value) && !(value instanceof DataView)) value = Array.from(value);
-  requireValue(Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null, 'unsupported observation object');
-  return Object.freeze(Array.isArray(value)
-    ? Array.from(value, (item) => snapshotPackOperationData(item, depth + 1))
-    : Object.fromEntries(Object.entries(value).map(([key, item]) => [key, snapshotPackOperationData(item, depth + 1)])));
-}
 
 function operationAdapter(registry, operation) {
   requireValue(operation && Object.hasOwn(registry, operation.name) && registry[operation.name].version === operation.version, 'unknown operation or version');

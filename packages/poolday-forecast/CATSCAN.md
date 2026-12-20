@@ -14,7 +14,7 @@ Owns only the package entry and its declarations. Behavior is owned by the
 re-exported sources:
 [complete-forecast.js](../../apps/poolday/pool/complete-forecast.js),
 [forecast-workload.js](../../shared/pool/forecast-workload.js),
-[peer-protocol.js](../../apps/poolday/pool/peer-protocol.js) and
+[peer-protocol.js](../../shared/pool/peer-protocol.js) and
 [executable-pack.js](../../shared/pool/executable-pack.js).
 
 ## Scope

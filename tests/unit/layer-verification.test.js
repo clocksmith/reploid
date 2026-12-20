@@ -160,6 +160,7 @@ describe('layer verification', () => {
     ['apps/poolday/host/chat-session.js', '../providers/work-network-provider.js'],
     ['apps/poolday/host/chat-execution.js', '../../../shared/vendor/reploid/chat/scheduler.js'],
     ['apps/poolday/host/chat-view.js', './chat-execution.js'],
+    ['shared/host/model-providers.js', '../infrastructure/doppler-runtime-service.js'],
     ['apps/poolday/host/readonly-view.js', '../infrastructure/storage.js']
   ])('rejects the boundary crossing from %s', (source, target) => {
     expect(findLayerViolations({ repoRoot, sourcePath: path.join(repoRoot, source),

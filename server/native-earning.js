@@ -26,8 +26,8 @@ import { sha256Hex } from './hashing.js';
 import { createNativeWholeEarning } from './native-whole-earning.js';
 
 import { hashDopplerEvidence } from '../shared/pool/executable-pack.js';
-import { EARNING_CLIENT_SCHEMA, createEarningClient, readEarningClientConfig } from '../apps/poolday/host/earning/client.js';
-import { createEarningContribution } from '../apps/poolday/host/earning/contribution.js';
+import { EARNING_CLIENT_SCHEMA, createEarningClient, readEarningClientConfig } from '../shared/host/earning/client.js';
+import { createEarningContribution } from './native-earning-contribution.js';
 
 export const NATIVE_EARNING_SCHEMA = 'reploid.native-earning/v1';
 const STAGE_SHARE = 'demanded_inference';

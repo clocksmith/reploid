@@ -17,7 +17,7 @@
  */
 import { createSigningIdentity } from '../../../../shared/vendor/reploid/artifacts/index.js';
 import { createEarningAttempts } from '../earning/attempts.js';
-import { EARNING_CLIENT_SCHEMA, createEarningClient, createWebStorageEarningStorage } from '../earning/client.js';
+import { EARNING_CLIENT_SCHEMA, createEarningClient, createWebStorageEarningStorage } from '../../../../shared/host/earning/client.js';
 import { createSupabaseSignIn } from '../supabase-sign-in.js';
 import { createLocalTestSignIn } from './local-sign-in.js';
 import { resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';

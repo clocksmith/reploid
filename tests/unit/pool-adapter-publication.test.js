@@ -8,7 +8,7 @@ import {
   createSignedAdapterPublication,
   verifyAdapterPublication,
   verifyAdapterUseApproval
-} from '../../apps/poolday/pool/adapter-publication.js';
+} from '../../shared/pool/adapter-publication.js';
 import {
   acquireAdapterForAssignment,
   createPublishedAdapterOriginFetcher,

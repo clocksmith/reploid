@@ -4,7 +4,7 @@ import { createCircleInviteOwner } from './circle-invites.js';
 import { createBrowserOwnerPairing } from './owner-pairing.js';
 import { createBrowserGuestJoin } from './guest-join.js';
 import { projectComputerUsage } from './contribution-history.js';
-import { availablePartitionRoute } from './partition-release.js';
+import { availablePartitionRoute } from '../../../shared/host/partition-release.js';
 /**
  * @fileoverview Host chat session connecting createChatWorkspace to Doppler WebGPU
  * and Poolday peer execution. Manages multithreaded conversations, persistent scopes,

@@ -1,4 +1,4 @@
-import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../apps/poolday/host/partition-release.js';
+import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../shared/host/partition-release.js';
 /** One authenticated HTTP surface over a borrowed requester. Production execution
  * must be wrapped by the accounting owner; test execution is explicitly unbilled. */
 import { createChatCompletions } from './chat-completions.js';

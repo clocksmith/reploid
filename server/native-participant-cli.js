@@ -11,7 +11,7 @@ import { readNativeModelConfiguration, catalogWholeRuntime } from './native-mode
 import { openNativeOwnerControls, nativeOwnerStatus, NO_OWNER_POLICY } from './native-owner/controls.js';
 import custodyPolicy from '../shared/config/chat-files.json' with { type: 'json' };
 import fs from 'node:fs/promises';
-import { selectPartitionPlan, snapshotWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
+import { selectPartitionPlan, snapshotWorkOrderedParticipation } from '../shared/host/work-partition-plan.js';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { installedPackageDirectory, nativeShaderCacheIdentity, openNativeShaderCache } from './native-shader-cache.js';
 import dopplerPin from '../shared/config/doppler-package.json' with { type: 'json' };

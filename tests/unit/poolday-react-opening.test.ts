@@ -5,7 +5,7 @@
 import { act, cleanup, render } from '@reploid/poolday-dom/testing';
 import { afterEach, expect, it, vi } from 'vitest';
 import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
-import { isWorkOrderedModel } from '../../apps/poolday/host/work-partition-plan.js';
+import { isWorkOrderedModel } from '../../shared/host/work-partition-plan.js';
 import { ProductApp } from '../../apps/poolday-ui/src/app/ProductApp';
 import type { AppServices } from '../../apps/poolday-ui/src/app/services';
 import { createAppearanceStore } from '../../apps/poolday-ui/src/features/shell/infrastructure/appearance';

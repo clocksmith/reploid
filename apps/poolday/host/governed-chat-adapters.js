@@ -1,6 +1,6 @@
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { createAdapterEvidence } from './adapter-evidence.js';
-import { adapterRequirementFromPublication } from '../pool/adapter-publication.js';
+import { adapterRequirementFromPublication } from '../../../shared/pool/adapter-publication.js';
 import { acquireAdapterForAssignment, createAdapterRegistry, createPublishedAdapterOriginFetcher,
   createPublishedAdapterPeerFetcher, resolveFetchableAdapterPublication } from '../pool/adapter-registry.js';
 import { hashJson } from '../../../shared/pool/inference-receipt.js';

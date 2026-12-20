@@ -6,7 +6,7 @@ import { meshRoster, observePeers, peersText } from '../../server/native-node-pe
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
 
 const approvals = vi.hoisted(() => []);
-vi.mock('../../apps/poolday/config/partition-releases.json', () => ({ default: { approvals } }));
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals } }));
 afterEach(() => { approvals.length = 0; });
 
 const NOW = 1_800_000_000_000;
