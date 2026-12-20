@@ -1235,8 +1235,8 @@
     },
     {
       "path": "config/boot-seed.js",
-      "byteLength": 5017,
-      "sha256": "sha256:7af5914545ed3d7a53291f108e758254eaf18b8cf2f091b0a4812a2c4c6caf19"
+      "byteLength": 5028,
+      "sha256": "sha256:428af59ecf32e073a8e5e3ec60766adfc94c84a0b093c92180718c2ce94184b0"
     },
     {
       "path": "config/browser-search-copy.js",
@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652562,
-      "sha256": "sha256:351d5f53a6900bc78b212b94319ef53f8c36b138dd6641244cab44c775d6b068"
+      "sha256": "sha256:19ad5616f87e9d5b87e53bdbb744a4517ea9a51675436f8e8471176362106736"
     },
     {
       "path": "config/module-registry.json",
@@ -1580,8 +1580,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 159425,
-      "sha256": "sha256:28d0b714783f3a991c8459b707b684ccad5dc3a22f7c49599c1c74841e8a1daa"
+      "byteLength": 146812,
+      "sha256": "sha256:e126fe5b64419201f22e6b24bd6acf293378a5145fee1523e16d9e8c76125c5c"
     },
     {
       "path": "config/vfs-policy.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:b140057eb42934731975290f450601f8dbb1bd6eb46eb51f4a9d11c5aadfbbb1"
+  "bundleHash": "sha256:bff6e652166c86d5b9197bb1f197d76334c007a452fe1dcc02332646f84ba598"
 }

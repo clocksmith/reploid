@@ -229,9 +229,9 @@ test('real Poolday chat session runs unified web_search exchange, distinguishes 
   expect(errors).toEqual([]);
 });
 
-test('changed runtime passes the actual browser Verification Worker', async ({ page }, info) => {
-  const paths = ['host/chat-session.js', 'host/decisions/conversation-controller.js', 'ui/pool-home/execution-activity.js',
-    'ui/pool-home/message-list.js', 'ui/pool-home/remote-permission.js', 'vendor/reploid/chat/search-permission.js'];
+test('Zero and X runtime files pass the actual browser Verification Worker', async ({ page }, info) => {
+  // Only files the agent's VFS holds are its candidates (scripts/build-vfs-manifest.js); Poolday's own files are not.
+  const paths = ['vendor/reploid/chat/search-permission.js', 'core/tool-runner.js', 'tools/WriteFile.js', 'tools/Promote.js'];
   const snapshot = Object.fromEntries(await Promise.all(paths.map(async name => ['/' + name, await readServedText(name)])));
   const result = await page.evaluate(snapshot => new Promise((resolve, reject) => {
     const worker = new Worker('/core/verification-worker.js');

@@ -120,19 +120,14 @@ describe('boot seed manifest', () => {
     }
   });
 
-  it('hydrates the Poolday route extension only in Poolday home boot seeds', () => {
-    const poolBootFiles = pickBootSeedFiles(manifest.files, 'pool_home');
-    const reploidHomeFiles = pickBootSeedFiles(manifest.files, 'reploid_home');
-    const zeroBootFiles = pickBootSeedFiles(manifest.files, 'zero_home');
-
-    for (const layerFile of [
-      'styles/poolday/tokens.css',
-      'styles/poolday/primitives/base.css',
-      'styles/poolday/primitives/workspace.css'
-    ]) {
-      expect(poolBootFiles).toContain(layerFile);
-      expect(reploidHomeFiles).toContain(layerFile);
-      expect(zeroBootFiles).not.toContain(layerFile);
+  it('seeds no Poolday product file into any VFS profile', async () => {
+    const { openBrowserTree } = await import('../../server/browser-tree.js');
+    const tree = await openBrowserTree();
+    const product = new Set(tree.files.filter(served => tree.owner(served) === 'apps/poolday'));
+    const canonical = file => file.replace(/^self\//, '');
+    expect(manifest.files.filter(file => product.has(canonical(file)))).toEqual([]);
+    for (const profile of Object.keys(BOOT_SEED_PROFILES)) {
+      expect(pickBootSeedFiles(manifest.files, profile).filter(file => product.has(canonical(file))), profile).toEqual([]);
     }
   });
 

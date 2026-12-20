@@ -14,6 +14,7 @@ import {
 import { toBrowserSourcePath, toCanonicalBrowserPath } from './browser-tree-paths.js';
 import { createModuleMetadataResolver } from './module-metadata.js';
 import { buildHostingFileSet, resolveBrowserTree } from './hosting-file-set.js';
+import { isVfsFile } from './build-vfs-manifest.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -83,7 +84,7 @@ async function main() {
   const manifestFiles = Array.isArray(manifest.files) ? manifest.files : [];
   const manifestSet = new Set(manifestFiles);
 
-  const expectedVfsSet = new Set(hostingFiles.map(toCanonicalBrowserPath));
+  const expectedVfsSet = new Set(hostingFiles.filter(file => isVfsFile(tree, file)).map(toCanonicalBrowserPath));
   expectedVfsSet.add(toCanonicalBrowserPath(path.relative(SELF_DIR, MANIFEST_PATH)));
   for (const file of expectedVfsSet) {
     if (!manifestSet.has(file)) {

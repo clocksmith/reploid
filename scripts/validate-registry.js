@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildInventory } from './build-module-inventory.js';
 import { buildHostingFileSet, resolveBrowserTree } from './hosting-file-set.js';
+import { isVfsFile } from './build-vfs-manifest.js';
 import { toCanonicalBrowserPath } from './browser-tree-paths.js';
 import { buildBlueprintRegistry, renderBlueprintInventory } from './build-blueprint-registry.js';
 import { buildModuleRegistry } from './build-module-registry.js';
@@ -110,9 +111,10 @@ export function registryExitCode(report) {
 
 export async function auditRegistry({ selfDir = SELF_DIR, hostingFiles } = {}) {
   const tree = await resolveBrowserTree(selfDir === SELF_DIR ? {} : { selfDir });
-  hostingFiles ||= selfDir === SELF_DIR
-    ? (await buildHostingFileSet({ tree })).map(toCanonicalBrowserPath)
-    : null;
+  const servedFiles = !hostingFiles && selfDir === SELF_DIR ? await buildHostingFileSet({ tree }) : null;
+  hostingFiles ||= servedFiles?.map(toCanonicalBrowserPath) ?? null;
+  // Without a caller's list, the VFS should hold every served file the agent may (build-vfs-manifest.js).
+  const vfsExpected = servedFiles ? new Set(servedFiles.filter(file => isVfsFile(tree, file)).map(toCanonicalBrowserPath)) : null;
   const load = async (name) => JSON.parse(await fs.readFile(path.join(selfDir, 'config', name + '.json'), 'utf8'));
   const [genesis, blueprints, registry, vfs, inventory, actual] = await Promise.all([
     load('genesis-levels'), load('blueprint-registry'), load('module-registry'),
@@ -166,7 +168,7 @@ export async function auditRegistry({ selfDir = SELF_DIR, hostingFiles } = {}) {
     if (file.endsWith('.js') && !actualByPath.has(file)) add('vfs_missing_source', { file });
   }
   const expectedVfsSources = hostingFiles
-    ? hostingFiles.filter(file => file.endsWith('.js'))
+    ? hostingFiles.filter(file => file.endsWith('.js') && (!vfsExpected || vfsExpected.has(file)))
     : [...actualByPath.keys()];
   for (const file of expectedVfsSources) {
     if (!vfsFiles.has(file)) add('source_missing_from_vfs', { file });

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Generates config/vfs-manifest.json from the served browser tree.
+ * Generates config/vfs-manifest.json, the files Zero and X hydrate into their VFS: the served browser tree without the
+ * Poolday product's own files. Poolday and Zero / X have separate authority, so the agent's VFS never holds product code.
  */
 
 import { promises as fs } from 'fs';
@@ -9,11 +10,15 @@ import { toCanonicalBrowserPath } from './browser-tree-paths.js';
 import { buildHostingFileSet, resolveBrowserTree } from './hosting-file-set.js';
 
 const OUTPUT_SERVED_PATH = 'config/vfs-manifest.json';
+const POOLDAY_ROOT = 'apps/poolday';
+
+/** True for a served file the agent's VFS holds: every served file except the Poolday product's own. */
+export const isVfsFile = (tree, served) => tree.owner?.(served) !== POOLDAY_ROOT;
 
 /** Generate or verify `config/vfs-manifest.json` from the active browser tree. */
 export async function synchronizeVfsManifest({ tree = null, checkOnly = false } = {}) {
   const activeTree = tree ?? await resolveBrowserTree();
-  const files = await buildHostingFileSet({ tree: activeTree });
+  const files = (await buildHostingFileSet({ tree: activeTree })).filter(name => isVfsFile(activeTree, name));
   const relFiles = files.map(toCanonicalBrowserPath);
   const outputRel = toCanonicalBrowserPath(OUTPUT_SERVED_PATH);
   const outputPath = activeTree.writable(OUTPUT_SERVED_PATH);

@@ -55,19 +55,13 @@ const REPLOID_MINIMAL_HOME_BOOT_SEED_PREFIXES = Object.freeze([
   'styles/boot.css',
   'styles/capsule.css',
   'styles/rd.css',
-  'styles/poolday/',
   'tools/Promote.js',
   'self/tools/Promote.js',
-  'ui/pool-home/',
   'ui/reploid-home/'
 ]);
 
-const POOL_HOME_BOOT_SEED_PREFIXES = Object.freeze([
-  ...SHARED_BOOT_UI_PREFIXES,
-  'pool/',
-  'styles/poolday/',
-  'ui/pool-home/'
-]);
+// The product has its own entry: a pool_home boot only redirects there (host/start-reploid.js), so it seeds no product file.
+const POOL_HOME_BOOT_SEED_PREFIXES = SHARED_BOOT_UI_PREFIXES;
 
 export const WIZARD_BOOT_SEED_PREFIXES = Object.freeze([
   ...SHARED_BOOT_UI_PREFIXES,

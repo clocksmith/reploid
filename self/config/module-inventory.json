@@ -319,7 +319,7 @@
     {
       "path": "config/boot-seed.js",
       "owner": "config",
-      "sha256": "sha256:7af5914545ed3d7a53291f108e758254eaf18b8cf2f091b0a4812a2c4c6caf19",
+      "sha256": "sha256:428af59ecf32e073a8e5e3ec60766adfc94c84a0b093c92180718c2ce94184b0",
       "imports": [
         "./lab-upgrades.js",
         "./self-source-catalog.json",
