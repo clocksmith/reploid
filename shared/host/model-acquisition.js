@@ -7,7 +7,8 @@ import { formatByteSize } from './byte-size.js';
 import { createLocalGraphicsCheck } from './local-graphics.js';
 import files from '../config/chat-files.json' with { type: 'json' };
 
-export const loadModelCache = () => engine.load('modelCache');
+/** `needs` names the operation the caller cannot do without; an engine that lacks it refuses before any transfer. */
+export const loadModelCache = needs => engine.load('modelCache', needs);
 
 export async function retainedModelSource(model, load = loadModelCache, { verification = files.retainedModelVerification.method, signal, concurrency, pipeline = false } = {}) {
   if (verification === 'wasm-workers' && model.identity === files.retainedModelVerification.identity) {
@@ -15,7 +16,7 @@ export async function retainedModelSource(model, load = loadModelCache, { verifi
     const verified = await openVerifiedInklingCache(model, { signal, concurrency, pipeline });
     if (verified !== undefined) return verified;
   }
-  const source = await (await load()).loadPersistentModelSource(model.id);
+  const source = await (await load(['loadPersistentModelSource'])).loadPersistentModelSource(model.id);
   if (!source) return null;
   if (source.manifest?.modelId !== model.id || 'sha256:' + source.manifestHash !== model.identity) {
     await source.storageContext?.close?.(); return null;
@@ -103,7 +104,7 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
           sizeBytes = size;
         }
         try { await globalThis.navigator?.storage?.persist?.(); } catch {}
-        const cache = await untilAborted(load(), controller.signal); controller.signal.throwIfAborted();
+        const cache = await untilAborted(load(['ensureModelCachedSource']), controller.signal); controller.signal.throwIfAborted();
         automatic?.reserve(sizeBytes);
         let source;
         try {

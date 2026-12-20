@@ -29,7 +29,7 @@ export async function askNetwork(inference, { model, privacy, messages, approve 
     const { execution, content } = context.raw;
     return { content, model: context.raw.modelId, modelIdentity: context.raw.modelIdentity, adapterIdentities: context.raw.adapterIdentities || [],
       provider: model.provider, requestedModel: model.id, execution: execution.placement, peerId: execution.peerId ?? null,
-      completion: execution.completion ?? null, timing: execution.timing ?? null, executionReceipt };
+      completion: execution.completion ?? null, usage: result.usage ?? null, timing: execution.timing ?? null, executionReceipt };
   }
   // The network's own error stands unless the API refused first.
   if (context.failure && !Object.hasOwn(EXECUTION_ERROR_CODES, result.error.code)) throw Object.assign(context.failure, { executionReceipt });

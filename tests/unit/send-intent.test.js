@@ -91,18 +91,19 @@ describe('the browser host owns the held Send', () => {
 describe('native ask honours an intent', () => {
   const small = { id: 'small', identity: A, name: 'Small' };
   it('waits for a route no longer than the intent and sends nothing after it expires', async () => {
-    const intent = validateSendIntent({ ...compatibility.cases[0].intent, createdAt: Date.now() - SEND_INTENT_TTL_MS + 300,
-      expiresAt: Date.now() + 300 });
-    const generate = vi.fn();
     const started = Date.now();
+    const intent = validateSendIntent({ ...compatibility.cases[0].intent, createdAt: started - SEND_INTENT_TTL_MS + 300,
+      expiresAt: started + 300 });
+    const generate = vi.fn();
     await expect(askMesh({ roomId: 'team', getState: () => ({ models: [] }), generate }, small, 'hi',
       { signal: new AbortController().signal, report: vi.fn(), sendIntent: intent, discoveryMs: 45000 })).rejects.toThrow('No ready provider');
     expect(Date.now() - started).toBeLessThan(5000);
     expect(generate).not.toHaveBeenCalled();
   });
   it('asks only the pinned artifact, never a model of the same name with other weights', async () => {
+    const createdAt = Date.now();
     const intent = validateSendIntent({ ...compatibility.cases[1].intent, threadId: null, selectionRevision: 0,
-      createdAt: Date.now(), expiresAt: Date.now() + SEND_INTENT_TTL_MS });
+      createdAt, expiresAt: createdAt + SEND_INTENT_TTL_MS });
     const generate = vi.fn();
     const other = { ...small, identity: B, availability: 'ready' };
     await expect(askMesh({ roomId: 'team', getState: () => ({ models: [other] }), generate }, small, 'hi',

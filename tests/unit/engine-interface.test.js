@@ -74,7 +74,7 @@ describe('the Node server engine', () => {
 describe('the browser tab engine', () => {
   const src = `/vendor/doppler/${dopplerPin.version}/src/`;
   it.each([['split', 'partitions.js'], ['memory', 'partitions.js'], ['pieces', 'partitions.js'], ['signed', 'index.js'],
-    ['modelStore', 'tooling-exports/storage.js'], ['modelCache', 'storage/model-cache.js'],
+    ['modelStore', 'tooling-exports/storage.js'], ['modelCache', 'tooling-exports/storage.js'],
     ['modelFiles', 'storage/artifact-storage-context.js'], ['training', 'training-browser.js']])(
     'the served Doppler files carry every %s name', async (id, file) => {
       const module = await import(pathToFileURL(resolveServedFile(src + file)).href);

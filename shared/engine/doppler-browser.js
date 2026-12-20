@@ -15,7 +15,7 @@ export const dopplerBrowserEngine = defineEngine({
     pieces: loadDopplerPartitions,
     signed: loadPinnedDopplerModule,
     modelStore: loadDopplerStorage,
-    modelCache: () => loadDopplerInternal('./storage/model-cache.js'),
+    modelCache: loadDopplerStorage,
     modelFiles: () => loadDopplerInternal('./storage/artifact-storage-context.js'),
     modelDirectory: async () => modelDirectory,
     modelSizes: async () => modelSizes,

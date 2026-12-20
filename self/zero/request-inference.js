@@ -43,6 +43,7 @@ export function openRequestInference({ location = globalThis.location, storage =
   const logger = { debug() {}, info() {}, warn() {}, error() {} };
   const utils = { logger, generateId: prefix => `${prefix}_${crypto.randomUUID()}` };
   let opening = null, mesh = null, closed = false;
+  const stopIfClosed = () => { if (closed) throw new Error('The network connection is closed'); };
 
   async function open() {
     const join = resolveSwarmJoin({ location, storage, policy });
@@ -70,17 +71,19 @@ export function openRequestInference({ location = globalThis.location, storage =
       createTransport: () => createTransport({ config, Utils: utils, EventBus: eventBus,
         getSessionId: () => identity.peerId, getRoomCredentials: () => ({ roomId: join.roomId, token: join.token }) })
     } });
-    if (closed) { await mesh.close(); throw new Error('The network connection is closed'); }
+    stopIfClosed();
     await mesh.connect();
+    stopIfClosed();
     return mesh;
   }
-  const connect = () => (opening ||= open().catch(async error => {
+  const openOnce = () => (opening ||= open().catch(async error => {
     opening = null;
     const failed = mesh;
     mesh = null;
     await failed?.close().catch(() => {});
     throw error;
   }));
+  const connect = async () => { stopIfClosed(); return openOnce(); };
   const served = (active, model, includeBusy = true) => active.hasAvailableProvider(model.id,
     { modelIdentity: model.identity, adapterIdentities: model.adapterIdentities, includeBusy });
 
@@ -116,7 +119,8 @@ export function openRequestInference({ location = globalThis.location, storage =
 
   return Object.freeze({ inference, connect: async () => { await connect(); }, async close() {
     closed = true;
-    await opening?.catch(() => {});
+    // A connection still opening is closed first, which ends its wait; the attempt then fails and clears itself.
     await mesh?.close();
+    await opening?.catch(() => {});
   } });
 }

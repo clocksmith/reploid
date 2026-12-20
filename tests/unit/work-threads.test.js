@@ -26,11 +26,13 @@ const store = () => {
 
 describe('independent work threads', () => {
   it('runs two network threads without local GPU, isolates approval, selection and stop, and retains both records', async () => {
-    const controls = [], pending = [], ports = store();
+    const controls = [], pending = [], asked = [], ports = store();
+    // Both threads start at once, so either may ask first.
+    const requestOf = goal => asked.findIndex(text => text.includes(goal));
     const service = { isSupported: () => false, open: vi.fn(), close: vi.fn() };
     const swarm = { connect: vi.fn(), hasProvider: () => true,
       async generate(messages, control) {
-        const step = deferred(); pending.push(step); controls.push(control);
+        const step = deferred(); pending.push(step); controls.push(control); asked.push(JSON.stringify(messages));
         const peer = 'peer-' + controls.length;
         const accepted = await control.approve(await peerPreview(control, peer, messages));
         control.signal.throwIfAborted();
@@ -44,6 +46,7 @@ describe('independent work threads', () => {
     const second = app.start({ goal: 'Second objective', privacy: openPolicy, allowPeers: true }), secondId = app.getState().selectedId;
     await vi.waitFor(() => expect(app.getState().approvalThreadIds).toHaveLength(2));
     expect(app.getState().runningIds).toEqual([firstId, secondId]);
+    const one = requestOf('First objective'), two = requestOf('Second objective');
     const secondApproval = app.getState().pendingApproval.id;
     app.select(firstId);
     expect(app.getState().pendingApproval.id).not.toBe(secondApproval);
@@ -51,13 +54,13 @@ describe('independent work threads', () => {
     app.select(null);
     expect(app.getState()).toMatchObject({ busy: false, anyBusy: true, pendingApproval: null });
     app.cancel(firstId);
-    expect(controls[0].signal.aborted).toBe(true);
-    expect(controls[1].signal.aborted).toBe(false);
-    pending[0].resolve('late');
+    expect(controls[one].signal.aborted).toBe(true);
+    expect(controls[two].signal.aborted).toBe(false);
+    pending[one].resolve('late');
     expect((await first).status).toBe('paused');
     expect(app.getState().runningIds).toEqual([secondId]);
     app.select(secondId); app.approvePeer(secondApproval, true);
-    pending[1].resolve('TOOL: RecordOutcome\ntext: Second result');
+    pending[two].resolve('TOOL: RecordOutcome\ntext: Second result');
     await vi.waitFor(() => expect(controls).toHaveLength(3));
     await vi.waitFor(() => expect(app.getState().pendingApproval).not.toBeNull());
     app.approvePeer(app.getState().pendingApproval.id, true);
@@ -66,7 +69,7 @@ describe('independent work threads', () => {
     expect(finished).toMatchObject({ status: 'review', output: 'Second result' });
     // Every peer step kept its execution receipt, naming the one recipient bound before the prompt left.
     expect(finished.peerSteps.map(step => [step.kind, step.receipt.status, step.receipt.route.participants])).toEqual([
-      ['step', 'completed', ['peer-2']], ['step', 'completed', ['peer-3']]]);
+      ['step', 'completed', [`peer-${two + 1}`]], ['step', 'completed', ['peer-3']]]);
     expect(finished.execution.receipt).toMatchObject({ schema: 'reploid.execution-receipt/v2', api: 'reploid.inference/v2', protection: 'plaintext' });
     expect(service.open).not.toHaveBeenCalled();
     await app.close();
