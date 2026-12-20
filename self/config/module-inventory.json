@@ -4063,7 +4063,7 @@
     {
       "path": "self/host/seed-vfs.js",
       "owner": "self",
-      "sha256": "sha256:67b410068950f589f95c30ea3c5f3e922872c4c019ef272eaeeaa3ec5f1d21aa",
+      "sha256": "sha256:eec4f11a62c7dfef50ce9dc394806658bd4c55155407b6e24b18918a45a038e0",
       "imports": [
         "../boot-spec.js",
         "../config/boot-seed.js",

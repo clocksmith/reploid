@@ -582,7 +582,8 @@ const extractBuildVersionFromHtml = (html) => {
 
 const fetchNetworkBuildVersion = async () => {
   if (typeof window === 'undefined' || typeof fetch !== 'function') return null;
-  const url = new URL('/index.html', window.location.origin);
+  // The page that booted this surface (zero.html, x.html or the kernel page), never another surface's page.
+  const url = new URL(window.location.pathname, window.location.origin);
   url.searchParams.set('reploid-version-probe', Date.now().toString(36));
   const response = await fetch(url.toString(), {
     cache: 'no-store',

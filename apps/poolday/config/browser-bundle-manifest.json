@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652562,
-      "sha256": "sha256:87c289f71904ed1111d1d783ba3bcf405acd1325cbf4171cc8a28e0dfba1335b"
+      "sha256": "sha256:f959ad971ced2d6a28a8ead1da7cce8a867b346b543f0d6ed12162dbc97e5a2a"
     },
     {
       "path": "config/module-registry.json",
@@ -2405,8 +2405,8 @@
     },
     {
       "path": "host/seed-vfs.js",
-      "byteLength": 28405,
-      "sha256": "sha256:67b410068950f589f95c30ea3c5f3e922872c4c019ef272eaeeaa3ec5f1d21aa"
+      "byteLength": 28525,
+      "sha256": "sha256:eec4f11a62c7dfef50ce9dc394806658bd4c55155407b6e24b18918a45a038e0"
     },
     {
       "path": "host/send-intents.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:77ce4ab7af6cf224baab2557eb113f008588a395afd0272d8588c51223223c57"
+  "bundleHash": "sha256:67baff94cde7ce2dab5b64f2c3a27f5f15f5e90b542b1cd6d9574bb2dfb8766b"
 }

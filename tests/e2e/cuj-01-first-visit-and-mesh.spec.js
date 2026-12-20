@@ -7,6 +7,11 @@ import policy from "../../shared/config/swarm-bootstrap.json" with { type: 'json
 import limits from "../../packages/reploid/src/transport/introduction-policy.json" with { type: 'json' };
 import { privateRoom } from "../fixtures/current-contribution.js";
 import { navigateWorkspace, selectComputersTab, workspaceControl } from "../fixtures/workspace-navigation.js";
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { openBrowserTree } from '../../server/browser-tree.js';
+import { LIBRARY_ROOT } from '../../server/browser-roots.js';
+import { awakenWithoutGoal, bootRouteWithServiceWorker, sanitizeInstanceId, selectLabUpgradeBeforeBoot } from './reploid-lab-helpers.js';
 
   test.describe("first-visitor", () => {
 
@@ -732,3 +737,67 @@ test('main page displays REPLOID vector branding and links to the Developer Guid
 });
 
   });
+
+// Each surface runs on a tree that holds only its own files, the shared code and the library: Poolday
+// without self/, Zero and X without apps/poolday/. A request for a file of the other surface fails,
+// a runtime dependency that static import checks can miss.
+const REPOSITORY = fileURLToPath(new URL('../..', import.meta.url));
+const POOLDAY = { name: 'Poolday', roots: ['apps/poolday', 'shared', LIBRARY_ROOT], foreign: 'self' };
+const AGENT = { name: 'Zero and X', roots: ['self', 'shared', LIBRARY_ROOT], foreign: 'apps/poolday' };
+
+let surfaceTree;
+let surfaceServer;
+
+/** Serves one surface's roots on its own port for the length of a test; returns its origin. */
+async function serve(surface, port) {
+  surfaceTree ||= await openBrowserTree();
+  surfaceServer = spawn(process.execPath, ['tests/helpers/browser-tree-server.js', String(port), surface.roots.join(',')],
+    { cwd: REPOSITORY, stdio: ['ignore', 'pipe', 'inherit'] });
+  await new Promise((resolve, reject) => {
+    surfaceServer.stdout.on('data', chunk => String(chunk).includes('fixture on') && resolve());
+    surfaceServer.once('exit', code => reject(new Error(`${surface.name} tree server exited ${code}`)));
+  });
+  return `http://127.0.0.1:${port}`;
+}
+
+/** Records every request this page makes for a file that only the other surface's root serves. */
+function watchForeign(page, surface) {
+  const foreign = [];
+  page.on('request', request => {
+    const served = decodeURIComponent(new URL(request.url()).pathname).replace(/^\/+/, '');
+    if (served && surfaceTree.has(served) && surfaceTree.owner(served) === surface.foreign) foreign.push(served);
+  });
+  return foreign;
+}
+
+test.describe('@ui surface trees', () => {
+  test.afterEach(() => surfaceServer?.kill('SIGTERM'));
+
+  test('Poolday runs without self/', async ({ page }) => {
+    const origin = await serve(POOLDAY, 8781);
+    const foreign = watchForeign(page, POOLDAY);
+    for (const route of ['/compute', '/docs', '/']) {
+      await page.goto(origin + route);
+      await expect(page.locator('body')).not.toBeEmpty();
+    }
+    await expect(page.locator('[data-composer-input]')).toBeVisible();
+    expect(foreign).toEqual([]);
+  });
+
+  const AGENT_CASES = [
+    { name: 'Zero', route: '/zero', port: 8782, ready: page => expect(page.locator('.zero-capsule h1')).toHaveText('Zero') },
+    { name: 'X at spark', route: '/x', port: 8783, ready: page => expect(page.locator('.zero-capsule h1')).toHaveText('X') },
+    { name: 'X upgraded to reflection', route: '/x', port: 8784, upgrade: 'reflection', ready: awakenWithoutGoal }
+  ];
+  for (const agentCase of AGENT_CASES) {
+    test(`${agentCase.name} runs without apps/poolday/`, async ({ page }, testInfo) => {
+      const origin = await serve(AGENT, agentCase.port);
+      const foreign = watchForeign(page, AGENT);
+      const instanceId = sanitizeInstanceId(`surface-tree-${agentCase.port}-${testInfo.project.name}-${Date.now()}`);
+      if (agentCase.upgrade) await selectLabUpgradeBeforeBoot(page, instanceId, agentCase.upgrade);
+      await bootRouteWithServiceWorker(page, origin + agentCase.route, instanceId);
+      await agentCase.ready(page);
+      expect(foreign).toEqual([]);
+    });
+  }
+});
