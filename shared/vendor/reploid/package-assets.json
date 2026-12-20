@@ -47,10 +47,6 @@
       "types": "./src/adapters/browser.d.ts",
       "import": "./src/adapters/browser.js"
     },
-    "./doppler": {
-      "types": "./src/adapters/doppler.d.ts",
-      "import": "./src/adapters/doppler.js"
-    },
     "./improve": {
       "types": "./src/improvement/index.d.ts",
       "import": "./src/improvement/index.js"
@@ -76,6 +72,10 @@
     "./tool-runner": {
       "types": "./src/agent/tool-runner.d.ts",
       "import": "./src/agent/tool-runner.js"
+    },
+    "./tools": {
+      "types": "./src/agent/tools.d.ts",
+      "import": "./src/agent/tools.js"
     },
     "./response-parser": {
       "types": "./src/agent/response-parser.d.ts",
@@ -132,26 +132,6 @@
       "path": "adapters/device-lane.js",
       "bytes": 1559,
       "sha256": "7e7012f14dc8984c6475024686e0e9b8e856b2dc63837d93e764bbdbbdbbf914"
-    },
-    {
-      "path": "adapters/doppler-choice.json",
-      "bytes": 960,
-      "sha256": "968d1d6ad6c4f66e6a952779f961395307be080d10b9222a5e91ebbf61ab1207"
-    },
-    {
-      "path": "adapters/doppler-session.js",
-      "bytes": 18771,
-      "sha256": "991183c0297000f42f90a88dc583912d61d0f2bc19f968ee4e1903482ad88109"
-    },
-    {
-      "path": "adapters/doppler-stream.js",
-      "bytes": 3922,
-      "sha256": "e2741b7edca94d2a89eb6768988f2b022f9cd1ebdf77808906190154cc3d1f72"
-    },
-    {
-      "path": "adapters/doppler.js",
-      "bytes": 12690,
-      "sha256": "536d279d3441354bdfe052d991cbaec451b927dfee39b8695ed71727a7c344e6"
     },
     {
       "path": "adapters/model-adapter.js",
@@ -317,6 +297,11 @@
       "path": "agent/tool-runner.js",
       "bytes": 3182,
       "sha256": "f0bb92bc1932b0807173d1e8d1ede9b6b6bedb9f3b727b7414f9e614fa871c2a"
+    },
+    {
+      "path": "agent/tools.js",
+      "bytes": 198,
+      "sha256": "28d532766fb38d11d1b1c6fa956f34ef66e0a51ad0d995d12705f8a6c075b6ff"
     },
     {
       "path": "artifacts/acceptance.js",

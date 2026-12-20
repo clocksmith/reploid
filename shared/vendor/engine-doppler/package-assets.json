@@ -1,0 +1,37 @@
+{
+  "schema": "reploid.application-library-assets/v1",
+  "package": "@reploid/engine-doppler",
+  "version": "0.1.0",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./session": {
+      "types": "./src/session.d.ts",
+      "import": "./src/session.js"
+    }
+  },
+  "files": [
+    {
+      "path": "choice-scoring.json",
+      "bytes": 960,
+      "sha256": "968d1d6ad6c4f66e6a952779f961395307be080d10b9222a5e91ebbf61ab1207"
+    },
+    {
+      "path": "index.js",
+      "bytes": 12682,
+      "sha256": "97b9a03532bb18a8b48ff87e4868e800401d72c6b008ebc477a9648653397764"
+    },
+    {
+      "path": "session.js",
+      "bytes": 18722,
+      "sha256": "5299841f47c00785a1f3f4663e37d4bdc3883d8cac7055a9f1703b1d8badd14b"
+    },
+    {
+      "path": "stream.js",
+      "bytes": 3884,
+      "sha256": "d03e3f04e01b4341b516a05649e4d58ccfa0753edc254c31130f2540c0469d2f"
+    }
+  ]
+}

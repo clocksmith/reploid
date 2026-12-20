@@ -109,8 +109,8 @@
     },
     {
       "path": "host/sw-module-loader.js",
-      "bytes": 22921,
-      "sha256": "67e9d553df85184e2f87175b9c0c2bbc10054ce2451a57c0925c2eb857d39bed"
+      "bytes": 22997,
+      "sha256": "d88ab78e0aee886404912e7a29d8b65dd0ba81b6bf8ad08f8b752776d8365f4e"
     },
     {
       "path": "instance.js",
@@ -173,6 +173,11 @@
       "sha256": "158e4ea82dbc9c220325adf29ed6c8c40e9b7fd77b286949fda38d3aabf35ecc"
     },
     {
+      "path": "vendor/reploid/agent/tool-operation-retry.js",
+      "bytes": 2233,
+      "sha256": "c0be220d132b2b7260a905f5c4197c4fe820499191bc2014f09d6ee066feb5c6"
+    },
+    {
       "path": "vendor/reploid/agent/tool-retry.js",
       "bytes": 1165,
       "sha256": "a21097d21ae622aa4c4c9a1837019268fc40f40b447decbcf9f0cc92e2e6a6b6"
@@ -181,6 +186,11 @@
       "path": "vendor/reploid/agent/tool-runner.js",
       "bytes": 3182,
       "sha256": "f0bb92bc1932b0807173d1e8d1ede9b6b6bedb9f3b727b7414f9e614fa871c2a"
+    },
+    {
+      "path": "vendor/reploid/agent/tools.js",
+      "bytes": 198,
+      "sha256": "28d532766fb38d11d1b1c6fa956f34ef66e0a51ad0d995d12705f8a6c075b6ff"
     },
     {
       "path": "vendor/reploid/artifacts/binary.js",
@@ -519,8 +529,8 @@
     },
     {
       "path": "zero/agent.js",
-      "bytes": 11140,
-      "sha256": "8ff3da7aa2a031bf791ad8592a21f2a82d7feda623696e1fa0fb675f60a3148d"
+      "bytes": 11132,
+      "sha256": "827bcb0693862e4d5cc9cf82cd2ec14c169043b77854f1531f8afe7e1100a26d"
     },
     {
       "path": "zero/boot.js",
@@ -569,8 +579,8 @@
     },
     {
       "path": "zero/tool-activity-view.js",
-      "bytes": 2401,
-      "sha256": "c952029fdbf6d6cf1277ee9f4ec51ee623538e86d08006beab54865a7fbc8df3"
+      "bytes": 2393,
+      "sha256": "003f0b8e038436caf1b63617a223cb66c126c31c0cb7717953c6147b18d7ff46"
     },
     {
       "path": "zero/tools.js",
