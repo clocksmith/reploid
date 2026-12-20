@@ -58,5 +58,11 @@ API features or the existing room-invitation format.
    on hidden fallback.
 4. Qualify signed completion, cancellation, and retry under bilateral spending
    limits. Do not promise cross-issuer credits without an explicit finality rule.
-5. Only propose hosted endpoint retirement after the physical and phone
-   journeys pass and hosted-use audit and rollback decisions are complete.
+5. Only propose hosted endpoint retirement after the real fleet journeys and
+   cross-client handoff pass and the hosted-use audit and rollback decisions
+   are complete. Run the handoff in a second browser context or client, using
+   a phone-sized viewport or browser emulation for the small-screen UI and
+   deterministic audio input for voice steering. Close or disconnect the
+   first client while the job stays on the host. No physical phone, native
+   mobile app, or phone-specific service is required. This is not a substitute
+   for the real peer hardware and transport checks above.
