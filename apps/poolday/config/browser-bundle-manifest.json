@@ -1490,8 +1490,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 649862,
-      "sha256": "sha256:3b0a877e98959e3452e02c8ba12d6973d11eeb6196abda6028a2119f4b071b10"
+      "byteLength": 650098,
+      "sha256": "sha256:b1d2f41b67a1e6824826921545166dfc36fd66c124fa0f7184b85e8eec026b12"
     },
     {
       "path": "config/module-registry.json",
@@ -1585,8 +1585,8 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 158974,
-      "sha256": "sha256:7000824cee2754149517317dd527cded8f990031e1b3fa60d0a710cfcc6a4278"
+      "byteLength": 159012,
+      "sha256": "sha256:02da5253f4bc096a1b954dbc4ab8dc7d1c6eec36db9a3598bf173593182c584c"
     },
     {
       "path": "config/vfs-policy.js",
@@ -12679,6 +12679,11 @@
       "sha256": "sha256:6565e6892f69717a22a89b2e09be759e9e2f2ca467ab0c6b163864cf3f7cbaeb"
     },
     {
+      "path": "vendor/reploid/engine/index.js",
+      "byteLength": 4569,
+      "sha256": "sha256:f832f39f929a96a249db751e9762caebbf9db5fbc95dc5810e1bb97cbd6e4ebc"
+    },
+    {
       "path": "vendor/reploid/hashing.js",
       "byteLength": 1453,
       "sha256": "sha256:b7caeeb6af68e0d534d18087d14dae9652a52dbf8b1fe88666110e2c3a8e9ae3"
@@ -13135,8 +13140,8 @@
     },
     {
       "path": "vendor/reploid/package-assets.json",
-      "byteLength": 44079,
-      "sha256": "sha256:4447cc1fbc7361e198b0ac7d8e3420485fafab6183f1b05507f787e3ba9b9574"
+      "byteLength": 44336,
+      "sha256": "sha256:7423a83d21409ece43934c604d48488f8cc912fdaa9b860ca400f2bb2555934f"
     },
     {
       "path": "vendor/reploid/plugins/index.js",
@@ -13534,5 +13539,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:4f526facabcf1bc8d5ee95a8c2365f212b784daa3dc1959a25de958bc694fa7a"
+  "bundleHash": "sha256:6baa2c15c6bf8552c0b5b7bd432e8370844e476abf0762c9872751c2e854e50d"
 }

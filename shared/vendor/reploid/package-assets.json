@@ -7,6 +7,10 @@
       "types": "./src/training/index.d.ts",
       "import": "./src/training/index.js"
     },
+    "./engine": {
+      "types": "./src/engine/index.d.ts",
+      "import": "./src/engine/index.js"
+    },
     "./plugins": {
       "types": "./src/plugins/index.d.ts",
       "import": "./src/plugins/index.js"
@@ -616,6 +620,11 @@
       "path": "contracts/weight-supply.js",
       "bytes": 28632,
       "sha256": "6565e6892f69717a22a89b2e09be759e9e2f2ca467ab0c6b163864cf3f7cbaeb"
+    },
+    {
+      "path": "engine/index.js",
+      "bytes": 4569,
+      "sha256": "f832f39f929a96a249db751e9762caebbf9db5fbc95dc5810e1bb97cbd6e4ebc"
     },
     {
       "path": "hashing.js",

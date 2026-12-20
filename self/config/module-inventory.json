@@ -17459,6 +17459,14 @@
       ]
     },
     {
+      "path": "vendor/reploid/engine/index.js",
+      "owner": "vendor",
+      "sha256": "sha256:f832f39f929a96a249db751e9762caebbf9db5fbc95dc5810e1bb97cbd6e4ebc",
+      "imports": [
+        "../contracts/error.js"
+      ]
+    },
+    {
       "path": "vendor/reploid/hashing.js",
       "owner": "vendor",
       "sha256": "sha256:b7caeeb6af68e0d534d18087d14dae9652a52dbf8b1fe88666110e2c3a8e9ae3",

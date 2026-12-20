@@ -2536,6 +2536,7 @@
     "vendor/reploid/contracts/partition.js",
     "vendor/reploid/contracts/weight-supply-policy.json",
     "vendor/reploid/contracts/weight-supply.js",
+    "vendor/reploid/engine/index.js",
     "vendor/reploid/hashing.js",
     "vendor/reploid/improvement/code-evolution.js",
     "vendor/reploid/improvement/episodes.js",
