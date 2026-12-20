@@ -278,7 +278,9 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
         if (typeof envelope?.text !== 'string') throw executionError('RESULT_UNVERIFIED', 'Invalid output delta');
         streamed = (streamed ?? '') + envelope.text;
         emit({ type: 'output.delta', requestId, attemptId, sequence: sequence++, text: envelope.text });
-        return passthrough.onDelta?.(envelope);
+        // A host that refuses the text ends the run as failed and stops the executor.
+        try { return passthrough.onDelta?.(envelope); }
+        catch (error) { refusal ??= error; controller.abort(error); throw error; }
       }
     };
     const job = freezeDeep({ plan, policy: entry.request.policy, request: { requestId, attemptId, messages, generation: entry.request.generation } });

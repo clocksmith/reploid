@@ -89,7 +89,10 @@ export function createInferenceClient({ baseUrl, token = null, fetch = (...args)
           if (failures >= retryMs.length) throw new Error('Lost contact with the server. The request may still be running; attach to it again.');
           await pause(retryMs[failures]);
           try { response = await post('attach', { requestId, afterEvent: position }); }
-          catch (error) { if (error.code && error.status !== 429) throw error; }
+          catch (error) {
+            // No answer, a busy server or one that is restarting: try again. Any other answer is final.
+            if (error.status && error.status !== 429 && error.status < 500) throw error;
+          }
         }
       }
     })().catch(error => { refuse(error); fail(error); channel.end(error); }).finally(() => signal?.removeEventListener('abort', cancel));

@@ -675,13 +675,13 @@
     },
     {
       "path": "inference/http-client.js",
-      "bytes": 6678,
-      "sha256": "27e17ae9a4bc19b7d5fd0351ececcc3300648629c1acb4759048a7d1b124f793"
+      "bytes": 6829,
+      "sha256": "9487ea410b0ee64af6e7ec762e14cd2634dd32aa056eba67a9428e38cb28c992"
     },
     {
       "path": "inference/index.js",
-      "bytes": 26268,
-      "sha256": "d5ab41dae68d5450749f7b9c7d0a8a63a1561d71c109822d4fa86de81dbf1268"
+      "bytes": 26446,
+      "sha256": "c81b4811d7f2765004ebf5cdb6924ac98cf051fad20f03711ed6fca061a16526"
     },
     {
       "path": "inference/protected.js",
