@@ -1,13 +1,13 @@
-import { freezeJson, requireResolvedConfig, snapshotJson } from '../config/index.js';
-import { assertSessionCompletion, assertSessionIdentity, createV1Verifier } from './doppler-stream.js';
-import { abortable } from '../cancellation.js';
-import choiceDefinition from './doppler-choice.json' with { type: 'json' };
-import { createDopplerStreamAccumulator, dopplerOperationEvents } from './doppler-session.js';
+import { freezeJson, requireResolvedConfig, snapshotJson } from '@reploid/core/config';
+import { assertSessionCompletion, assertSessionIdentity, createV1Verifier } from './stream.js';
+import { abortable } from '@reploid/core/cancellation';
+import choiceDefinition from './choice-scoring.json' with { type: 'json' };
+import { createDopplerStreamAccumulator, dopplerOperationEvents } from './session.js';
 
 const loadDopplerRuntime = runtime => runtime ?? import('dopplerx');
 
 // Public session calls applications share; importable alone without the lazy runtime import below.
-export * from './doppler-session.js';
+export * from './session.js';
 
 // Doppler remains an optional peer dependency. Loading this adapter has no
 // model, GPU, network or credential side effects.

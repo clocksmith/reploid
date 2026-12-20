@@ -40,6 +40,7 @@ const LAB_RUNTIME_ASSET_PREFIXES = [
   '/kernel/',
   '/providers/',
   '/vendor/reploid/',
+  '/vendor/engine-doppler/',
   '/lab/',
   '/personas/',
   '/prompts/',
@@ -109,6 +110,7 @@ const NETWORK_FALLBACK_PREFIXES = [
   '/capsule/',
   '/pool/',
   '/vendor/reploid/',
+  '/vendor/engine-doppler/',
   '/ui/pool-home/',
   '/ui/reploid-home/',
   '/ui/boot-home/',
@@ -497,7 +499,7 @@ self.addEventListener('fetch', (event) => {
 
   // Project compatibility imports onto the same declared source URL. Lab
   // images include this library closure in their own VFS and export.
-  if (url.origin === self.location.origin && url.pathname.startsWith('/self/vendor/reploid/')) {
+  if (url.origin === self.location.origin && /^\/self\/vendor\/(?:reploid|engine-doppler)\//.test(url.pathname)) {
     const target = new URL(url.href);
     target.pathname = url.pathname.slice('/self'.length);
     event.respondWith(Promise.resolve(Response.redirect(target.href, 307)));

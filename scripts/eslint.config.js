@@ -68,7 +68,7 @@ export default [
   // The search extension: a service worker, a popup page and the modules both load.
   { files: ['extensions/**/*.js'], languageOptions: { globals: { ...globals.browser, ...globals.serviceworker, chrome: 'readonly' } },
     rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }] } },
-  { files: ['server/**/*.js', 'scripts/**/*.{js,mjs}', 'packages/reploid/src/**/*.js', 'apps/poolday/**/*.js', 'self/**/*.js', 'shared/**/*.js'],
+  { files: ['server/**/*.js', 'scripts/**/*.{js,mjs}', 'packages/{reploid,engine-doppler}/src/**/*.js', 'apps/poolday/**/*.js', 'self/**/*.js', 'shared/**/*.js'],
     ignores: ['apps/poolday/config/doppler-metadata-contract.js'], rules: {
     'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }]
   } },
@@ -85,7 +85,7 @@ export default [
     languageOptions: { globals: { GPUBufferUsage: 'readonly', GPUMapMode: 'readonly' } } },
   // Environment probe supports importing this adapter in Node tests.
   { files: ['self/core/vfs-module-loader.js'], languageOptions: { globals: { process: 'readonly' } } },
-  { files: ['packages/reploid/src/**/*.js'], languageOptions: { globals: globals.worker } },
+  { files: ['packages/{reploid,engine-doppler}/src/**/*.js'], languageOptions: { globals: globals.worker } },
   { files: ['packages/reploid/src/mesh/gpu-signature.js'],
     languageOptions: { globals: { GPUBufferUsage: 'readonly', GPUMapMode: 'readonly' } } },
   // These codecs deliberately support optional Node Buffer and browser encodings.

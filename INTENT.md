@@ -111,7 +111,7 @@ current state. Other nodes may use what a node offers and never what it owns.
 | Browser tab host | Tab storage, downloads, sharing the GPU | Client API in the page | Library, engine adapter, hosted services |
 | Node server (`reploid` on npm) | Its process, local files and GPU process | Commands, and the client API over HTTP | Library, engine adapter, hosted services |
 | Hosted services | Discovery, relay, accounts, credits | HTTP and WebSocket | Library |
-| Engine adapter | The translation to one engine | The engine interface | Doppler |
+| Engine adapter (`@reploid/engine-doppler` and each host's `engine` folder) | The translation to one engine | The engine interface | Doppler, library entry points |
 | Doppler (`dopplerx`) | Model computation | Its public package entries | Nothing in Reploid |
 
 - The client API is one interface with two backends, the tab and the Node server.

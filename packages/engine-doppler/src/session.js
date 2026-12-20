@@ -1,5 +1,4 @@
-import { hashJson } from '../artifacts/signatures.js';
-import { computeManifestShardSetHash } from '../artifacts/manifest-identity.js';
+import { computeManifestShardSetHash, hashJson } from '@reploid/core/artifacts';
 
 // The one place application adapters call Doppler's public session surface:
 // module loading, runtime exports, identity, generation, embedding, sequence

@@ -8,8 +8,10 @@ import { SURFACE_INTENTS } from '../self/config/surface-intents.js';
 import { serverLibraryCopyAllowed, serverLibraryImportAllowed, SERVER_LIBRARY_BOUNDARY, SERVER_LIBRARY_COPY } from './server-library-imports.js';
 import { createDeepImportCounter, findDeepImportViolations, publishedEntries, readDeepImportRecord } from './deep-library-imports.js';
 import { BROWSER_ROOTS, resolveServedFile, servedPathOf } from '../server/browser-roots.js';
+import enginePackage from '../packages/engine-doppler/package.json' with { type: 'json' };
 
-const SOURCE_ROOTS = ['packages/reploid/src', 'self/core', 'self/pool', 'self/host', 'self/lab',
+const ENGINE_PACKAGE = 'packages/engine-doppler/src', ENGINE_COPY = 'self/vendor/engine-doppler/';
+const SOURCE_ROOTS = ['packages/reploid/src', ENGINE_PACKAGE, 'self/core', 'self/pool', 'self/host', 'self/lab',
   'self/providers', 'self/ui', 'self/config', 'self/infrastructure', 'self/capabilities', 'server', 'self'];
 const forbidden = {
   'self/pool': ['self/ui', 'server'], 'self/core': ['self/ui', 'server'],
@@ -26,6 +28,7 @@ const SETTLEMENT_DEPENDENCIES = [SETTLEMENT, 'packages/reploid/src/artifacts/', 
 /** The checkers an outsider runs. They recompute settlement from the documents, never through the code that signs it. */
 export const INDEPENDENT_VERIFIERS = Object.freeze(['independent/replay.js', 'verify-records.js', 'outsider-package-verify.mjs',
   'outsider-records-inputs.mjs', 'outsider-records-verify.mjs', 'outsider-result-compare.mjs'].map(name => 'scripts/settlement/' + name));
+const ENGINE_ENTRIES = new Set(publishedEntries(enginePackage).map(entry => entry.slice('src/'.length)));
 const posix = value => value.split(path.sep).join('/');
 export function classifyLayer(value) {
   const normalized = posix(value).replace(/^\.\//, '');
@@ -83,8 +86,15 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
     if (sourceLayer === 'server' && resolved && posix(path.relative(repoRoot, resolved)).startsWith('apps/poolday/providers/')) {
       reason = 'native hosts must use shared execution ports, not product provider implementations';
     }
-    if (sourceLayer === 'packages/reploid/src' &&
-      (resolved ? !target.startsWith('packages/reploid/src/') : !(relative === 'packages/reploid/src/adapters/doppler.js' && specifier === 'dopplerx'))) reason = 'library must remain independent of host and Node services';
+    if (sourceLayer === 'packages/reploid/src' && !(resolved && target.startsWith('packages/reploid/src/'))) {
+      reason = 'library must remain independent of engines, host and Node services';
+    }
+    if (sourceLayer === ENGINE_PACKAGE && (resolved ? !target.startsWith(ENGINE_PACKAGE + '/') : !/^(?:@reploid\/core(?:\/|$)|dopplerx$)/.test(specifier))) {
+      reason = 'an engine package uses the published library and its engine, nothing else';
+    }
+    if (target.startsWith(ENGINE_COPY) && !relative.startsWith(ENGINE_COPY) && !ENGINE_ENTRIES.has(target.slice(ENGINE_COPY.length))) {
+      reason = 'an engine package is imported through its published entries';
+    }
     if (forbidden[sourceLayer]?.includes(targetLayer)) reason = 'forbidden layer dependency';
     if (/packages\/reploid\/src\/agent\/(task-strategy|lab-strategy(?:-[a-z-]+)?)\.js$/.test(relative)
       && /\/(lifecycle|cancellation|tool-dispatch)\.js$/.test(target)) reason = 'strategies must use the execution engine';
@@ -224,7 +234,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
   const exceptionsFile = path.join(repoRoot, 'scripts/architecture-exceptions.json');
   const exceptions = fs.existsSync(exceptionsFile) ? JSON.parse(fs.readFileSync(exceptionsFile, 'utf8')) : { loaders: [], cycles: [] };
   violations.push(...validateArchitectureExceptions(exceptions, repoRoot));
-  for (const sourceRoot of ['packages/reploid/src', ...BROWSER_ROOTS, 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
+  for (const sourceRoot of ['packages/reploid/src', ENGINE_PACKAGE, ...BROWSER_ROOTS, 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
     const relative = toLayerPath(path.relative(repoRoot, file));
     // Inspect canonical inputs, not minified copies of their loader expressions. The React
     // entries (ui/react/*.js) are built from apps/poolday-ui, whose sources

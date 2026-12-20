@@ -1,4 +1,4 @@
-import { redactToolActivityText } from '../../shared/vendor/reploid/agent/tool-activity.js';
+import { redactToolActivityText } from '../../shared/vendor/reploid/agent/tools.js';
 /**
  * @fileoverview Browser-local run replay bundle helpers.
  */

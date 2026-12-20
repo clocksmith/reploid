@@ -2,7 +2,7 @@
 import * as doppler from 'dopplerx';
 import { createReploid } from '@reploid/core';
 import { resolveConfig } from '@reploid/core/config';
-import { createDopplerProvider } from '@reploid/core/doppler';
+import { createDopplerProvider } from '@reploid/engine-doppler';
 import { createIndexedDbStore } from '@reploid/core/browser';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';

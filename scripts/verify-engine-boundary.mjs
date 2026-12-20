@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = 'scripts/engine-boundary.json';
 export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'server/engine/doppler-gpu-needs.js',
-  'shared/engine/doppler-loader.js', 'shared/engine/doppler-pool-loader.js', 'packages/reploid/src/adapters/doppler.js']);
+  'shared/engine/doppler-loader.js', 'shared/engine/doppler-pool-loader.js', 'packages/engine-doppler/src/index.js']);
 const MODULE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bresolve\(\s*)(['"])dopplerx(?:\/[^'"\n]*)?\1/;
 // Any constant or global that names where Doppler is served, whatever its prefix.
 const BROWSER_URL = /DOPPLER_[A-Z_]*(?:URL|BASE_PATH__)(?![A-Za-z0-9_])/;
@@ -38,7 +38,7 @@ export function compareEngineBoundary({ modules, browserUrls }, frozen) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const names = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', 'apps', 'packages/reploid/src', 'self', 'server', 'shared'],
+  const names = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '--', 'apps', 'packages/engine-doppler/src', 'packages/reploid/src', 'self', 'server', 'shared'],
     { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n').filter(name => /\.(?:m?js|ts|html)$/.test(name));
   const read = name => { try { return readFileSync(path.join(ROOT, name), 'utf8'); } catch (error) { if (error.code === 'ENOENT') return ''; throw error; } };
   const found = engineBoundary(names.map(name => [name, read(name)]));

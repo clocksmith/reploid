@@ -1,6 +1,5 @@
-import { freezeJson, snapshotJson } from '../config/index.js';
-import { canonicalizeWith } from '../artifacts/canonical-json.js';
-import { sha256Hex } from '../artifacts/signatures.js';
+import { freezeJson, snapshotJson } from '@reploid/core/config';
+import { canonicalizeWith, sha256Hex } from '@reploid/core/artifacts';
 
 // Compatibility with published operation v1. V2 reconstruction belongs to
 // Doppler's public accumulator; never copy or hash cumulative v2 partials here.

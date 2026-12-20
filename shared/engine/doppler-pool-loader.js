@@ -3,7 +3,7 @@
  * deployment's configured URLs.
  */
 import { BROWSER_RUNTIME_CONFIG } from '../pool/config.js';
-import { createDopplerModuleLoader } from '../vendor/reploid/adapters/doppler.js';
+import { createDopplerModuleLoader } from '../vendor/engine-doppler/session.js';
 
 const PACKAGE_NAMES = Object.freeze([
   '@simulatte/doppler',

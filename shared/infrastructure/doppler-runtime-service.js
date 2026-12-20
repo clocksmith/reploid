@@ -8,7 +8,7 @@
 import { DOPPLER_BROWSER_RUNTIME_VERSION } from '../config/doppler-local-models.js';
 import { loadDopplerModule } from '../engine/doppler-loader.js';
 import { resolveDopplerExecutionContract } from '../config/doppler-execution-contracts.js';
-import { createDopplerModuleLoader, createDopplerStreamAccumulator, resolveDopplerRuntime } from '../vendor/reploid/adapters/doppler-session.js';
+import { createDopplerModuleLoader, createDopplerStreamAccumulator, resolveDopplerRuntime } from '../vendor/engine-doppler/session.js';
 import { GENERATION_CONTRACT, validateGenerationInput, resolveGenerationOptions } from '../config/doppler-generation-contract.js';
 
 // This generated, validation-only bundle comes from Doppler's installed public

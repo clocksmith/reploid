@@ -7,10 +7,32 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const assetName = /\.(?:js|json)$/;
 
+/** The packages the browser tree serves a copy of: the library, and each package that runs an engine for it. */
+const LIBRARY = Object.freeze({ source: 'packages/reploid', output: 'shared/vendor/reploid' });
+export const SERVED_PACKAGES = Object.freeze([LIBRARY,
+  Object.freeze({ source: 'packages/engine-doppler', output: 'shared/vendor/engine-doppler' })]);
+
+/** A page resolves no package names, so a served copy names the library's entry by its path in the served library copy. */
+export function serveLibraryImports(source, { file, output, library }) {
+  return source.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(@reploid\/core(?:\/[^'"\n]+)?)\2/g, (match, lead, quote, name) => {
+    const entry = library.exports['.' + name.slice(library.name.length)], target = typeof entry === 'string' ? entry : entry?.import;
+    if (!target) throw new Error(`${file} imports ${name}, which the library does not publish`);
+    const relative = path.posix.relative(path.posix.dirname(path.posix.join(output, file)), path.posix.join(LIBRARY.output, target.replace(/^\.\/src\//, '')));
+    return lead + quote + relative + quote;
+  });
+}
+
 export async function syncReploidLibrary({ root = repoRoot, check = false } = {}) {
-  const packageRoot = path.join(root, 'packages/reploid');
+  const library = JSON.parse(await readFile(path.join(root, LIBRARY.source, 'package.json'), 'utf8'));
+  let count = 0;
+  for (const served of SERVED_PACKAGES) count += await syncPackage({ root, check, library, ...served });
+  return count;
+}
+
+async function syncPackage({ root, check, library, source, output }) {
+  const packageRoot = path.join(root, source);
   const sourceRoot = path.join(packageRoot, 'src');
-  const outputRoot = path.join(root, 'shared/vendor/reploid');
+  const outputRoot = path.join(root, output);
   const manifest = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
   const assets = new Map();
   const records = [];
@@ -21,9 +43,11 @@ export async function syncReploidLibrary({ root = repoRoot, check = false } = {}
       const name = path.join(relative, entry.name);
       if (entry.isDirectory()) { await collect(name); continue; }
       if (!entry.isFile() || !assetName.test(entry.name)) continue;
-      const bytes = await readFile(path.join(sourceRoot, name));
+      const file = name.split(path.sep).join('/');
+      let bytes = await readFile(path.join(sourceRoot, name));
+      if (source !== LIBRARY.source && name.endsWith('.js')) bytes = Buffer.from(serveLibraryImports(bytes.toString('utf8'), { file, output, library }));
       assets.set(name, bytes);
-      records.push({ path: name.split(path.sep).join('/'), bytes: bytes.length,
+      records.push({ path: file, bytes: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex') });
     }
   }

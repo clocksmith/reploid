@@ -1,3 +1,5 @@
+import { createDopplerOperationProvider, type DopplerProvider } from '@reploid/engine-doppler';
+import { readDopplerSessionIdentity } from '@reploid/engine-doppler/session';
 import type { RouteAttemptBinding } from '../../packages/reploid/src/execution/index.js';
 import type { SigningIdentity } from '../../packages/reploid/src/artifacts/index.js';
 import { createReploid, type AgentStatus, type GenerationResult, type AgentCheckpoint } from '../../packages/reploid/src/agent/index.js';
@@ -27,7 +29,7 @@ void vfs.close();
 const agent = createReploid({ config: resolveConfig(), ports: { instanceId: 'typed', authorize: () => true,
   providers: { local: { generate: async () => response } } } });
 const checkpoint: Promise<AgentCheckpoint> = agent.checkpoint();
-void [status, invalid, empty, checkpoint, createPackProviderFactory, createCustodyContracts];
+void [status, invalid, empty, checkpoint, createDopplerOperationProvider, readDopplerSessionIdentity, createPackProviderFactory, createCustodyContracts];
 export function acceptedJob(result: PackPeerJobResult): string { return result.job.messageHash; }
 
 import type { AuthorizationRequest, ExecutionEvent, ToolOutcome } from '../../packages/reploid/src/agent/index.js';
@@ -131,3 +133,6 @@ resolveConfig({ request: { agent: {} } });
 
 export type PublishedSigningIdentity = SigningIdentity;
 export type PublishedRouteAttempt = RouteAttemptBinding;
+
+/** The engine package's provider is a library provider, with no cast. */
+export const engineProvider = (provider: DopplerProvider): import('@reploid/core').GenerationProvider => provider;

@@ -7,7 +7,7 @@ import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/i
 import { createRunReplayPanel } from './replay-panel.js';
 import { exportSelfImage } from '../../image/export.js';
 import { createZeroTraceView } from './trace-view.js';
-import { createToolActivityProjection } from '../../../shared/vendor/reploid/agent/tool-activity.js';
+import { createToolActivityProjection } from '../../../shared/vendor/reploid/agent/tools.js';
 import { createToolActivityView } from '../../zero/tool-activity-view.js';
 import { describeInferenceAudience, formatInferenceModelLabel } from '../../providers/reploid-mesh.js';
 import {

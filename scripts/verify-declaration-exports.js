@@ -8,9 +8,10 @@ import path from 'node:path';
 import ts from 'typescript';
 
 const repository = path.resolve(import.meta.dirname, '..');
-const root = path.join(repository, process.argv.includes('--poolday') ? 'apps/poolday' : 'packages/reploid/src');
-const pairs = fs.readdirSync(root, { recursive: true }).filter(name => name.endsWith('.d.ts')
-  && fs.existsSync(path.join(root, name.slice(0, -5) + '.js')));
+const poolday = process.argv.includes('--poolday'), root = path.join(repository, poolday ? 'apps/poolday' : 'packages/reploid/src');
+const engine = path.relative(root, path.join(repository, 'packages/engine-doppler/src'));
+const pairs = [...fs.readdirSync(root, { recursive: true }), ...(poolday ? [] : fs.readdirSync(path.join(root, engine)).map(name => path.join(engine, name)))]
+  .filter(name => name.endsWith('.d.ts') && fs.existsSync(path.join(root, name.slice(0, -5) + '.js')));
 const program = ts.createProgram(pairs.flatMap(name => [path.join(root, name), path.join(root, name.slice(0, -5) + '.js')]), {
   allowJs: true, checkJs: false, noEmit: true, target: ts.ScriptTarget.ESNext,
   module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, skipLibCheck: true

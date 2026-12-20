@@ -21,7 +21,7 @@ import {
   readDopplerTokenIds,
   resetDopplerSession,
   verifyDopplerGenerationEvidence
-} from '../../../shared/vendor/reploid/adapters/doppler-session.js';
+} from '../../../shared/vendor/engine-doppler/session.js';
 import { collectRuntimeProfile } from './runtime-profile.js';
 import { BROWSER_RUNTIME_CONFIG } from '../../../shared/pool/config.js';
 import {

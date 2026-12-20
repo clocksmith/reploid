@@ -40,7 +40,7 @@ const report = { schema: 'reploid.agent-peer-local-acceptance/v1', passed: false
   fixtureSha256: hash(await readFile(path.join(consumer, 'generation-fixture.json'))),
   packageLockSha256: hash(await readFile(path.join(consumer, 'package-lock.json'))), packages: {}, sourceFiles: {} };
 const lock = JSON.parse(await readFile(path.join(consumer, 'package-lock.json')));
-for (const name of ['@reploid/core', 'dopplerx']) {
+for (const name of ['@reploid/core', '@reploid/engine-doppler', 'dopplerx']) {
   const manifest = JSON.parse(await readFile(path.join(consumer, 'node_modules', name, 'package.json')));
   const entry = lock.packages['node_modules/' + name];
   assert(entry?.integrity && entry.resolved, `Lockfile must identify installed ${name}`);

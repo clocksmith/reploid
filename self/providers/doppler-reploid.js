@@ -8,7 +8,7 @@
  */
 
 import { loadDopplerModule, loadDopplerTooling } from '../../shared/engine/doppler-loader.js';
-import { resolveDopplerRuntime, streamDopplerText } from '../../shared/vendor/reploid/adapters/doppler-session.js';
+import { resolveDopplerRuntime, streamDopplerText } from '../../shared/vendor/engine-doppler/session.js';
 import { DopplerRuntimeService } from '../core/doppler-runtime-service.js';
 
 const resolveGlobalLoadOptions = (modelId) => {

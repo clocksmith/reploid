@@ -60,10 +60,6 @@
       "types": "./src/adapters/browser.d.ts",
       "import": "./src/adapters/browser.js"
     },
-    "./doppler": {
-      "types": "./src/adapters/doppler.d.ts",
-      "import": "./src/adapters/doppler.js"
-    },
     "./improve": {
       "types": "./src/improvement/index.d.ts",
       "import": "./src/improvement/index.js"
@@ -89,6 +85,10 @@
     "./tool-runner": {
       "types": "./src/agent/tool-runner.d.ts",
       "import": "./src/agent/tool-runner.js"
+    },
+    "./tools": {
+      "types": "./src/agent/tools.d.ts",
+      "import": "./src/agent/tools.js"
     },
     "./response-parser": {
       "types": "./src/agent/response-parser.d.ts",
@@ -141,14 +141,6 @@
     "README.md",
     "LICENSE"
   ],
-  "peerDependencies": {
-    "dopplerx": "^0.1.5 || ^0.2.0"
-  },
-  "peerDependenciesMeta": {
-    "dopplerx": {
-      "optional": true
-    }
-  },
   "publishConfig": {
     "access": "public"
   }

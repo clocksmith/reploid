@@ -1,6 +1,6 @@
 import { createExecutionEngine, TURN_RETURN } from '../../shared/vendor/reploid/agent/engine.js';
 import { createToolRegistry, exchangeTool, normalizeToolCall, toolResultMessage } from '../../shared/vendor/reploid/agent/tool-exchange.js';
-import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tool-activity.js';
+import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tools.js';
 import { freezeJson, snapshotJson } from '../../shared/vendor/reploid/config/index.js';
 
 const PATH = '/state/zero.json';

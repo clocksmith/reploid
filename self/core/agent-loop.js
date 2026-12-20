@@ -1,4 +1,4 @@
-import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tool-activity.js';
+import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tools.js';
 import { resolveRuntimeMode } from './runtime-mode.js';
 import { createRunTraceRecorder } from '../infrastructure/telemetry-timeline.js';
 import AgentLoop from '../../shared/vendor/reploid/agent/legacy-loop.js';

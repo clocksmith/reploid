@@ -1,0 +1,35 @@
+{
+  "name": "@reploid/engine-doppler",
+  "version": "0.1.0",
+  "description": "Runs Reploid requests on a Doppler session",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/clocksmith/reploid.git",
+    "directory": "packages/engine-doppler"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.js"
+    },
+    "./session": {
+      "types": "./src/session.d.ts",
+      "import": "./src/session.js"
+    }
+  },
+  "files": [
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "@reploid/core": "^0.1.0",
+    "dopplerx": "^0.1.5 || ^0.2.0"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

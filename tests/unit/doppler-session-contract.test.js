@@ -8,7 +8,7 @@ import {
   encodeSequenceWithDopplerSession,
   generateWithDopplerSession,
   streamDopplerText
-} from '../../packages/reploid/src/adapters/doppler.js';
+} from '../../packages/engine-doppler/src/index.js';
 
 const hash = letter => 'sha256:' + letter.repeat(64);
 

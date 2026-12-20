@@ -15,7 +15,7 @@ import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provid
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
 import { createPackPeerJob, createPackProviderAdvert, verifyPackPeerJob, signPackPeerMessage, verifyPackPeerMessage, PACK_CANCEL_SCHEMA } from '../../apps/poolday/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../apps/poolday/pool/peer-protocol.js';
-import { createDopplerChoiceScoringAdapter } from '../../packages/reploid/src/adapters/doppler.js';
+import { createDopplerChoiceScoringAdapter } from '../../packages/engine-doppler/src/index.js';
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
 import { runPeerOperationJob, resumePeerOperationJob } from '../../apps/poolday/pool/peer-room.js';
 

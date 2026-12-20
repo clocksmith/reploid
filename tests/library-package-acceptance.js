@@ -73,6 +73,10 @@ try {
       'pack', './packages/reploid', '--ignore-scripts', '--json', '--pack-destination', evidence
     ], root))[0];
     const archive = path.join(evidence, packed.filename);
+    const engine = JSON.parse(await command('npm-pack-engine', 'npm', [
+      'pack', './packages/engine-doppler', '--ignore-scripts', '--json', '--pack-destination', evidence
+    ], root))[0];
+    report.engineArchive = { path: path.join(evidence, engine.filename), integrity: engine.integrity };
     report.archive = { path: archive, sha256: createHash('sha256').update(await readFile(archive)).digest('hex') };
     await writeFile(path.join(consumer, 'package.json'), JSON.stringify({
       name: 'reploid-acceptance-consumer', private: true, type: 'module',
@@ -81,7 +85,9 @@ try {
     await command('npm-install', 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--legacy-peer-deps'], consumer);
     await assert.rejects(access(path.join(consumer, 'node_modules/dopplerx/package.json')), { code: 'ENOENT' });
     manifest = JSON.parse(await readFile(path.join(consumer, 'node_modules/@reploid/core/package.json'), 'utf8'));
-    return { package: manifest.name, version: manifest.version, optionalDopplerPeerInstalled: false };
+    // The library names no engine: no peer, no entry and no file.
+    assert.doesNotMatch(JSON.stringify({ ...manifest, description: '' }), /doppler/i);
+    return { package: manifest.name, version: manifest.version, engineInstalled: false };
   });
   if (manifest) {
     const installedRoot = path.join(consumer, 'node_modules/@reploid/core');
@@ -153,7 +159,7 @@ try {
       return results;
     });
     await check('installed-core-declarations-without-doppler', () =>
-      checkDeclarations(consumer, names.filter(name => name !== '@reploid/core/doppler'), 'typescript-core'));
+      checkDeclarations(consumer, names, 'typescript-core'));
     await check('installed-configuration-regression', async () => {
       const code = `
         import assert from 'node:assert/strict';
@@ -193,7 +199,8 @@ try {
         ...dopplerFixture, dependencies: {
           ...dopplerFixture.dependencies,
           'dopplerx': pin.spec.startsWith('file:') ? 'file:' + archive : expectedVersion,
-          '@reploid/core': 'file:' + report.archive.path
+          '@reploid/core': 'file:' + report.archive.path,
+          '@reploid/engine-doppler': 'file:' + report.engineArchive.path
         }
       }, null, 2));
       await command('npm-install-doppler', 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], directory);
@@ -213,11 +220,11 @@ try {
     });
     if (dopplerConsumer) {
       await check('installed-declarations-with-doppler', () =>
-        checkDeclarations(dopplerConsumer, names, 'typescript-doppler', dopplerFixture.reploidAcceptance.types));
+        checkDeclarations(dopplerConsumer, [...names, '@reploid/engine-doppler', '@reploid/engine-doppler/session'], 'typescript-doppler', dopplerFixture.reploidAcceptance.types));
       await check('installed-doppler-public-contract', async () => {
         const code = `
           import assert from 'node:assert/strict';
-          import { createDopplerProvider, openDopplerProvider } from '@reploid/core/doppler';
+          import { createDopplerProvider, openDopplerProvider } from '@reploid/engine-doppler';
           import { openCapsule } from 'dopplerx';
           for (const api of [createDopplerProvider, openDopplerProvider, openCapsule]) assert.equal(typeof api, 'function');
           console.log(JSON.stringify({ publicExports: true, modelExecution: false }));
@@ -342,21 +349,26 @@ try {
       });
 
       await check('provider-verification-worker', async () => {
-        const snapshot = Object.fromEntries(await Promise.all([
-          'adapters/doppler.js', 'adapters/doppler-stream.js', 'cancellation.js'
-        ].map(async file => ['/vendor/reploid/' + file, await readFile(path.join(installedRoot, 'src', file), 'utf8')])));
+        assert(dopplerConsumer, 'The engine package must be installed first');
+        const read = async (name, file) => [name, await readFile(path.join(dopplerConsumer, 'node_modules/@reploid', file), 'utf8')];
+        const accepted = Object.fromEntries(await Promise.all([read('/vendor/engine-doppler/session.js', 'engine-doppler/src/session.js'),
+          read('/vendor/engine-doppler/stream.js', 'engine-doppler/src/stream.js'), read('/vendor/reploid/cancellation.js', 'core/src/cancellation.js')]));
+        // The provider entry loads Doppler with import(), which the sandbox refuses in any candidate.
+        const refused = Object.fromEntries([await read('/vendor/engine-doppler/index.js', 'engine-doppler/src/index.js')]);
         const page = await browser.newPage();
         try {
           await page.goto(base + '/imports.html');
-          const result = await page.evaluate(snapshot => new Promise((resolve, reject) => {
+          const verify = snapshot => page.evaluate(snapshot => new Promise((resolve, reject) => {
             const worker = new Worker('/core/verification-worker.js');
             const timer = setTimeout(() => { worker.terminate(); reject(new Error('Verification Worker timeout')); }, 10000);
             worker.onmessage = event => { clearTimeout(timer); worker.terminate(); resolve(event.data); };
             worker.onerror = event => { clearTimeout(timer); worker.terminate(); reject(new Error(event.message)); };
             worker.postMessage({ type: 'VERIFY', snapshot });
           }), snapshot);
+          const result = await verify(accepted), loader = await verify(refused);
           assert(result.passed, JSON.stringify(result));
-          return result;
+          assert(!loader.passed && loader.errors.some(error => /Dynamic import/.test(error)), JSON.stringify(loader));
+          return { accepted: result, refused: loader };
         } finally { await page.close(); }
       });
     }

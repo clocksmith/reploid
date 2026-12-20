@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { createDopplerOperationProvider, createDopplerProvider } from '../../packages/reploid/src/adapters/doppler.js';
+import { createDopplerOperationProvider, createDopplerProvider } from '../../packages/engine-doppler/src/index.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 

@@ -5,7 +5,7 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { assertDopplerSessionIdentity, readDopplerSessionIdentity } from '../../packages/reploid/src/adapters/doppler-session.js';
+import { assertDopplerSessionIdentity, readDopplerSessionIdentity } from '../../packages/engine-doppler/src/session.js';
 import { verifyModelArtifactManifest } from '../../shared/pool/model-artifacts.js';
 import { verifyDopplerPersistentModelCache } from '../../apps/poolday/pool/model-cache-integrity.js';
 import { sha256Hex } from '../../shared/pool/inference-receipt.js';

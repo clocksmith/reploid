@@ -11,7 +11,7 @@ import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 export async function createInstalledLibraryOperationRunner(consumer, api) {
   const entry = name => execFileSync(process.execPath, ['--input-type=module', '-e',
     `process.stdout.write(import.meta.resolve(${JSON.stringify(name)}))`], { cwd: consumer, encoding: 'utf8' }).trim();
-  const { createDopplerProvider } = await import(entry('@reploid/core/doppler'));
+  const { createDopplerProvider } = await import(entry('@reploid/engine-doppler'));
   const { resolveConfig } = await import(entry('@reploid/core/config'));
   return async ({ session, request, signal, adapterArtifactStore, onPartial }) => {
     const contract = Object.fromEntries(['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest'].map(key => [key, session[key]]));
@@ -43,11 +43,14 @@ export async function checkInstalledLibraryProvider({ consumer, api, session, ma
       '--pack-destination', evidence], { cwd: root, encoding: 'utf8' }))[0];
   }
   const archive = resolve(evidence, packed.filename);
+  // The engine package is always this checkout's; a supplied archive replaces only the library.
+  const engine = JSON.parse(execFileSync('npm', ['pack', './packages/engine-doppler', '--ignore-scripts', '--json',
+    '--pack-destination', evidence], { cwd: root, encoding: 'utf8' }))[0];
   execFileSync('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--legacy-peer-deps',
-    '--no-save', '--package-lock=false', archive], { cwd: consumer, stdio: 'pipe' });
+    '--no-save', '--package-lock=false', archive, resolve(evidence, engine.filename)], { cwd: consumer, stdio: 'pipe' });
   const entry = name => execFileSync(process.execPath, ['--input-type=module', '-e',
     `process.stdout.write(import.meta.resolve(${JSON.stringify(name)}))`], { cwd: consumer, encoding: 'utf8' }).trim();
-  const { createDopplerProvider } = await import(entry('@reploid/core/doppler'));
+  const { createDopplerProvider } = await import(entry('@reploid/engine-doppler'));
   const { resolveConfig } = await import(entry('@reploid/core/config'));
   const contract = Object.fromEntries(['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest'].map(key => [key, session[key]]));
   contract.runtimeVersion = api.DOPPLER_VERSION;
