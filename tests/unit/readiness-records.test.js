@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Readiness spans and stage admissions as hosts record them (reploid/measurement readiness-records.js), read back for
+// Readiness spans and stage admissions as hosts record them (@reploid/core/measurement readiness-records.js), read back for
 // the utilization summary and CLI. The end-to-end case drives the real automatic-partitions owner and resident with an
 // injected Doppler session through the native JSONL sink, a crash and a restart. Injected execution only: this proves
 // the record contract, not physical readiness.

@@ -20,7 +20,7 @@ lifecycle tracks borrowed operations through cancellation and settlement.
 `task-strategy.js` and `lab-strategy.js` supply context, plans, optional cognition
 and presentation. `runtime.js` and `legacy-loop.js` only forward compatible public
 exports; the architecture verifier enforces those forwarding and execution-owner
-boundaries. The root export remains compatible; `reploid/agent` avoids importing
+boundaries. The root export remains compatible; `@reploid/core/agent` avoids importing
 the lab strategy.
 
 Tool retries reauthorize each attempt. The lab's ToolExecutor formats single
@@ -138,12 +138,12 @@ ownership boundaries, not a claim of qualified physical inference.
 ```text
 conversation-controller.js (UI actions; the @reploid/poolday-ui screens render it)
   -> chat-session.js (host composition, storage, lifecycle)
-     -> reploid/chat public entry -> workspace.js (attempts, grants, recovery)
+     -> @reploid/core/chat public entry -> workspace.js (attempts, grants, recovery)
      -> chat-view.js (pure catalog and accepted-history projections)
      -> chat-execution.js (host execution adapter)
-        -> reploid/chat public entry -> scheduler.js (local queue and resident slot)
+        -> @reploid/core/chat public entry -> scheduler.js (local queue and resident slot)
         -> peer-inference.js generateOnPeer (internal peer binding) -> work-swarm.js (mesh placement)
-           -> reploid/mesh (generation and partition protocols)
+           -> @reploid/core/mesh (generation and partition protocols)
            -> reploid/transport (connections and bounded delivery)
            -> work-model-files.js -> custody/exchange.js (authorized verified files)
         -> work-resident-provider.js -> Doppler runtime service (model computation)

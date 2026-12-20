@@ -16,7 +16,7 @@ const randomBelow = limit => {
   return value % limit;
 };
 
-/** Exact-model host port: each study request is Reploid peer inference, prepared and run through reploid/inference.
+/** Exact-model host port: each study request is Reploid peer inference, prepared and run through @reploid/core/inference.
  * No plugin receives a swarm, credential, arbitrary fetch, or storage handle. */
 export function createResearchPlugins({ chat, swarm, storage }) {
   const peerInference = createPeerInference({ swarm });
@@ -46,7 +46,7 @@ export function createResearchPlugins({ chat, swarm, storage }) {
       assert(privacy.placement === 'network-allowed' && privacy.recipients.kind === 'named', 'Study requires named recipient approval');
       const permissions = [];
       const started = performance.now();
-      // Peer inference through reploid/inference: the plan names only the reviewed recipients, the study's own
+      // Peer inference through @reploid/core/inference: the plan names only the reviewed recipients, the study's own
       // checks run after the disclosure matched the plan, and the receipt stays with the answer in the record.
       const result = await peerInference.generate({ model: { ...input.model, provider: 'doppler', adapters: [] }, privacy,
         messages: input.messages, signal, onPartial: () => {},

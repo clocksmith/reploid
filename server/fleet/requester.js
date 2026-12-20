@@ -1,11 +1,10 @@
 import { signFeeConsent, feeRequestPrefix } from './adapter-fee.js';
-import { hashJson } from '../../shared/vendor/reploid/artifacts/signatures.js';
+import { hashJson, countersignReceipt } from '../../shared/vendor/reploid/artifacts/index.js';
 import { assert, same, fleetCreditQuote } from './contract.js';
 import { createAttemptEvidenceSigner, openOutputAcknowledgments } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
 import { partitionAdapterIdentities } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { effectiveRequestDigest, normalizeGenerationSettings } from '../../shared/vendor/reploid/mesh/generation-settings.js';
 import { signSettlementStop } from './settlement-terms.js';
-import { countersignReceipt } from '../../shared/vendor/reploid/artifacts/receipt.js';
 import { MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA, executeMeshOperation, openMeshOperationCharge } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 import { requestOperationRoles } from './trade-records.js';
 import { isCompletedOutcome, isUnfinishedOutcome } from './outcomes.js';

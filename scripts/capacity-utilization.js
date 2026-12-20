@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/** Prints capacity-weighted readiness utilization from exported records (reploid/measurement).
+/** Prints capacity-weighted readiness utilization from exported records (@reploid/core/measurement).
  *
  *   node scripts/capacity-utilization.js input.json|readiness.jsonl [more ...] [--from ms|ISO] [--to ms|ISO] [--observed-until ms|ISO] [--json]
  *

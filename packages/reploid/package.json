@@ -1,5 +1,5 @@
 {
-  "name": "reploid",
+  "name": "@reploid/core",
   "version": "0.1.0",
   "description": "Browser-native agent, peer transport and governed improvement services",
   "type": "module",
@@ -105,6 +105,10 @@
     "./custody": {
       "types": "./src/artifacts/custody/runtime.d.ts",
       "import": "./src/artifacts/custody/runtime.js"
+    },
+    "./artifacts": {
+      "types": "./src/artifacts/index.d.ts",
+      "import": "./src/artifacts/index.js"
     },
     "./resident": {
       "types": "./src/adapters/resident.d.ts",

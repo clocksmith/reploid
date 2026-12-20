@@ -60,7 +60,7 @@ function validateGenerationMs(generationMs) {
   }
 }
 
-/** One prompt through `reploid/inference`, the same API the browser and the SDK use. */
+/** One prompt through `@reploid/core/inference`, the same API the browser and the SDK use. */
 export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = ASK_DEFAULT_TIMEOUT_MS,
   execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null } = {}) {
   validateGenerationMs(generationMs);

@@ -1,7 +1,7 @@
 import { createPublicKey, verify } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { sha256Digest } from '../hashing.js';
-import { canonicalize, canonicalizeWith } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
+import { canonicalize, canonicalizeWith } from '../../shared/vendor/reploid/artifacts/index.js';
 import { REVERSE_PROMPT_GENERATION_HASH } from '../../shared/infrastructure/reverse-prompt-profile.js';
 import { PROFILE, RULE_VERSION, bannedFor, dayUTC, judgePrompt, scoreOutput } from './rules.js';
 

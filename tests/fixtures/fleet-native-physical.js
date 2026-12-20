@@ -48,7 +48,7 @@ try{
  report.computers=computers;report.policy=credits.policy;
  service=await startFleetService({credits,port:config.coordinator.port,listenHost:config.coordinator.listenHost,tls:{key:await fs.readFile(config.coordinator.keyFile),cert:await fs.readFile(config.coordinator.certFile)},models:[{...model,...(config.mode==='partition'?{plans:[{id:model.partitionPlanId,creditWeights:[1,1],stageCount:2,activationBytesPerToken:model.partitionPlan.hiddenSize*4}]}:{})}],placementPolicy:{maxMeasurementAgeMs:86400000,maxObservationAgeMs:60000,minResidencyMs:60000,maxRouteCandidates:100,queuedRequestsPerReplica:2}});
  local=await openFleetNativeHost({configuration:{...common,computerId:config.local.computerId,name:config.local.name,identityFile:root+'/state/identity.json',roomTokenFile:root+'/room.token',serviceUrl:service.url,models:[{model,mode:'partition',ordered:config.mode==='partition'?ordered(0):null,directory:config.local.modelDirectory}]},onChange:()=>{}});
- // Requests go through reploid/inference, as the owner's generate command does.
+ // Requests go through @reploid/core/inference, as the owner's generate command does.
  const ask=createOwnerInference({host:local,config:{models:[{model}]}});
  await local.select(0,config.mode==='partition');log('local-stage-ready');
  const loadStart=performance.now();await command('select',{index:0,contribute:true});report.remoteLoadMs=performance.now()-loadStart;log('provider-loaded',{ms:report.remoteLoadMs});

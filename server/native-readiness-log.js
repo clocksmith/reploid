@@ -1,4 +1,4 @@
-/** Append-only JSONL sink for the native host's readiness records (reploid/measurement readiness-records.js).
+/** Append-only JSONL sink for the native host's readiness records (@reploid/core/measurement readiness-records.js).
  * Off unless the operator names an absolute path; there is no default location. Each record is one line, written in
  * order. A line cut short by a crash is ended before the next write so it cannot join a later record; the CLI reports
  * such lines as unreadable. Write failures go to `onError` and never stop contribution. */

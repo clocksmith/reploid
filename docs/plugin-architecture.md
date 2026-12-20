@@ -1,7 +1,7 @@
 # Research and game plugins
 
 Reploid's built-in activities share a session engine, not their domain rules.
-`reploid/plugins` owns version binding, persisted effect intents, cancellation,
+`@reploid/core/plugins` owns version binding, persisted effect intents, cancellation,
 record limits and restoration. A plugin supplies an initial state, a deterministic
 transition function and a participant projection. A host supplies capabilities
 and storage. The screen renders the projection and sends actions.
@@ -97,5 +97,5 @@ the interaction contract only.
 
 Component: plugin sessions and built-in activity host. Intent: added explicit
 research/game composition without changing model execution or existing chats.
-Boundary effects: new `reploid/plugins` entry and `/experiments` route; existing
+Boundary effects: new `@reploid/core/plugins` entry and `/experiments` route; existing
 swarm provider contracts are reused unchanged.

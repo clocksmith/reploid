@@ -17,7 +17,7 @@ import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Readable } from 'node:stream';
-import { signAsParticipant } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { signAsParticipant } from '../../shared/vendor/reploid/artifacts/index.js';
 import { verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { openComputerIdentity } from './computer-identity.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };

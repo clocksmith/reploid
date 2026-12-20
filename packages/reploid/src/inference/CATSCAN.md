@@ -3,7 +3,7 @@
 Parent: [Reploid Browser Library](../../CATSCAN.md)
 
 ## Target
-One requester-side inference API (`reploid/inference`) shared by the browser, the CLI and the SDK.
+One requester-side inference API (`@reploid/core/inference`) shared by the browser, the CLI and the SDK.
 
 ## Authority
 Owns capabilities, prepare/run, route pinning, plan expiry, admission, events, results and receipts.

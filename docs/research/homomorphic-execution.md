@@ -40,7 +40,7 @@ Nothing in Reploid enables it. A host must construct the port and pass the flag
 itself:
 
 ```js
-import { createInference, createProtectedExecution } from 'reploid/inference';
+import { createInference, createProtectedExecution } from '@reploid/core/inference';
 
 const protectedExecution = createProtectedExecution({ policy, discover, connect, openCrypto });
 const inference = createInference({ resolveRoute, execute, protectedExecution, unreviewedProtectedExecution: true });
@@ -390,7 +390,7 @@ retrying the same prompt elsewhere, or rewording it.
   and recovery.
 - [`tests/integration/protected-route.test.js`](../../tests/integration/protected-route.test.js)
   runs real processes when `REPLOID_PROTECTED_DOPPLER_DIR` names a Doppler
-  checkout: this process as requester through `reploid/inference`, Doppler's
+  checkout: this process as requester through `@reploid/core/inference`, Doppler's
   JavaScript key holder as its child, Doppler's trap oracle as its own process,
   and evaluator peers over Doppler's WebGPU evaluator (one whole evaluator, and
   a stage A and stage B pair for the split), on the insecure development ring.

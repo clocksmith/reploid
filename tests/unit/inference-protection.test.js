@@ -1,5 +1,5 @@
 /**
- * `execution.protection`, `topology` and `listCapabilities` in reploid/inference: refusals before disclosure, no
+ * `execution.protection`, `topology` and `listCapabilities` in @reploid/core/inference: refusals before disclosure, no
  * downgrade, complete disclosures and idempotent runs. Injected ports; no physical inference.
  */
 import { describe, it, expect, vi } from 'vitest';

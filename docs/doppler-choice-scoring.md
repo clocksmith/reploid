@@ -13,8 +13,8 @@ session through Reploid's public operation provider:
 
 ```js
 import * as runtime from 'dopplerx';
-import { createDopplerOperationProvider } from 'reploid/doppler';
-import { resolveConfig } from 'reploid/config';
+import { createDopplerOperationProvider } from '@reploid/core/doppler';
+import { resolveConfig } from '@reploid/core/config';
 
 const contract = Object.fromEntries(
   ['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest']
@@ -48,7 +48,7 @@ permission or authorizes itself.
 
 ## Peer execution
 
-`createDopplerChoiceScoringAdapter(runtime)` from `reploid/doppler` returns a
+`createDopplerChoiceScoringAdapter(runtime)` from `@reploid/core/doppler` returns a
 definition and implementation for the existing host-supplied operation registry.
 Merge these with its existing definitions and implementations before constructing
 complete-job providers/requesters. Registration creates no disclosure grant. The

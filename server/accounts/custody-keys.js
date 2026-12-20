@@ -10,7 +10,7 @@
  * so past receipts keep their attribution.
  */
 
-import { checkCustodyKeyCertificate } from '../../shared/vendor/reploid/artifacts/custody-certificate.js';
+import { checkCustodyKeyCertificate } from '../../shared/vendor/reploid/artifacts/index.js';
 import { fail, indexId, isIsoTime, registrationCovers, toMs } from './domain.js';
 
 const provenance = (registration, extra = {}) => ({

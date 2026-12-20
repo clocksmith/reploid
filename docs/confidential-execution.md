@@ -2,7 +2,7 @@
 
 Parked 2026-11-25: the Orin kill gate failed (latency, memory and key-size limits); the route stays disabled and unmaintained beyond safety fixes.
 
-`reploid/inference` is Reploid's native inference API. The browser chat, the
+`@reploid/core/inference` is Reploid's native inference API. The browser chat, the
 `reploid ask` CLI and the SDK all use it, and the OpenAI- and Anthropic-shaped
 HTTP endpoints are adapters over it. So are the native fleet host's owner
 `generate` command, the daily game's fleet turn, Work's network steps and AskPeer
@@ -166,7 +166,7 @@ invite link keeps its host as the only computer that may read prompts.
 ## The native API
 
 ```js
-import { createInference } from 'reploid/inference';
+import { createInference } from '@reploid/core/inference';
 
 const { capabilities } = await inference.listCapabilities({ model, constraints: { participants: { kind: 'open' } } });
 
@@ -630,7 +630,7 @@ and never the participant process.
 Every Poolday call that runs inference on a Reploid peer outside a conversation
 goes through
 [`providers/peer-inference.js`](../apps/poolday/providers/peer-inference.js),
-which prepares and runs it through `reploid/inference`:
+which prepares and runs it through `@reploid/core/inference`:
 
 - Work's network steps (the agent's own model steps and helper steps on a peer)
   and its AskPeer tool. The plan carries the thread's stored policy as
@@ -774,7 +774,7 @@ ordinary mesh computers today:
   step with empty text on this route. A chain over each step's text would let a
   middle stage recover the answer by trying every vocabulary entry. The final
   stage and the requester, which compute the chain, are the same principal here.
-- `reploid/inference` accepts this route only for such a split: no ordinary
+- `@reploid/core/inference` accepts this route only for such a split: no ordinary
   split substitutes for it, `auto` never chooses it, and no other request runs
   on one. The plan's `routeKind` is `split-local-edges`. Its disclosure lists the
   edge devices as the only readers of the prompt and answer

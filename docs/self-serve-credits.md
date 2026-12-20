@@ -26,7 +26,7 @@ It reuses the existing pieces. The non-cash ledger is the
 an open enrollment journal. The computer is the existing native fleet host
 (`server/fleet/native-host.js`). The browser spends through the existing
 paired-host bridge and Poolday's Computers and Service credits views. Answers
-run through [`reploid/inference`](confidential-execution.md). Nothing here adds
+run through [`@reploid/core/inference`](confidential-execution.md). Nothing here adds
 a price, a balance rule or a settlement path, and credits have no cash value.
 
 The exchange described here is executor-readable: the computer that answers

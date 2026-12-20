@@ -35,7 +35,7 @@ const digest = value => typeof value === 'string' && /^sha256:[a-f0-9]{64}$/u.te
 
 /**
  * The one `reploid` extension of /v1/chat/completions, /v1/messages and /v1/responses: the same `model` pin and
- * `execution` requirements as `reploid/inference` prepare(), plus the private pool and conversation to use.
+ * `execution` requirements as `@reploid/core/inference` prepare(), plus the private pool and conversation to use.
  * It is read before the protocol's messages. Any protection other than plaintext is refused here
  * (CONFIDENTIAL_EXECUTION_UNAVAILABLE), and so is a split with requester-held edges: an ordinary JSON body is already
  * plaintext to this server, so it can never be protected, or kept on the requester's devices, afterwards.

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
 import { sha256Hex } from './hashing.js';
 import { createCustodyExchange, createCustodyContracts, createPieceAcquisition } from '../shared/vendor/reploid/artifacts/custody/runtime.js';
-import { createSigningKeyPair, exportPublicKey, sha256Digest, signCanonical, verifyCanonicalSignature } from '../shared/vendor/reploid/artifacts/signatures.js';
+import { createSigningKeyPair, exportPublicKey, sha256Digest, signCanonical, verifyCanonicalSignature } from '../shared/vendor/reploid/artifacts/index.js';
 import { createPeerPackDataChannel } from '../apps/poolday/pool/peer-pack-data-channel.js';
 import { hashDopplerEvidence, validateExecutablePack, executablePacksMatch } from '../shared/pool/executable-pack.js';
 import policy from '../shared/config/chat-files.json' with { type: 'json' };

@@ -6,10 +6,7 @@ import { assertLedgerBackend, assertLedgerStoreContract } from './ledger/store-c
 import { billableEventIdFor } from './ledger/attempt-outcomes.js';
 import { conversionHash } from './ledger/conversion/records.js';
 import { createTrialAdmission } from './trial-admission.js';
-import { verifyGenerationTerminal } from '../shared/vendor/reploid/artifacts/generation-terminal.js';
-import { verifyReceipt, getReceiptPayload } from '../shared/vendor/reploid/artifacts/receipt.js';
-import { matchesWholeModelReceipt } from '../shared/vendor/reploid/artifacts/whole-model-receipt.js';
-import { hashJson } from '../shared/vendor/reploid/artifacts/signatures.js';
+import { verifyGenerationTerminal, verifyReceipt, getReceiptPayload, matchesWholeModelReceipt, hashJson } from '../shared/vendor/reploid/artifacts/index.js';
 import { partitionAdapterIdentities } from '../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 
 export const TEXT_ACCOUNTING_COLLECTIONS = Object.freeze({ jobs: 'text_accounting_jobs', receipts: 'text_accounting_receipts' });

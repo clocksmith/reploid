@@ -74,7 +74,7 @@ const baseline = {
     `}`,
   ].join('\n') + '\n',
   'packages/reploid/package.json': JSON.stringify({
-    name: 'reploid',
+    name: '@reploid/core',
     exports: { './chat': { types: './src/chat/index.d.ts', import: './src/chat/index.js' } },
   }),
   [bridge]: `export function listThreads(store) { return store.threads.map(thread => ({ id: thread.id })); }\n`,
@@ -177,7 +177,7 @@ describe('poolday-ui boundaries', () => {
     expect(rulesFor({ [bridge]: `export const listThreads = () => <div />;\n` }, bridge)).toEqual(['bridge']);
     expect(rulesFor({ [bridge]: `export const listThreads = (node) => { node.innerHTML = '<b>x</b>'; };\n` }, bridge)).toEqual(['bridge']);
     expect(rulesFor({ [bridge]: `export const listThreads = () => document.createElement('div');\n` }, bridge)).toEqual(['bridge']);
-    expect(rulesFor({ 'packages/reploid/package.json': JSON.stringify({ name: 'reploid', exports: { './chat': { import: './src/chat/index.js' } } }) }, 'packages/reploid/package.json')).toEqual(['bridge-types']);
+    expect(rulesFor({ 'packages/reploid/package.json': JSON.stringify({ name: '@reploid/core', exports: { './chat': { import: './src/chat/index.js' } } }) }, 'packages/reploid/package.json')).toEqual(['bridge-types']);
   });
 
   it('rejects unclassified files, cycles, symlinks and manifest drift', () => {

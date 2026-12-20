@@ -3,7 +3,7 @@ import { captureGpuSignature, compareGpuSignatures } from '../../../shared/vendo
 import policy from '../config/computer-preferences.json' with { type: 'json' };
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
-import { isParticipantId } from '../../../shared/vendor/reploid/contracts/identifiers.js';
+import { isParticipantId } from '../../../shared/vendor/reploid/contracts/computer-records.js';
 
 const clone = value => structuredClone(value);
 const participant = value => isParticipantId(value);

@@ -11,8 +11,8 @@ import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 export async function createInstalledLibraryOperationRunner(consumer, api) {
   const entry = name => execFileSync(process.execPath, ['--input-type=module', '-e',
     `process.stdout.write(import.meta.resolve(${JSON.stringify(name)}))`], { cwd: consumer, encoding: 'utf8' }).trim();
-  const { createDopplerProvider } = await import(entry('reploid/doppler'));
-  const { resolveConfig } = await import(entry('reploid/config'));
+  const { createDopplerProvider } = await import(entry('@reploid/core/doppler'));
+  const { resolveConfig } = await import(entry('@reploid/core/config'));
   return async ({ session, request, signal, adapterArtifactStore, onPartial }) => {
     const contract = Object.fromEntries(['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest'].map(key => [key, session[key]]));
     const config = resolveConfig({ overrides: { models: { providerId: 'doppler', contract } } });
@@ -33,9 +33,9 @@ export async function checkInstalledLibraryProvider({ consumer, api, session, ma
   let packed;
   if (suppliedArchive) {
     const metadata = JSON.parse(execFileSync('tar', ['-xOf', suppliedArchive, 'package/package.json'], { encoding: 'utf8' }));
-    assert.equal(metadata.name, 'reploid', 'Supplied consumer archive must contain the public Reploid package');
+    assert.equal(metadata.name, '@reploid/core', 'Supplied consumer archive must contain the Reploid library package');
     const bytes = await readFile(suppliedArchive);
-    packed = { filename: `reploid-${metadata.version}.tgz`, integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}` };
+    packed = { filename: `reploid-core-${metadata.version}.tgz`, integrity: `sha512-${createHash('sha512').update(bytes).digest('base64')}` };
     const target = resolve(evidence, packed.filename);
     if (resolve(suppliedArchive) !== target) await copyFile(suppliedArchive, target);
   } else {
@@ -47,8 +47,8 @@ export async function checkInstalledLibraryProvider({ consumer, api, session, ma
     '--no-save', '--package-lock=false', archive], { cwd: consumer, stdio: 'pipe' });
   const entry = name => execFileSync(process.execPath, ['--input-type=module', '-e',
     `process.stdout.write(import.meta.resolve(${JSON.stringify(name)}))`], { cwd: consumer, encoding: 'utf8' }).trim();
-  const { createDopplerProvider } = await import(entry('reploid/doppler'));
-  const { resolveConfig } = await import(entry('reploid/config'));
+  const { createDopplerProvider } = await import(entry('@reploid/core/doppler'));
+  const { resolveConfig } = await import(entry('@reploid/core/config'));
   const contract = Object.fromEntries(['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest'].map(key => [key, session[key]]));
   contract.runtimeVersion = api.DOPPLER_VERSION;
   const config = resolveConfig({ overrides: { models: { providerId: 'doppler', contract } } });

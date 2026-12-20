@@ -12,7 +12,7 @@ async function fixture(t) {
   const output = path.join(root, 'shared/vendor/reploid');
   await mkdir(path.join(source, 'nested'), { recursive: true });
   await writeFile(path.join(source, '../package.json'), JSON.stringify({
-    name: 'reploid', version: '0.1.0', exports: { '.': './src/index.js' }
+    name: '@reploid/core', version: '0.1.0', exports: { '.': './src/index.js' }
   }));
   await writeFile(path.join(source, 'index.js'), 'export const value = 1;\n');
   await writeFile(path.join(source, 'nested/types.d.ts'), 'export declare const value: number;\n');

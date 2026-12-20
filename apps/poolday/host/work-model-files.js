@@ -7,7 +7,7 @@ import { resolvePartitionArtifactSource } from './work-partition-artifact-source
 import { createCustodyExchange } from '../../../shared/vendor/reploid/artifacts/custody/exchange.js';
 import { createSharedFileInventory } from '../../../shared/vendor/reploid/artifacts/custody/shared-inventory.js';
 import { pieceFile, pinnedModelPieces } from '../../../shared/vendor/reploid/contracts/weight-supply.js';
-import { createCustodyKeyCertifier } from '../../../shared/vendor/reploid/artifacts/custody-certificate.js';
+import { createCustodyKeyCertifier } from '../../../shared/vendor/reploid/artifacts/index.js';
 import { createPeerPackSupplier, createPeerPackArtifactStore } from '../pool/peer-pack-custody.js';
 import { createPeerPackDataChannel } from '../pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../../shared/pool/inference-receipt.js';

@@ -49,7 +49,7 @@ it('requires consent, pins exact models and recipients, and refuses substituted 
   expect(session.export().effects[0].status).toBe('failed');
 });
 
-it('runs each study call through reploid/inference and keeps its execution receipt in the record', async () => {
+it('runs each study call through @reploid/core/inference and keeps its execution receipt in the record', async () => {
   const { storage, peers } = fixture(), sent = [];
   const swarm = { getState: () => ({ consumer: { peers } }),
     async generate(messages, controls) {

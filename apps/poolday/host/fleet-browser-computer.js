@@ -13,7 +13,7 @@ import { keyFingerprint, pairingClaimBody, pairingPollBody } from '../../../shar
 import { createFleetServiceClient } from '../../../shared/pool/fleet-service-client.js';
 import { createFleetExecutionAdmission } from '../../../shared/pool/fleet-execution-admission.js';
 import { startFleetPresence } from '../../../shared/pool/fleet-presence.js';
-import { signAsParticipant } from '../../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { signAsParticipant } from '../../../shared/vendor/reploid/artifacts/index.js';
 import { getIdentityStorageKey, readStoredIdentityBundle, rotateIdentityBundle } from '../../../shared/identity.js';
 
 export const FLEET_BROWSER_COMPUTER_SCHEMA = 'reploid.fleet-browser-computer/v1';

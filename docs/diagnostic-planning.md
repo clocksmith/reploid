@@ -1,6 +1,6 @@
 # Diagnostic planning
 
-Reploid's optional `reploid/diagnostics` entry implements finite Bayesian
+Reploid's optional `@reploid/core/diagnostics` entry implements finite Bayesian
 diagnostics and explicit action selection. It runs through the shared agent
 execution engine. It is available to hosts composing Zero or Work; it does not
 change their default planning strategy or grant permissions.
@@ -71,8 +71,8 @@ not automatically executed repairs or accepted scientific conclusions.
 ## Host composition
 
 ```js
-import { createDiagnosticInvestigation } from 'reploid/diagnostics';
-import { resolveConfig } from 'reploid/config';
+import { createDiagnosticInvestigation } from '@reploid/core/diagnostics';
+import { resolveConfig } from '@reploid/core/config';
 
 const investigation = createDiagnosticInvestigation({
   model: diagnosticModel, // Host-supplied versioned JSON, including likelihoods.

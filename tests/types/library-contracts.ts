@@ -1,3 +1,4 @@
+import type { SigningIdentity } from '../../packages/reploid/src/artifacts/index.js';
 import { createReploid, type AgentStatus, type GenerationResult, type AgentCheckpoint } from '../../packages/reploid/src/agent/index.js';
 import { createMemoryStore, createVfs } from '../../packages/reploid/src/adapters/browser.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
@@ -126,3 +127,5 @@ resolveConfig({ request: { models: { contract: {} } } });
 resolveConfig({ request: { agent: { retryDelayMs: 1 } } });
 
 resolveConfig({ request: { agent: {} } });
+
+export type PublishedSigningIdentity = SigningIdentity;

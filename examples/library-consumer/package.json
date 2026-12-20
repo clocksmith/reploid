@@ -3,6 +3,6 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "reploid": "file:../../artifacts/npm/reploid-0.1.0.tgz"
+    "@reploid/core": "file:../../artifacts/npm/reploid-core-0.1.0.tgz"
   }
 }

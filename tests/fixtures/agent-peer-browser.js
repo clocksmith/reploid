@@ -1,9 +1,9 @@
 // Installed agent and Doppler, injected model programs, native WebRTC and IndexedDB.
 import * as doppler from 'dopplerx';
-import { createReploid } from 'reploid';
-import { resolveConfig } from 'reploid/config';
-import { createDopplerProvider } from 'reploid/doppler';
-import { createIndexedDbStore } from 'reploid/browser';
+import { createReploid } from '@reploid/core';
+import { resolveConfig } from '@reploid/core/config';
+import { createDopplerProvider } from '@reploid/core/doppler';
+import { createIndexedDbStore } from '@reploid/core/browser';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
@@ -16,7 +16,7 @@ import { createPackOperationRegistry } from '../../shared/pool/pack-operation-ad
 import { operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 import { exportPrivateKey, importPrivateKey } from '../../shared/pool/inference-receipt.js';
 import { createP2PTransport } from '../../shared/pool/p2p-transport.js';
-import { SIGNAL_TYPES } from 'reploid/webrtc';
+import { SIGNAL_TYPES } from '@reploid/core/webrtc';
 
 const registry = createPackOperationRegistry();
 const limits = { maxInputBytes: 10000, maxOutputBytes: 10000, maxStreamBytes: 500000, maxEvents: 32, maxJobMs: 120000 };

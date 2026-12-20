@@ -5,7 +5,7 @@ import policy from '../../config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveSwarmJoin, resolveSwarmSignalingUrl } from './swarm-join-policy.js';
 import { resolveRtcConfig } from '../../pool/p2p-transport.js';
 import { createWebSocketIntroductionRoute } from '../../vendor/reploid/transport/introduction-bootstrap.js';
-import { isParticipantId } from '../../vendor/reploid/contracts/identifiers.js';
+import { isParticipantId } from '../../vendor/reploid/contracts/computer-records.js';
 import { getPoolRtcConfig } from '../../pool/rtc-config.js';
 
 let relayUnavailable = null;

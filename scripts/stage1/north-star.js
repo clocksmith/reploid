@@ -7,7 +7,7 @@
  *   2. spend: from that account, one request of the catalogued 27B, split across four ordered stages
  *      (edges-plan.js): the requester's own machine runs stage 0 (embedding, layer 0, tokenizer, coordinator) and
  *      stage 3 (layer 63, final norm, output head, sampling, detokenizing); two other machines run layers 1-31 and
- *      32-62. The request goes through `reploid/inference` with `protection: 'plaintext'` and
+ *      32-62. The request goes through `@reploid/core/inference` with `protection: 'plaintext'` and
  *      `route: 'split-local-edges'` (a placement rule for the split, not a protection);
  *   3. who read what: every stage process records what its resident was handed (visibility trace), each stage's loader
  *      records the weight pieces it served, and the plan's disclosure and the execution receipt state the protection and route;
@@ -275,7 +275,7 @@ export async function runNorthStar({ config, transport, directory, fixtureFile, 
     await step('route ready', timeoutMs => until(async () => { const ready = (await s(config.requester.label).call('state')).ready; if (!ready) await diagnose(); return ready; },
       { timeoutMs, label: 'a ready route', pollMs: 500 }), limits.routeReadyMs ?? limits.phaseMs);
 
-    // 3. Spend: one request through reploid/inference, a plaintext split with requester-held edges.
+    // 3. Spend: one request through @reploid/core/inference, a plaintext split with requester-held edges.
     const accountId = `computer-${requesterAccount}`, before = balanceOfAccount(accountId);
     let answer;
     try {

@@ -15,13 +15,11 @@
  * `scripts/settlement/failure-cases.js` signs it from a real ledger's state with a test key.
  */
 import { isSignedTime } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
-import {
-  isCanonicalParticipantProof, normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature
-} from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { isCanonicalParticipantProof, normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/index.js';
 import { SETTLEMENT_RULE_SETS, UNFINISHED_TERMS_OF_RULES } from './credit-shares.js';
 import { SETTLEMENT_TERMS_SCHEMA, policyDigest, termsDigest, verifySettlementTerms } from './settlement-terms.js';
 import { replaySettlement } from './settlement-replay.js';
-import { DIGEST_PATTERN } from '../../shared/vendor/reploid/contracts/identifiers.js';
+import { DIGEST_PATTERN } from '../../shared/vendor/reploid/contracts/computer-records.js';
 
 export const SETTLEMENT_STATEMENT_SCHEMA = 'reploid.settlement-statement/v1';
 

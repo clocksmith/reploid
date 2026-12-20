@@ -4,8 +4,7 @@
  * travels) and, when settlements must survive a restart, a `storage` port with `get(key)` and `set(key, value)`.
  * The native host wraps this with pinned TLS and a file outbox (server/fleet/service.js).
  */
-import { canonicalize } from '../vendor/reploid/artifacts/canonical-json.js';
-import { signAsParticipant } from '../vendor/reploid/artifacts/participant-proofs.js';
+import { canonicalize, signAsParticipant } from '../vendor/reploid/artifacts/index.js';
 
 export const FLEET_SERVICE_REQUEST_SCHEMA = 'reploid.fleet-service-request/v1';
 /** Credit refusals a caller can act on, with the HTTP status the text API answers with. */

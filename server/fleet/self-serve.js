@@ -14,7 +14,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { constants } from 'node:fs';
 import { createHash, randomBytes as cryptoRandomBytes, randomUUID } from 'node:crypto';
-import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/index.js';
 import { MAX_REPLAY_ENTRIES, verifyComputerGrant } from '../../shared/pool/account-root-proof.js';
 import { assert, integer, text } from './contract.js';
 import { CODE_ALPHABET, inviteStore, randomCode } from './invites.js';

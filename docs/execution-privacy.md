@@ -20,7 +20,7 @@ not automatic disclosure: a verified recipient must still be approved for the
 exact attempt. Transport configuration does not change any of these settings.
 
 Callers do not write this policy. They state requirements through
-[`reploid/inference`](confidential-execution.md) (protection, route,
+[`@reploid/core/inference`](confidential-execution.md) (protection, route,
 participants, allowed metadata), and `compileExecutionRequirements` compiles
 them into it: `route: "local"` becomes `local-only` placement with no
 recipients, every other route `network-allowed` with the named or open
@@ -57,7 +57,7 @@ display their disclosure as unrecorded.
   the browser dispatches. The Node server requester is itself a plaintext recipient;
   the browser tab and Node server validate it and all downstream workers. A fresh
   route check follows consent. Older bridge protocol is not a fallback.
-- **Standard HTTP API:** adapters over `reploid/inference`; see
+- **Standard HTTP API:** adapters over `@reploid/core/inference`; see
   [HTTP adapters](confidential-execution.md#http-adapters) for the `reploid`
   extension and which protections and routes they refuse. Native fleet
   composition binds the enrolled identity set, intersected with the configured

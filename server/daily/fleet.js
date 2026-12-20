@@ -5,9 +5,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createInference, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
 import { EXECUTION_BACKENDS } from '../../shared/vendor/reploid/chat/execution-policy.js';
-import { canonicalize } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
-import { verifyReceipt } from '../../shared/vendor/reploid/artifacts/receipt.js';
-import { matchesWholeModelReceipt } from '../../shared/vendor/reploid/artifacts/whole-model-receipt.js';
+import { canonicalize, verifyReceipt, matchesWholeModelReceipt } from '../../shared/vendor/reploid/artifacts/index.js';
 import { partitionAdapterIdentities } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { assertSettingsSupported, effectiveRequestDigest, normalizeGenerationSettings } from '../../shared/vendor/reploid/mesh/generation-settings.js';
 import { hasReversePromptTemplate } from '../../shared/infrastructure/reverse-prompt-profile.js';
@@ -99,7 +97,7 @@ export async function runDailyFleet(host, pins, { prompt, target = null, signal 
     const model = promptRoute(host, pins);
     requireValue(model, 'The qualified daily provider is unavailable');
     const messages = [{ role: 'system', content: PROFILE.system }, { role: 'user', content: prompt }];
-    // The turn is prepared and run through reploid/inference; the accounted fleet requester is its execution port.
+    // The turn is prepared and run through @reploid/core/inference; the accounted fleet requester is its execution port.
     let raw = null, failure = null;
     const inference = createInference({
       // Charge: capped from the host's service-credit terms for this turn, the same quote the accounted requester reserves.

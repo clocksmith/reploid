@@ -147,7 +147,7 @@ it('retains a host-owned work policy in local records and revision drafts', asyn
   } finally { await app.close(); }
 });
 
-describe('Work network steps through reploid/inference', () => {
+describe('Work network steps through @reploid/core/inference', () => {
   const named = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['approved-provider'] } });
   const messages = [{ role: 'user', content: 'private workload' }];
   const options = (swarm, approve = async () => true) => ({ model: DEFAULT_WORK_MODELS[0], service: { open: vi.fn(), isSupported: () => true },
@@ -202,7 +202,7 @@ describe('Work network steps through reploid/inference', () => {
   });
 });
 
-it('runs AskPeer through reploid/inference and keeps each peer step receipt with the thread', async () => {
+it('runs AskPeer through @reploid/core/inference and keeps each peer step receipt with the thread', async () => {
   const answers = ['TOOL: AskPeer\ntask: Name one prime number', 'Seven', 'TOOL: RecordOutcome\ntext: Seven is prime', 'IDLE: Done'];
   const sent = [];
   const swarm = { connect: vi.fn(), hasProvider: () => true, async generate(messages, control) {

@@ -59,7 +59,7 @@ describe('requester-edges policy and route', () => {
   });
 });
 
-describe('requester-edges through reploid/inference', () => {
+describe('requester-edges through @reploid/core/inference', () => {
   const candidate = { shape: 'split', backend: EDGES_BACKEND, participants: route.stages.map(stage => stage.participantId),
     selection: 'all', planIdentity: route.planId, edgeParticipants: ['edge-in', 'edge-out'], maxCharge: { kind: 'free' } };
   const prepare = (inference, routeValue = EDGES) => inference.prepare({ model: { id: model.id, identity: model.identity },

@@ -100,7 +100,7 @@ it('never serves a stronger tier through a weaker one: each unmet requirement re
   expect(executed[1].privacyBinding.route.hops.map(row => row.recipient)).toEqual([f.identities[1].peerId]);
 });
 
-// reploid/inference over the real whole-model requester and peer mesh. The transport and the generator are test-owned.
+// @reploid/core/inference over the real whole-model requester and peer mesh. The transport and the generator are test-owned.
 describe('the inference API over the authenticated mesh', () => {
   const model = { id: 'model', identity: 'sha256:' + 'a'.repeat(64), name: 'Model', provider: 'doppler' };
   const readable = (participants = { kind: 'open' }, allowMetadata = ['model-id', 'timing', 'length', 'access-patterns']) => ({

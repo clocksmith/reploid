@@ -123,6 +123,7 @@ current state. Other nodes may use what a node offers and never what it owns.
 - Zero and X need their own web origin. Separate storage names on one origin
   are not isolation.
 - Nodes are units of code ownership, not further forms of Reploid.
+- Change Passport (`packages/change-passport`) is a separate tool with its own package, not one of these nodes.
 - Changing a name used in peer messages requires accepting both names while
   released versions still send the old one.
 

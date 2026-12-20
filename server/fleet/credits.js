@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { constants } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { canonicalize } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
+import { canonicalize } from '../../shared/vendor/reploid/artifacts/index.js';
 import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { assert, creditPolicy, creditRefusal, digest, enrollComputer, enrollComputers, enrollmentKey, fleetCreditQuote, integer, same, text,
   withCreditPolicyDefaults } from './contract.js';

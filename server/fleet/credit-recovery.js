@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto';
-import { canonicalize } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
+import { canonicalize, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/index.js';
 import { assert, same, FLEET_SERVICE_REQUEST_SCHEMA } from './contract.js';
-import { verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import {
   decideFailedStages, deliveredWithoutCoveringReceipt, forfeitRules, observeFailedStageRules, ownStageOf, releaseWindowPassed, replayRules, stagesClosedAtLastStep,
   verifyClaimedFault, verifyCreditEvidence, verifyPartitionComponents, verifySplitStop

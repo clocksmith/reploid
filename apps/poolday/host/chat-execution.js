@@ -197,7 +197,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     assert(swarm?.generate, 'No connected participant can execute this model');
     let approvedProviderId = null;
     state('queued', null);
-    // This port runs inside the conversation's reploid/inference run, so it calls the internal peer binding directly.
+    // This port runs inside the conversation's @reploid/core/inference run, so it calls the internal peer binding directly.
     const result = await generateOnPeer({
       swarm, model, privacy: request.privacy, messages: request.messages, signal: controls.signal, contextId: threadId,
       ...(request.longAnswer ? { settings: { schema: GENERATION_SETTINGS_SCHEMA, maxOutputTokens: limits.maxOutputTokens } } : {}),

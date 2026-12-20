@@ -1,6 +1,6 @@
-import { createReploid } from 'reploid';
-import { resolveConfig } from 'reploid/config';
-import { createMemoryStore } from 'reploid/browser';
+import { createReploid } from '@reploid/core';
+import { resolveConfig } from '@reploid/core/config';
+import { createMemoryStore } from '@reploid/core/browser';
 
 const store = createMemoryStore();
 const config = resolveConfig({ overrides: { tools: { allowed: ['Observe'] }, models: { providerId: 'deterministic-fixture' }, memory: { storeId: 'memory' } } });

@@ -25,7 +25,7 @@ const resolveEntry = name => fileURLToPath(execFileSync(process.execPath, ['--in
 const fixtureSource = await readFile(path.join(root, 'tests/fixtures/agent-peer-browser.js'), 'utf8');
 const fixtureSpecifiers = [...new Set([...fixtureSource.matchAll(/^\s*import\s[^'"]*['"]([^'"./][^'"]*)['"]/gm)]
   .map(match => match[1]))].sort();
-assert(fixtureSpecifiers.includes('reploid/webrtc') && fixtureSpecifiers.includes('dopplerx'),
+assert(fixtureSpecifiers.includes('@reploid/core/webrtc') && fixtureSpecifiers.includes('dopplerx'),
   `Unexpected browser fixture imports: ${fixtureSpecifiers.join(', ')}`);
 const imports = Object.fromEntries(fixtureSpecifiers.map(name => {
   const entry = resolveEntry(name);
@@ -40,7 +40,7 @@ const report = { schema: 'reploid.agent-peer-local-acceptance/v1', passed: false
   fixtureSha256: hash(await readFile(path.join(consumer, 'generation-fixture.json'))),
   packageLockSha256: hash(await readFile(path.join(consumer, 'package-lock.json'))), packages: {}, sourceFiles: {} };
 const lock = JSON.parse(await readFile(path.join(consumer, 'package-lock.json')));
-for (const name of ['reploid', 'dopplerx']) {
+for (const name of ['@reploid/core', 'dopplerx']) {
   const manifest = JSON.parse(await readFile(path.join(consumer, 'node_modules', name, 'package.json')));
   const entry = lock.packages['node_modules/' + name];
   assert(entry?.integrity && entry.resolved, `Lockfile must identify installed ${name}`);

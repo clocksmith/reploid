@@ -5,7 +5,7 @@
  *   1. earn: a device enrolled under the requester's account serves another account's whole-model answers (the
  *      north-star earn step, unchanged), so the requester spends credits it earned;
  *   2. quote: the ledger reserves the request and quotes its credit cap before anything leaves the requester;
- *   3. spend: one request through `reploid/inference` with `protection: 'secret-sharing'`, `route: 'split'`, split into stages
+ *   3. spend: one request through `@reploid/core/inference` with `protection: 'secret-sharing'`, `route: 'split'`, split into stages
  *      whose projections each run on two share operators (Doppler `tools/secret-shared/`). The requester's machine holds
  *      two own-account stages (edge-in: embedding and the shares it deals; edge-out: sampling and the output chain);
  *   4. record: every share operator signs its acceptance, a stage receipt per token and a delivery record per token
@@ -285,7 +285,7 @@ export async function runSecretShared({ config, directory, log = () => {}, now =
         accountBefore: before, settlements, accountAfter: balance(accountId) };
     }
 
-    // 2-5. One attempt per case, each through reploid/inference with protection 'secret-sharing'.
+    // 2-5. One attempt per case, each through @reploid/core/inference with protection 'secret-sharing'.
     const runCase = async kase => {
       const attemptId = `ss-${kase.name}-${randomUUID()}`, reservationId = `secret-shared-${kase.name}-${randomUUID()}`, threadId = `ss-thread-${randomUUID()}`;
       const token = randomBytes(16).toString('hex');

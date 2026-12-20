@@ -679,7 +679,7 @@ messages and validates that final text parses as an object. It does not supply
 constrained decoding or JSON-schema guarantees. Invalid output cannot publish a
 successful terminal event; streamed text remains provisional.
 
-All three routes are adapters over `reploid/inference`. The optional `reploid`
+All three routes are adapters over `@reploid/core/inference`. The optional `reploid`
 extension, the requirements it carries, the refused protections and routes, error
 codes and the returned `reploid` record are specified once, in
 [HTTP adapters](confidential-execution.md#http-adapters). What the Node server adds:

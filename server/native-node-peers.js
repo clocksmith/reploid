@@ -13,7 +13,7 @@ import { projectChatCatalog } from '../apps/poolday/host/chat-view.js';
 import defaultCatalog from '../shared/config/chat-models.json' with { type: 'json' };
 import { findCatalogModel, supersededIdentities } from './native-model-names.js';
 import { askableRoute } from './native-node-ask.js';
-import { DIGEST_PATTERN, PARTICIPANT_ID_PATTERN } from '../shared/vendor/reploid/contracts/identifiers.js';
+import { DIGEST_PATTERN, PARTICIPANT_ID_PATTERN } from '../shared/vendor/reploid/contracts/computer-records.js';
 import { offerAvailability, offersOfPeer } from './computer-records.js';
 
 export const PEERS_SCHEMA = 'reploid.peers/v1';

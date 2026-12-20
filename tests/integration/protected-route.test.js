@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The protected route end to end with real processes: this process is the requester (reploid/inference), Doppler's
+ * The protected route end to end with real processes: this process is the requester (@reploid/core/inference), Doppler's
  * JavaScript key holder (`pp.js bridge`) runs as its child, and the evaluator peers compute with Doppler's JavaScript
  * WebGPU evaluator (whole, and the homomorphic split into stage A and stage B) on the insecure development ring.
  * Skipped unless REPLOID_PROTECTED_DOPPLER_DIR names a Doppler checkout with tools/privacy-protected (branch

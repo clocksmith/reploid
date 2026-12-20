@@ -10,8 +10,7 @@ import { createInterface } from 'node:readline';
 import { engine } from '../engine/index.js';
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, EXECUTION_BACKENDS } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
-import { signGenerationTerminal } from '../../shared/vendor/reploid/artifacts/generation-terminal.js';
-import { hashJson } from '../../shared/vendor/reploid/artifacts/signatures.js';
+import { signGenerationTerminal, hashJson } from '../../shared/vendor/reploid/artifacts/index.js';
 import { createNativeParticipant, createNativeRtcAdapter, createNativeGpuHost, readNativeRoomTokenFile } from '../native-participant.js';
 import { openNativeOwnerControls } from '../native-owner/controls.js';
 import custodyPolicy from '../../shared/config/chat-files.json' with { type: 'json' };
@@ -798,8 +797,8 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     async balances() { assert(credits, 'Service credits are not configured'); await reconcileCredits(); return credits.call('snapshot', {}); },
     async statement() { assert(credits, 'Service credits are not configured'); await reconcileCredits(); return credits.call('statementMine', {}); },
     /**
-     * The peer binding behind two callers: the paired browser bridge (its browser already ran reploid/inference and
-     * sends its execution binding) and the owner's `generate` command, which runs through reploid/inference here and
+     * The peer binding behind two callers: the paired browser bridge (its browser already ran @reploid/core/inference and
+     * sends its execution binding) and the owner's `generate` command, which runs through @reploid/core/inference here and
      * passes `approve`, the plan's own admission check, and `signal`. With `approve` the route is pinned: no fallback.
      */
     async generate(request, onDelta = () => {}, onRoute = () => {}, onAdmission = () => {}, { signal = null, approve = null, onReservation = null } = {}) {
@@ -905,7 +904,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
 const OWNER_METADATA = Object.freeze([...EXECUTION_BACKENDS['doppler-plaintext/v1'].metadata]);
 
 /**
- * The owner's `generate` command through reploid/inference, the same prepare and run as the browser, the CLI and the
+ * The owner's `generate` command through @reploid/core/inference, the same prepare and run as the browser, the CLI and the
  * HTTP adapters. A command may carry `execution` requirements; without them it names the enrolled computers this host
  * pins. Either way only those computers can be planned or admitted. The answer carries the API's execution receipt.
  */
@@ -1065,7 +1064,7 @@ export async function runFleetNativeCommands({ host, config, input = process.std
           else if (command.op === 'statement') result = await host.statement();
           // `events: true` also reports the route as soon as it is approved, for callers that must act mid-answer.
           else if (command.op === 'generate') {
-            // Stdin is the owner-command boundary. Its request is prepared and run through reploid/inference.
+            // Stdin is the owner-command boundary. Its request is prepared and run through @reploid/core/inference.
             result = await ownerGenerate(command.request, {
               onDelta: delta => console.log(JSON.stringify({ id: command.id, delta })),
               onRoute: command.events !== true ? undefined : route => console.log(JSON.stringify({ id: command.id, event: 'route',

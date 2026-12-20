@@ -1,5 +1,5 @@
 /**
- * `reploid/inference`: the one requester-side inference API for the browser, the CLI and the SDK.
+ * `@reploid/core/inference`: the one requester-side inference API for the browser, the CLI and the SDK.
  *
  *   const { capabilities } = await inference.listCapabilities({ model, constraints });   // advisory, takes no prompt
  *   const plan = await inference.prepare({ model, generation, execution }, { signal });  // takes no prompt, places no charge

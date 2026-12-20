@@ -1,7 +1,7 @@
 /**
  * Place Work's whole text requests without changing model identity or disclosure grants.
  *
- * Boundary: only the Doppler network branch is Reploid peer inference, and it runs through `reploid/inference`
+ * Boundary: only the Doppler network branch is Reploid peer inference, and it runs through `@reploid/core/inference`
  * (peer-inference.js) with its refusals and execution receipt. Local steps on this computer's Doppler runtime and
  * peer execution use separate paths below.
  */
@@ -25,7 +25,7 @@ export function createWorkNetworkProvider(options) {
     async generate(messages, onUpdate, { signal: stepSignal, contextId } = {}) {
       const combined = AbortSignal.any([signal, ...(stepSignal ? [stepSignal] : [])]);
       combined.throwIfAborted();
-      // Peer inference: prepared and run through reploid/inference. A protected request never runs on this computer.
+      // Peer inference: prepared and run through @reploid/core/inference. A protected request never runs on this computer.
       if (protectedRequest || swarm?.generate && privacy?.placement === 'network-allowed' && privacy.recipients.kind !== 'none') {
         return peers.generate({ model, privacy, messages, approve: controls?.approve, record: controls?.record,
           signal: combined, onPartial: onUpdate, contextId, onProgress });

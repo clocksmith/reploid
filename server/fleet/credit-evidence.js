@@ -1,10 +1,8 @@
-import { verifyGenerationTerminal, GENERATION_TERMINAL_SCHEMAS } from '../../shared/vendor/reploid/artifacts/generation-terminal.js';
-import { verifyReceipt } from '../../shared/vendor/reploid/artifacts/receipt.js';
+import { verifyGenerationTerminal, GENERATION_TERMINAL_SCHEMAS, verifyReceipt, normalizeParticipantPublicKey } from '../../shared/vendor/reploid/artifacts/index.js';
 import {
   MAX_UNACKNOWLEDGED_OUTPUTS, verifyStageReceipt, verifyOutputAcknowledgment, attemptRouteHash, outputChainGenesis
 } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
 import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
-import { normalizeParticipantPublicKey } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
 import { assert, same, integer } from './contract.js';
 import { MESH_OPERATION_UNITS } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 import { SETTLEMENT_STOP_SCHEMA, verifySettlementFault, verifySettlementStop } from './settlement-terms.js';

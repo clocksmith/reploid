@@ -12,7 +12,7 @@ import profile from '../shared/config/work-profile.json' with { type: 'json' };
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
 import { GENERATION_SETTINGS_CAPABILITY, assertSettingsSupported, normalizeGenerationSettings } from '../shared/vendor/reploid/mesh/generation-settings.js';
 import { hasToolMessages, modelToolCallFormat } from '../shared/infrastructure/tool-call-constraint.js';
-import { isDigest } from '../shared/vendor/reploid/contracts/identifiers.js';
+import { isDigest } from '../shared/vendor/reploid/contracts/computer-records.js';
 
 /** What this provider applies itself: the caller's output limit reaches the sampler options. */
 export const NATIVE_WHOLE_MODEL_SETTINGS = Object.freeze({ ...GENERATION_SETTINGS_CAPABILITY, maxOutputTokens: true });

@@ -1,5 +1,8 @@
-import { ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/acceptance.js';
-export { compactAgreementForAcceptance, ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, canonicalAcceptanceAgreement, canonicalAcceptanceTerms, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/acceptance.js';
+import { ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, acceptanceV2SigningPayload, sha256Hex, hashJson, createSigningKeyPair,
+  exportPublicKey, exportPrivateKey, importPublicKey, importPrivateKey, importSigningKeyPair, domainSeparatedPayload,
+  signCanonical, verifyCanonicalSignature } from '../vendor/reploid/artifacts/index.js';
+export { compactAgreementForAcceptance, ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, canonicalAcceptanceAgreement,
+  canonicalAcceptanceTerms, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/index.js';
 /**
  * @fileoverview Canonical receipt helpers for Reploid browser inference pool.
  */
@@ -10,7 +13,6 @@ import { canonicalize } from './canonical-json.js';
 import { exactModelContractKey } from './model-contract.js';
 import { isSequenceWorkload } from './sequence-workload.js';
 
-import { sha256Hex, hashJson, createSigningKeyPair, exportPublicKey, exportPrivateKey, importPublicKey, importPrivateKey, importSigningKeyPair, domainSeparatedPayload, signCanonical, verifyCanonicalSignature } from '../vendor/reploid/artifacts/signatures.js';
 export { calculateReceiptPoints } from './acceptance-pricing.js';
 export { sha256Hex, hashJson, createSigningKeyPair, exportPublicKey, exportPrivateKey, importPublicKey, importPrivateKey, importSigningKeyPair, domainSeparatedPayload, signCanonical, verifyCanonicalSignature };
 

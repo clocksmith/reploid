@@ -274,7 +274,7 @@ export async function openStage1Participant({ stageIndex, identity, config, nati
   }
 
   /**
-   * The north-star request: through `reploid/inference` with `protection: 'plaintext'` and
+   * The north-star request: through `@reploid/core/inference` with `protection: 'plaintext'` and
    * `route: 'split-local-edges'`. The route's first and last stage must be stages this
    * requester's operator declared its own (`config.ownStages`, passed to the API as `requesterDevices`) and no middle
    * stage may be; otherwise nothing is prepared or sent. The plan's disclosure, the admitted route and the execution

@@ -19,7 +19,7 @@ Reploid turns participating computers into shared inference capacity. Serving co
 ## Docs
 
 - [Quick Start Guide](https://github.com/clocksmith/reploid/blob/main/docs/QUICK-START.md): local setup, conversations, and contributor workflow.
-- [API & Stream Boundary Reference](https://github.com/clocksmith/reploid/blob/main/docs/API.md): Doppler session stream, `reploid/inference`, modules, and tools.
+- [API & Stream Boundary Reference](https://github.com/clocksmith/reploid/blob/main/docs/API.md): Doppler session stream, `@reploid/core/inference`, modules, and tools.
 - [Confidential Execution Specification](https://github.com/clocksmith/reploid/blob/main/docs/confidential-execution.md): scopes, receipts, and requester guarantees.
 - [Poolday UI Architecture](https://github.com/clocksmith/reploid/blob/main/docs/poolday-ui-architecture.md): layer contracts and design system index.
 - [Specialist Route Documents](https://github.com/clocksmith/reploid/blob/main/docs/poolday/README.md): peer envelopes, custody, and coordinator protocol.

@@ -141,7 +141,7 @@ export function createTextRequester({ participant, authenticate, authorize, stat
   if (!activeDerivedThreads.has(participant)) activeDerivedThreads.set(participant, new Set());
   const admitted = requesterAdmission.get(participant);
   const activeThreads = activeDerivedThreads.get(participant);
-  // The JSON protocols are adapters over reploid/inference: each request is prepared against a pinned
+  // The JSON protocols are adapters over @reploid/core/inference: each request is prepared against a pinned
   // route, then run through the same plan checks and receipt as the browser and the CLI.
   // Charge: the requester's own cap (the accounting owner's accepted quote or credit terms). A participant with no charge
   // port has no credit path and is free; a port that cannot state a cap returns null and the request is refused.

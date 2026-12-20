@@ -49,7 +49,7 @@ These exercise contracts with injected model execution, not model quality.
 
 ---
 
-## Inference API (`reploid/inference`)
+## Inference API (`@reploid/core/inference`)
 
 Browser chat, `reploid ask`, the HTTP routes and SDK callers share one
 requester-side API. Its requirements (`protection`, `route`, `participants`,

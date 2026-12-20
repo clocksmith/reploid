@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { createNativeWholeModel } from './native-whole-model.js';
 import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
-import { createPeerIdFromPublicJwk } from '../shared/vendor/reploid/artifacts/identity.js';
+import { createPeerIdFromPublicJwk, signGenerationTerminal, createCustodyKeyCertifier } from '../shared/vendor/reploid/artifacts/index.js';
 import { createAttemptEvidenceSigner } from '../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
 import bootstrap from '../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveConfig, requireResolvedConfig } from '../shared/vendor/reploid/config/index.js';
@@ -16,12 +16,10 @@ import { TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, createAutomaticPartitions, c
   from '../shared/vendor/reploid/mesh/index.js';
 import { attachMeshOperations, dispatchMeshOperation, requestMeshOperation } from '../shared/vendor/reploid/mesh/operation-envelope.js';
 import { createWholeModelRequester } from './whole-model-requester.js';
-import { signGenerationTerminal } from '../shared/vendor/reploid/artifacts/generation-terminal.js';
 import { openNativeCanonicalEpochs } from './native-canonical-epochs.js';
 import { createWebAccessNetwork } from '../shared/vendor/reploid/mesh/web-access-network.js';
 import { createNativeModelFiles } from './native-model-files.js';
 import { snapshotNativeSourceFiles } from './native-source-files.js';
-import { createCustodyKeyCertifier } from '../shared/vendor/reploid/artifacts/custody-certificate.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import path from 'node:path';
 import { NO_OWNER_POLICY } from './native-owner/controls.js';
@@ -29,7 +27,7 @@ import { requireValue, events } from './native-host-utils.js';
 import { acceptToolResult, expectedConstraintIdentity } from '../shared/infrastructure/tool-call-constraint.js';
 import { openNativePartition } from './native-partition.js';
 import { assertNativeRuntimeSourceMode } from './native-runtime-source.js';
-import { isParticipantId } from '../shared/vendor/reploid/contracts/identifiers.js';
+import { isParticipantId } from '../shared/vendor/reploid/contracts/computer-records.js';
 import { offersOfPeer, providesNow } from './computer-records.js';
 import { engine } from './engine/index.js';
 
@@ -41,7 +39,7 @@ import { engine } from './engine/index.js';
  * claims this host's settled stage shares and supplied deliveries and submits the
  * evidence of deliveries it acquired; it needs the owner policy and is off by default.
  * Claim failures are reported to the logger and never stop contribution.
- * `readiness` (createReadinessRecorder from reploid/measurement, off by default) observes every
+ * `readiness` (createReadinessRecorder from @reploid/core/measurement, off by default) observes every
  * partition state and each prepared resident's admissions; the caller owns and ends it. */
 async function reconcileGenerationJournal(generationJournal, identity, executionAdmission, logger) {
   for (const priorBinding of await generationJournal.unfinished()) {

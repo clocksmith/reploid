@@ -24,7 +24,7 @@ export const DOC_SECTIONS: readonly DocSection[] = [
     label: 'Overview & Architecture',
     markdown: `Reploid coordinates peer discovery, explicit disclosure consent, and verified execution; Doppler owns model math and tokenization; \`@reploid/poolday-ui\` renders layered primitive DOM without a runtime framework.
 
-- **Requester API:** \`reploid/inference\` (\`resolveRoute\` and \`execute\` ports shared by the browser tab and the Node server's CLI and HTTP API).
+- **Requester API:** \`@reploid/core/inference\` (\`resolveRoute\` and \`execute\` ports shared by the browser tab and the Node server's CLI and HTTP API).
 - **Inference boundary:** \`doppler.generation-event/v1\` scoped sessions running over WebGPU and OPFS.
 - **Peer transport:** WebRTC DataChannel envelopes with signed receipts and explicit disclosure rules.
 - **UI stack:** \`@reploid/poolday-dom\` + \`@reploid/poolday-ui\` backed strictly by CSS layers (\`tokens -> primitives -> compositions\`).
@@ -176,7 +176,7 @@ export default call;
     markdown: `Read the canonical specifications in the repository:
 
 - [Quick Start Guide](https://github.com/clocksmith/reploid/blob/main/docs/QUICK-START.md) — local setup, conversations, and contributor workflow.
-- [API & Stream Boundary Reference](https://github.com/clocksmith/reploid/blob/main/docs/API.md) — Doppler session stream, \`reploid/inference\`, modules, and tools.
+- [API & Stream Boundary Reference](https://github.com/clocksmith/reploid/blob/main/docs/API.md) — Doppler session stream, \`@reploid/core/inference\`, modules, and tools.
 - [Confidential Execution Specification](https://github.com/clocksmith/reploid/blob/main/docs/confidential-execution.md) — scopes, receipts, and requester guarantees.
 - [Poolday UI Architecture](https://github.com/clocksmith/reploid/blob/main/docs/poolday-ui-architecture.md) — layer contracts and design system index.
 - [Specialist Route Documents](https://github.com/clocksmith/reploid/blob/main/docs/poolday/README.md) — peer envelopes, custody, and coordinator protocol.`,

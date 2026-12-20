@@ -17,7 +17,7 @@ const orderedParticipant = mesh => ({
 });
 const preview = (request, recipients=['stage']) => bindPreview(request, {threadId:request.threadId,attemptId:request.attemptId,modelId:request.model.id,modelIdentity:request.model.identity,recipients,input:{messages:request.messages,...(request.generationRequest?{generationRequest:request.generationRequest}:{})}});
 const model={id:'test-model',identity:'sha256:'+'a'.repeat(64),partition:{prepared:true,participantA:'actual-stage'}};
-// The one Reploid extension: the same model pin and execution requirements as reploid/inference prepare().
+// The one Reploid extension: the same model pin and execution requirements as @reploid/core/inference prepare().
 const named=ids=>({protection:'plaintext',route:'auto',participants:{kind:'named',ids},allowMetadata:['model-id','timing','length','access-patterns']});
 const extension=(ids,extra={})=>({poolId:'valera-private-pool-v1',model:{identity:model.identity},execution:named(ids),...extra});
 const input={model:model.id,input:'hello',store:false}, owners=[];

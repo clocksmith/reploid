@@ -249,7 +249,7 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
             requireValue(!run.peerDeclined, 'Peer assistance was withdrawn for this attempt');
             requireValue(typeof task === 'string' && task.trim() && new TextEncoder().encode(task).byteLength <= policy.peers.maxPayloadBytes,
               'Peer helper task exceeds the disclosure allowance');
-            // Reploid peer inference: prepared and run through reploid/inference, never a local fallback.
+            // Reploid peer inference: prepared and run through @reploid/core/inference, never a local fallback.
             const result = await peerStep('ask-peer', () => peerInference.generate({ model, privacy, messages: [{ role: 'user', content: task }],
               approve, record: recordPeer, signal: controller.signal,
               onPartial: () => { run.activity = 'Receiving a peer response.'; notify(); } }));

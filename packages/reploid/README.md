@@ -1,5 +1,7 @@
 # Reploid browser library
 
+This package is `@reploid/core`. It is not on npm yet; `reploid` on npm is the Node server.
+
 Browser-native ESM extracted from the Reploid application. Installed imports,
 types, inert browser loading and a separate deterministic consumer pass at root,
 nested and cross-origin locations. Model qualification remains separate from
@@ -12,36 +14,37 @@ charter states what it owns and guarantees; the table only says where to look.
 
 | Entry | Owns | Charter |
 | --- | --- | --- |
-| reploid | Compatibility root, including the legacy export | [library](CATSCAN.md) |
-| reploid/agent | Minimal task agent entry and shared execution lifecycle | [agent](src/agent/CATSCAN.md) |
-| reploid/diagnostics | Optional finite belief model, diagnostic action selection and shared-engine investigation |  |
-| reploid/engine | The engine interface: named capabilities an adapter provides, refused when missing | [engine](src/engine/CATSCAN.md) |
-| reploid/legacy | Lab strategy compatibility adapter |  |
-| reploid/tool-runner | Minimal tool execution for the agent loop and its hosts |  |
-| reploid/response-parser | Tool-call extraction from model text using the REPLOID/0 line protocol |  |
-| reploid/cycle-artifacts | Recursive GEPA Ring cycle artifact writer |  |
-| reploid/jobs | Complete-job contracts, requester, provider, verification, durable journals and independent embedding units | [jobs](src/mesh/jobs/CATSCAN.md) |
-| reploid/custody | Authorized artifact transfer and reconstruction | [custody](src/artifacts/custody/CATSCAN.md) |
-| reploid/errors | Shared local operational error identity; domain codes and wire validation remain owned by their components |  |
-| reploid/cancellation | The one abort race: stop awaiting borrowed work on abort or deadline; the work itself keeps running until its owner settles it |  |
-| reploid/contracts | Canonical computer, offer, connection-assistance and operation-role records, their identifiers and older wire forms |  |
-| reploid/config | Immutable configuration resolution and provenance |  |
-| reploid/config/schema.json | Executed structural configuration schema |  |
-| reploid/config/profiles/local.json | Explicit local-only profile asset |  |
-| reploid/webrtc | Assignment signaling/WebRTC and separate legacy swarm transport | [transport](src/transport/CATSCAN.md) |
-| reploid/mesh | Placement policy, whole-request peer generation and partition coordination | [partitions](src/mesh/partitions/CATSCAN.md) |
-| reploid/browser | Explicit IndexedDB, memory stores and VFS adapters |  |
-| reploid/doppler | Optional public Doppler Capsule-session integration |  |
-| reploid/resident | Scoped resident model execution adapter |  |
-| reploid/improve | Existing signed improvement episode ledger and promotion-readiness checks |  |
-| reploid/inference | Requester-side inference API shared by the browser, the CLI and the SDK | [inference](src/inference/CATSCAN.md) |
-| reploid/retrieval | Search provider, passage extractor and support checker interfaces; provenance records and citation checks | [retrieval](src/retrieval/CATSCAN.md) |
-| reploid/chat | Conversations, threads, attempts and grants | [chat](src/chat/CATSCAN.md) |
-| reploid/training | Individual and pooled training | [training](src/training/CATSCAN.md) |
-| reploid/plugins | Research and game sessions | [plugins](src/plugins/CATSCAN.md) |
-| reploid/measurement | Readiness utilization from exported records | [measurement](src/measurement/CATSCAN.md) |
+| @reploid/core | Compatibility root, including the legacy export | [library](CATSCAN.md) |
+| @reploid/core/agent | Minimal task agent entry and shared execution lifecycle | [agent](src/agent/CATSCAN.md) |
+| @reploid/core/diagnostics | Optional finite belief model, diagnostic action selection and shared-engine investigation |  |
+| @reploid/core/engine | The engine interface: named capabilities an adapter provides, refused when missing | [engine](src/engine/CATSCAN.md) |
+| @reploid/core/legacy | Lab strategy compatibility adapter |  |
+| @reploid/core/tool-runner | Minimal tool execution for the agent loop and its hosts |  |
+| @reploid/core/response-parser | Tool-call extraction from model text using the REPLOID/0 line protocol |  |
+| @reploid/core/cycle-artifacts | Recursive GEPA Ring cycle artifact writer |  |
+| @reploid/core/jobs | Complete-job contracts, requester, provider, verification, durable journals and independent embedding units | [jobs](src/mesh/jobs/CATSCAN.md) |
+| @reploid/core/custody | Authorized artifact transfer and reconstruction | [custody](src/artifacts/custody/CATSCAN.md) |
+| @reploid/core/artifacts | Canonical JSON, digests, signing identities and the signed records computers exchange |  |
+| @reploid/core/errors | Shared local operational error identity; domain codes and wire validation remain owned by their components |  |
+| @reploid/core/cancellation | The one abort race: stop awaiting borrowed work on abort or deadline; the work itself keeps running until its owner settles it |  |
+| @reploid/core/contracts | Canonical computer, offer, connection-assistance and operation-role records, their identifiers and older wire forms |  |
+| @reploid/core/config | Immutable configuration resolution and provenance |  |
+| @reploid/core/config/schema.json | Executed structural configuration schema |  |
+| @reploid/core/config/profiles/local.json | Explicit local-only profile asset |  |
+| @reploid/core/webrtc | Assignment signaling/WebRTC and separate legacy swarm transport | [transport](src/transport/CATSCAN.md) |
+| @reploid/core/mesh | Placement policy, whole-request peer generation and partition coordination | [partitions](src/mesh/partitions/CATSCAN.md) |
+| @reploid/core/browser | Explicit IndexedDB, memory stores and VFS adapters |  |
+| @reploid/core/doppler | Optional public Doppler Capsule-session integration |  |
+| @reploid/core/resident | Scoped resident model execution adapter |  |
+| @reploid/core/improve | Existing signed improvement episode ledger and promotion-readiness checks |  |
+| @reploid/core/inference | Requester-side inference API shared by the browser, the CLI and the SDK | [inference](src/inference/CATSCAN.md) |
+| @reploid/core/retrieval | Search provider, passage extractor and support checker interfaces; provenance records and citation checks | [retrieval](src/retrieval/CATSCAN.md) |
+| @reploid/core/chat | Conversations, threads, attempts and grants | [chat](src/chat/CATSCAN.md) |
+| @reploid/core/training | Individual and pooled training | [training](src/training/CATSCAN.md) |
+| @reploid/core/plugins | Research and game sessions | [plugins](src/plugins/CATSCAN.md) |
+| @reploid/core/measurement | Readiness utilization from exported records | [measurement](src/measurement/CATSCAN.md) |
 
-`reploid/retrieval` includes no search provider. Its fixed-document provider and
+`@reploid/core/retrieval` includes no search provider. Its fixed-document provider and
 lexical-overlap checker are deterministic test doubles. Whether a cited source
 supports a claim is a judgment: any real support checker, like any real search
 provider, needs its own qualification before its verdicts count as evidence.
@@ -106,7 +109,7 @@ an unauthenticated connection keeps a temporary name. Keys can be copied or rese
 so these labels do not establish unique physical computers.
 
 ```js
-import { captureGpuSignature, compareGpuSignatures } from 'reploid/mesh';
+import { captureGpuSignature, compareGpuSignatures } from '@reploid/core/mesh';
 
 const computer = await mesh.identifyComputer(connectionId, {
   ownerLabel: 'Workstation', storage: localStorage, signal
@@ -136,7 +139,7 @@ numerical work and resource lifecycle on one GPU, not per-device recognition:
 `node tests/fixtures/computer-identity-browser.mjs` from the repository root.
 
 Diagnostic hosts can explicitly import `createBeliefPlanner` and
-`createDiagnosticInvestigation` from `reploid/diagnostics`. Models and policies
+`createDiagnosticInvestigation` from `@reploid/core/diagnostics`. Models and policies
 are validated JSON; likelihoods and costs are host-supplied. The investigation
 uses the same execution engine and authorization gates. It returns a terminal
 decision recommendation, not permission to execute a repair. The comparison
@@ -155,9 +158,9 @@ identifiers and policy, not credentials, callbacks or resource handles.
 Constructors accept resolved configuration, not mutable patches.
 
 ```js
-import { createReploid } from 'reploid/agent';
-import { resolveConfig } from 'reploid/config';
-import { createMemoryStore } from 'reploid/browser';
+import { createReploid } from '@reploid/core/agent';
+import { resolveConfig } from '@reploid/core/config';
+import { createMemoryStore } from '@reploid/core/browser';
 
 const store = createMemoryStore();
 const config = resolveConfig({

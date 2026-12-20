@@ -1,6 +1,5 @@
 /** Short-lived proof of possession for Google-free public TURN credential issuance. */
-import { canonicalize } from '../vendor/reploid/artifacts/canonical-json.js';
-import { createPeerIdFromPublicJwk, fromBase64Url, isParticipantId, toBase64Url } from '../vendor/reploid/artifacts/identity.js';
+import { canonicalize, createPeerIdFromPublicJwk, fromBase64Url, isParticipantId, toBase64Url } from '../vendor/reploid/artifacts/index.js';
 import { verifyIntroductionSignature } from '../vendor/reploid/transport/introduction-records.js';
 import { getDeviceRootIdentity } from './device-identity.js';
 

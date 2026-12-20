@@ -1,6 +1,6 @@
 // Real signed decisions through the existing complete-request WebRTC protocol.
 import * as api from 'dopplerx';
-import { createDopplerChoiceScoringAdapter } from 'reploid/doppler';
+import { createDopplerChoiceScoringAdapter } from '@reploid/core/doppler';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';

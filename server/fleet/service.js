@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { randomUUID } from 'node:crypto';
-import { verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/index.js';
 import { assert, same, text, FLEET_SERVICE_REQUEST_SCHEMA as DOMAIN, computerRecords } from './contract.js';
 import { planFleetPlacement } from './placement.js';
 import { createNativeEarningStorage } from '../native-earning.js';

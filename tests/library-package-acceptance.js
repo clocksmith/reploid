@@ -76,17 +76,17 @@ try {
     report.archive = { path: archive, sha256: createHash('sha256').update(await readFile(archive)).digest('hex') };
     await writeFile(path.join(consumer, 'package.json'), JSON.stringify({
       name: 'reploid-acceptance-consumer', private: true, type: 'module',
-      dependencies: { reploid: 'file:' + archive }
+      dependencies: { '@reploid/core': 'file:' + archive }
     }, null, 2));
     await command('npm-install', 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--legacy-peer-deps'], consumer);
     await assert.rejects(access(path.join(consumer, 'node_modules/dopplerx/package.json')), { code: 'ENOENT' });
-    manifest = JSON.parse(await readFile(path.join(consumer, 'node_modules/reploid/package.json'), 'utf8'));
+    manifest = JSON.parse(await readFile(path.join(consumer, 'node_modules/@reploid/core/package.json'), 'utf8'));
     return { package: manifest.name, version: manifest.version, optionalDopplerPeerInstalled: false };
   });
   if (manifest) {
-    const installedRoot = path.join(consumer, 'node_modules/reploid');
+    const installedRoot = path.join(consumer, 'node_modules/@reploid/core');
     const entries = Object.entries(manifest.exports).filter(([, target]) => typeof target === 'object');
-    const names = entries.map(([key]) => key === '.' ? 'reploid' : 'reploid/' + key.slice(2));
+    const names = entries.map(([key]) => key === '.' ? '@reploid/core' : '@reploid/core/' + key.slice(2));
     await check('published-assets-and-application-copy', async () => {
       const assets = JSON.parse(await readFile(path.join(root, 'shared/vendor/reploid/package-assets.json'), 'utf8'));
       assert.deepEqual(assets.exports, manifest.exports);
@@ -142,7 +142,7 @@ try {
           try { const api = await import(name); results.push({ name, ok: true, exports: Object.keys(api) }); }
           catch (error) { results.push({ name, ok: false, error: String(error.stack || error) }); }
         }
-        try { await import('reploid/src/index.js'); results.push({ name: 'private-path-rejected', ok: false }); }
+        try { await import('@reploid/core/src/index.js'); results.push({ name: 'private-path-rejected', ok: false }); }
         catch (error) { results.push({ name: 'private-path-rejected', ok: error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED' }); }
         console.log(JSON.stringify(results));
       `;
@@ -153,11 +153,11 @@ try {
       return results;
     });
     await check('installed-core-declarations-without-doppler', () =>
-      checkDeclarations(consumer, names.filter(name => name !== 'reploid/doppler'), 'typescript-core'));
+      checkDeclarations(consumer, names.filter(name => name !== '@reploid/core/doppler'), 'typescript-core'));
     await check('installed-configuration-regression', async () => {
       const code = `
         import assert from 'node:assert/strict';
-        import { resolveConfig } from 'reploid/config';
+        import { resolveConfig } from '@reploid/core/config';
         const config = resolveConfig({
           chain: [{ agent: { maxCycles: 10 }, webrtc: { signalingUrl: 'wss://example.test/signal' } }],
           profile: { schema: 'reploid.profile/v1', id: 'acceptance', config: { agent: { maxCycles: 11 } } },
@@ -193,7 +193,7 @@ try {
         ...dopplerFixture, dependencies: {
           ...dopplerFixture.dependencies,
           'dopplerx': pin.spec.startsWith('file:') ? 'file:' + archive : expectedVersion,
-          reploid: 'file:' + report.archive.path
+          '@reploid/core': 'file:' + report.archive.path
         }
       }, null, 2));
       await command('npm-install-doppler', 'npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], directory);
@@ -217,7 +217,7 @@ try {
       await check('installed-doppler-public-contract', async () => {
         const code = `
           import assert from 'node:assert/strict';
-          import { createDopplerProvider, openDopplerProvider } from 'reploid/doppler';
+          import { createDopplerProvider, openDopplerProvider } from '@reploid/core/doppler';
           import { openCapsule } from 'dopplerx';
           for (const api of [createDopplerProvider, openDopplerProvider, openCapsule]) assert.equal(typeof api, 'function');
           console.log(JSON.stringify({ publicExports: true, modelExecution: false }));
@@ -254,11 +254,11 @@ try {
       assetServer = createServer(serveInstalled);
       await new Promise((resolve, reject) => { assetServer.once('error', reject); assetServer.listen(0, '127.0.0.1', resolve); });
       const imports = Object.fromEntries(entries.map(([key, target], index) => [
-        names[index], '/node_modules/reploid/' + target.import.slice(2)
+        names[index], '/node_modules/@reploid/core/' + target.import.slice(2)
       ]));
       // Resolve before fetching: redirects create a second module identity and
       // therefore a different resolved-configuration WeakSet.
-      imports['/application/vendor/reploid/'] = '/node_modules/reploid/src/';
+      imports['/application/vendor/reploid/'] = '/node_modules/@reploid/core/src/';
       await writeFile(path.join(consumer, 'imports.html'), '<!doctype html><script type="importmap">' +
         JSON.stringify({ imports }) + '</script>');
       for (const file of ['index.html', 'main.js']) {
@@ -309,7 +309,7 @@ try {
         try {
           await page.goto(base + '/imports.html');
           const result = await page.evaluate(async policy => {
-            const { projectPlacementBeliefs } = await import('reploid/mesh');
+            const { projectPlacementBeliefs } = await import('@reploid/core/mesh');
             return projectPlacementBeliefs({ policy, now: 1, candidates: [{ providerId: 'peer', contextId: 'context' }],
               observations: [{ evidenceId: 'trial', dependencyId: 'trial', providerId: 'peer', contextId: 'context',
                 observedAt: 0, outcomeId: 'fast' }] });

@@ -1,6 +1,6 @@
 /**
  * Reploid peer inference for Poolday surfaces outside conversations: Work's network steps, Work's AskPeer and the
- * model-imitation study. Every request is prepared and run through `reploid/inference`, so it gets the same pinned
+ * model-imitation study. Every request is prepared and run through `@reploid/core/inference`, so it gets the same pinned
  * route, admission check, stable refusal codes and execution receipt as conversations, the CLI and the HTTP adapters.
  *
  * `generateOnPeer` is the internal peer binding: one whole request to one Reploid peer over the text swarm. Only

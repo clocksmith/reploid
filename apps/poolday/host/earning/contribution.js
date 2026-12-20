@@ -18,7 +18,7 @@
  * once per closed receipt, so the requester's report is not the only record
  * of the work.
  */
-import { deliveryEvidenceFromRecord, deliveryEvidenceId } from '../../../../shared/vendor/reploid/artifacts/delivery-attestation.js';
+import { deliveryEvidenceFromRecord, deliveryEvidenceId } from '../../../../shared/vendor/reploid/artifacts/index.js';
 
 const LATER = new Set(['attempt_record_not_found', 'delivery_not_found', 'work_not_settled', 'whole_model_record_not_found', 'whole_model_accounting_unavailable']);
 const DONE = 'done';
