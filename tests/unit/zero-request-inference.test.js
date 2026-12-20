@@ -71,12 +71,15 @@ describe('closing a request-only tab', () => {
 });
 
 describe('the Node server a page URL chooses', () => {
-  it('is the origin ?server= names, and nothing without it', () => {
+  it('is the loopback origin ?server= names, and nothing without it', () => {
     expect(chosenServer(new URL('https://replo.id/zero'))).toBeNull();
     expect(chosenServer(new URL('https://replo.id/x?server=http%3A%2F%2F127.0.0.1%3A8000'))).toBe('http://127.0.0.1:8000');
-    expect(chosenServer(new URL('https://replo.id/x?server=https://box.example/'))).toBe('https://box.example');
-    for (const named of ['ftp://box.example', 'https://box.example/v1', 'https://box.example?x=1', 'not a url']) {
-      expect(() => chosenServer(new URL(`https://replo.id/zero?server=${encodeURIComponent(named)}`)), named).toThrow(/origin of a Reploid Node server/);
+    expect(chosenServer(new URL('https://replo.id/x?server=http://localhost:8000/'))).toBe('http://localhost:8000');
+    expect(chosenServer(new URL('https://replo.id/x?server=http://[::1]:8000'))).toBe('http://[::1]:8000');
+    expect(chosenServer(new URL('https://box.example:8443/zero?server=https://box.example:8443'))).toBe('https://box.example:8443');
+    // A link cannot send the person's goals to another machine: that needs a choice they can see.
+    for (const named of ['https://box.example', 'http://10.0.0.2:8000', 'ftp://127.0.0.1', 'http://127.0.0.1:8000/v1', 'http://127.0.0.1?x=1', 'not a url']) {
+      expect(() => chosenServer(new URL(`https://replo.id/zero?server=${encodeURIComponent(named)}`)), named).toThrow(/Node server on this computer/);
     }
   });
 
