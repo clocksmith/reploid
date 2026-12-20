@@ -187,6 +187,24 @@ export function createChatSession({
     }
   };
   startObservation('pending');
+  // Another host of the client API says what it serves (listModels); its answer, or its failure, is this session's
+  // discovery. Read on open and on each refreshNetwork().
+  let served = { state: 'connecting', rows: [] };
+  const loadServed = async () => {
+    try { served = { state: 'connected', rows: (await externalInference.listModels()).models }; }
+    catch { served = { state: 'failed', rows: [] }; }
+    if (!closed) notifyAll();
+  };
+  // A served model is shown as the catalog knows it; one the catalog lacks keeps the server's id as its name. A model
+  // with adapters the catalog cannot name, or a staged model, is left out.
+  const servedCatalog = () => served.rows.flatMap(row => {
+    const known = models.find(model => model.id === row.id && model.identity === row.identity);
+    const adapters = (row.adapterIdentities ?? []).map(identity => known?.adapters?.find(adapter => adapter.identity === identity));
+    if (known?.partition || adapters.length > 1 || adapters.some(adapter => !adapter)) return [];
+    return [{ ...(known ?? { id: row.id, identity: row.identity, name: row.id, provider: 'doppler' }), adapters,
+      ...(adapters.length ? { name: adapters[0].name, selectionId: row.id + '/' + adapters[0].id } : {}),
+      availability: row.routes.some(route => route.availability === 'ready') ? 'ready' : 'busy', providerIds: [], reachableProviderIds: [] }];
+  });
   // Discovery has seen enough once a public computer advertises a whole model it serves over an open channel: from
   // then on "Finding computers…" would only hide a computer that can answer. A private pool's model or a split route
   // is not that evidence: the automatic first-visit path does not send to either, so settling on one would end the
@@ -525,10 +543,10 @@ export function createChatSession({
       searchServer, searchPeer, query: String(query).trim(), recipients: search.recipients, wording: search.wording, ...(search.source ? { source: search.source } : {}), grantedAt: now() });
   };
 
-  const getCatalogModels = (network = swarm?.getState?.()) => copy(projectChatCatalog({
+  const getCatalogModels = (network = swarm?.getState?.()) => copy((externalInference ? servedCatalog() : projectChatCatalog({
     models: [...models, ...peerModels], peers: network?.consumer?.peers || [], connections: network?.connections ?? network?.consumer?.connections,
     releasedPartitionModels: (partitions?.getModels() || []).filter(model => availablePartitionRoute(model))
-  }).map(model => {
+  })).map(model => {
     model = { ...model, networkAvailability: model.availability };
     const local = execution.getLocalState();
     if (canonicalHistory && !publishable(historyState.publication, model) && !(canonicalHistory.supportsWholeModel && !model.partition)) return { ...model, availability: 'unavailable', networkAvailability: 'unavailable', localReady: false, localCached: false, reachableProviderIds: [] };
@@ -598,7 +616,8 @@ export function createChatSession({
     const { threads: savedThreads, ...workspaceState } = workspace.view();
     const fileState = swarm?.getFileState?.() || null;
     const files = fileSharingFailure && !fileState?.error ? { ...fileState, error: fileSharingFailure } : fileState;
-    const network = copy({ ...(swarm?.getState?.() || { sharing: false, consumer: null }), files });
+    const network = copy({ ...(swarm?.getState?.() || { sharing: false, consumer: null }), files,
+      ...(externalInference ? { introductionState: served.state } : {}) });
     // Only active execution metadata is ephemeral. Text and terminal states
     // remain the committed workspace projection supplied above.
     const ephemeral = workspaceState.ephemeralExecutions || [];
@@ -678,6 +697,7 @@ export function createChatSession({
     downloadSizes.set(modelDownloadKey(model), review.sizeBytes);
     return { id: modelKey(model), name: model.name, ...review, identity: model.identity, downloadKey: modelDownloadKey(model) };
   }
+  if (externalInference) void loadServed();
   return Object.freeze({
     /** The tab's client API as conversations use it, for Poolday's other callers (providers/network-answer.js). */
     inference,
@@ -688,7 +708,7 @@ export function createChatSession({
       listener(getSessionState());
       return () => listeners.delete(listener);
     },
-    refreshNetwork() { ownerPairing.refreshConnection(); notifyAll(); },
+    refreshNetwork() { ownerPairing.refreshConnection(); if (externalInference) void loadServed(); notifyAll(); },
     async discoverPublicModel(modelId, { signal } = {}) {
       assertOpen();
       signal?.throwIfAborted();

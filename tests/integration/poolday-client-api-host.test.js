@@ -43,6 +43,7 @@ it('saves an answer from a Node server with the computer and receipt that server
   const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model], inference });
   cleanup.push(() => session.close());
   session.setRemoteAnswersEnabled(true);
+  await expect.poll(() => session.getState().discoveryPhase).toBe('observed');
   const thread = session.createThread({ model, privacy: network, executionLocation: 'network' });
   const sent = await session.send(thread, 'Count to two.');
   expect(sent.error).toBeFalsy();
@@ -62,6 +63,7 @@ it('sends nothing to the server\'s computers while network answers are off', asy
   const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model], inference });
   cleanup.push(() => session.close());
   session.setRemoteAnswersEnabled(false);
+  await expect.poll(() => session.getState().discoveryPhase).toBe('observed');
   const thread = session.createThread({ model, privacy: network, executionLocation: 'network' });
   expect(() => session.send(thread, 'Count to two.')).toThrow(/Network answers are off/);
   expect(prompts(f)).toEqual([]);
@@ -75,6 +77,7 @@ async function networkSession(inference) {
   const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model], inference });
   cleanup.push(() => session.close());
   session.setRemoteAnswersEnabled(true);
+  await expect.poll(() => session.getState().discoveryPhase).toBe('observed');
   return { session, thread: session.createThread({ model, privacy: network, executionLocation: 'network' }) };
 }
 
@@ -121,6 +124,30 @@ it('refuses a remote answer whose receipt names no computer', async () => {
   const { session, thread } = await networkSession(empty);
   const sent = await session.send(thread, 'Count to two.');
   expect(sent.error).toMatch(/did not approve/);
+});
+
+it('takes its models from the server and answers with the one it chose, with no catalog of its own', async () => {
+  const { inference } = await serverInference(async () => answer('one two'));
+  const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [], inference });
+  cleanup.push(() => session.close());
+  session.setRemoteAnswersEnabled(true);
+  await expect.poll(() => session.getState().discoveryPhase).toBe('observed');
+  const state = session.getState();
+  expect(state.models.map(row => [row.id, row.identity, row.name, row.availability])).toEqual([[model.id, model.identity, model.id, 'ready']]);
+  const thread = session.createThread({ model: state.defaultModels.network, privacy: network, executionLocation: 'network' });
+  expect((await session.send(thread, 'Count to two.')).error).toBeFalsy();
+  expect(session.getState().threads[0].messages.at(-1).content).toBe('one two');
+});
+
+it('a server that cannot be reached ends discovery with no models', async () => {
+  const closedPort = http.createServer();
+  await new Promise(resolve => { closedPort.listen(0, '127.0.0.1', resolve); });
+  const baseUrl = `http://127.0.0.1:${closedPort.address().port}`;
+  await new Promise(resolve => { closedPort.close(resolve); });
+  const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: [model], inference: createInferenceClient({ baseUrl }) });
+  cleanup.push(() => session.close());
+  await expect.poll(() => session.getState().discoveryPhase).toBe('interrupted');
+  expect(session.getState().models).toEqual([]);
 });
 
 it('a lost connection fails the answer once, with nothing left unhandled', async () => {

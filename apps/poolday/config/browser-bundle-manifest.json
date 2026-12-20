@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652600,
-      "sha256": "sha256:b36672f0d46b532bca09e216b660b5205de1a58c01045aa98ee5cf3d28b05710"
+      "sha256": "sha256:e1ceea74106cdf644b2d11970e9f129fef409d4348b3c3bb33ab1fe7bf54f42a"
     },
     {
       "path": "config/module-registry.json",
@@ -1990,8 +1990,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 78632,
-      "sha256": "sha256:c4ac8579d54e25d047aef6247bbc887da6e30eb8ad4e7463477c46bf39520467"
+      "byteLength": 80227,
+      "sha256": "sha256:38a39faf9008b087889f7bb08c65939ba6d6bf6f0d61d46745a55f90f9a61f46"
     },
     {
       "path": "host/chat-view.js",
@@ -2606,7 +2606,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:da0491e42548994c15df6228b46156068665e50eb85f4a97fde0ce4a77125029"
+      "sha256": "sha256:33103cbb7dc8bcab46b190599f44fc451d74f66194cdcbc689f309442da2c6b6"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2851,7 +2851,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:f37f2108127d923d4db6e81319f808c0b2471b5a0d371d2218fa9abde857ee0e"
+      "sha256": "sha256:ff27a3f30a1991eea446d97c20ff7b7297e6c675eb1e90b588df7906a64ca676"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4380,8 +4380,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 909831,
-      "sha256": "sha256:64309bd426bc1410b2b0d0adbb06318b20644f8a0244d444b966ad81be11ffbe"
+      "byteLength": 910476,
+      "sha256": "sha256:2cdabf9b8b8f0ac5ce4c2cea30ad85d9b8eba07761e9d879ef93591bea99459d"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:de61ac866fa9abf2c04516789b208e0be4476aa7c946d51fd6ef6048a7ef36d3"
+  "bundleHash": "sha256:624301ce66631bc5083559d8a48e8b4bff772ce9e8854c03bd923705af15f24c"
 }
