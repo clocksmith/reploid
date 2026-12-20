@@ -529,9 +529,9 @@
     {
       "path": "core/agent-loop-policies.js",
       "owner": "core",
-      "sha256": "sha256:e3bc53727d9b0048bc880cdd063ddda3175f914623a75a2e7eb2eb3e70b595d6",
+      "sha256": "sha256:b991fc100250893d7f05d6b16af1cb5fcb3fde2adbe53f8cf9761e866dacb310",
       "imports": [
-        "../vendor/reploid/agent/provider-recovery.js"
+        "../vendor/reploid/agent/loop.js"
       ]
     },
     {
@@ -1193,9 +1193,9 @@
     {
       "path": "infrastructure/tool-executor.js",
       "owner": "infrastructure",
-      "sha256": "sha256:560d6a185a25cd003222e674dd2a24cedd5ca59e119c721543975f94f90ad98f",
+      "sha256": "sha256:a2065efcfedf8c50ee4403904f7bcbc4d6b5ea6d493a6de2788c71929b901e76",
       "imports": [
-        "../vendor/reploid/agent/tool-retry.js"
+        "../vendor/reploid/agent/loop.js"
       ]
     },
     {
@@ -3000,7 +3000,7 @@
     {
       "path": "self/host/boot-x.js",
       "owner": "self",
-      "sha256": "sha256:4f455dfa1e97891fccf5e9a805c2d8a904a2224c2247f3d5eae63b68279096c2",
+      "sha256": "sha256:309ce186b100f6128ae879594dde89e34466f292b4446d88c3511fa64ae9d1c9",
       "imports": [
         "../config/lab-upgrade-levels.js",
         "../instance.js",
@@ -16908,6 +16908,17 @@
       ]
     },
     {
+      "path": "vendor/reploid/agent/loop.js",
+      "owner": "vendor",
+      "sha256": "sha256:7776d8c71365c9fbead44277e1c23b149dc00acae107b755e58c2040648f19c1",
+      "imports": [
+        "./engine.js",
+        "./provider-recovery.js",
+        "./tool-exchange.js",
+        "./tool-retry.js"
+      ]
+    },
+    {
       "path": "vendor/reploid/agent/provider-recovery.js",
       "owner": "vendor",
       "sha256": "sha256:7d71a53341d6b103c1aa7dc0301865a883e941bee83e3b826e6e954a07eed3d5",
@@ -18959,10 +18970,9 @@
     {
       "path": "zero/agent.js",
       "owner": "zero",
-      "sha256": "sha256:827bcb0693862e4d5cc9cf82cd2ec14c169043b77854f1531f8afe7e1100a26d",
+      "sha256": "sha256:6422c886bf97be868aeae22bbfc82691145c4e39700ed688fc364baebdce1702",
       "imports": [
-        "../vendor/reploid/agent/engine.js",
-        "../vendor/reploid/agent/tool-exchange.js",
+        "../vendor/reploid/agent/loop.js",
         "../vendor/reploid/agent/tools.js",
         "../vendor/reploid/config/index.js"
       ]

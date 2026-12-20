@@ -138,6 +138,11 @@
       "sha256": "c1587ddc9d5f5fccac4cb2dc47b7e648af37e1f935bedd402628815eca4c5b85"
     },
     {
+      "path": "vendor/reploid/agent/loop.js",
+      "bytes": 694,
+      "sha256": "7776d8c71365c9fbead44277e1c23b149dc00acae107b755e58c2040648f19c1"
+    },
+    {
       "path": "vendor/reploid/agent/provider-recovery.js",
       "bytes": 2654,
       "sha256": "7d71a53341d6b103c1aa7dc0301865a883e941bee83e3b826e6e954a07eed3d5"
@@ -529,8 +534,8 @@
     },
     {
       "path": "zero/agent.js",
-      "bytes": 11132,
-      "sha256": "827bcb0693862e4d5cc9cf82cd2ec14c169043b77854f1531f8afe7e1100a26d"
+      "bytes": 11071,
+      "sha256": "6422c886bf97be868aeae22bbfc82691145c4e39700ed688fc364baebdce1702"
     },
     {
       "path": "zero/boot.js",

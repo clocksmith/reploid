@@ -2133,6 +2133,7 @@
     "vendor/reploid/agent/lab-strategy.js",
     "vendor/reploid/agent/legacy-loop.js",
     "vendor/reploid/agent/lifecycle.js",
+    "vendor/reploid/agent/loop.js",
     "vendor/reploid/agent/protocol.json",
     "vendor/reploid/agent/provider-recovery.js",
     "vendor/reploid/agent/response-parser.js",

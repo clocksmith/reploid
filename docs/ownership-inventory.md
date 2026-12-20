@@ -23,8 +23,8 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | apps/poolday | 358 |
 | self | 476 |
 | shared | 1676 |
-| packages/reploid/src | 257 |
-| total | 2767 |
+| packages/reploid/src | 258 |
+| total | 2768 |
 
 Every file lives in its owner's root.
 
@@ -37,7 +37,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `vendor/blake3-wasm/` | 1 | shared |
 | `vendor/doppler/` | 1496 | shared |
 | `vendor/engine-doppler/` | 6 | shared |
-| `vendor/reploid/` | 257 | packages/reploid/src |
+| `vendor/reploid/` | 258 | packages/reploid/src |
 
 ## Files
 

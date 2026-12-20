@@ -18,7 +18,7 @@
     "apps/poolday": 358,
     "self": 476,
     "shared": 1676,
-    "packages/reploid/src": 257
+    "packages/reploid/src": 258
   },
   "pendingMoves": 0,
   "violations": [],
@@ -13538,6 +13538,11 @@
     {
       "served": "vendor/reploid/agent/lifecycle.js",
       "source": "packages/reploid/src/agent/lifecycle.js",
+      "owner": "packages/reploid/src"
+    },
+    {
+      "served": "vendor/reploid/agent/loop.js",
+      "source": "packages/reploid/src/agent/loop.js",
       "owner": "packages/reploid/src"
     },
     {

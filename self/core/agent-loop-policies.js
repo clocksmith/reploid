@@ -14,7 +14,7 @@ export const normalizeManagedServerProxyMaxIterations = (value) => {
   if (limit < 1) return MANAGED_SERVER_PROXY_MAX_ITERATIONS;
   return Math.min(limit, MANAGED_SERVER_PROXY_MAX_ITERATIONS);
 };
-export { TRANSIENT_PROVIDER_STATUSES, getProviderErrorStatus, getProviderRetryAfterMs } from '../../packages/reploid/src/agent/provider-recovery.js';
+export { TRANSIENT_PROVIDER_STATUSES, getProviderErrorStatus, getProviderRetryAfterMs } from '../../packages/reploid/src/agent/loop.js';
 
 export const DEFAULT_PROVIDER_THROTTLE = Object.freeze({
   minProviderRequestIntervalMs: 0,

@@ -1,5 +1,4 @@
-import { createExecutionEngine, TURN_RETURN } from '../../packages/reploid/src/agent/engine.js';
-import { createToolRegistry, exchangeTool, normalizeToolCall, toolResultMessage } from '../../packages/reploid/src/agent/tool-exchange.js';
+import { createExecutionEngine, TURN_RETURN, createToolRegistry, exchangeTool, normalizeToolCall, toolResultMessage } from '../../packages/reploid/src/agent/loop.js';
 import { createToolActivityProjection } from '../../packages/reploid/src/agent/tools.js';
 import { freezeJson, snapshotJson } from '../../packages/reploid/src/config/index.js';
 

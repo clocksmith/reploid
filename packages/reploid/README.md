@@ -16,6 +16,7 @@ charter states what it owns and guarantees; the table only says where to look.
 | --- | --- | --- |
 | @reploid/core | Compatibility root, including the legacy export | [library](CATSCAN.md) |
 | @reploid/core/agent | Minimal task agent entry and shared execution lifecycle | [agent](src/agent/CATSCAN.md) |
+| @reploid/core/agent-loop | The execution engine, tool exchange and retry rules, for a host that runs its own loop (Zero) | [agent](src/agent/CATSCAN.md) |
 | @reploid/core/diagnostics | Optional finite belief model, diagnostic action selection and shared-engine investigation |  |
 | @reploid/core/engine | The engine interface: named capabilities an adapter provides, refused when missing | [engine](src/engine/CATSCAN.md) |
 | @reploid/core/legacy | Lab strategy compatibility adapter |  |

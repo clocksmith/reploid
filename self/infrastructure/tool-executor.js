@@ -1,4 +1,4 @@
-import { isRetryableToolError } from '../../packages/reploid/src/agent/tool-retry.js';
+import { isRetryableToolError } from '../../packages/reploid/src/agent/loop.js';
 /**
  * @fileoverview Tool Executor - Shared tool execution with retry, timeout, and batching
  * Used by AgentLoop and WorkerManager for consistent tool execution behavior.

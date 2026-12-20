@@ -86,6 +86,10 @@
       "types": "./src/agent/index.d.ts",
       "import": "./src/agent/index.js"
     },
+    "./agent-loop": {
+      "types": "./src/agent/loop.d.ts",
+      "import": "./src/agent/loop.js"
+    },
     "./diagnostics": {
       "types": "./src/agent/diagnostic-strategy.d.ts",
       "import": "./src/agent/diagnostic-strategy.js"
