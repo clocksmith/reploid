@@ -11,7 +11,7 @@ import { executablePacksMatch, hashDopplerEvidence, validateExecutablePack } fro
 import { MIN, fx } from './reward-fixture.js';
 import { channels } from './memory-peer-network.js';
 
-const contracts = createCustodyContracts({ hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature });
+const contracts = createCustodyContracts({ hashEvidence: hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature });
 export const PIECE_BYTES = new Uint8Array([1, 2, 3, 4, 5]);
 
 /**

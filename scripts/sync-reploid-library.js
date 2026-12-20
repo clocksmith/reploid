@@ -33,6 +33,9 @@ export async function syncReploidLibrary({ root = repoRoot, check = false } = {}
     version: manifest.version, exports: manifest.exports, files: records
   }, null, 2) + '\n'));
 
+  // The copy carries the two package fields bundlers and Node read, so an unused module is left out of a bundle here too.
+  assets.set('package.json', Buffer.from(JSON.stringify({ type: manifest.type, sideEffects: manifest.sideEffects }, null, 2) + '\n'));
+
   if (check) {
     const differences = [];
     async function inspect(relative = '') {

@@ -1,8 +1,8 @@
 /** Reusable artifact custody behavior. The host supplies policy, protocol and execution ports. */
 export { createCustodyExchange } from './exchange.js';
 export function createCustodyContracts(ports) {
-  const { hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature } = ports;
-  for (const name of ["hashDopplerEvidence","validateExecutablePack","executablePacksMatch","sha256Hex","signCanonical","verifyCanonicalSignature"]) {
+  const { hashEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature } = ports;
+  for (const name of ["hashEvidence","validateExecutablePack","executablePacksMatch","sha256Hex","signCanonical","verifyCanonicalSignature"]) {
     if (ports[name] === undefined) throw new TypeError('Missing createCustodyContracts port: ' + name);
   }
 /**
@@ -38,7 +38,7 @@ async function context(authorization, index) {
   } else {
     const validation = validateExecutablePack(grant.pack);
     assert(validation.ok, validation.reasons.join('; '));
-    assert(await hashDopplerEvidence(grant.pack.artifacts) === grant.pack.artifactClosureDigest, 'closure mismatch');
+    assert(await hashEvidence(grant.pack.artifacts) === grant.pack.artifactClosureDigest, 'closure mismatch');
   }
   assert(positive(grant.attempt) && typeof grant.transferId === 'string' && grant.transferId, 'transfer identity required');
   assert(Number.isSafeInteger(grant.expiresAt), 'expiry required');
@@ -53,7 +53,7 @@ async function context(authorization, index) {
     assert(positive(grant.limits?.[field]), `explicit ${field} required`);
   }
   assert(grant.limits.requestTimeoutMs <= 2147483647, 'request timeout out of range');
-  assert(digest(grant.indexDigest) && await hashDopplerEvidence(manifest) === grant.indexDigest, 'unauthorized chunk index');
+  assert(digest(grant.indexDigest) && await hashEvidence(manifest) === grant.indexDigest, 'unauthorized chunk index');
   if (artifactSet) assert(manifest.schema === `${PREFIX}-index/v2`
     && manifest.artifactSetIdentity === grant.artifactSet.identity, 'index artifact set mismatch');
   else assert(manifest.schema === `${PREFIX}-index/v1`
@@ -86,7 +86,7 @@ async function context(authorization, index) {
     assert(offset === artifact.sizeBytes, 'incomplete chunk index');
     artifacts.set(artifact.artifactId, { artifact, chunks: entry.chunks });
   }
-  return { grant, peers, artifacts, authorizationHash: await hashDopplerEvidence(grant) };
+  return { grant, peers, artifacts, authorizationHash: await hashEvidence(grant) };
 }
 
 function checkInventory(inventory, ctx, now) {
@@ -147,7 +147,7 @@ async function createPeerPackSupplier({ authorization, index, peerId, privateKey
       const bytesHash = await sha256Hex(bytes);
       assert(bytesHash === chunk.hash, 'supplier chunk integrity mismatch');
       const body = await sign({ schema: `${PREFIX}-response/v1`, authorizationHash: ctx.authorizationHash,
-        peerId, requestHash: await hashDopplerEvidence(unsigned(request)), bytesHash }, privateKey);
+        peerId, requestHash: await hashEvidence(unsigned(request)), bytesHash }, privateKey);
       assert(!closed, 'supplier closed');
       checkRequest(request, ctx, advert, now());
       return { message: body, bytes };
@@ -273,7 +273,7 @@ async function createPeerPackArtifactStore({ authorization, index, inventories, 
             transferId: ctx.grant.transferId, attempt: ctx.grant.attempt, requesterPeerId: ctx.grant.requester.peerId,
             supplierPeerId: advert.peerId, artifactId: input.artifactId, chunkIndex: chunk.index,
             offset: chunk.offset, sizeBytes: chunk.sizeBytes, nonce: crypto.randomUUID() }, requesterPrivateKey);
-          observation.requestHash = await hashDopplerEvidence(unsigned(request));
+          observation.requestHash = await hashEvidence(unsigned(request));
           observation.request = clone(request);
           active();
           checkInventory(advert, ctx, now());

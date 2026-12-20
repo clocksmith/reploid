@@ -160,7 +160,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
   const observe = receipt => { receipts.push(receipt); if (receipts.length > policy.maxReceipts) receipts.shift(); onChange(); };
   // Transfer evidence with both parties' certificates, for whoever claims the delivery.
   const deliveries = [], observeDelivery = record => { deliveries.push(record); if (deliveries.length > policy.maxReceipts) deliveries.shift(); };
-  const contracts = createCustodyContracts({ hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex: sha256Digest, signCanonical, verifyCanonicalSignature });
+  const contracts = createCustodyContracts({ hashEvidence: hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex: sha256Digest, signCanonical, verifyCanonicalSignature });
   const payloadSlots = createNativeCustodySlots(policy.channel.maxPendingRequests);
   const createChannel = owner ? owner.paceChannel(createPeerPackDataChannel) : createPeerPackDataChannel;
   const exchange = createCustodyExchange({ transport, identity: custodyKey, policy: { ...policy, maxSupplyBytes }, ports: { supplyBudget, authorizeRequester, authorizePeer, authorizeSupplier, reserveDownload,

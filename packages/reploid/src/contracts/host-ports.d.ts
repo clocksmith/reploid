@@ -3,7 +3,7 @@ import type { SignedPackPeerMessage, PackPeerLimits } from './pool/peer-pack-job
 export interface Validation { readonly ok: boolean; readonly reasons: readonly string[] }
 export interface HostContractPorts {
   readonly PEER_MESSAGE_TYPES: Readonly<Record<string, string>>;
-  hashDopplerEvidence(value: unknown): Promise<string>;
+  hashEvidence(value: unknown): Promise<string>;
   hashJson(value: unknown): Promise<string>;
   sha256Hex(value: string | BufferSource): Promise<string>;
   signCanonical(value: unknown, key: CryptoKey, options: { domain: string }): Promise<string>;

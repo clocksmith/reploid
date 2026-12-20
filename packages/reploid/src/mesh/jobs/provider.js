@@ -2,8 +2,8 @@
 import { abortableBefore } from '../../cancellation.js';
 
 export function createPackProviderFactory(ports) {
-  const { DopplerRuntimeService, PEER_MESSAGE_TYPES, createLocalPackExecutor, createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashDopplerEvidence, openPackJobJournal, PACK_JOB_POLICY, resolvePackJobPolicy, PACK_JOB_SCHEMA, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, packJobBytes, requirePackJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage, packPeerModel, createPackProviderAdvert } = ports;
-  for (const name of ["DopplerRuntimeService","PEER_MESSAGE_TYPES","createLocalPackExecutor","createPackOperationRegistry","snapshot","assertPackOperationEvent","createPackOperationStream","hashDopplerEvidence","openPackJobJournal","PACK_JOB_POLICY","resolvePackJobPolicy","PACK_JOB_SCHEMA","PACK_UPDATE_SCHEMA","PACK_CANCEL_SCHEMA","packJobBytes","requirePackJob","verifyPackPeerJob","verifyPackPeerMessage","signPackPeerMessage","packPeerModel","createPackProviderAdvert"]) {
+  const { engineService, PEER_MESSAGE_TYPES, createLocalPackExecutor, createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashEvidence, openPackJobJournal, PACK_JOB_POLICY, resolvePackJobPolicy, PACK_JOB_SCHEMA, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, packJobBytes, requirePackJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage, packPeerModel, createPackProviderAdvert } = ports;
+  for (const name of ["engineService","PEER_MESSAGE_TYPES","createLocalPackExecutor","createPackOperationRegistry","snapshot","assertPackOperationEvent","createPackOperationStream","hashEvidence","openPackJobJournal","PACK_JOB_POLICY","resolvePackJobPolicy","PACK_JOB_SCHEMA","PACK_UPDATE_SCHEMA","PACK_CANCEL_SCHEMA","packJobBytes","requirePackJob","verifyPackPeerJob","verifyPackPeerMessage","signPackPeerMessage","packPeerModel","createPackProviderAdvert"]) {
     if (ports[name] === undefined) throw new TypeError('Missing createPackProviderFactory port: ' + name);
   }
 
@@ -18,7 +18,7 @@ export function createPackProviderFactory(ports) {
 
 /** One physical executor, bounded replay records, and cooperative cancellation. */
 function createPackPeerProvider({ identity, bus, models, authorize, adapterResolver = null,
-  registry = createPackOperationRegistry(), runtimeService = DopplerRuntimeService, executor = createLocalPackExecutor({ registry, service: runtimeService }),
+  registry = createPackOperationRegistry(), runtimeService = engineService, executor = createLocalPackExecutor({ registry, service: runtimeService }),
   policy: policyInput = PACK_JOB_POLICY, journal: suppliedJournal = null, journalName = policyInput.persistence.databaseName,
   maxAttempts = policyInput.persistence.maxRecords, maxRetainedBytes = policyInput.persistence.maxSavedBytes, onError = () => {} }) {
   const policy = resolvePackJobPolicy(policyInput);
@@ -124,9 +124,9 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     try {
       current(record);
       const { request, intent } = record.job.body;
-      const targetHash = await hashDopplerEvidence(intent.model);
+      const targetHash = await hashEvidence(intent.model);
       let model;
-      for (const candidate of models) if (await hashDopplerEvidence(packPeerModel(candidate, registry)) === targetHash) model = candidate;
+      for (const candidate of models) if (await hashEvidence(packPeerModel(candidate, registry)) === targetHash) model = candidate;
       current(record);
       if (intent.adapterSet.length) {
         requirePackJob(typeof adapterResolver?.prepare === 'function', 'adapter acquisition owner required');
@@ -220,7 +220,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     requirePackJob(!closed && Date.now() < Date.parse(job.expiresAt), 'attempt expired during admission');
     const record = { job, requesterId: job.fromPeerId, jobId: job.body.intent.jobId, attemptId: job.body.intent.attemptId,
       status: 'accepted', controller: new AbortController(), expiresAt: Date.parse(job.expiresAt),
-      requestHash: await hashDopplerEvidence(job.body.request), bytes: 0, updates: [], eventIndex: 0, previousEventDigest: null };
+      requestHash: await hashEvidence(job.body.request), bytes: 0, updates: [], eventIndex: 0, previousEventDigest: null };
     const claimed = await (await storage()).claim(descriptor(record), writer);
     requirePackJob(!closed && Date.now() < record.expiresAt, 'attempt expired during durable admission');
     if (!claimed.created) {

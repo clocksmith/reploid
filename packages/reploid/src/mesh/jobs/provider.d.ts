@@ -1,13 +1,13 @@
 import type { HostContractPorts } from '../../contracts/host-ports.js';
 export interface PackProviderFactoryPorts {
-  readonly DopplerRuntimeService: typeof import('../../contracts/infrastructure/doppler-runtime-service.js').DopplerRuntimeService;
+  readonly engineService: typeof import('../../contracts/infrastructure/doppler-runtime-service.js').DopplerRuntimeService;
   readonly PEER_MESSAGE_TYPES: HostContractPorts['PEER_MESSAGE_TYPES'];
   readonly createLocalPackExecutor: typeof import('../../contracts/pool/local-pack-executor.js').createLocalPackExecutor;
   readonly createPackOperationRegistry: typeof import('../../contracts/pool/pack-operation-adapters.js').createPackOperationRegistry;
   readonly snapshot: typeof import('../../contracts/pool/pack-operation.js').snapshotPackOperationData;
   readonly assertPackOperationEvent: typeof import('../../contracts/pool/pack-operation.js').assertPackOperationEvent;
   readonly createPackOperationStream: typeof import('../../contracts/pool/pack-operation.js').createPackOperationStream;
-  readonly hashDopplerEvidence: HostContractPorts['hashDopplerEvidence'];
+  readonly hashEvidence: HostContractPorts['hashEvidence'];
   readonly openPackJobJournal: typeof import('../../contracts/infrastructure/pack-job-storage.js').openPackJobJournal;
   readonly PACK_JOB_POLICY: typeof import('../../contracts/pool/peer-pack-job-policy.js').PACK_JOB_POLICY;
   readonly resolvePackJobPolicy: typeof import('../../contracts/pool/peer-pack-job-policy.js').resolvePackJobPolicy;

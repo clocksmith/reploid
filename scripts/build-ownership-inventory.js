@@ -223,6 +223,7 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
     const subject = /\.d\.ts$|\.provenance\.json$|-LICENSE\.txt$/.test(served) && has(declarationSibling(served)) ? declarationSibling(served) : served;
     const inProduct = product.has(subject), inSubstrate = substrate.has(subject);
     if (served.startsWith('vendor/')) { owner = 'shared'; basis = RULES[0].reason; }
+    else if (served.startsWith('engine/')) { owner = 'shared'; basis = 'Engine adapter: its own node (INTENT.md), whichever surface loads it.'; }
     else if (native.has(subject) && (inProduct || inSubstrate)) { owner = 'shared'; basis = 'Reached from Node servers and browser entries.'; }
     else if (inProduct && inSubstrate) { owner = 'shared'; basis = 'Reached from product and substrate entries.'; }
     else if (inProduct) { owner = 'apps/poolday'; basis = 'Reached only from product entries.'; }

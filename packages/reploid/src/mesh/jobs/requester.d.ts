@@ -9,8 +9,8 @@ export interface PackRequesterFactoryPorts {
   readonly snapshot: typeof import('../../contracts/pool/pack-operation.js').snapshotPackOperationData;
   readonly assertPackOperationEvent: typeof import('../../contracts/pool/pack-operation.js').assertPackOperationEvent;
   readonly createPackOperationStream: typeof import('../../contracts/pool/pack-operation.js').createPackOperationStream;
-  readonly hashDopplerEvidence: HostContractPorts['hashDopplerEvidence'];
-  readonly DopplerRuntimeService: typeof import('../../contracts/infrastructure/doppler-runtime-service.js').DopplerRuntimeService;
+  readonly hashEvidence: HostContractPorts['hashEvidence'];
+  readonly engineService: typeof import('../../contracts/infrastructure/doppler-runtime-service.js').DopplerRuntimeService;
   readonly PACK_UPDATE_SCHEMA: typeof import('../../contracts/pool/peer-pack-job.js').PACK_UPDATE_SCHEMA;
   readonly PACK_CANCEL_SCHEMA: typeof import('../../contracts/pool/peer-pack-job.js').PACK_CANCEL_SCHEMA;
   readonly requirePackJob: typeof import('../../contracts/pool/peer-pack-job.js').requirePackJob;

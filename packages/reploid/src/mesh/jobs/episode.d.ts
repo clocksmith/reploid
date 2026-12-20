@@ -2,7 +2,7 @@ import type { HostContractPorts } from '../../contracts/host-ports.js';
 export interface PackEpisodeFactoryPorts {
   readonly assessPeerOperation: typeof import('../../contracts/pool/operation-acceptance.js').assessPeerOperation;
   readonly PEER_MESSAGE_TYPES: HostContractPorts['PEER_MESSAGE_TYPES'];
-  readonly hashDopplerEvidence: HostContractPorts['hashDopplerEvidence'];
+  readonly hashEvidence: HostContractPorts['hashEvidence'];
   readonly snapshot: typeof import('../../contracts/pool/pack-operation.js').snapshotPackOperationData;
   readonly assertPackOperationEvent: typeof import('../../contracts/pool/pack-operation.js').assertPackOperationEvent;
   readonly createPackOperationStream: typeof import('../../contracts/pool/pack-operation.js').createPackOperationStream;

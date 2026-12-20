@@ -45,7 +45,7 @@ void [native, escalation, invalidEvent, invalidOutcome];
 // @ts-expect-error reusable job factories require explicit host contracts
 createPackProviderFactory({});
 // @ts-expect-error custody cannot exist without signature and artifact-validation ports
-createCustodyContracts({ hashDopplerEvidence: async () => 'sha256:fixture' });
+createCustodyContracts({ hashEvidence: async () => 'sha256:fixture' });
 
 import { createBeliefPlanner, createDiagnosticInvestigation, type DiagnosticPolicy } from '../../packages/reploid/src/agent/diagnostic-strategy.js';
 const diagnosticPolicy: DiagnosticPolicy = { schema: 'reploid.diagnostic-policy/v1', objective: 'decision-value',

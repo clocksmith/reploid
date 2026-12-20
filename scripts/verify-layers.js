@@ -280,7 +280,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const name = path.join(relative, entry.name), file = path.join(directory, entry.name);
       if (entry.isDirectory()) checkOrphans(file, name);
-      else if (/\.(js|json|ts)$/.test(entry.name) && name !== 'package-assets.json'
+      else if (/\.(js|json|ts)$/.test(entry.name) && !['package-assets.json', 'package.json'].includes(name)
         && (!/\.(js|json)$/.test(entry.name) || !fs.existsSync(path.join(sourceRoot, name)))) {
         violations.push({ source: posix(path.relative(repoRoot, file)), reason: 'generated delivery has no canonical source' });
       }

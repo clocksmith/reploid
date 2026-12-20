@@ -11,7 +11,7 @@ import {
 } from '../helpers/reward-fixture.js';
 
 // Real REP-5 custody contracts produce the grants, signed requests/responses and receipts used as evidence.
-const custody = createCustodyContracts({ hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature });
+const custody = createCustodyContracts({ hashEvidence: hashDopplerEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature });
 const CHUNK = 64;
 const toMs = (iso) => Date.parse(iso);
 
