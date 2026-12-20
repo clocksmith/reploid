@@ -7,8 +7,7 @@ import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
-import { inspectDeviceMemory } from 'dopplerx/partitions';
-import { getDevice, getKernelCapabilities } from 'dopplerx/tooling/device';
+import { engine } from '../engine/index.js';
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, EXECUTION_BACKENDS } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
 import { signGenerationTerminal } from '../../shared/vendor/reploid/artifacts/generation-terminal.js';
@@ -109,11 +108,19 @@ function availableHostBytes() {
   return cachedHostFreeBytes && cachedHostFreeBytes > fallback ? Math.min(os.totalmem(), cachedHostFreeBytes) : fallback;
 }
 
-export function fleetHardwareSnapshot() {
+/** The engine's device and memory readers. An engine that has neither leaves those readings null. */
+export async function loadHardwareReaders(source = engine) {
+  const device = source.supports('device') ? await source.load('device', ['getDevice', 'getKernelCapabilities']) : null;
+  const memory = source.supports('memory') ? await source.load('memory', ['inspectDeviceMemory']) : null;
+  return { getDevice: () => device?.getDevice() ?? null, getAdapterInfo: () => device?.getKernelCapabilities().adapterInfo ?? null,
+    inspectDeviceMemory: () => memory?.inspectDeviceMemory() ?? null };
+}
+
+export function fleetHardwareSnapshot({ getDevice, getAdapterInfo, inspectDeviceMemory }) {
   const device = getDevice(), memory = inspectDeviceMemory();
   return { platform: process.platform, totalHostBytes: os.totalmem(), freeHostBytes: availableHostBytes(),
     processResidentBytes: process.memoryUsage().rss,
-    adapter: device ? getKernelCapabilities().adapterInfo : null,
+    adapter: device ? getAdapterInfo() : null,
     maxStorageBufferBindingSize: device?.limits.maxStorageBufferBindingSize ?? null,
     maxBufferSize: device?.limits.maxBufferSize ?? null,
     gpuBuffers: memory && { scope: memory.scope, liveBytes: memory.liveBytes, peakBytes: memory.peakBytes,
@@ -183,10 +190,11 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
   class WebSocket extends Socket { constructor(url) { super(url, { origin: config.origin || 'http://localhost:8000' }); } }
   const serviceCa = config.serviceCaFile ? (assert(path.isAbsolute(config.serviceCaFile), 'Absolute service CA certificate path required'),
     await fs.readFile(config.serviceCaFile)) : null;
+  const hardwareReaders = await loadHardwareReaders();
   const gpu = createNativeGpuHost(loadGpu, { onBackend: report => onChange({ gpuBackend: report }) }), credits = config.serviceUrl ? createFleetClient({ url: config.serviceUrl, identity, ca: serviceCa,
     outboxFile: path.join(path.dirname(config.identityFile), 'service-credit-outbox.json') }) : null;
   const owner = config.ownerPolicyFile ? await openNativeOwnerControls({ file: config.ownerPolicyFile, custody: custodyPolicy,
-    readGpuBuffers: async () => (await import('dopplerx/partitions')).inspectDeviceMemory() }) : null;
+    readGpuBuffers: async () => hardwareReaders.inspectDeviceMemory() }) : null;
   const roomToken = config.roomTokenFile ? process.getuid ? await readNativeRoomTokenFile(config.roomTokenFile)
     : (await readOwnFile(config.roomTokenFile)).replace(/\r?\n$/, '') : null;
   let participant = null, selected = null, preparing = false, closed = false, lastError = null, preparedAt = null, presence = null;
@@ -311,7 +319,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
   const executionState = () => stageHistory.view(participant?.getState() ?? null);
   const state = () => ({ computerId: config.computerId, name: config.name, participantId: identity.peerId,
     selected: selected && { modelId: selected.model.id, modelIdentity: selected.model.identity, mode: selected.mode },
-    preparing, activeRequests: requests.size, queuedRequests: laneScheduler.queuedCount(), error: lastError, hardware: fleetHardwareSnapshot(),
+    preparing, activeRequests: requests.size, queuedRequests: laneScheduler.queuedCount(), error: lastError, hardware: fleetHardwareSnapshot(hardwareReaders),
     execution: executionState(), network: participant?.getNetworkState() ?? null });
 
   const stageOwner = credits && config.models.some(entry => entry.mode === 'partition' && entry.ordered?.stage)
@@ -440,7 +448,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     const delivery = await fs.readFile(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'native-delivery.json'));
     observation.softwareIdentity = 'sha256:' + createHash('sha256').update(delivery).digest('hex');
     const activity = executionState();
-    const hardware = fleetHardwareSnapshot();
+    const hardware = fleetHardwareSnapshot(hardwareReaders);
     observation.id = config.computerId; observation.participantId = identity.peerId; observation.observedAt = Date.now();
     observation.preparing = preparing;
     observation.activeRequests = requests.size + activeProviderRequests(activity);

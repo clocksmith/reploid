@@ -12,6 +12,7 @@ import { createModelAdapterResolver } from '../shared/vendor/reploid/adapters/mo
 import { requireValue } from './native-host-utils.js';
 import { openNativeModelSource } from './native-model-source.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
+import { engine } from './engine/index.js';
 
 export async function openNativePartition({ model: selected, modelDirectory, nativeGpu, index, signal, participantId,
   files, releaseDirectory, registerCleanup, canonical = null, ordered = null, device = null, attemptBytes, onProgress = () => {},
@@ -30,7 +31,9 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
     await sourceRuntime.assertCurrent();
     signal.throwIfAborted();
   }
-  const runtime = sourceRuntime === null ? await import('dopplerx/partitions') : sourceRuntime.runtime;
+  // A selected source runtime is one module that carries all three.
+  const load = async capability => sourceRuntime === null ? engine.load(capability) : sourceRuntime.runtime;
+  const runtime = await load('split'), memory = await load('memory'), pieces = await load('pieces');
   const orderedOptions = workOrderedResidentOptions(runtime, stageBinding);
   if (canonical) {
     requireValue(typeof runtime.canonicalGenerationIdentity === 'function' && selected.canonicalGeneration
@@ -39,8 +42,8 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
     canonical.epochs.assertCurrent();
   }
   const gpu = await nativeGpu({ model: selected, mode: 'partition' }); signal.throwIfAborted();
-  await runtime.configureDeviceMemoryBudget({ maxBytes: gpuBufferBytes ?? selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes });
-  const source = await openNativeModelSource({ model: selected, modelDirectory, signal, runtime, files, resolveSource,
+  await memory.configureDeviceMemoryBudget({ maxBytes: gpuBufferBytes ?? selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes });
+  const source = await openNativeModelSource({ model: selected, modelDirectory, signal, runtime: pieces, files, resolveSource,
     gather: sourceRuntime?.gather ?? null });
   let resident, release = null, capsuleVerification = null, commitAuthority = null;
   const ownerId = canonical ? randomUUID().replaceAll('-', '') : null;
@@ -78,7 +81,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
       release = await prepareLocalPackRelease({ model: configured,
         openCheckpoints: () => openNativeReleaseCheckpoints({ directory: releaseDirectory }) });
       cleanupOwner.release = release;
-      const { openCapsule } = await import('dopplerx/host');
+      const { openCapsule } = await engine.load('signed', ['openCapsule']);
       factory = createSignedResidentFactory({ createFactory: runtime.createResidentPartitionFactory,
         openCapsule, model: configured, artifactStore: source.artifactStore, release,
         assertSession: assertWorkResidentCapsule, closeSources, trackSession, canonical: !!canonical,
@@ -115,7 +118,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
       getReceipt: () => ({ ...(selected.capsule === undefined ? source.getReceipt() : { sourceAcquisition: source.getReceipt() }),
         ...(sourceRuntime ? { runtimeSource: sourceRuntime.receipt, workerGather: sourceRuntime.gather } : {}),
         host: 'node', openingMode: selected.capsule === undefined ? 'pinned-manifest' : 'signed-capsule',
-        capsuleVerification, memory: runtime.inspectDeviceMemory() }) };
+        capsuleVerification, memory: memory.inspectDeviceMemory() }) };
   } catch (error) {
     const openingError = tokenizer.explain(error);
     const failures = [openingError];

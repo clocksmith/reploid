@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { sha256Digest } from './hashing.js';
-import { createReploidDopplerRuntimeService } from '../shared/infrastructure/doppler-runtime-service.js';
+import { engine } from './engine/index.js';
 import { createNativeResidentProvider } from './native-resident-provider.js';
 import { openNativeModelSource } from './native-model-source.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
@@ -31,14 +31,14 @@ export function nativeWholeModelSettings(model) {
 /** `fill({signal})`, when given, completes the model directory from verified peer pieces before
  * the manifest is read (server/native-model-files.js fillWholeModel); stop aborts it. */
 export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner = null, onChange = () => {}, fill = null,
-  configureMemory = async maxBytes => (await import('dopplerx/partitions')).configureDeviceMemoryBudget({ maxBytes }),
+  configureMemory = async maxBytes => (await engine.load('memory', ['configureDeviceMemoryBudget'])).configureDeviceMemoryBudget({ maxBytes }),
   resolveAdapter = createModelAdapterResolver({ models: [model] }),
-  service = createReploidDopplerRuntimeService({ loadModule: () => import('dopplerx/compat') }),
+  service = engine.wholeModel(),
   createResident = createNativeResidentProvider, providerPolicy = profile, resolveGeneration = resolvePartitionGeneration,
   retainGovernedAdapter = false,
   // With `model.wholeRuntime.gather` (a catalog entry or an operator configuration) the weights are read through authenticated
   // worker gathering instead of the plain file loader; these two are replaced in tests.
-  openSource = openNativeModelSource, loadGatherRuntime = () => import('dopplerx/partitions') }) {
+  openSource = openNativeModelSource, loadGatherRuntime = () => engine.load('pieces', ['createVerifiedPieceStorage']) }) {
   model = structuredClone(model);
   model.adapters = selectPreparedAdapters(model);
   const settingsCapability = nativeWholeModelSettings(model);

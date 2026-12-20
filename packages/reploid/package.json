@@ -20,6 +20,10 @@
       "types": "./src/training/index.d.ts",
       "import": "./src/training/index.js"
     },
+    "./engine": {
+      "types": "./src/engine/index.d.ts",
+      "import": "./src/engine/index.js"
+    },
     "./plugins": {
       "types": "./src/plugins/index.d.ts",
       "import": "./src/plugins/index.js"

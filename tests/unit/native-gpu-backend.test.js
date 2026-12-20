@@ -4,7 +4,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createNativeGpuHost, defaultDawnDirectory, ensureWindowsVulkanLoader, nativeGpuBackends, nativeGpuCreateArgs, selectNativeGpuBackend, windowsVulkanLoader } from '../../server/native-gpu-host.js';
-import { dopplerGpuDeclarations, manifestGpuNeeds, modelGpuNeeds, remapAllowed } from '../../server/native-gpu-features.js';
+import { modelGpuNeeds } from '../../server/native-gpu-features.js';
+import { dopplerGpuDeclarations, manifestGpuNeeds, remapAllowed } from '../../server/engine/doppler-gpu-needs.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');

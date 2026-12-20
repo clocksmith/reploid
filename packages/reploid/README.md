@@ -15,6 +15,7 @@ charter states what it owns and guarantees; the table only says where to look.
 | reploid | Compatibility root, including the legacy export | [library](CATSCAN.md) |
 | reploid/agent | Minimal task agent entry and shared execution lifecycle | [agent](src/agent/CATSCAN.md) |
 | reploid/diagnostics | Optional finite belief model, diagnostic action selection and shared-engine investigation |  |
+| reploid/engine | The engine interface: named capabilities an adapter provides, refused when missing | [engine](src/engine/CATSCAN.md) |
 | reploid/legacy | Lab strategy compatibility adapter |  |
 | reploid/tool-runner | Minimal tool execution for the agent loop and its hosts |  |
 | reploid/response-parser | Tool-call extraction from model text using the REPLOID/0 line protocol |  |

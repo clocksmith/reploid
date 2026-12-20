@@ -1,0 +1,23 @@
+export type EngineCapability = 'split' | 'signed' | 'memory' | 'pieces' | 'device' | 'teardown' | 'storage' | 'gpuNeeds';
+
+export declare const ENGINE_CAPABILITIES: Readonly<Record<EngineCapability, readonly string[]>>;
+
+export interface EngineDefinition {
+  name: string;
+  /** Each loader resolves to the engine's module; only the names in ENGINE_CAPABILITIES reach a caller. */
+  capabilities: Partial<Record<EngineCapability, () => Promise<object>>>;
+  wholeModel?: () => object;
+  packageEntry?: () => string;
+}
+
+export interface Engine {
+  readonly name: string;
+  readonly capabilities: readonly (EngineCapability | 'whole-model')[];
+  supports(id: EngineCapability | 'whole-model'): boolean;
+  /** Rejects with code ENGINE_CAPABILITY_MISSING when the capability or a needed function is absent. */
+  load(id: EngineCapability, needs?: readonly string[]): Promise<Readonly<Record<string, any>>>;
+  wholeModel(): any;
+  packageEntry(): string;
+}
+
+export declare function defineEngine(definition: EngineDefinition): Engine;

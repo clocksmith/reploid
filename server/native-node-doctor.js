@@ -1,5 +1,4 @@
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import bootstrap from '../shared/config/swarm-bootstrap.json' with { type: 'json' };
@@ -8,6 +7,7 @@ import { installedPackageDirectory } from './native-shader-cache.js';
 import { existsSync } from 'node:fs';
 import { describeNativeGpuTries, nativeGpuBackends, nativeGpuCreateArgs, requestNativeAdapter, selectNativeGpuBackend, windowsVulkanLoader } from './native-gpu-host.js';
 import { modelGpuNeeds } from './native-gpu-features.js';
+import { engine } from './engine/index.js';
 import catalog from '../shared/config/chat-models.json' with { type: 'json' };
 
 export function readHostMemory() {
@@ -17,7 +17,7 @@ export function readHostMemory() {
 }
 
 async function checkRuntime() {
-  const entry = createRequire(import.meta.url).resolve('dopplerx/partitions');
+  const entry = engine.packageEntry();
   const directory = await installedPackageDirectory(entry, dopplerPin.name);
   const { version } = JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8'));
   if (version !== dopplerPin.version) throw Error(`found ${version}; this package requires ${dopplerPin.version}`);

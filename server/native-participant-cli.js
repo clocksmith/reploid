@@ -37,6 +37,7 @@ import { openCircleInvites } from './circles/invites.js';
 import { createGuestAccess } from './circles/guest-access.js';
 import { createOwnerPairingTerminal, ownerPairingPrompt } from './circles/owner-pairing-terminal.js';
 import { ownerPairingRoomId, ownerPairingRoomMarker } from '../shared/vendor/reploid/transport/index.js';
+import { engine } from './engine/index.js';
 
 /** `quiet` is for a one-shot caller that reports the outcome itself: transport warnings are dropped, errors still print. */
 function resolveCliAdapters(model, adapterIds) {
@@ -128,7 +129,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     custody: custodyPolicy, onChange: () => { logNetwork(); observeReadiness(); },
     // Doppler's application GPU buffer accounting; null until compute opens a device.
     readGpuBuffers: values.contribute ? async () => (sourceRuntime === null
-      ? await import('dopplerx/partitions') : sourceRuntime.runtime).inspectDeviceMemory() : null });
+      ? await engine.load('memory', ['inspectDeviceMemory']) : sourceRuntime.runtime).inspectDeviceMemory() : null });
   let ordered = null;
   if (values['ordered-config']) {
     requireValue(!values.canonical && path.isAbsolute(values['ordered-config']), 'Ordered config requires an absolute file path and ordinary execution');
@@ -165,7 +166,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     const gpuModule = values['gpu-module'];
     const { key, identity: cacheIdentity } = await nativeShaderCacheIdentity({
       runtime: sourceRuntime ? { directory: sourceRuntime.directory, sourceIdentity: sourceRuntime.receipt }
-        : { directory: await installedPackageDirectory(fileURLToPath(import.meta.resolve('dopplerx/partitions')), 'dopplerx'),
+        : { directory: await installedPackageDirectory(engine.packageEntry(), engine.name),
           archiveIntegrity: dopplerPin.integrity },
       provider: { module: gpuModule, directory: await installedPackageDirectory(fileURLToPath(import.meta.resolve(moduleSpecifier(gpuModule))),
         path.isAbsolute(gpuModule) ? null : gpuModule) },

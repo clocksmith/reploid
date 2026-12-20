@@ -31,6 +31,7 @@ import { openNativePartition } from './native-partition.js';
 import { assertNativeRuntimeSourceMode } from './native-runtime-source.js';
 import { isParticipantId } from '../shared/vendor/reploid/contracts/identifiers.js';
 import { offersOfPeer, providesNow } from './computer-records.js';
+import { engine } from './engine/index.js';
 
 /** `owner` is the optional owner gate from openNativeOwnerControls. It defers or reduces
  * new contribution, stage attempts and piece supply; it never cancels admitted work.
@@ -107,7 +108,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   if (canonical !== null) {
     requireValue(canonical && typeof canonical.epochDirectory === 'string' && model.canonicalGeneration,
       'Canonical native participation requires explicit durable epochs and declared model generation');
-    canonicalRuntime = await import('dopplerx/partitions');
+    canonicalRuntime = await engine.load('split');
     for (const name of ['canonicalGenerationIdentity', 'metadataDigest', 'tokenDigest', 'validateResidentAttemptIdentity',
       'residentAttemptDigest', 'residentPublicationDecisionDigest', 'validateExecutionPublication', 'validateAdmissionPublication']) {
       requireValue(typeof canonicalRuntime[name] === 'function', 'Installed Doppler lacks canonical capability: ' + name);

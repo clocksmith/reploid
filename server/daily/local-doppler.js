@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createNativeWholeModel } from '../native-whole-model.js';
 import { createNativeGpuHost } from '../native-gpu-host.js';
-import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
+import { engine } from '../engine/index.js';
 import { REVERSE_PROMPT_GENERATION, hasReversePromptTemplate } from '../../shared/infrastructure/reverse-prompt-profile.js';
 import { readWorkGenerationCompletion } from '../../shared/infrastructure/generation-completion.js';
 import { verifyInstalledPackage } from '../installed-package-identity.js';
@@ -40,7 +40,7 @@ export async function openDailyPhysical(directory) {
   }
   const nativeBackend = process.platform === 'darwin' ? 'metal' : 'vulkan';
   const gpu = createNativeGpuHost(() => import('webgpu'), {backend:nativeBackend});
-  const service = createReploidDopplerRuntimeService({loadModule: () => import('dopplerx/compat')});
+  const service = engine.wholeModel();
   let session;
   const measuredService = {...service, async open(options) { session = await service.open(options); return session; }};
   const whole = createNativeWholeModel({model, modelDirectory, service:measuredService, nativeGpu: request => gpu.open(request)});

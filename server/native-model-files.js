@@ -21,6 +21,7 @@ import { resolveServedFile } from './browser-roots.js';
 import { fillWholeModelDirectory, wholeModelDirectoryComplete } from './native-whole-model-fill.js';
 import { createNativeSourceFileReader } from './native-source-files.js';
 import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js';
+import { engine } from './engine/index.js';
 
 // How long a whole-model fill with a pinned origin waits for peers to announce before using the origin.
 const PEER_GRACE_MS = 15000;
@@ -39,7 +40,7 @@ const verify = async (file, bytes) => {
     'Native artifact size mismatch: ' + file.path);
   let actual;
   if (file.hashAlgorithm === 'blake3') {
-    const { createBlake3Hasher } = await import('dopplerx/tooling/storage');
+    const { createBlake3Hasher } = await engine.load('storage', ['createBlake3Hasher']);
     const hasher = createBlake3Hasher();
     hasher.update(bytes);
     actual = Buffer.from(hasher.finalize()).toString('hex');
@@ -226,7 +227,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
     const indexFile = model.source.files.find(file => file.role === 'model-piece-index');
     assert(manifestFile && 'sha256:' + manifestFile.hash === model.identity && indexFile, 'Pinned manifest and piece index required');
     const manifestBytes = await readMetadata(manifestFile, signal), indexBytes = await readMetadata(indexFile, signal, null, model.id);
-    const runtime = suppliedRuntime ?? await import('dopplerx/partitions');
+    const runtime = suppliedRuntime ?? await engine.load('pieces', ['createVerifiedPieceStorage']);
     // Doppler validates the index closure before any piece is offered or read.
     const checked = await runtime.createVerifiedPieceStorage({ manifestBytes, indexBytes, indexIdentity: 'sha256:' + indexFile.hash,
       signal, acquire: () => { throw new Error('Metadata validation cannot acquire weights'); } });

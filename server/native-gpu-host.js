@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { requireValue } from './native-host-utils.js';
 import { modelGpuNeeds } from './native-gpu-features.js';
+import { engine } from './engine/index.js';
 
 const BACKENDS = ['metal', 'vulkan', 'd3d12'];
 
@@ -117,7 +118,7 @@ export const nativeGpuCreateArgs = (name, f16 = process.env.REPLOID_VULKAN_F16 |
  * REPLOID_GPU_BACKEND) fixes one backend; `backends` replaces the platform's candidate list. */
 export function createNativeGpuHost(loadProvider, { backend = null, backends = null, platform = process.platform,
   resolveNeeds = modelGpuNeeds, prepareBackend = name => platform === 'win32' && name === 'vulkan' ? ensureWindowsVulkanLoader() : null,
-  onBackend = () => {}, loadTooling = () => import('dopplerx/tooling') } = {}) {
+  onBackend = () => {}, loadTooling = () => engine.load('teardown', ['getDevice', 'destroyBufferPool']) } = {}) {
   if (backend !== null) requireValue(BACKENDS.includes(backend), 'Native GPU backend must be metal, vulkan or d3d12');
   const candidates = backend !== null ? [backend] : backends ?? nativeGpuBackends(platform);
   requireValue(candidates.length > 0 && candidates.every(name => BACKENDS.includes(name)), 'Native GPU backends must be metal, vulkan or d3d12');

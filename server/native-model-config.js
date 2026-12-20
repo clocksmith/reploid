@@ -7,6 +7,7 @@ import { resolveGenerationOptions } from '../shared/config/doppler-generation-co
 import { createWorkPartitionPlan } from '../apps/poolday/host/work-partition-plan.js';
 import { modelToolCallFormat } from '../shared/infrastructure/tool-call-constraint.js';
 import { isDigest } from '../shared/vendor/reploid/contracts/identifiers.js';
+import { engine } from './engine/index.js';
 
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
@@ -41,7 +42,7 @@ export function catalogWholeRuntime(model, stateDirectory) {
 }
 
 export async function readNativeModelConfiguration(file, { modelId, modelDirectory, models = [],
-  loadRuntime = () => import('dopplerx/partitions') }) {
+  loadRuntime = () => engine.load('split') }) {
   requireValue(path.isAbsolute(file), 'Native model configuration requires an absolute JSON path');
   const configuration = JSON.parse(await fs.readFile(file, 'utf8'));
   requireValue(configuration?.schema === 'reploid.native-model/v1'

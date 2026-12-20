@@ -20,6 +20,7 @@ Outputs: bounded responses, accounting and delivery records.
 - Inference requires auth, exact disclosure and accounting; unbilled execution is test-only. Trial reservations survive restarts without issuance.
 - Fleet credits need bounded debt, same-owner consent, signed work, requester acknowledgement.
 - Recovery binds account/device, input digest and signing identities without replacement inference. Journals omit prompts and preserve uncertainty; signed unmetered cleanup permits fixed terminal formulas only.
+- Only `server/engine/` loads Doppler; other server code asks the [engine interface](../packages/reploid/src/engine/CATSCAN.md) for a capability.
 - Doppler computes; native adapters own lifetime, files and settlement. Receipts retain opening/runtime/provider identities.
 - File supply requires separate consent. Verify every piece/file hash; quarantine corruption and restart partials. Only pinned immutable model origins may supply missing bytes; never origin manifests.
 - `/swarm` is bounded discovery, without relay/virtual peers. Origin is not authentication.
