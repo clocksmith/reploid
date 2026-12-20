@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652108,
-      "sha256": "sha256:fdc6ea632d22eddd79b41694abd6939d900e751ad0086221611e80618368a0b8"
+      "sha256": "sha256:100cb07e46e9eb18c076f35291849b53d8daa022ed7fd125aaa0775b27186ad1"
     },
     {
       "path": "config/module-registry.json",
@@ -2435,8 +2435,8 @@
     },
     {
       "path": "host/tab-inference.js",
-      "byteLength": 7068,
-      "sha256": "sha256:630ca6d8fe6aad749753a29ad357abb93bcd163591fb19a158e969f651117ccf"
+      "byteLength": 7085,
+      "sha256": "sha256:a0fcc13ca25ae76d0c082235c33c648de72dda182bed23e67373671198a941e9"
     },
     {
       "path": "host/tool-transport.js",
@@ -2596,7 +2596,7 @@
     {
       "path": "index.html",
       "byteLength": 13406,
-      "sha256": "sha256:a18274e230ee7842735d11d2766e84fae555af7b57720039a40f7633da9789da"
+      "sha256": "sha256:81d7f8c8227208059221f6242b731d8ddb9d2d2eb66c236ba25d104d3e67e406"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2841,7 +2841,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5571,
-      "sha256": "sha256:b7891ab444a4ee20c558984885a6a0818ef12b3c5e522142a4e18fc3cde0a1eb"
+      "sha256": "sha256:2ea165ae1ea821a2e71905e5cf8e0e983b4561af4c50f4967fae3589b9b3fdb3"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4370,8 +4370,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 907325,
-      "sha256": "sha256:f10764e67bd9670bb7bc6e8cd111f20da666258ff4a3b05460259f2902c698e0"
+      "byteLength": 907334,
+      "sha256": "sha256:9bdce21d0fc68a620bf5434394525ddadf676df253235feb7f0572b84e41e214"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13589,5 +13589,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:91a8a3f0e36dc4a563683b3d4d7fe49f4bb1ccacb43e180b8534073d34afbf55"
+  "bundleHash": "sha256:91cb2c1ad75ce0ebb2a756c44eafd175a319e5401ab1ba18026ae06315a575cd"
 }

@@ -93,7 +93,7 @@ export function createTabInference({ swarm = null, partitions = null, models = [
     async execute({ plan, policy, request }, controls, context = {}) {
       const { maxOutputTokens } = request.generation;
       try {
-        const asked = context.request ?? { ...await requestFor({ pin: plan.route.model, policy, route: plan.route.shape }),
+        const asked = context.request ?? { ...await requestFor({ pin: plan.route.model, policy, route: plan.route.shape }, controls.signal),
           threadId: context.contextId ?? request.attemptId, attemptId: request.attemptId, participantId: 'local',
           ...(maxOutputTokens === null ? {} : { maxOutputTokens }) };
         const expectedRecipient = context.controls?.expectedRecipient;

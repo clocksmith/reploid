@@ -512,6 +512,7 @@ export async function openFleetNativeHost({ configuration, loadRtc = () => impor
     getState: () => participant?.getState() ?? { models: [] },
     getNetworkState: () => participant?.getNetworkState() ?? { peers: [] },
     verifyProviders: signal => participant.verifyProviders(signal),
+    hasNamedProvider: async (modelId, selection) => participant ? participant.hasNamedProvider(modelId, selection) : false,
     generate: (request, controls) => {
       assert(participant && !closed && !preparing, 'Requester unavailable');
       return participant.generate(request, controls);
