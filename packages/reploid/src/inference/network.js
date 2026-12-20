@@ -6,6 +6,7 @@ import { createPeerGenerationMesh } from '../mesh/peer-generation.js';
 import { createSwarmTransport } from '../transport/room.js';
 import { normalizeGenerationSettings } from '../mesh/generation-settings.js';
 import { createSigningIdentity } from '../artifacts/identity.js';
+import { resolveConfig } from '../config/index.js';
 import { createInference, executionError } from './index.js';
 
 function createEvents() {
@@ -25,11 +26,13 @@ const isModelName = value => typeof value === 'string' && value.length > 0 && va
 const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
 
 /**
- * `room()` is asked at each connection and returns `{ config, roomId, token }`, or throws when this page may not connect.
- * `connect()` joins once; every call of `inference` that needs the network joins it first. `createMesh` and
- * `createTransport` are for tests.
+ * `room()` is asked at each connection and returns `{ signalingUrl, roomId, token }`, or throws when this page may not
+ * connect. `connect()` joins once; every call of `inference` that needs the network joins it first. `profile` is the app's
+ * configuration profile, such as its connection servers; it cannot make the page answer for others. `mesh` overrides
+ * request limits. `createMesh` and `createTransport` are for tests.
  */
-export function openNetworkInference({ room, name = 'page', createMesh = createPeerGenerationMesh, createTransport = createSwarmTransport }) {
+export function openNetworkInference({ room, name = 'page', profile = null, mesh: limits = {}, createMesh = createPeerGenerationMesh,
+  createTransport = createSwarmTransport } = {}) {
   if (typeof room !== 'function') throw new TypeError('The network to join is required');
   const requests = new Map();
   const logger = { debug() {}, info() {}, warn() {}, error() {} };
@@ -38,8 +41,10 @@ export function openNetworkInference({ room, name = 'page', createMesh = createP
   const stopIfClosed = () => { if (closed) throw new Error('The network connection is closed'); };
 
   async function open() {
-    const { config, roomId, token } = await room();
-    if (config.value.mesh.executeJobs) throw new TypeError('A page that only asks cannot be configured to execute jobs');
+    const { signalingUrl, roomId, token = null } = await room();
+    const config = resolveConfig({ profile, overrides: {
+      mesh: { ...limits, enabled: true, executeJobs: false, maxInboundJobs: 1, roomId },
+      webrtc: { protocol: 'swarm/v1', signalingUrl, broadcastRoomId: roomId, transportOrder: ['webrtc'] } } });
     // A signing identity that lives only as long as this page.
     const identity = { ...await createSigningIdentity({ algorithm: 'ECDSA' }), contribution: {} }, eventBus = createEvents();
     mesh = createMesh({ config, ports: {
@@ -73,8 +78,17 @@ export function openNetworkInference({ room, name = 'page', createMesh = createP
     throw error;
   }));
   const connect = async () => { stopIfClosed(); return openOnce(); };
-  const served = (active, model, includeBusy = true) => active.hasAvailableProvider(model.id,
-    { modelIdentity: model.identity, adapterIdentities: model.adapterIdentities, includeBusy });
+  const served = (active, model, { includeBusy = true, recipientIds = null } = {}) => active.hasAvailableProvider(model.id,
+    { modelIdentity: model.identity, adapterIdentities: model.adapterIdentities, includeBusy, recipientIds });
+  /** Whether one of the named computers serves the model. One that has not proved its identity yet is asked to first. */
+  async function servedByNamed(active, model, recipientIds, signal) {
+    if (served(active, model, { recipientIds })) return true;
+    await Promise.allSettled(active.getSwarmSnapshot().peers
+      .filter(peer => peer.modelIdentity === model.identity && !active.getVerifiedPeerIdentity(peer.peerId))
+      .map(peer => active.verifyPeerIdentity(peer.peerId, signal)));
+    signal?.throwIfAborted();
+    return served(active, model, { recipientIds });
+  }
 
   const inference = createInference({
     async listModels() {
@@ -82,13 +96,16 @@ export function openNetworkInference({ room, name = 'page', createMesh = createP
       const named = new Map(active.getSwarmSnapshot().peers.filter(peer => isModelName(peer.model) && peer.modelIdentity)
         .map(peer => [`${peer.model} ${peer.modelIdentity}`, { id: peer.model, identity: peer.modelIdentity, adapterIdentities: [] }]));
       return [...named.values()].filter(model => served(active, model))
-        .map(model => ({ ...model, routes: [{ route: 'remote', availability: served(active, model, false) ? 'ready' : 'busy' }] }));
+        .map(model => ({ ...model, routes: [{ route: 'remote', availability: served(active, model, { includeBusy: false }) ? 'ready' : 'busy' }] }));
     },
-    async resolveRoute({ model, policy: required }) {
+    async resolveRoute({ model, policy: required, execution }, { signal } = {}) {
       if (required.placement !== 'network-allowed' || required.recipients.kind === 'none') throw unavailable('This page only asks other computers.');
-      if (!served(await connect(), model)) throw unavailable('No ready computer serves this model.');
+      if (!['auto', 'remote'].includes(execution.route)) throw unavailable('This page only asks one whole computer.');
+      const active = await connect(), named = required.recipients.kind === 'named';
+      if (!served(active, model)) throw unavailable('No ready computer serves this model.');
+      if (named && !await servedByNamed(active, model, required.recipients.ids, signal)) throw unavailable('No named computer serves this model.');
       const route = { shape: 'remote', backend: 'doppler-plaintext/v1', maxCharge: { kind: 'free' } };
-      return required.recipients.kind === 'named' ? { ...route, participants: [...required.recipients.ids], selection: 'one-of' }
+      return named ? { ...route, participants: [...required.recipients.ids], selection: 'one-of' }
         : { ...route, selection: 'any-eligible' };
     },
     async execute({ plan, policy: required, request }, controls) {

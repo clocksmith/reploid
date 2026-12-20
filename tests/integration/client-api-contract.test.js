@@ -232,3 +232,12 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
     expect(await run.result).toMatchObject({ status: 'failed', output: null, error: { message: expect.any(String) } });
   });
 });
+
+// The other hosts look for a named computer, or wait for it, when the request runs; a page that only asks has only the computers it sees.
+it('a page that only asks plans for a named computer only when that computer serves the model', async () => {
+  const { f, inference } = await hosts['browser tab that only asks'](streaming(['one ', 'two']));
+  const plan = ids => inference.prepare({ model: pin, execution: execution({ kind: 'named', ids }) });
+  expect((await plan([f.identities[1].peerId])).route.participants).toEqual([f.identities[1].peerId]);
+  await expect(plan([f.identities[0].peerId])).rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+  expect(sent(f)).toHaveLength(0);
+});

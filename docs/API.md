@@ -71,7 +71,7 @@ It also answers for others and shares model files as the person chose, and loads
 Poolday code. Poolday's conversations use the same API
 ([`tab-inference.js`](../shared/host/tab-inference.js)). A tab that
 only asks, as Zero and X do, uses `openNetworkInference({ room }).inference` from
-`@reploid/core/inference/network`; `room` says which network to join
+`@reploid/core/inference/network`; `room` returns the signaling URL, room and token to join
 ([Zero's](../self/zero/request-inference.js)). The Node server's is `createParticipantInference({ participant })`
 ([`participant-inference.js`](../server/participant-inference.js)). A page or
 program elsewhere uses the Node server through

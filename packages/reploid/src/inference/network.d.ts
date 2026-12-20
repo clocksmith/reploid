@@ -1,7 +1,7 @@
-import type { ResolvedConfig } from '../config/index.js';
+import type { Configuration, Profile } from '../config/index.js';
 import type { Inference } from './index.js';
 
-export interface NetworkRoom { config: ResolvedConfig; roomId: string; token?: string | null }
+export interface NetworkRoom { signalingUrl: string; roomId: string; token?: string | null }
 export interface NetworkInference {
   readonly inference: Inference;
   /** Joins the network once. Every call of `inference` that needs the network joins it first. */
@@ -14,6 +14,8 @@ export function openNetworkInference(options: {
   room(): NetworkRoom | Promise<NetworkRoom>;
   /** Starts this page's instance id on the network. */
   name?: string;
-  createMesh?: typeof import('../mesh/peer-generation.js').createPeerGenerationMesh;
-  createTransport?: typeof import('../transport/room.js').createSwarmTransport;
+  /** The app's configuration profile, such as its connection servers. It cannot make the page answer for others. */
+  profile?: Profile | null;
+  /** Request limits, such as how long to wait for an answer. */
+  mesh?: Partial<Configuration['mesh']>;
 }): NetworkInference;

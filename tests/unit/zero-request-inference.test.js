@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
+import { openNetworkInference } from '../../packages/reploid/src/inference/network.js';
 import { openRequestInference } from '../../self/zero/request-inference.js';
 
 const identity = 'sha256:' + 'a'.repeat(64);
@@ -14,6 +15,26 @@ describe('the models a request-only tab lists', () => {
     'leaves out a computer that advertises %s and keeps the others', async (_label, model) => {
       expect(await listing([{ peerId: 'bad', model, modelIdentity: identity }, { peerId: 'good', model: 'served', modelIdentity: identity }])).toEqual(['served']);
     });
+});
+
+describe('what a request-only tab refuses before it connects', () => {
+  it.each(['split', 'split-local-edges'])('a %s route', async route => {
+    const createMesh = vi.fn(), host = openRequestInference({ location: new URL('https://replo.id/zero'), storage: null, createMesh });
+    await expect(host.inference.prepare({ model: { id: 'served', identity }, execution: { protection: 'plaintext', route,
+      participants: { kind: 'open' }, allowMetadata: ['model-id', 'timing', 'length', 'access-patterns'] } })).rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+    expect(createMesh).not.toHaveBeenCalled();
+  });
+});
+
+describe('what a page that only asks sends the network', () => {
+  it('cannot be configured to answer for others', async () => {
+    const createMesh = vi.fn(() => ({ connect: async () => {}, close: async () => {} }));
+    const host = openNetworkInference({ room: () => ({ signalingUrl: 'wss://example.invalid/', roomId: 'room' }), mesh: { executeJobs: true }, createMesh });
+    await host.connect();
+    expect(createMesh.mock.calls[0][0].config.value.mesh).toMatchObject({ enabled: true, executeJobs: false, roomId: 'room' });
+    await host.close();
+    expect(() => openNetworkInference()).toThrow('The network to join is required');
+  });
 });
 
 describe('closing a request-only tab', () => {
