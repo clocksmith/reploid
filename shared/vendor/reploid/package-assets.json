@@ -670,8 +670,8 @@
     },
     {
       "path": "inference/index.js",
-      "bytes": 26999,
-      "sha256": "3ee5d8bd5b77c254a67d7f77405d82aaa3fc50e6cc864ddcb2a1bb33efb870d4"
+      "bytes": 27106,
+      "sha256": "3b147c9f207041059fd7a6e5217c8066f41a24fc3db71cecc35be8a926baa44f"
     },
     {
       "path": "inference/protected.js",

@@ -223,7 +223,8 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
       throw executionError('EXECUTION_REQUEST_INVALID', 'attach takes { requestId, afterSequence? }');
     }
     const entry = runs.get(requestId);
-    if (entry) await entry.handle;
+    // A start that was refused is the starter's error; for anyone else there is no run.
+    if (entry) await entry.handle.catch(() => null);
     if (!entry?.read) throw executionError('EXECUTION_RUN_UNKNOWN', 'No run with this requestId is held here. Nothing was sent.');
     return entry.read(afterSequence);
   }
