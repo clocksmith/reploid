@@ -1,5 +1,5 @@
 /** One public preparation projection for setup, production and sharing controls. */
-import { publicPreparationProgress } from '../../../../packages/reploid/src/mesh/preparation-progress.js';
+import { publicPreparationProgress } from '../../../../packages/reploid/src/mesh/index.js';
 
 export function preparationStatus(progress) {
   const normalized = progress && typeof progress === 'object' ? { ...progress,

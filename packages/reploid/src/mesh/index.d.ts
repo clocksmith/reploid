@@ -43,3 +43,16 @@ export function verifyParticipantSignature(publicJwk: JsonWebKey, domain: string
 export { createWebAccessNetwork } from './web-access-network.js';
 export { createPartitionPreparationOwner } from './partitions/preparation-owner.js';
 export { publicProviderHardware } from './provider-hardware.js';
+export interface PublicPreparationProgress {
+  kind: 'downloading' | 'receiving' | 'cached' | 'pipelines' | 'loading';
+  workId?: string; sequence?: number; status?: 'preparing' | 'prepared' | 'cancelling' | 'cancelled' | 'timed-out' | 'failed';
+  outstanding?: boolean; receivedBytes?: number; totalBytes?: number; prepared?: number; total?: number;
+}
+/** Bounded public loading telemetry: never file paths, prompts or raw errors. */
+export function publicPreparationProgress(progress: unknown): PublicPreparationProgress | null;
+export { ROUTE_ENVELOPE_POLICY } from './partitions/partition-route-envelope.js';
+export const WEB_ACCESS_POLICY: Readonly<{
+  pollMs: number; timeoutMs: number; maxPending: number; maxInbound: number; maxPeers: number; maxMessageBytes: number;
+  maxQueryCharacters: number; maxResults: number; maxSourceCharacters: number; maxSeen: number; resultTtlMs: number;
+  services: Readonly<Record<string, string>>;
+}>;

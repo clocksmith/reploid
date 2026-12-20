@@ -4,9 +4,8 @@
  * Whole-request compatibility execution does not imply signed Pack admission.
  */
 import { assertAvailableExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, compileExecutionRequirements } from '../../../packages/reploid/src/execution/index.js';
-import { createReploid } from '../../../packages/reploid/src/agent/index.js';
+import { createReploid, AGENT_PROTOCOL_INSTRUCTION } from '../../../packages/reploid/src/agent/index.js';
 import { resolveConfig } from '../../../packages/reploid/src/config/index.js';
-import protocol from '../../../packages/reploid/src/agent/protocol.json' with { type: 'json' };
 import policy from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { LOCAL_DOPPLER_MODELS, DOPPLER_BROWSER_RUNTIME_VERSION } from '../../../shared/config/doppler-local-models.js';
 import { engine } from '../../../shared/engine/browser.js';
@@ -312,7 +311,7 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
           authorize: request => !controller.signal.aborted && (request.action === 'agent.execute'
             || request.action === 'tool.execute' && Object.hasOwn(tools, request.name)),
           initialContext: async ({ goal: activeGoal }) => [
-            { role: 'system', origin: 'host', content: protocol.instruction + '\\n\\n' + policy.instruction
+            { role: 'system', origin: 'host', content: AGENT_PROTOCOL_INSTRUCTION + '\\n\\n' + policy.instruction
               + '\\nPermitted tools: ' + toolNames.join(', ') + '. Other tools are unavailable.' },
             { role: 'user', origin: 'goal', content: JSON.stringify({
               goal: activeGoal, successCriteria: row.criteria,

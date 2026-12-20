@@ -6,6 +6,8 @@ import protocol from '../agent/protocol.json' with { type: 'json' };
 import { createCheckpoint, verifyCheckpoint } from '../artifacts/checkpoint.js';
 
 export { createAgentRuntime } from '../agent/runtime.js';
+/** The directive protocol the engine parses; a host that writes its own system message starts from it. */
+export const AGENT_PROTOCOL_INSTRUCTION = protocol.instruction;
 export { createToolRunner } from '../agent/tool-runner.js';
 export { default as ResponseParser } from '../agent/response-parser.js';
 

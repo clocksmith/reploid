@@ -74,6 +74,8 @@ export interface ReploidInstance extends Closable {
   close(): Promise<void>;
 }
 export function createReploid(options: { config: ResolvedConfig; ports: ReploidPorts }): ReploidInstance;
+/** The directive protocol the engine parses; a host that writes its own system message starts from it. */
+export const AGENT_PROTOCOL_INSTRUCTION: string;
 
 export { CYCLE_ARTIFACT_ROOT, getCycleId, getCycleArtifactPath, createCycleArtifactWriter } from '../agent/cycle-artifacts.js';
 export { extractCompleteToolCall, runToolAssistedTurn } from '../agent/complete-tool-loop.js';

@@ -8,6 +8,7 @@ export * from './contribution.js';
 export { default as contributionPolicy } from './contribution.js';
 export { default as swarmCoordination } from './swarm-coordination.js';
 import routing from '../rules/routing.rules.json' with { type: 'json' };
+import webAccessPolicy from './web-access-policy.json' with { type: 'json' };
 import { requireResolvedConfig, snapshotJson, ConfigurationError } from '../config/index.js';
 import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
 import { createPeerGenerationMesh as openPeerGenerationMesh } from './peer-generation.js';
@@ -79,3 +80,7 @@ export { signAsParticipant, verifyParticipantSignature } from '../artifacts/part
 export { createWebAccessNetwork } from './web-access-network.js';
 export { createPartitionPreparationOwner } from './partitions/preparation-owner.js';
 export { publicProviderHardware } from './provider-hardware.js';
+export { publicPreparationProgress } from './preparation-progress.js';
+export { ROUTE_ENVELOPE_POLICY } from './partitions/partition-route-envelope.js';
+/** The limits and service versions both ends of contributor web access hold to; a copy, so no reader changes the library's. */
+export const WEB_ACCESS_POLICY = Object.freeze({ ...webAccessPolicy, services: Object.freeze({ ...webAccessPolicy.services }) });
