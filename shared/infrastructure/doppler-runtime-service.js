@@ -5,11 +5,8 @@
  * and one session per explicit Reploid scope.
  */
 
-import {
-  DOPPLER_BROWSER_RUNTIME_VERSION,
-  DOPPLER_KERNEL_BASE_URL,
-  DOPPLER_MODULE_URL
-} from '../config/doppler-local-models.js';
+import { DOPPLER_BROWSER_RUNTIME_VERSION } from '../config/doppler-local-models.js';
+import { loadDopplerModule } from '../engine/doppler-loader.js';
 import { resolveDopplerExecutionContract } from '../config/doppler-execution-contracts.js';
 import { createDopplerModuleLoader, createDopplerStreamAccumulator, resolveDopplerRuntime } from '../vendor/reploid/adapters/doppler-session.js';
 import { GENERATION_CONTRACT, validateGenerationInput, resolveGenerationOptions } from '../config/doppler-generation-contract.js';
@@ -41,22 +38,8 @@ const normalizedVersion = (module) => (
   || null
 );
 
-const defaultLoadModule = async () => {
-  const kernelBase = globalThis.REPLOID_DOPPLER_KERNEL_BASE_URL
-    || DOPPLER_KERNEL_BASE_URL;
-  globalThis.__DOPPLER_KERNEL_BASE_PATH__ = String(kernelBase).replace(/\/+$/, '');
-  const moduleUrl = globalThis.REPLOID_DOPPLER_MODULE_URL
-    || DOPPLER_MODULE_URL;
-
-  try {
-    return await import(moduleUrl);
-  } catch (cause) {
-    throw new Error(`Doppler import failed at ${moduleUrl}. Inspect the first failed module request.`, { cause });
-  }
-};
-
 export function createReploidDopplerRuntimeService({
-  loadModule = defaultLoadModule,
+  loadModule = loadDopplerModule,
   expectedVersion = DOPPLER_BROWSER_RUNTIME_VERSION
 } = {}) {
   // The library's session contract memoizes the module and retries after a failed load.

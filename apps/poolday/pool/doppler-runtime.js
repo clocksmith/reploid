@@ -10,7 +10,6 @@ import { hashJson, sha256Hex } from '../../../shared/pool/inference-receipt.js';
 import {
   assertDopplerSessionIdentity,
   cancelDopplerSession,
-  createDopplerModuleLoader,
   dopplerEmbedMethod,
   dopplerGenerateMethod,
   embedWithDopplerSession,
@@ -44,81 +43,20 @@ import {
   verifyAdapterPack
 } from '../../../shared/pool/adapter-pack.js';
 import { verifyDopplerPersistentModelCache } from './model-cache-integrity.js';
+import { createPoolDopplerLoader } from '../../../shared/engine/doppler-pool-loader.js';
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { assertPackSession, assertPackReceipt, executablePacksMatch } from '../../../shared/pool/executable-pack.js';
 import { openCapsuleArtifactCache } from './capsule-artifact-cache.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
 import { SEQUENCE_WORKLOADS } from '../../../shared/pool/sequence-workload.js';
 
-const DOPPLER_IMPORTS = Object.freeze([
-  '@simulatte/doppler',
-  'dopplerx'
-]);
-
-let dopplerStorageModulePromise = null;
+const dopplerLoader = createPoolDopplerLoader();
 
 const hasIdentityValue = (value) => value !== undefined && value !== null && String(value).trim() !== '';
 const normalizeHashIdentity = (value) => {
   const text = String(value || '').trim();
   if (!text) return '';
   return text.startsWith('sha256:') ? text : `sha256:${text}`;
-};
-
-const configuredDopplerModuleCandidates = () => {
-  const candidates = [];
-  if (globalThis.REPLOID_DOPPLER_MODULE) candidates.push(globalThis.REPLOID_DOPPLER_MODULE);
-  const configured = globalThis.REPLOID_DOPPLER_MODULE_URLS || globalThis.REPLOID_DOPPLER_MODULE_URL;
-  if (Array.isArray(configured)) candidates.push(...configured);
-  else if (configured) candidates.push(configured);
-  if (BROWSER_RUNTIME_CONFIG.dopplerModuleUrl) candidates.push(BROWSER_RUNTIME_CONFIG.dopplerModuleUrl);
-  candidates.push(...DOPPLER_IMPORTS);
-  return candidates;
-};
-
-const configuredDopplerKernelBaseUrl = () => (
-  globalThis.REPLOID_DOPPLER_KERNEL_BASE_URL
-  || BROWSER_RUNTIME_CONFIG.dopplerKernelBaseUrl
-  || ''
-);
-
-const configuredDopplerStorageModule = () => (
-  globalThis.REPLOID_DOPPLER_STORAGE_MODULE
-  || globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL
-  || BROWSER_RUNTIME_CONFIG.dopplerStorageModuleUrl
-  || null
-);
-
-const ensureDopplerKernelBasePath = () => {
-  const kernelBaseUrl = String(configuredDopplerKernelBaseUrl() || '').trim();
-  if (!kernelBaseUrl) {
-    throw new Error('Doppler kernel base URL is required for browser module loading');
-  }
-  globalThis.__DOPPLER_KERNEL_BASE_PATH__ = kernelBaseUrl.replace(/\/+$/, '');
-};
-
-const importDopplerCandidate = async (candidate) => {
-  if (candidate && typeof candidate === 'object') return candidate;
-  const specifier = String(candidate || '').trim();
-  if (!specifier) throw new Error('empty Doppler module specifier');
-  disableNodeQuickstartCacheForBrowser();
-  return import(specifier);
-};
-
-const disableNodeQuickstartCacheForBrowser = () => {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const current = globalThis.process;
-  if (current && typeof current === 'object') {
-    current.env = {
-      ...(current.env || {}),
-      DOPPLER_QUICKSTART_CACHE: 'false'
-    };
-    return;
-  }
-  globalThis.process = {
-    env: {
-      DOPPLER_QUICKSTART_CACHE: 'false'
-    }
-  };
 };
 
 const hasWebGpu = () => !!globalThis.navigator?.gpu;
@@ -273,30 +211,6 @@ const assertHandleMatchesDescriptor = async (handle, descriptor = {}) => assertD
     ? { packIdentity: handle[resolveDopplerExecutionContract(descriptor.executablePack.schema).sessionIdentity] }
     : {});
 
-const dopplerModules = createDopplerModuleLoader({
-  candidates: configuredDopplerModuleCandidates,
-  importModule: importDopplerCandidate,
-  prepare: ensureDopplerKernelBasePath,
-  fallback: () => globalThis.Doppler || globalThis.doppler || globalThis.dopplerGpu,
-  injectedLabel: 'globalThis.REPLOID_DOPPLER_MODULE',
-  unavailableMessage: 'Unable to load public Doppler module. Configure window.REPLOID_DOPPLER_MODULE_URL or window.REPLOID_DOPPLER_MODULE.'
-});
-const loadDopplerModule = () => dopplerModules.load();
-
-const loadDopplerStorageModule = async () => {
-  const configured = configuredDopplerStorageModule();
-  if (configured && typeof configured === 'object') return configured;
-  const specifier = String(configured || '').trim();
-  if (!specifier) throw new Error('Doppler public storage module URL is required for OPFS verification');
-  if (!dopplerStorageModulePromise) {
-    dopplerStorageModulePromise = importDopplerCandidate(specifier).catch((error) => {
-      dopplerStorageModulePromise = null;
-      throw error;
-    });
-  }
-  return dopplerStorageModulePromise;
-};
-
 const browserOpfsAvailable = () => (
   typeof globalThis.navigator?.storage?.getDirectory === 'function'
 );
@@ -305,13 +219,12 @@ const preflightPersistentModelCache = async (model, loadOptions) => {
   if (loadOptions?.cache !== 'opfs' || !browserOpfsAvailable()) return null;
   return verifyDopplerPersistentModelCache({
     model,
-    storage: await loadDopplerStorageModule()
+    storage: await dopplerLoader.loadStorage()
   });
 };
 
 export function resetDopplerModuleCacheForTests() {
-  dopplerModules.reset();
-  dopplerStorageModulePromise = null;
+  dopplerLoader.reset();
   DopplerRuntimeService.resetModuleForTests();
 }
 
@@ -491,7 +404,7 @@ export function createDopplerRuntime({
 
   const api = {
     async prepare() {
-      const module = await loadDopplerModule();
+      const module = await dopplerLoader.loadModule();
       return {
         ok: true,
         version: module?.DOPPLER_VERSION
@@ -511,7 +424,7 @@ export function createDopplerRuntime({
           return await attachHandle(nextModel.handle || nextModel.session || nextModel.modelSession, nextModel, runtimeInfo);
         }
         await assertModelRuntimeCapabilities(nextModel);
-        const module = await loadDopplerModule();
+        const module = await dopplerLoader.loadModule();
         if (nextModel.executablePack) {
           const contract = resolveDopplerExecutionContract(nextModel.executablePack.schema);
           capsuleCache?.close();

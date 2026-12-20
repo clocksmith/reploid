@@ -9,7 +9,7 @@ import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
 import protocol from '../../../shared/vendor/reploid/agent/protocol.json' with { type: 'json' };
 import policy from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { LOCAL_DOPPLER_MODELS, DOPPLER_BROWSER_RUNTIME_VERSION } from '../../../shared/config/doppler-local-models.js';
-import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
+import { engine } from '../../../shared/engine/browser.js';
 import { createWorkFileTools } from './work-inputs.js';
 import { resolveWorkTask } from './work-task.js';
 import { readonlyView, projectWorkRecord } from './work-view.js';
@@ -28,7 +28,7 @@ const requireValue = (condition, message) => { if (!condition) throw new Error(m
 export const DEFAULT_WORK_MODELS = Object.freeze([...LOCAL_DOPPLER_MODELS]);
 
 export function createWorkSession({ storage, locks = globalThis.navigator?.locks,
-  service = createReploidDopplerRuntimeService(), models = DEFAULT_WORK_MODELS, peers = null, swarm = null, evolution = null } = {}) {
+  service = engine.wholeModel(), models = DEFAULT_WORK_MODELS, peers = null, swarm = null, evolution = null } = {}) {
   requireValue(storage?.getItem && storage?.setItem, 'Work requires an instance-local record store');
   const listeners = new Set();
   const runs = new Map();

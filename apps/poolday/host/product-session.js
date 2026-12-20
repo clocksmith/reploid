@@ -1,7 +1,7 @@
 import { createBrowserTraining } from './lora-training.js';
 import { createDopplerRuntime } from '../pool/doppler-runtime.js';
 /** Application lifetime. Detaching a route never stops an owned conversation or document task. */
-import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
+import { engine } from '../../../shared/engine/browser.js';
 import { createModelStorage } from './model-storage.js';
 import { watchModelCache } from './work-model-cache.js';
 import { createWorkModelFiles } from './work-model-files.js';
@@ -99,7 +99,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   search = createServerSearch({ baseUrl: HOSTED_API_ORIGIN, authorization: getPoolAuthToken }) }) {
   let notifySearch = () => {};
   let training, runtime, work, chat, modelCache, documents, operationSharing, closed = false, closing, ownsNetwork = false;
-  const service = createReploidDopplerRuntimeService();
+  const service = engine.wholeModel();
   // Local execution uses the same pinned, verified artifacts as contribution.
   // This owner never attaches a transport or offers cached files to peers.
   const localFiles = createWorkModelFiles({ getTransport: () => null, allowOrigin: !globalThis.REPLOID_SWARM_BOOTSTRAP,

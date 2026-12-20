@@ -7,24 +7,9 @@
  * Doppler session contract; this file keeps Zero/X lifecycle and wording.
  */
 
-import {
-  DOPPLER_MODULE_URL,
-  DOPPLER_TOOLING_URL
-} from '../../shared/config/doppler-local-models.js';
+import { loadDopplerModule, loadDopplerTooling } from '../../shared/engine/doppler-loader.js';
 import { resolveDopplerRuntime, streamDopplerText } from '../../shared/vendor/reploid/adapters/doppler-session.js';
 import { DopplerRuntimeService } from '../core/doppler-runtime-service.js';
-
-async function loadDopplerTooling() {
-  const base = String(globalThis.DOPPLER_BASE_URL || '').replace(/\/$/, '');
-  const toolingUrl = base
-    ? `${base}/src/tooling-exports.browser.js`
-    : DOPPLER_TOOLING_URL;
-  return import(toolingUrl);
-}
-
-const resolveDopplerModuleUrl = () => (
-  globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL
-);
 
 const resolveGlobalLoadOptions = (modelId) => {
   const raw = globalThis.REPLOID_DOPPLER_LOAD_OPTIONS;
@@ -387,14 +372,10 @@ let publicAdapterPromise = null;
 const ensurePublicAdapter = async () => {
   if (publicAdapter) return publicAdapter;
   if (!publicAdapterPromise) {
-    const primaryUrl = resolveDopplerModuleUrl();
-    const tryImport = async (url) => {
-      const module = await import(url);
-      return createDopplerPublicProviderAdapter(module, {
+    publicAdapterPromise = loadDopplerModule()
+      .then((module) => createDopplerPublicProviderAdapter(module, {
         Errors: { ConfigError: DopplerConfigError }
-      });
-    };
-    publicAdapterPromise = tryImport(primaryUrl)
+      }))
       .then((value) => {
         publicAdapter = value;
         return value;

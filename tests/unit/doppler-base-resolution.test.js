@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DOPPLER_MODULE_URL, resolveDopplerBrowserAssets } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, resolveDopplerBrowserAssets } from '../../shared/config/doppler-local-models.js';
 import { createReploidPeerUrl } from '../../shared/instance.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -223,18 +223,26 @@ describe('Other Doppler base readers', () => {
     expect(new URL(createReploidPeerUrl('/x')).searchParams.has('dopplerBase')).toBe(false);
   });
 
-  it('runtime preserves the import cause and never falls back to an unpinned local checkout', () => {
-    const runtimeJs = readRepoFile('shared/infrastructure/doppler-runtime-service.js');
-    expect(runtimeJs).toContain('const defaultLoadModule = async () =>');
-    expect(runtimeJs).toContain('Inspect the first failed module request.');
-    expect(runtimeJs).toContain('{ cause }');
-    expect(runtimeJs.includes("import('/doppler/src/index.js')")).toBe(false);
+  it('a failed load keeps its cause and tries no other address', async () => {
+    const { loadDopplerModule } = await import('../../shared/engine/doppler-loader.js');
+    vi.stubGlobal('REPLOID_DOPPLER_MODULE_URL', 'data:text/javascript,throw new Error("broken build")');
+    vi.stubGlobal('__DOPPLER_KERNEL_BASE_PATH__', undefined);
+    const error = await loadDopplerModule().catch(failure => failure);
+    expect(error.message).toContain('Inspect the first failed module request.');
+    expect(error.cause.message).toContain('broken build');
+    vi.unstubAllGlobals();
   });
 
-  it('public provider also preserves the configured source on failure', () => {
-    const providerJs = readRepoFile('self/providers/doppler-reploid.js');
-    expect(providerJs).toContain('tryImport(primaryUrl)');
-    expect(providerJs.includes("tryImport('/doppler/src/index.js')")).toBe(false);
+  it('whole models use the page build and partitions the pinned one', async () => {
+    const { loadDopplerModule, loadDopplerPartitions } = await import('../../shared/engine/doppler-loader.js');
+    vi.stubGlobal('REPLOID_DOPPLER_MODULE_URL', 'data:text/javascript,export const built = "here"');
+    vi.stubGlobal('REPLOID_DOPPLER_KERNEL_BASE_URL', '/doppler/src/gpu/kernels/');
+    vi.stubGlobal('__DOPPLER_KERNEL_BASE_PATH__', undefined);
+    expect((await loadDopplerModule()).built).toBe('here');
+    expect(globalThis.__DOPPLER_KERNEL_BASE_PATH__).toBe('/doppler/src/gpu/kernels');
+    await loadDopplerPartitions().catch(() => {});
+    expect(globalThis.__DOPPLER_KERNEL_BASE_PATH__).toBe(DOPPLER_KERNEL_BASE_URL);
+    vi.unstubAllGlobals();
   });
 
   it('the pool entry chooses Doppler before importing the application', () => {

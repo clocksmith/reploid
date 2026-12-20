@@ -120,25 +120,11 @@
       "removalCondition": "Remove when self/host/start-reploid.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
-      "source": "self/infrastructure/doppler-runtime-service.js",
-      "expression": "moduleUrl",
-      "owner": "self/infrastructure/CATSCAN.md",
-      "contract": "Explicit host Doppler URL or pinned same-origin package; scoped runtime loading checks the expected Doppler version and session schema. No implicit alternate runtime fallback.",
-      "removalCondition": "Remove when self/infrastructure/doppler-runtime-service.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
-    },
-    {
       "source": "self/kernel/boot.js",
       "expression": "seedEntry",
       "owner": "self/kernel/CATSCAN.md",
       "contract": "Immutable boot seed entry from the protected boot specification.",
       "removalCondition": "Remove when self/kernel/boot.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
-    },
-    {
-      "source": "self/pool/doppler-runtime.js",
-      "expression": "specifier",
-      "owner": "self/providers/CATSCAN.md",
-      "contract": "Explicit host Doppler module/tooling URL and pinned model-runtime contract; invoked only by the provider adapter.",
-      "removalCondition": "Remove when self/pool/doppler-runtime.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/pool/firebase-auth.js",
@@ -153,20 +139,6 @@
       "owner": "shared/CATSCAN.md",
       "contract": "Host-configured Firebase SDK URLs; credential bootstrap only. No agent-selected module input.",
       "removalCondition": "Remove when self/pool/firebase-auth.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
-    },
-    {
-      "source": "self/providers/doppler-reploid.js",
-      "expression": "toolingUrl",
-      "owner": "self/providers/CATSCAN.md",
-      "contract": "Explicit host Doppler module/tooling URL and pinned model-runtime contract; invoked only by the provider adapter.",
-      "removalCondition": "Remove when self/providers/doppler-reploid.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
-    },
-    {
-      "source": "self/providers/doppler-reploid.js",
-      "expression": "url",
-      "owner": "self/providers/CATSCAN.md",
-      "contract": "Resolved host Doppler URL passed to the public provider adapter; defaults to the pinned same-origin package without implicit fallback. No agent-selected specifier.",
-      "removalCondition": "Remove when self/providers/doppler-reploid.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/ui/proto/index.js",
@@ -260,60 +232,74 @@
       "removalCondition": "Remove when Doppler publishes the protected tooling constants through a package entry Reploid can import statically, or when the protected route is removed."
     },
     {
-      "source": "self/engine/doppler-browser.js",
+      "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_PARTITIONS_MODULE_URL",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
+      "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_MODULE_URL",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
+      "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_STORAGE_TOOLING_URL",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
+      "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_TRAINING_URL",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
+      "source": "self/engine/doppler-loader.js",
+      "expression": "url",
+      "owner": "shared/CATSCAN.md",
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
+    },
+    {
+      "source": "self/engine/doppler-loader.js",
       "expression": "absolute('runtime.js', absolute(DOPPLER_STORAGE_TOOLING_URL))",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
+      "source": "self/engine/doppler-loader.js",
       "expression": "globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
-      "expression": "besideModule('./storage/model-cache.js')",
+      "source": "self/engine/doppler-loader.js",
+      "expression": "absolute(path, absolute(moduleUrl()))",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
-      "source": "self/engine/doppler-browser.js",
-      "expression": "besideModule('./storage/artifact-storage-context.js')",
+      "source": "self/engine/doppler-loader.js",
+      "expression": "base ? `${base}/src/tooling-exports.browser.js` : DOPPLER_TOOLING_URL",
       "owner": "shared/CATSCAN.md",
-      "contract": "The browser engine adapter is the one place a page loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine adapter no longer loads this expression."
+      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
+      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
+    },
+    {
+      "source": "self/engine/doppler-pool-loader.js",
+      "expression": "specifier",
+      "owner": "shared/CATSCAN.md",
+      "contract": "The pool runtime loads the module, module list or deployment URL that the page or its deployment configures; peers cannot select it.",
+      "removalCondition": "Remove when the pool runtime opens models through the engine interface."
     }
   ],
   "cycles": []

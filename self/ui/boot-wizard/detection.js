@@ -5,7 +5,7 @@
 
 import { getGoalEntries } from './goals.js';
 import { getState, setNestedState } from './state.js';
-import { DOPPLER_MODULE_URL } from '../../../shared/config/doppler-local-models.js';
+import { isDopplerServed } from '../../../shared/engine/doppler-loader.js';
 import { getProxyChatEndpoint, getProxyHealthEndpoint } from '../../config/zero-inference.js';
 
 const PROBE_TIMEOUT = 3000;
@@ -297,10 +297,6 @@ const readResponsePayload = async (response) => {
   } catch {
     return text.trim() || `HTTP ${response.status}`;
   }
-};
-
-const getDopplerProviderUrl = () => {
-  return window.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL;
 };
 
 const ensureGoalGeneratorRuntime = async () => {
@@ -715,12 +711,7 @@ export async function checkDoppler() {
   }
 
   try {
-    const providerUrl = getDopplerProviderUrl();
-    const preflight = await fetch(providerUrl, {
-      method: 'GET',
-      cache: 'no-store'
-    }).catch(() => null);
-    if (!preflight?.ok) {
+    if (!await isDopplerServed()) {
       setNestedState('detection', {
         doppler: { supported: false, checked: true, models: [] }
       });

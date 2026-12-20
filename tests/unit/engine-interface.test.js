@@ -82,6 +82,11 @@ describe('the browser tab engine', () => {
       expect(browserEngine.supports(id)).toBe(true);
     });
 
+  it('opens a separate whole-model service for each session', () => {
+    expect(browserEngine.wholeModel()).not.toBe(browserEngine.wholeModel());
+    expect(browserEngine.wholeModel().open).toBeTypeOf('function');
+  });
+
   it('sees when the page runs another Doppler build', async () => {
     vi.stubGlobal('location', new URL('http://localhost:8000/'));
     const { usesPinnedFiles } = await browserEngine.load('modelDirectory');

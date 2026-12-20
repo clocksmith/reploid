@@ -21,7 +21,7 @@ import Utils from '../../../shared/core/utils.js';
 import EventBus from '../../../shared/infrastructure/event-bus.js';
 import { LOCAL_DOPPLER_MODELS, findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 import profile from '../../../shared/config/work-profile.json' with { type: 'json' };
-import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
+import { engine } from '../../../shared/engine/browser.js';
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
 import { openGovernedChatAdapters } from './governed-chat-adapters.js';
 import { createWorkAdapterResolver, selectWorkAdapters } from '../providers/work-adapter.js';
@@ -58,7 +58,7 @@ export const READINESS_RECORDS_KEY = 'REPLOID_READINESS_RECORDS';
  * connection keeps its own identity as before. */
 export const REQUESTER_INSTANCE_ID = 'work-swarm:requester';
 
-export function createWorkSwarm({ storage, eventTarget = globalThis.window, evolution, onChange = () => {}, service = createReploidDopplerRuntimeService(), networkOptions = createLegacyNetworkOptions,
+export function createWorkSwarm({ storage, eventTarget = globalThis.window, evolution, onChange = () => {}, service = engine.wholeModel(), networkOptions = createLegacyNetworkOptions,
   createModelFiles = createWorkModelFiles, createPartitions = createAutomaticPartitions, rankProviders = null, canonical = null, ordered = null, participantIdentity = null, webWorker = null, getBlockedComputers = () => [],
   openWeightRecords = openWeightSupplyRecords }) {
   ordered = snapshotWorkOrderedParticipation(ordered, canonical, LOCAL_DOPPLER_MODELS);

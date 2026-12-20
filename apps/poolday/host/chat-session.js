@@ -14,7 +14,6 @@ import { createChatWorkspace, createRemotePermission, createSearchPermission, re
   searchPermissionWording, validPermissionWording, validateRemotePermission, executionRequirementsFor, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/chat/index.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { createInference } from '../../../shared/vendor/reploid/inference/index.js';
-import { createReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
 import { reviewModelDownloadSize } from './model-download-size.js';
 import { createModelAcquisition } from './model-acquisition.js';
@@ -99,7 +98,7 @@ export function createChatSession({
   zeroRequesterWeights = requesterWeights.zeroRequesterWeights === true,
   storage = globalThis.localStorage,
   eventTarget = globalThis.window,
-  service = createReploidDopplerRuntimeService(),
+  service = engine.wholeModel(),
   peers = null,
   swarm = null,
   partitions = null,
