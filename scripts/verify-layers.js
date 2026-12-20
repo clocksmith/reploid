@@ -109,8 +109,10 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
       reason = 'settlement is imported through its entry, settlement/index.js';
     }
     const partitionRoot = 'packages/reploid/src/mesh/partitions/';
+    // observation.js only delivers snapshots to listeners and imports nothing, so it couples no owner to another.
     const partitionDependencies = {
-      'partition-discovery.js': [partitionRoot + 'partition-contract.js', 'packages/reploid/src/transport/partition-data-channel.js'],
+      'partition-discovery.js': [partitionRoot + 'partition-contract.js', 'packages/reploid/src/transport/partition-data-channel.js',
+        'packages/reploid/src/observation.js'],
       'partition-placement.js': [partitionRoot + 'partition-contract.js'],
       'partition-reservations.js': [partitionRoot + 'partition-contract.js']
     };
