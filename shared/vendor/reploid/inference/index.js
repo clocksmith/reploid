@@ -4,8 +4,10 @@
  *   const { capabilities } = await inference.listCapabilities({ model, constraints });   // advisory, takes no prompt
  *   const plan = await inference.prepare({ model, generation, execution }, { signal });  // takes no prompt, places no charge
  *   const run = await inference.run({ planId: plan.id, requestId, input: { messages } }, { signal });
- *   for await (const event of run.events) { ... }   // admitted, output.delta, then completed | cancelled | failed
+ *   for await (const event of run.events) { ... }   // admitted, output.delta or delivery, then completed | cancelled | failed
  *   const result = await run.result;                 // { requestId, attemptId, status, output, usage, settlement, executionReceipt }
+ *
+ *   const same = await inference.attach({ requestId, afterSequence });  // rejoin a held run; sends nothing
  *
  * The host supplies two ports. `resolveRoute` describes the route a request would take, without sending
  * anything. `execute(job, controls)` runs it through the existing peer binding and must call
@@ -36,28 +38,35 @@ const MAX_RUNS = 256;
 // Request ids that ran, kept well beyond the run handles: a repeated id is never dispatched or charged again.
 const MAX_RAN = 4096;
 
+/** A run's events, kept while the run is. Each reader starts at the first event and has its own place. */
 function eventChannel() {
-  const queue = [];
-  let waiting = null, ended = false;
-  return {
-    push(event) {
-      if (ended) return;
-      if (waiting) { const resolve = waiting; waiting = null; resolve({ value: event, done: false }); }
-      else queue.push(event);
-    },
-    end() {
-      ended = true;
-      if (waiting) { const resolve = waiting; waiting = null; resolve({ value: undefined, done: true }); }
-    },
-    events: {
-      [Symbol.asyncIterator]() {
-        return {
-          next: () => queue.length ? Promise.resolve({ value: queue.shift(), done: false })
-            : ended ? Promise.resolve({ value: undefined, done: true }) : new Promise(resolve => { waiting = resolve; }),
-          return: () => { queue.length = 0; return Promise.resolve({ value: undefined, done: true }); }
-        };
-      }
+  const log = [], waiting = new Set();
+  let ended = false;
+  const wake = () => { for (const resolve of waiting) resolve(); waiting.clear(); };
+  const read = afterSequence => ({
+    [Symbol.asyncIterator]() {
+      let next = 0, stopped = false;
+      const done = { value: undefined, done: true };
+      return {
+        async next() {
+          for (;;) {
+            if (stopped) return done;
+            while (next < log.length) {
+              const event = log[next++];
+              if (event.type !== 'output.delta' || event.sequence > afterSequence) return { value: event, done: false };
+            }
+            if (ended) return done;
+            await new Promise(resolve => { waiting.add(resolve); });
+          }
+        },
+        return() { stopped = true; wake(); return Promise.resolve(done); }
+      };
     }
+  });
+  return {
+    push(event) { if (!ended) { log.push(event); wake(); } },
+    end() { ended = true; wake(); },
+    read, events: read(-1)
   };
 }
 
@@ -207,6 +216,18 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
     return handle;
   }
 
+  /** Rejoin a run this instance still holds: its events from the start, or after one output.delta sequence. Sends nothing. */
+  async function attach(input) {
+    const { requestId, afterSequence = -1, ...extra } = input ?? {};
+    if (typeof requestId !== 'string' || !Number.isSafeInteger(afterSequence) || afterSequence < -1 || Object.keys(extra).length) {
+      throw executionError('EXECUTION_REQUEST_INVALID', 'attach takes { requestId, afterSequence? }');
+    }
+    const entry = runs.get(requestId);
+    if (entry) await entry.handle;
+    if (!entry?.read) throw executionError('EXECUTION_RUN_UNKNOWN', 'No run with this requestId is held here. Nothing was sent.');
+    return entry.read(afterSequence);
+  }
+
   async function start({ planId, requestId, messages }, { signal, approve = null, context, attemptId: hostAttemptId } = {}) {
     const entry = plans.get(planId);
     if (!entry || entry.consumed || entry.expiresAtMs <= now()) {
@@ -231,23 +252,27 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
     const channel = eventChannel();
     const controller = new AbortController();
     const runSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
-    let admitted = null, refusal = null, streamed = null, sequence = 0;
+    let admitted = null, refusal = null, streamed = null, sequence = 0, delivery = 'connected';
     const emit = event => channel.push(freezeDeep(event));
+    const runHandle = result => {
+      const fields = { requestId, attemptId, planId, result, cancel: reason => controller.abort(reason ?? new Error('Cancelled by the caller')) };
+      const held = runs.get(requestId);
+      if (held) held.read = afterSequence => Object.freeze({ ...fields, events: channel.read(afterSequence) });
+      return Object.freeze({ ...fields, events: channel.events });
+    };
     const admit = route => { if (!admitted) { admitted = route; emit({ type: 'admitted', requestId, attemptId, route }); } };
     if (entry.request.secretShared) {
       const result = runSecretShared({ entry, plan, requestId, attemptId, messages, runSignal, emit, admit,
         admittedRoute: () => admitted, delta: text => emit({ type: 'output.delta', requestId, attemptId, sequence: sequence++, text }),
         finish: () => { channel.end(); plans.delete(planId); } });
-      return Object.freeze({ requestId, attemptId, planId, events: channel.events, result,
-        cancel: reason => controller.abort(reason ?? new Error('Cancelled by the caller')) });
+      return runHandle(result);
     }
     if (entry.request.protected) {
       if (!entry.pinned) throw executionError('EXECUTION_PLAN_CHANGED', 'The protected route lost its pinned backend. Nothing was sent.');
       const result = runProtected({ entry, plan, requestId, attemptId, messages, runSignal, emit, admit,
         admittedRoute: () => admitted, delta: text => emit({ type: 'output.delta', requestId, attemptId, sequence: sequence++, text }),
         finish: () => { channel.end(); plans.delete(planId); } });
-      return Object.freeze({ requestId, attemptId, planId, events: channel.events, result,
-        cancel: reason => controller.abort(reason ?? new Error('Cancelled by the caller')) });
+      return runHandle(result);
     }
     const passthrough = runContext?.controls || {};
     const controls = {
@@ -263,6 +288,14 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
         runSignal.throwIfAborted();
         if (decision === true) admit(route);
         return decision;
+      },
+      onDelivery(state) {
+        // Told only after admission, and only when it changes: the first event names the computer it is about.
+        if (admitted && state !== delivery && ['reconnecting', 'connected'].includes(state)) {
+          delivery = state;
+          emit({ type: 'delivery', requestId, attemptId, state });
+        }
+        return passthrough.onDelivery?.(state);
       },
       onDelta(envelope) {
         if (!admitted) {
@@ -306,8 +339,7 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
         return value;
       } finally { channel.end(); plans.delete(planId); }
     })();
-    return Object.freeze({ requestId, attemptId, planId, events: channel.events, result,
-      cancel: reason => controller.abort(reason ?? new Error('Cancelled by the caller')) });
+    return runHandle(result);
   }
 
   /** A protected run: no executor port, no approval callback, no readable fallback. Partial text is never a result. */
@@ -386,5 +418,5 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
       routeExtensions: { homomorphic: plan.route.protected } });
   }
 
-  return Object.freeze({ listCapabilities, prepare, run });
+  return Object.freeze({ listCapabilities, prepare, run, attach });
 }

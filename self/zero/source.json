@@ -249,8 +249,8 @@
     },
     {
       "path": "vendor/reploid/chat/execution-policy.js",
-      "bytes": 27883,
-      "sha256": "4dba68b0d545d32dc71a018f66e929d7476d24f6833323e761ac435aef6958a1"
+      "bytes": 27933,
+      "sha256": "6526df82e9ffc859f702c00a952c5455fc1f250a98eca6ef79f24234b993c78a"
     },
     {
       "path": "vendor/reploid/config/defaults.json",

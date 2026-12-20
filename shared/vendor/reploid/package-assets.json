@@ -445,8 +445,8 @@
     },
     {
       "path": "chat/execution-policy.js",
-      "bytes": 27883,
-      "sha256": "4dba68b0d545d32dc71a018f66e929d7476d24f6833323e761ac435aef6958a1"
+      "bytes": 27933,
+      "sha256": "6526df82e9ffc859f702c00a952c5455fc1f250a98eca6ef79f24234b993c78a"
     },
     {
       "path": "chat/index.js",
@@ -665,13 +665,13 @@
     },
     {
       "path": "inference/contract.js",
-      "bytes": 31262,
-      "sha256": "edad6739db7de7454a76dcefbda4c4c453d4cbdd12524b150246751185a06b47"
+      "bytes": 31274,
+      "sha256": "68caebeaa63514d4b2e26453d506f5baa3a2a2a2d8fb16967a5ef4eddce77c8b"
     },
     {
       "path": "inference/index.js",
-      "bytes": 25506,
-      "sha256": "53775b1a8a6109155aa1ac6c1600530bc99f4a8d4753ba3ef8300a29c0e28ff4"
+      "bytes": 26999,
+      "sha256": "3ee5d8bd5b77c254a67d7f77405d82aaa3fc50e6cc864ddcb2a1bb33efb870d4"
     },
     {
       "path": "inference/protected.js",
