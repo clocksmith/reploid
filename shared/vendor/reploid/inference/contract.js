@@ -100,12 +100,24 @@ export function validatePrepareRequest(input, { protectedProtocol = null, secret
   return freezeDeep({ model, generation, execution, policy });
 }
 
+const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+
+/** attach() input: the run to rejoin, and the last output.delta sequence already read. */
+export function validateAttachRequest(input) {
+  if (!object(input)) throw invalid('attach needs { requestId, afterSequence? }');
+  onlyKeys(input, ['requestId', 'afterSequence'], 'attach');
+  const { requestId, afterSequence = -1 } = input;
+  if (typeof requestId !== 'string' || !REQUEST_ID.test(requestId)) throw invalid('attach needs the requestId of a run');
+  if (!Number.isSafeInteger(afterSequence) || afterSequence < -1) throw invalid('afterSequence must be an output.delta sequence, or -1');
+  return { requestId, afterSequence };
+}
+
 /** run() input: a prepared plan, the caller's idempotency key, and the content. */
 export function validateRunRequest(input) {
   if (!object(input)) throw invalid('run needs { planId, requestId, input: { messages } }');
   onlyKeys(input, ['planId', 'requestId', 'input'], 'run');
   if (!label(input.planId)) throw invalid('planId is required');
-  if (typeof input.requestId !== 'string' || !/^[A-Za-z0-9._:-]{1,128}$/.test(input.requestId)) {
+  if (typeof input.requestId !== 'string' || !REQUEST_ID.test(input.requestId)) {
     throw invalid('requestId must be 1 to 128 letters, digits, dots, colons, underscores or hyphens');
   }
   if (!object(input.input)) throw invalid('input must be { messages }');
