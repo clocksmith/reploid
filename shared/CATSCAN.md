@@ -8,6 +8,7 @@ Serve, from one owner, browser files shared by Poolday and the agent substrate, 
 
 ## Authority
 - Owns files referenced from both the product and the substrate, as the [ownership inventory](../docs/ownership-inventory.md) assigns them from references.
+- Each file names one owning node from INTENT.md (Browser tab host, Engine adapter, Library, Hosted services, Zero or Poolday UI); other sides consume it. A file reached from several sides needs a row in `SHARED_NODES` (scripts/build-ownership-inventory.js), or `verify:ownership-inventory` fails.
 - Does not own product presentation, substrate behavior, or package implementations; `packages/reploid/src` and Doppler own those and `vendor/` delivers them.
 
 ## Scope

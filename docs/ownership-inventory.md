@@ -285,7 +285,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `config/adapter-evaluations/inkling-strict-range-string-spec-v1.json` | `shared/config/adapter-evaluations/inkling-strict-range-string-spec-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json` | `shared/config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json` | `shared/config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
-| `config/adapter-evaluations/ner-json-people-places-dates-v1.json` | `shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json` | shared | Held-out adapter evaluations the shared catalog declares and the browser tab host checks (host/adapter-evidence.js). |
+| `config/adapter-evaluations/ner-json-people-places-dates-v1.json` | `shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json` | shared | Browser tab host: held-out adapter evaluations the shared catalog declares and host/adapter-evidence.js checks. |
 | `config/blueprint-registry.json` | `self/config/blueprint-registry.json` | self | Substrate design records and their index. |
 | `config/boot-modes.js` | `self/config/boot-modes.js` | self | Reached only from substrate entries. |
 | `config/boot-seed.js` | `self/config/boot-seed.js` | self | Reached only from substrate entries. |
@@ -332,7 +332,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json` | `shared/config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json` | `shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json` | `shared/config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
-| `config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json` | `shared/config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json` | shared | Retained catalog data beside the shared catalog's manifests; the current catalog does not reference it. |
+| `config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json` | `shared/config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json` | shared | Browser tab host: retained catalog data beside the shared catalog's manifests; the current catalog does not reference it. |
 | `config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json` | `shared/config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/model-pieces/inkling-2-mini-pieces.json` | `shared/config/model-pieces/inkling-2-mini-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/model-pieces/qwen-0-8b-pieces.json` | `shared/config/model-pieces/qwen-0-8b-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
@@ -344,7 +344,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `config/module-inventory.json` | `self/config/module-inventory.json` | self | Generated VFS hydration list and module inventory read by the substrate loader. |
 | `config/module-registry.json` | `self/config/module-registry.json` | self | Reached only from substrate entries. |
 | `config/module-resolution.js` | `self/config/module-resolution.js` | self | Reached only from substrate entries. |
-| `config/ordered-participation.json` | `shared/config/ordered-participation.json` | shared | Reached from Node servers and browser entries. |
+| `config/ordered-participation.json` | `shared/config/ordered-participation.json` | shared | Browser tab host: ordered participation limits and the tab storage names they use; other sides consume it. |
 | `config/partition-generation.js` | `shared/config/partition-generation.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/partition-policy.json` | `shared/config/partition-policy.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/partition-releases.json` | `shared/config/partition-releases.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
@@ -401,10 +401,10 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `core/tool-writer.js` | `self/core/tool-writer.js` | self | Reached only from substrate entries. |
 | `core/transformers-client.js` | `self/core/transformers-client.js` | self | Reached only from substrate entries. |
 | `core/utils.js` | `shared/core/utils.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
-| `core/vendor/ACORN-LICENSE.txt` | `shared/core/vendor/ACORN-LICENSE.txt` | shared | Describes core/vendor/acorn.js. Reached from product and substrate entries. |
-| `core/vendor/acorn.js` | `shared/core/vendor/acorn.js` | shared | Reached from product and substrate entries. |
+| `core/vendor/ACORN-LICENSE.txt` | `shared/core/vendor/ACORN-LICENSE.txt` | shared | Describes core/vendor/acorn.js. Zero: the parser of the Verification Worker sandbox; other sides consume it. |
+| `core/vendor/acorn.js` | `shared/core/vendor/acorn.js` | shared | Zero: the parser of the Verification Worker sandbox; other sides consume it. |
 | `core/verification-manager.js` | `self/core/verification-manager.js` | self | Reached only from substrate entries. |
-| `core/verification-worker.js` | `shared/core/verification-worker.js` | shared | Reached from product and substrate entries. |
+| `core/verification-worker.js` | `shared/core/verification-worker.js` | shared | Zero: the Verification Worker sandbox; other sides consume it. |
 | `core/vfs-module-loader.js` | `self/core/vfs-module-loader.js` | self | Reached only from substrate entries. |
 | `core/vfs.js` | `self/core/vfs.js` | self | Reached only from substrate entries. |
 | `core/worker-agent.js` | `self/core/worker-agent.js` | self | Reached only from substrate entries. |
@@ -428,7 +428,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `experimental/openclaw-audit/audit-mesh.js` | `self/experimental/openclaw-audit/audit-mesh.js` | self | Reached only from substrate entries. |
 | `experimental/openclaw-audit/index.js` | `self/experimental/openclaw-audit/index.js` | self | Reached only from substrate entries. |
 | `experimental/openclaw-audit/self-audit.js` | `self/experimental/openclaw-audit/self-audit.js` | self | Reached only from substrate entries. |
-| `favicon.svg` | `shared/favicon.svg` | shared | Reached from product and substrate entries. |
+| `favicon.svg` | `shared/favicon.svg` | shared | Poolday UI: the site icon that Zero and X pages also show; other sides consume it. |
 | `host/adapter-evidence.js` | `shared/host/adapter-evidence.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/blake3-file-digest.js` | `shared/host/blake3-file-digest.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/blake3-file-worker.js` | `shared/host/blake3-file-worker.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
@@ -502,7 +502,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `host/document-comparison.js` | `apps/poolday/host/document-comparison.js` | apps/poolday | Reached only from product entries. |
 | `host/document-study.js` | `apps/poolday/host/document-study.js` | apps/poolday | Reached only from product entries. |
 | `host/earning/attempts.js` | `apps/poolday/host/earning/attempts.js` | apps/poolday | Reached only from product entries. |
-| `host/earning/client.js` | `shared/host/earning/client.js` | shared | Reached from Node servers and browser entries. |
+| `host/earning/client.js` | `shared/host/earning/client.js` | shared | Hosted services: the client of its earning routes; other sides consume it. |
 | `host/execution-route.js` | `apps/poolday/host/execution-route.js` | apps/poolday | Reached only from product entries. |
 | `host/file-access.js` | `self/host/file-access.js` | self | Reached only from substrate entries. |
 | `host/fleet-account.js` | `apps/poolday/host/fleet-account.js` | apps/poolday | Reached only from product entries. |
@@ -609,7 +609,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `infrastructure/replay-engine.js` | `self/infrastructure/replay-engine.js` | self | Reached only from substrate entries. |
 | `infrastructure/reverse-prompt-profile.js` | `shared/infrastructure/reverse-prompt-profile.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/scoped-model-provider.js` | `shared/infrastructure/scoped-model-provider.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
-| `infrastructure/search-response.js` | `shared/infrastructure/search-response.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/search-response.js` | `shared/infrastructure/search-response.js` | shared | Library: the environment-neutral reader of search provider replies; other sides consume it. |
 | `infrastructure/stream-parser.js` | `self/infrastructure/stream-parser.js` | self | Reached only from substrate entries. |
 | `infrastructure/telemetry-timeline.js` | `self/infrastructure/telemetry-timeline.js` | self | Reached only from substrate entries. |
 | `infrastructure/tool-call-constraint.d.ts` | `shared/infrastructure/tool-call-constraint.d.ts` | shared | Describes infrastructure/tool-call-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
@@ -634,7 +634,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `pool-entry.html` | `apps/poolday/pool-entry.html` | apps/poolday | Reached only from product entries. |
 | `pool/acceptance-pricing.js` | `shared/pool/acceptance-pricing.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/account-root-proof.js` | `shared/pool/account-root-proof.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
-| `pool/adapter-canary-publication.js` | `shared/pool/adapter-canary-publication.js` | shared | Pool records the hosted services write and check; the substrate source list or its design records name their served paths. |
+| `pool/adapter-canary-publication.js` | `shared/pool/adapter-canary-publication.js` | shared | Hosted services: signed adapter canary publications the coordinator checks; other sides consume it. |
 | `pool/adapter-evaluation.js` | `shared/pool/adapter-evaluation.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/adapter-execution-policy.d.ts` | `shared/pool/adapter-execution-policy.d.ts` | shared | Describes pool/adapter-execution-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/adapter-execution-policy.js` | `shared/pool/adapter-execution-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
@@ -717,7 +717,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `pool/fleet-presence.js` | `shared/pool/fleet-presence.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/fleet-service-client.js` | `shared/pool/fleet-service-client.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/forecast-workload.js` | `shared/pool/forecast-workload.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
-| `pool/identity-claims.js` | `shared/pool/identity-claims.js` | shared | Reached from Node servers and browser entries. |
+| `pool/identity-claims.js` | `shared/pool/identity-claims.js` | shared | Hosted services: verification of the signed participation and role claims the coordinator checks; other sides consume it. |
 | `pool/identity.js` | `shared/pool/identity.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/inference-receipt.js` | `shared/pool/inference-receipt.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/local-pack-executor.d.ts` | `apps/poolday/pool/local-pack-executor.d.ts` | apps/poolday | Describes pool/local-pack-executor.js. Reached only from product entries. |
@@ -779,7 +779,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `pool/peer-payload.js` | `apps/poolday/pool/peer-payload.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-planning.d.ts` | `apps/poolday/pool/peer-planning.d.ts` | apps/poolday | Describes pool/peer-planning.js. Reached only from product entries. |
 | `pool/peer-planning.js` | `apps/poolday/pool/peer-planning.js` | apps/poolday | Reached only from product entries. |
-| `pool/peer-protocol.js` | `shared/pool/peer-protocol.js` | shared | Reached from Node servers and browser entries. |
+| `pool/peer-protocol.js` | `shared/pool/peer-protocol.js` | shared | Hosted services: the pool coordinator's signed peer control messages; other sides consume it. |
 | `pool/peer-provider-node.js` | `apps/poolday/pool/peer-provider-node.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-receipt-agreement.js` | `apps/poolday/pool/peer-receipt-agreement.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-rendezvous.js` | `apps/poolday/pool/peer-rendezvous.js` | apps/poolday | Reached only from product entries. |
@@ -789,13 +789,13 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `pool/peer-signed-claims.js` | `apps/poolday/pool/peer-signed-claims.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-transport.js` | `apps/poolday/pool/peer-transport.js` | apps/poolday | Reached only from product entries. |
 | `pool/policy-router.js` | `apps/poolday/pool/policy-router.js` | apps/poolday | Reached only from product entries. |
-| `pool/policy-validation.js` | `shared/pool/policy-validation.js` | shared | Reached from Node servers and browser entries. |
+| `pool/policy-validation.js` | `shared/pool/policy-validation.js` | shared | Hosted services: the request policy classes the coordinator's policy router enforces; other sides consume it. |
 | `pool/pool-config.json` | `shared/pool/pool-config.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/protein-uncertainty-campaign.js` | `apps/poolday/pool/protein-uncertainty-campaign.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/provider-client.js` | `apps/poolday/pool/provider-client.js` | apps/poolday | Reached only from product entries. |
 | `pool/public-relay-proof.js` | `shared/pool/public-relay-proof.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/realized-action-value.js` | `apps/poolday/pool/realized-action-value.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `pool/reputation.js` | `shared/pool/reputation.js` | shared | Pool records the hosted services write and check; the substrate source list or its design records name their served paths. |
+| `pool/reputation.js` | `shared/pool/reputation.js` | shared | Hosted services: the pool reputation records the coordinator writes; other sides consume it. |
 | `pool/requester-client.js` | `apps/poolday/pool/requester-client.js` | apps/poolday | Reached only from product entries. |
 | `pool/research-cycle.js` | `apps/poolday/pool/research-cycle.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/retry-policy.js` | `apps/poolday/pool/retry-policy.js` | apps/poolday | Reached only from product entries. |

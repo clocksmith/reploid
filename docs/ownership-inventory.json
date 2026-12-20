@@ -1488,7 +1488,7 @@
       "served": "config/adapter-evaluations/ner-json-people-places-dates-v1.json",
       "source": "shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json",
       "owner": "shared",
-      "basis": "Held-out adapter evaluations the shared catalog declares and the browser tab host checks (host/adapter-evidence.js)."
+      "basis": "Browser tab host: held-out adapter evaluations the shared catalog declares and host/adapter-evidence.js checks."
     },
     {
       "served": "config/blueprint-registry.json",
@@ -1770,7 +1770,7 @@
       "served": "config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json",
       "source": "shared/config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json",
       "owner": "shared",
-      "basis": "Retained catalog data beside the shared catalog's manifests; the current catalog does not reference it."
+      "basis": "Browser tab host: retained catalog data beside the shared catalog's manifests; the current catalog does not reference it."
     },
     {
       "served": "config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
@@ -1842,7 +1842,7 @@
       "served": "config/ordered-participation.json",
       "source": "shared/config/ordered-participation.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: ordered participation limits and the tab storage names they use; other sides consume it."
     },
     {
       "served": "config/partition-generation.js",
@@ -2184,13 +2184,13 @@
       "served": "core/vendor/ACORN-LICENSE.txt",
       "source": "shared/core/vendor/ACORN-LICENSE.txt",
       "owner": "shared",
-      "basis": "Describes core/vendor/acorn.js. Reached from product and substrate entries."
+      "basis": "Describes core/vendor/acorn.js. Zero: the parser of the Verification Worker sandbox; other sides consume it."
     },
     {
       "served": "core/vendor/acorn.js",
       "source": "shared/core/vendor/acorn.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Zero: the parser of the Verification Worker sandbox; other sides consume it."
     },
     {
       "served": "core/verification-manager.js",
@@ -2202,7 +2202,7 @@
       "served": "core/verification-worker.js",
       "source": "shared/core/verification-worker.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Zero: the Verification Worker sandbox; other sides consume it."
     },
     {
       "served": "core/vfs-module-loader.js",
@@ -2346,7 +2346,7 @@
       "served": "favicon.svg",
       "source": "shared/favicon.svg",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Poolday UI: the site icon that Zero and X pages also show; other sides consume it."
     },
     {
       "served": "host/adapter-evidence.js",
@@ -2790,7 +2790,7 @@
       "served": "host/earning/client.js",
       "source": "shared/host/earning/client.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Hosted services: the client of its earning routes; other sides consume it."
     },
     {
       "served": "host/execution-route.js",
@@ -3432,7 +3432,7 @@
       "served": "infrastructure/search-response.js",
       "source": "shared/infrastructure/search-response.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Library: the environment-neutral reader of search provider replies; other sides consume it."
     },
     {
       "served": "infrastructure/stream-parser.js",
@@ -3582,7 +3582,7 @@
       "served": "pool/adapter-canary-publication.js",
       "source": "shared/pool/adapter-canary-publication.js",
       "owner": "shared",
-      "basis": "Pool records the hosted services write and check; the substrate source list or its design records name their served paths."
+      "basis": "Hosted services: signed adapter canary publications the coordinator checks; other sides consume it."
     },
     {
       "served": "pool/adapter-evaluation.js",
@@ -4080,7 +4080,7 @@
       "served": "pool/identity-claims.js",
       "source": "shared/pool/identity-claims.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Hosted services: verification of the signed participation and role claims the coordinator checks; other sides consume it."
     },
     {
       "served": "pool/identity.js",
@@ -4452,7 +4452,7 @@
       "served": "pool/peer-protocol.js",
       "source": "shared/pool/peer-protocol.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Hosted services: the pool coordinator's signed peer control messages; other sides consume it."
     },
     {
       "served": "pool/peer-provider-node.js",
@@ -4512,7 +4512,7 @@
       "served": "pool/policy-validation.js",
       "source": "shared/pool/policy-validation.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Hosted services: the request policy classes the coordinator's policy router enforces; other sides consume it."
     },
     {
       "served": "pool/pool-config.json",
@@ -4548,7 +4548,7 @@
       "served": "pool/reputation.js",
       "source": "shared/pool/reputation.js",
       "owner": "shared",
-      "basis": "Pool records the hosted services write and check; the substrate source list or its design records name their served paths."
+      "basis": "Hosted services: the pool reputation records the coordinator writes; other sides consume it."
     },
     {
       "served": "pool/requester-client.js",
