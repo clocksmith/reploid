@@ -169,6 +169,57 @@ it('asks the caller again after a lost connection, and nothing is sent until the
   expect(await collect(run.events)).toEqual(['admitted', 'one ', 'two', 'completed']);
 });
 
+it('joins a request sent twice at once into one run, which either sender and an early cancel can reach', async () => {
+  const allowed = deferred(), { client, post, seen } = await boot({ gate: new Promise(() => {}),
+    authorize: async ({ action }) => { if (action === 'chat.execute') await allowed.promise; return true; } });
+  const plan = await client().prepare({ model: { id: model.id, identity: model.identity }, execution });
+  const other = await client().prepare({ model: { id: model.id, identity: model.identity }, execution });
+  const send = planId => client().run({ planId, requestId: 'twice', input: { messages } });
+  const both = [send(plan.id), send(plan.id)], mismatched = send(other.id);
+  await new Promise(resolve => { setTimeout(resolve, 30); });
+  allowed.resolve();
+  await expect(mismatched).rejects.toMatchObject({ code: 'EXECUTION_REQUEST_INVALID' });
+  const [first, second] = await Promise.all(both);
+  expect(second.attemptId).toBe(first.attemptId);
+  second.cancel();
+  expect(await Promise.all([first.result, second.result])).toMatchObject([{ status: 'cancelled' }, { status: 'cancelled' }]);
+  expect(seen.generated).toBe(1);
+
+  const waiting = deferred(), early = await boot({ gate: new Promise(() => {}),
+    authorize: async ({ action }) => { if (action === 'chat.execute') await waiting.promise; return true; } });
+  const sending = start(early.client(), 'early');
+  await new Promise(resolve => { setTimeout(resolve, 30); });
+  const cancelling = early.post('cancel', { requestId: 'early' });
+  waiting.resolve();
+  expect((await cancelling).status).toBe(200);
+  expect(await (await sending).result).toMatchObject({ status: 'cancelled' });
+  expect((await post('cancel', { requestId: 'never-sent' })).status).toBe(404);
+});
+
+it('keeps trying while the server is unavailable, and stops at once when it is refused', async () => {
+  const { client } = await boot({ parts: ['a', 'b', 'c'] });
+  const answering = responses => {
+    const link = breaking(2, 1), calls = [];
+    return { calls, fetch: async (url, options) => {
+      if (url.endsWith('/attach') && responses.length) { calls.push('attach'); return responses.shift(); }
+      return link.fetch(url, options);
+    } };
+  };
+  const unavailable = () => Response.json({ error: { code: 'unavailable', message: 'Restarting' } }, { status: 503 });
+  const passing = answering([unavailable(), new Response('<html>', { status: 502 })]);
+  expect(await collect((await start(client('ann', { fetch: passing.fetch }), 'comes-back')).events)).toEqual(['admitted', 'a', 'b', 'c', 'completed']);
+  const page = () => new Response('<html>not here</html>', { status: 404 });
+  const refused = answering([page(), page(), page()]);
+  await expect((await start(client('ann', { fetch: refused.fetch }), 'refused')).result).rejects.toMatchObject({ status: 404 });
+  expect(refused.calls).toHaveLength(1);
+});
+
+it('reports an answer over the output limit as failed, and stops the provider', async () => {
+  const { client, seen } = await boot({ parts: ['x'.repeat(16001), 'never'], gate: new Promise(() => {}) });
+  expect(await (await start(client(), 'too-much')).result).toMatchObject({ status: 'failed', output: null, error: { message: 'Output text limit exceeded' } });
+  expect(seen.signals[0].aborted).toBe(true);
+});
+
 it('cancels a run no client comes back for, and a longer one at the time limit', async () => {
   const { post, client, seen } = await boot({ gate: new Promise(() => {}), inference: { detachMs: 40 } });
   const plan = await client().prepare({ model: { id: model.id, identity: model.identity }, execution });

@@ -56,6 +56,8 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
   /** Plans and runs belong to the authenticated subject that made them. */
   function callerOf(subject) {
     let caller = callers.get(subject);
+    // The caller heard from longest ago is the first to go.
+    if (caller) { callers.delete(subject); callers.set(subject, caller); }
     if (!caller) {
       if (callers.size >= MAX_CALLERS) {
         const idle = [...callers].find(([, value]) => ![...active].some(entry => entry.caller === value));
@@ -96,6 +98,7 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     entry.readers.add(res);
     const heartbeat = setInterval(() => { if (!res.destroyed) res.write(': waiting\n\n'); }, HEARTBEAT_MS);
     try {
+      if (res.destroyed) return;
       res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' });
       res.write(frame('run', { requestId, attemptId, planId }));
       if (entry.approval) ask(res, entry.approval);
@@ -142,16 +145,21 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     const { planId, requestId, messages } = validateRunRequest(input);
     // The same request again joins its run, or is refused for the reason the API gives; it never starts a second one.
     const known = caller.entries.get(requestId);
-    if (known) { await caller.inference.run(input); return known; }
+    if (known) { await known.ready; await caller.inference.run(input); return known; }
     const pin = caller.plans.get(planId);
     const model = pin && servedWholeModel(participant, pin);
     if (pin && !model) throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'No ready provider serves this model. Nothing was sent.');
     if (JSON.stringify(messages).length > policy.inputLimits.maxInputCharacters) throw fail(400, 'Input text limit exceeded');
     if (admitted.size >= policy.inputLimits.maxConcurrentAttempts) throw fail(429, 'Requester admission unavailable');
     const attemptId = randomUUID().replaceAll('-', '');
-    const entry = { caller, run: null, readers: new Set(), approval: null, detached: null };
+    const ready = Promise.withResolvers();
+    ready.promise.catch(() => {});
+    const entry = { caller, run: null, ready: ready.promise, readers: new Set(), approval: null, detached: null };
     // The slot is held until the run ends, not until this connection does.
+    // Both are taken before anything is awaited, so the same request sent twice at once finds this entry.
     admitted.add(entry);
+    active.add(entry);
+    caller.entries.set(requestId, entry);
     const settle = () => { admitted.delete(entry); active.delete(entry); clearTimeout(entry.detached); clearTimeout(entry.deadline); };
     try {
       // An unknown plan has no model to authorize; the API refuses it below.
@@ -162,10 +170,8 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
       const stop = new AbortController();
       const controls = { principal: caller.principal, onDelta({ text }) {
         written += text.length;
-        if (written > policy.inputLimits.maxOutputCharacters) { const error = Error('Output text limit exceeded'); stop.abort(error); throw error; }
+        if (written > policy.inputLimits.maxOutputCharacters) throw Error('Output text limit exceeded');
       } };
-      caller.entries.set(requestId, entry);
-      active.add(entry);
       const started = await caller.inference.run(input, { context: { controls }, attemptId, signal: stop.signal,
         approve: (preview, route) => approveDisclosure(entry, request, approval === 'caller', preview, route, stop.signal) });
       // Every stop goes through one signal, so it also ends a wait for the caller's approval.
@@ -177,12 +183,14 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
         if (!ended) break;
         caller.entries.delete(ended[0]);
       }
+      ready.resolve();
       return entry;
-    } catch (error) { settle(); if (!entry.run) caller.entries.delete(requestId); throw error; }
+    } catch (error) { settle(); caller.entries.delete(requestId); ready.reject(error); throw error; }
   }
 
-  const entryOf = (caller, requestId) => {
+  const entryOf = async (caller, requestId) => {
     const entry = typeof requestId === 'string' ? caller.entries.get(requestId) : null;
+    await entry?.ready.catch(() => {});
     if (!entry?.run) throw unknownRun();
     return entry;
   };
@@ -205,12 +213,12 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     async attach(caller, body) {
       const { requestId, afterEvent = -1 } = fields(body, ['requestId', 'afterEvent']);
       if (!Number.isSafeInteger(afterEvent) || afterEvent < -1) throw executionError('EXECUTION_REQUEST_INVALID', 'afterEvent must be an event number, or -1');
-      return { entry: entryOf(caller, requestId), afterEvent };
+      return { entry: await entryOf(caller, requestId), afterEvent };
     },
     async approve(caller, body, res) {
       const { requestId, approvalId, approved } = fields(body, ['requestId', 'approvalId', 'approved']);
       if (typeof approved !== 'boolean') throw executionError('EXECUTION_REQUEST_INVALID', 'approved must be true or false');
-      const { approval } = entryOf(caller, requestId);
+      const { approval } = await entryOf(caller, requestId);
       if (!approval || approval.id !== approvalId) throw fail(409, 'This approval is no longer waiting');
       approval.decide(approved);
       json(res, 200, { requestId, approvalId, approved });
@@ -218,7 +226,7 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     async cancel(caller, body, res) {
       const { requestId } = fields(body, ['requestId']);
       // The person's own stop: an accounted requester settles its hold instead of leaving the answer to be recovered.
-      entryOf(caller, requestId).run.cancel(Object.assign(new Error('Cancelled by the caller'), { requesterStop: true }));
+      (await entryOf(caller, requestId)).run.cancel(Object.assign(new Error('Cancelled by the caller'), { requesterStop: true }));
       json(res, 200, { requestId, cancelling: true });
     }
   };
