@@ -1,5 +1,5 @@
 import { fail, object, freeze } from './text-request-values.js';
-import { compileExecutionRequirements, requesterEdges, EXECUTION_BACKENDS } from '../shared/vendor/reploid/chat/execution-policy.js';
+import { compileExecutionRequirements, requesterEdges, EXECUTION_BACKENDS } from '../shared/vendor/reploid/execution/index.js';
 import { SERVICE_CREDIT_REFUSAL_STATUS } from './fleet/contract.js';
 import { sendIntentArtifact, sendIntentRefusal, validateSendIntent } from '../shared/vendor/reploid/chat/index.js';
 

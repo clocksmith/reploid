@@ -16,7 +16,7 @@ import path from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createSigningIdentity, createPeerIdFromPublicJwk, normalizeParticipantPublicKey, participantIdFor } from '../../shared/vendor/reploid/artifacts/index.js';
-import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
+import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/settlement/index.js';
 import { readOwnFile } from './computer-identity.js';
 import { assert } from './contract.js';
 

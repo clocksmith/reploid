@@ -4,12 +4,10 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createInference, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
-import { EXECUTION_BACKENDS } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { EXECUTION_BACKENDS, partitionAdapterIdentities, assertSettingsSupported, effectiveRequestDigest,
+  normalizeGenerationSettings, createMeshOperationEnvelope, MESH_OPERATION_GRANT_SCHEMA } from '../../shared/vendor/reploid/execution/index.js';
 import { canonicalize, verifyReceipt, matchesWholeModelReceipt } from '../../shared/vendor/reploid/artifacts/index.js';
-import { partitionAdapterIdentities } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
-import { assertSettingsSupported, effectiveRequestDigest, normalizeGenerationSettings } from '../../shared/vendor/reploid/mesh/generation-settings.js';
 import { hasReversePromptTemplate } from '../../shared/infrastructure/reverse-prompt-profile.js';
-import { createMeshOperationEnvelope, MESH_OPERATION_GRANT_SCHEMA } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 import { PROFILE } from './rules.js';
 
 const digest = /^sha256:[a-f0-9]{64}$/;

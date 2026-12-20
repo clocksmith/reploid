@@ -1,4 +1,4 @@
-import { disclosureOrigin } from '../../shared/vendor/reploid/retrieval/disclosure-path.js';
+import { disclosureOrigin } from '../../shared/vendor/reploid/retrieval/index.js';
 /**
  * @fileoverview Bounded server-side page fetch for cited search results. Only http(s) to public addresses:
  * every hop's addresses are checked inside the socket's own DNS lookup, so a rebinding answer cannot reach a

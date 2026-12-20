@@ -1,6 +1,6 @@
 import http from 'node:http';
 import https from 'node:https';
-import { bindExecutionRoute, requestExecutionPolicy, assertAvailableExecutionPolicy, sameExecutionBinding } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { bindExecutionRoute, requestExecutionPolicy, assertAvailableExecutionPolicy, sameExecutionBinding } from '../../shared/vendor/reploid/execution/index.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 
 const assert = (ok, message) => { if (!ok) throw Error(message); };

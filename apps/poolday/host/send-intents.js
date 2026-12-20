@@ -12,7 +12,7 @@
  * - `claim(intentId, { model | artifact, threadId })` is the check right before dispatch: it consumes the intent and
  *   returns null when it may be dispatched now, else the refusal; a refused intent is gone too.
  */
-import { createSendIntent, sendIntentArtifact, sendIntentRefusal, validateSendIntent } from '../../../shared/vendor/reploid/chat/send-intent.js';
+import { createSendIntent, sendIntentArtifact, sendIntentRefusal, validateSendIntent } from '../../../shared/vendor/reploid/chat/index.js';
 
 /** The browser host's parser for an intent record: the shared validator. */
 export const readSendIntent = value => validateSendIntent(value);

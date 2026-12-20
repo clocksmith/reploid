@@ -328,3 +328,5 @@ export function selectPassage(input: { text: string; query?: string; maxCharacte
 export function sha256Text(text: string): Promise<string>;
 export const PAGE_FETCH_POLICY: { id: string; version: string; maxBytes: number; timeoutMs: number; maxRedirects: number;
   maxUrlCharacters: number; contentTypes: string[]; unsupportedContentTypes: string[] };
+export { SEARCH_DISCLOSURE_PROTOCOL, BRAVE_SEARCH_ORIGIN, CONTRIBUTOR_SEARCH_ORIGINS, disclosureOrigin, serverSearchPath,
+  contributorSearchPath } from './disclosure-path.js';

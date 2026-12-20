@@ -12,7 +12,7 @@
  * outcomes or rewards, and conversation text never travels.
  */
 import { createDeviceRegistrationProof, createSessionBinding } from '../../../../shared/vendor/reploid/artifacts/index.js';
-import { createAttemptEvidenceSigner } from '../../../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
+import { createAttemptEvidenceSigner } from '../../../../shared/vendor/reploid/settlement/index.js';
 
 export const EARNING_CLIENT_SCHEMA = 'reploid.earning-client/v1';
 const OUTBOX = 'outbox';

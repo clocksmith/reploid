@@ -8,7 +8,9 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { createInterface } from 'node:readline';
 import { engine } from '../engine/index.js';
-import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, EXECUTION_BACKENDS } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute,
+  sameExecutionBinding, EXECUTION_BACKENDS, MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA, partitionAdapterIdentities,
+  meshOperationOffer } from '../../shared/vendor/reploid/execution/index.js';
 import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
 import { signGenerationTerminal, hashJson } from '../../shared/vendor/reploid/artifacts/index.js';
 import { createNativeParticipant, createNativeRtcAdapter, createNativeGpuHost, readNativeRoomTokenFile } from '../native-participant.js';
@@ -24,7 +26,6 @@ import { heldStatementProblem, readPinnedCoordinatorKey, takeSettlementStatement
 import { isCompletedOutcome } from './outcomes.js';
 import { buildTradeExport, buildTradeReceipt } from './trade-records.js';
 import { openTradeRecordStore, summarizeTradeRecords } from './trade-record-store.js';
-import { MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 import { createStageHistory } from './stage-history.js';
 import { openStageOwner } from './stage-owner.js';
 import { createFleetExecutionAdmission } from './execution-admission.js';
@@ -34,9 +35,7 @@ import { computerFromLedgerRow, isComputer } from '../computer-records.js';
 export { createFairLaneScheduler } from './fair-lane-scheduler.js';
 import { assert, digest, fleetCreditQuote, text, same } from './contract.js';
 import { openComputerIdentity, readOwnFile } from './computer-identity.js';
-import { partitionAdapterIdentities } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
-import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
-import { meshOperationOffer } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
+import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/settlement/index.js';
 
 export { openComputerIdentity, readOwnFile };
 

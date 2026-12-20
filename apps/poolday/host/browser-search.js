@@ -10,8 +10,7 @@
  * Nothing here selects another provider. */
 import config from '../config/browser-search.json' with { type: 'json' };
 import { BROWSER_SEARCH_COPY } from '../config/browser-search-copy.js';
-import { PAGE_FETCH_POLICY, RETRIEVAL_ACCESS_LOST } from '../../../shared/vendor/reploid/retrieval/index.js';
-import { disclosureOrigin } from '../../../shared/vendor/reploid/retrieval/disclosure-path.js';
+import { PAGE_FETCH_POLICY, RETRIEVAL_ACCESS_LOST, disclosureOrigin } from '../../../shared/vendor/reploid/retrieval/index.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { createBrowserWebAccess } from './web-access.js';
 

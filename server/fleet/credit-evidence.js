@@ -1,10 +1,7 @@
 import { verifyGenerationTerminal, GENERATION_TERMINAL_SCHEMAS, verifyReceipt, normalizeParticipantPublicKey } from '../../shared/vendor/reploid/artifacts/index.js';
-import {
-  MAX_UNACKNOWLEDGED_OUTPUTS, verifyStageReceipt, verifyOutputAcknowledgment, attemptRouteHash, outputChainGenesis
-} from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
-import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
+import { MAX_UNACKNOWLEDGED_OUTPUTS, verifyStageReceipt, verifyOutputAcknowledgment, attemptRouteHash, outputChainGenesis } from '../../shared/vendor/reploid/settlement/index.js';
+import { canonicalRouteAttemptBinding, MESH_OPERATION_UNITS } from '../../shared/vendor/reploid/execution/index.js';
 import { assert, same, integer } from './contract.js';
-import { MESH_OPERATION_UNITS } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
 import { SETTLEMENT_STOP_SCHEMA, verifySettlementFault, verifySettlementStop } from './settlement-terms.js';
 import { SETTLEMENT_RULES, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V2, SETTLEMENT_RULE_SETS, UNFINISHED_ANSWER_TERMS } from './credit-shares.js';
 

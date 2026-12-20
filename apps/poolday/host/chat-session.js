@@ -34,7 +34,7 @@ import { conversationPin } from './decisions/attempt-computer.js';
 import { createSendIntentStore } from './send-intents.js';
 import { renderToolTurn, toolTransportFor } from './tool-transport.js';
 // The shared tool declaration this host registers for search.
-import { WEB_SEARCH_TOOL, webSearchQuery } from '../../../shared/vendor/reploid/retrieval/search-tool.js';
+import { WEB_SEARCH_TOOL, webSearchQuery } from '../../../shared/vendor/reploid/retrieval/index.js';
 
 /** The thread's requirements with the route its model and execution location stand for. */
 const withRoute = (requirements, request) => requirements.route === 'local' ? requirements

@@ -1,5 +1,5 @@
 /** Exact, host-approved operations. Private task context is never passed to discovery. */
-import { assertAvailableExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
+import { assertAvailableExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
 import { OPERATION_CONSENT_SCHEMA, operationObserverEvidence } from '../../../shared/vendor/reploid/mesh/jobs/operation-privacy.js';
 import config from '../../../shared/pool/pool-config.json' with { type: 'json' };
 import policy from '../../../shared/config/work-profile.json' with { type: 'json' };

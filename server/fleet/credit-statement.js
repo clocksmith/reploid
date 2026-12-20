@@ -18,12 +18,12 @@ import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { canonicalize, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/index.js';
-import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/mesh/partitions/partition-contract.js';
+import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/execution/index.js';
 import { checkPaidPublication, checkFeeCommitment, publicFee, verifyFeeConsent } from './adapter-fee.js';
 import { assert, fleetCreditQuote, creditPolicy, digest, enrollComputers, FLEET_SERVICE_REQUEST_SCHEMA, integer, same, text } from './contract.js';
 import { forfeitRules, releaseWindowPassed, verifyClaimedFault, verifyCreditEvidence, verifyPartitionComponents } from './credit-evidence.js';
 import { accountSettlement, creditSettlementDeltas, settledCreditUnits, UNFINISHED_ANSWER_TERMS, UNFINISHED_TERMS_OF_RULES } from './credit-shares.js';
-import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
+import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../shared/vendor/reploid/settlement/index.js';
 
 export const FLEET_CREDIT_STATEMENT_SCHEMA = 'reploid.fleet-credit-statement/v1';
 export const FLEET_CREDIT_STATEMENT_V2_SCHEMA = 'reploid.fleet-credit-statement/v2';

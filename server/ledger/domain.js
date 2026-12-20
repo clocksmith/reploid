@@ -10,7 +10,7 @@ import { collectUnknownKeys } from '../input-validation.js';
  */
 
 import { canonicalJson, hashCanonical, sha256Hex } from '../hashing.js';
-import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
+import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../shared/vendor/reploid/settlement/index.js';
 
 export const PRODUCT_ECONOMICS_CONTRACT_ID = 'reploid.product-economics/1.5.0';
 export const ACCOUNT_SCHEMA = 'reploid.credit-account/v1';

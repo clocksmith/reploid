@@ -90,6 +90,14 @@ describe('lazy installed-library boot boundary', () => {
     expect(response.headers.get('x-vfs-source')).toBe('true');
   });
 
+  it.each(['x', 'zero'])('loads a library file a saved %s instance lacks from the site and keeps its own copies', async surface => {
+    const own = '/vendor/reploid/artifacts/identity.js';
+    const loader = createLoader({ [own]: 'export const saved = true;' }, surface);
+    expect(await (await loader.request(`${own}?instance=test`)).text()).toBe('export const saved = true;');
+    expect(loader.fetch).not.toHaveBeenCalled();
+    expect(await (await loader.request('/vendor/reploid/artifacts/index.js?instance=test')).text()).toBe('export const loaded = true;');
+  });
+
   it.each(['export', 'manifest'])('loads the owned image %s module through its canonical browser alias', async name => {
     const source = `export const ${name === 'export' ? 'exportSelfImage' : 'manifest'} = true;`;
     const loader = createLoader({ [`/self/image/${name}.js`]: source }, 'x');

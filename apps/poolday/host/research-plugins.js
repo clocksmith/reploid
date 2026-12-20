@@ -1,5 +1,5 @@
 import { openPluginSession } from '../../../shared/vendor/reploid/plugins/index.js';
-import { validateExecutionPolicy, createExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
+import { validateExecutionPolicy, createExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
 import { createPeerInference } from '../providers/peer-inference.js';
 import { offerAvailability, offersOfPeer } from './computer-records.js';
 import { modelImitationPlugin } from '../plugins/model-imitation/plugin.js';

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../apps/poolday/host/partition-release.js';
-import { createExecutionPolicy, compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, PROTECTIONS, PROTECTION_ROUTES } from '../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy, compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, PROTECTIONS,
+  PROTECTION_ROUTES, partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
 import { createInference, describeDisclosure, FREE } from '../shared/vendor/reploid/inference/index.js';
-import { partitionAdapterIdentities } from '../shared/vendor/reploid/mesh/partitions/partition-contract.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import chatModels from '../shared/config/chat-models.json' with { type: 'json' };
 import { sendIntentArtifact, sendIntentPermits, sendIntentRefusal, validateSendIntent } from '../shared/vendor/reploid/chat/index.js';

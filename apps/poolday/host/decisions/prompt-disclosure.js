@@ -7,8 +7,8 @@
  * module changes no visible text; picking one wording per case is the owner's decision
  * (tests/unit/prompt-disclosure.test.js pins every wording, site by site).
  */
-import { EXECUTION_BACKENDS } from '../../../../shared/vendor/reploid/chat/execution-policy.js';
-import { PROTECTION_DISPLAY, SPLIT_DISPLAY, splitReadersLine } from '../../../../shared/vendor/reploid/inference/protections.js';
+import { EXECUTION_BACKENDS } from '../../../../shared/vendor/reploid/execution/index.js';
+import { PROTECTION_DISPLAY, SPLIT_DISPLAY, splitReadersLine } from '../../../../shared/vendor/reploid/inference/index.js';
 
 /**
  * Where each wording is shown:

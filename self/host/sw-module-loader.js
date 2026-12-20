@@ -98,6 +98,8 @@ const NETWORK_FALLBACK_PATHS = new Set([
   '/swarm.js',
   '/tool-runner.js'
 ]);
+// Used only for a file the instance was saved without; its own copy always wins. The library is here because a newer
+// pool or communication module from the site can import a library file that an older instance never had.
 const NETWORK_FALLBACK_PREFIXES = [
   '/capabilities/communication/',
   '/config/',
@@ -106,6 +108,7 @@ const NETWORK_FALLBACK_PREFIXES = [
   '/lab/',
   '/capsule/',
   '/pool/',
+  '/vendor/reploid/',
   '/ui/pool-home/',
   '/ui/reploid-home/',
   '/ui/boot-home/',

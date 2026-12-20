@@ -3,9 +3,8 @@ import { createHttpRequestOwner } from './http-request-owner.js';
 import { fail, assert, object, freeze } from './text-request-values.js';
 import { parseExecutionExtension, sendIntentFailure, executionFailure, STANDARD_HTTP_EXECUTION, EXECUTION_ERROR_STATUS, CREDIT_REFUSAL_STATUS, creditRefusalOf,
   creditRefusalFields } from './text-request-options.js';
-import { canonicalPartitionJson, partitionAdapterIdentities } from '../shared/vendor/reploid/mesh/partitions/partition-contract.js';
-import { requireGenerationCapability, tokenUsage } from '../shared/vendor/reploid/mesh/partitions/partition-generation-request.js';
-import { assertSettingsSupported, normalizeGenerationSettings } from '../shared/vendor/reploid/mesh/generation-settings.js';
+import { canonicalPartitionJson, partitionAdapterIdentities, requireGenerationCapability, tokenUsage, assertSettingsSupported,
+  normalizeGenerationSettings } from '../shared/vendor/reploid/execution/index.js';
 import { TOOL_CALL_OPEN } from '../shared/infrastructure/output-constraint.js';
 import { parseToolCallOutput, toolCallId } from '../shared/infrastructure/tool-call-format.js';
 /** Text-only HTTP projection of admitted whole-model and partition routes. No model fallback. */

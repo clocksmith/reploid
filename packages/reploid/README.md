@@ -25,6 +25,8 @@ charter states what it owns and guarantees; the table only says where to look.
 | @reploid/core/jobs | Complete-job contracts, requester, provider, verification, durable journals and independent embedding units | [jobs](src/mesh/jobs/CATSCAN.md) |
 | @reploid/core/custody | Authorized artifact transfer and reconstruction | [custody](src/artifacts/custody/CATSCAN.md) |
 | @reploid/core/artifacts | Canonical JSON, digests, signing identities and the signed records computers exchange |  |
+| @reploid/core/execution | The contracts of one request: policy, offers, generation settings, split stages and the peer operation envelope |  |
+| @reploid/core/settlement | Signed terms, stage receipts, acknowledgments and the charge of one attempt | [settlement](src/settlement/CATSCAN.md) |
 | @reploid/core/errors | Shared local operational error identity; domain codes and wire validation remain owned by their components |  |
 | @reploid/core/cancellation | The one abort race: stop awaiting borrowed work on abort or deadline; the work itself keeps running until its owner settles it |  |
 | @reploid/core/contracts | Canonical computer, offer, connection-assistance and operation-role records, their identifiers and older wire forms |  |

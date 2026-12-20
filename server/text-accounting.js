@@ -7,7 +7,7 @@ import { billableEventIdFor } from './ledger/attempt-outcomes.js';
 import { conversionHash } from './ledger/conversion/records.js';
 import { createTrialAdmission } from './trial-admission.js';
 import { verifyGenerationTerminal, verifyReceipt, getReceiptPayload, matchesWholeModelReceipt, hashJson } from '../shared/vendor/reploid/artifacts/index.js';
-import { partitionAdapterIdentities } from '../shared/vendor/reploid/mesh/partitions/partition-contract.js';
+import { partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
 
 export const TEXT_ACCOUNTING_COLLECTIONS = Object.freeze({ jobs: 'text_accounting_jobs', receipts: 'text_accounting_receipts' });
 const assert = (ok, message, status = 409) => { if (!ok) throw Object.assign(Error(message), { status }); };

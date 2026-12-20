@@ -1,7 +1,7 @@
 /** Stable UI pseudonyms, not authenticated owner names or hardware identity. */
 const sessions = new WeakMap();
 const createRegistry = () => ({ labels: new Map(), identities: new Map(), attempts: new Map(), names: new Map(), blocked: new Set() });
-import { participantLabel } from '../../../../shared/vendor/reploid/mesh/computer-identity.js';
+import { participantLabel } from '../../../../shared/vendor/reploid/mesh/index.js';
 export { participantLabel };
 
 export function setComputerNames(session, names) {

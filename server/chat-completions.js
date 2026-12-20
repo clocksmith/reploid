@@ -2,7 +2,7 @@
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { createTextRequester } from './text-requester.js';
 import { fail, object, freeze } from './text-request-values.js';
-import { normalizeGenerationSettings } from '../shared/vendor/reploid/mesh/generation-settings.js';
+import { normalizeGenerationSettings } from '../shared/vendor/reploid/execution/index.js';
 import { assertSupportedSchema } from '../shared/infrastructure/output-constraint.js';
 
 const DESCRIPTIVE_KEYWORDS = ['$schema', '$id', '$comment', 'default', 'examples'];

@@ -7,7 +7,7 @@ import { createWorkResidentProvider } from '../providers/work-resident-provider.
 import { createWorkAdapterResolver } from '../providers/work-adapter.js';
 import { generateOnPeer } from '../providers/peer-inference.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
-import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/mesh/generation-settings.js';
+import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/execution/index.js';
 import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
 import executionPolicy from '../../../shared/config/chat-execution-policy.json' with { type: 'json' };
 import { captureFailedRun } from '../pool/failure-capture.js';

@@ -1,3 +1,4 @@
+import type { RouteAttemptBinding } from '../../packages/reploid/src/execution/index.js';
 import type { SigningIdentity } from '../../packages/reploid/src/artifacts/index.js';
 import { createReploid, type AgentStatus, type GenerationResult, type AgentCheckpoint } from '../../packages/reploid/src/agent/index.js';
 import { createMemoryStore, createVfs } from '../../packages/reploid/src/adapters/browser.js';
@@ -129,3 +130,4 @@ resolveConfig({ request: { agent: { retryDelayMs: 1 } } });
 resolveConfig({ request: { agent: {} } });
 
 export type PublishedSigningIdentity = SigningIdentity;
+export type PublishedRouteAttempt = RouteAttemptBinding;

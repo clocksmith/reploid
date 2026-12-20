@@ -3,8 +3,8 @@
  * then stored on the thread (or on the draft for a new one). Moved here from the conversation controller
  * (conversation-controller.js), which composes it. The session stores the policy; this only stages the choice.
  */
-import { executionRequirementsFor, validateExecutionPolicy } from '../../../../shared/vendor/reploid/chat/execution-policy.js';
-import { PROTECTION_DISPLAY } from '../../../../shared/vendor/reploid/inference/protections.js';
+import { executionRequirementsFor, validateExecutionPolicy } from '../../../../shared/vendor/reploid/execution/index.js';
+import { PROTECTION_DISPLAY } from '../../../../shared/vendor/reploid/inference/index.js';
 import { availablePartitionRoute, currentPartitionRoute } from '../partition-release.js';
 import { locationForRoute } from '../execution-route.js';
 import { conversationRoute, presetForPolicy, policyForPreset } from '../../ui/pool-home/privacy-controls.js';

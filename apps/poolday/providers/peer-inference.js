@@ -10,7 +10,7 @@
  * Reploid peer inference. They keep their own paths in work-network-provider.js and never pass through here.
  */
 import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/inference/index.js';
-import { executionRequirementsFor } from '../../../shared/vendor/reploid/chat/execution-policy.js';
+import { executionRequirementsFor } from '../../../shared/vendor/reploid/execution/index.js';
 import { readWorkGenerationCompletion } from './work-generation-completion.js';
 
 const adapterIdentitiesOf = model => (model.adapters || []).map(adapter => adapter.identity);

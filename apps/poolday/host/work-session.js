@@ -3,7 +3,7 @@
  * objective grants, network placement, local records and per-thread lifetime.
  * Whole-request compatibility execution does not imply signed Pack admission.
  */
-import { assertAvailableExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, compileExecutionRequirements } from '../../../shared/vendor/reploid/chat/execution-policy.js';
+import { assertAvailableExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, compileExecutionRequirements } from '../../../shared/vendor/reploid/execution/index.js';
 import { createReploid } from '../../../shared/vendor/reploid/agent/index.js';
 import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
 import protocol from '../../../shared/vendor/reploid/agent/protocol.json' with { type: 'json' };

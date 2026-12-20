@@ -5,7 +5,7 @@ import { createNativeWholeModel } from './native-whole-model.js';
 import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../apps/poolday/host/work-partition-plan.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
 import { createPeerIdFromPublicJwk, signGenerationTerminal, createCustodyKeyCertifier } from '../shared/vendor/reploid/artifacts/index.js';
-import { createAttemptEvidenceSigner } from '../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
+import { createAttemptEvidenceSigner } from '../shared/vendor/reploid/settlement/index.js';
 import bootstrap from '../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveConfig, requireResolvedConfig } from '../shared/vendor/reploid/config/index.js';
 import profile from '../shared/config/reploid-library.json' with { type: 'json' };
@@ -14,7 +14,7 @@ import { openNativeGenerationJournal } from './native-generation-journal.js';
 import { createModelAdapterResolver } from '../shared/vendor/reploid/adapters/model-adapter.js';
 import { TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, createAutomaticPartitions, createPeerGenerationMesh, createPartitionNetwork, requestTargetScore }
   from '../shared/vendor/reploid/mesh/index.js';
-import { attachMeshOperations, dispatchMeshOperation, requestMeshOperation } from '../shared/vendor/reploid/mesh/operation-envelope.js';
+import { attachMeshOperations, dispatchMeshOperation, requestMeshOperation } from '../shared/vendor/reploid/execution/index.js';
 import { createWholeModelRequester } from './whole-model-requester.js';
 import { openNativeCanonicalEpochs } from './native-canonical-epochs.js';
 import { createWebAccessNetwork } from '../shared/vendor/reploid/mesh/web-access-network.js';

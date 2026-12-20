@@ -1,5 +1,4 @@
-import { identifyComputer } from '../../../shared/vendor/reploid/mesh/computer-identity.js';
-import { captureGpuSignature, compareGpuSignatures } from '../../../shared/vendor/reploid/mesh/gpu-signature.js';
+import { identifyComputer, captureGpuSignature, compareGpuSignatures } from '../../../shared/vendor/reploid/mesh/index.js';
 import policy from '../config/computer-preferences.json' with { type: 'json' };
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';

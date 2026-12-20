@@ -110,6 +110,14 @@
       "types": "./src/artifacts/index.d.ts",
       "import": "./src/artifacts/index.js"
     },
+    "./execution": {
+      "types": "./src/execution/index.d.ts",
+      "import": "./src/execution/index.js"
+    },
+    "./settlement": {
+      "types": "./src/settlement/index.d.ts",
+      "import": "./src/settlement/index.js"
+    },
     "./resident": {
       "types": "./src/adapters/resident.d.ts",
       "import": "./src/adapters/resident.js"

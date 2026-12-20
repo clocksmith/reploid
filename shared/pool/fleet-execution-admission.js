@@ -4,8 +4,7 @@
  * `credits` is the provider's signed client (fleet-service-client.js).
  */
 import { hashJson, canonicalize } from '../vendor/reploid/artifacts/index.js';
-import { partitionAdapterIdentities } from '../vendor/reploid/mesh/partitions/partition-contract.js';
-import { effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings } from '../vendor/reploid/mesh/generation-settings.js';
+import { partitionAdapterIdentities, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings } from '../vendor/reploid/execution/index.js';
 
 const assert = (condition, message) => { if (!condition) throw Error(message); };
 const same = (a, b) => canonicalize(a) === canonicalize(b);

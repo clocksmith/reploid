@@ -12,7 +12,7 @@ import { POOLDAY_MODEL_WORKLOADS } from '../../../shared/pool/model-contract.js'
 import { agreementFieldForWorkload } from '../../../shared/pool/sequence-workload.js';
 import { freezeOperationPolicy as snapshot } from '../../../shared/pool/pack-operation-policy.js';
 import { resolveProviderCapabilitySchema, resolvePeerAssignmentPolicy, validateProviderCapabilities, validateWorkRequirements } from '../../../shared/pool/peer-capabilities.js';
-import { projectPlacementBeliefs } from '../../../shared/vendor/reploid/mesh/placement-beliefs.js';
+import { projectPlacementBeliefs } from '../../../shared/vendor/reploid/mesh/index.js';
 
 /** Host cohort scopes workload size/classification; pins and reported environment
  * prevent reusing a posterior for another execution context. This is not attestation. */

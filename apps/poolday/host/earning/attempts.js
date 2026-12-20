@@ -16,8 +16,8 @@
  * final-stage receipt commits to exactly the deltas it received; the report
  * carries the latest acknowledgment with its receipt.
  */
-import { openOutputAcknowledgments } from '../../../../shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js';
-import { ATTEMPT_REPORT_SCHEMA as REPORT_SCHEMA, FAILURE_CODE, ROUTE_ATTEMPT_SCHEMA } from '../../../../shared/vendor/reploid/contracts/attempt-report.js';
+import { openOutputAcknowledgments } from '../../../../shared/vendor/reploid/settlement/index.js';
+import { ATTEMPT_REPORT_SCHEMA as REPORT_SCHEMA, FAILURE_CODE, ROUTE_ATTEMPT_SCHEMA } from '../../../../shared/vendor/reploid/execution/index.js';
 
 // The outcome rules read ordered route records; other partition paths are not charged through them.
 const ORDERED_SELECTION = 'reploid.partition-selection/v2';

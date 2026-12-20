@@ -3,7 +3,7 @@ import context from './chat-context-policy.json' with { type: 'json' };
 import remote from './chat-remote-permission.json' with { type: 'json' };
 import files from '../../../shared/config/chat-files.json' with { type: 'json' };
 import computers from './computer-preferences.json' with { type: 'json' };
-import { validateExecutionPolicy } from '../../../shared/vendor/reploid/chat/execution-policy.js';
+import { validateExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
 
 const advanced = 'settings.advanced';
 const contribution = 'computers.contribution';
