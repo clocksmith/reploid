@@ -12,8 +12,8 @@ depends on its owner: `server/browser-tree.js` composes `self/`, `shared/` and
 - **packages/reploid/src**: the library, which each may load.
 
 Ownership follows references: imports, HTML and CSS references, and absolute served URLs in code
-and JSON. A file reached from the product entries and the substrate entries is shared. Product
-traversal stops at the documented substrate entry points (`zero/boot.js`, `host/boot-x.js`, `kernel/boot.js`).
+and JSON. A file reached from the product entries and the substrate entries is shared. The product
+loads no substrate file: Zero and X have their own pages (`zero.html`, `x.html`).
 Files no entry reaches are assigned by the rules in the generator, with the reason shown.
 
 Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `document-study.html`, `repair-smoke.html`.
@@ -21,10 +21,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 358 |
-| self | 474 |
+| self | 476 |
 | shared | 1674 |
 | packages/reploid/src | 257 |
-| total | 2763 |
+| total | 2765 |
 
 Every file lives in its owner's root.
 
@@ -1029,7 +1029,9 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `web-reader/navigation.js` | `self/web-reader/navigation.js` | self | Read-only tab using the Zero agent with the Browse extension and optional local inference. |
 | `web-reader/pages.js` | `self/web-reader/pages.js` | self | Read-only tab using the Zero agent with the Browse extension and optional local inference. |
 | `web-reader/reader.js` | `self/web-reader/reader.js` | self | Read-only tab using the Zero agent with the Browse extension and optional local inference. |
+| `x.html` | `self/x.html` | self | Reached only from substrate entries. |
 | `x/design.html` | `self/x/design.html` | self | Zero / X RD design-system specimen page (/x/design); loads only styles/rd.css. |
+| `zero.html` | `self/zero.html` | self | Reached only from substrate entries. |
 | `zero/agent.js` | `self/zero/agent.js` | self | Reached only from substrate entries. |
 | `zero/boot.js` | `self/zero/boot.js` | self | Reached only from substrate entries. |
 | `zero/config.json` | `self/zero/config.json` | self | Reached only from substrate entries. |

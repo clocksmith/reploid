@@ -52,8 +52,9 @@ app.get(CHANGE_PASSPORT_ROUTES, (req, res, next) => {
 });
 
 app.get(SUBSTRATE_ROUTES, (req, res, next) => {
-  res.setHeader('X-Reploid-Experience', req.path === '/zero' ? 'zero' : 'x');
-  sendUiFile(res, browserFile('index.html')).catch(next);
+  const surface = req.path.replace(/\/+$/, '') === '/zero' ? 'zero' : 'x';
+  res.setHeader('X-Reploid-Experience', surface);
+  sendUiFile(res, browserFile(`${surface}.html`)).catch(next);
 });
 
 app.get(['/doppler', '/doppler/'], (req, res) => {

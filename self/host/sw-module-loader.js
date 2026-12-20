@@ -20,6 +20,8 @@ const VERIFIER_ASSETS = new Map(['x', 'zero'].flatMap(surface => [
 const LAB_RUNTIME_ASSET_PATHS = new Set([
   '/blueprint-index.json',
   '/index.html',
+  '/zero.html',
+  '/x.html',
   '/kernel/boot.js',
   '/styles/boot.css',
   '/styles/rd.css',
@@ -63,6 +65,8 @@ const SELF_BOOTSTRAP_PATHS = new Set([
   '/host/boot-x.js',
   '/config/lab-upgrade-levels.js',
   '/index.html',
+  '/zero.html',
+  '/x.html',
   '/kernel/index.html',
   '/kernel/boot.js',
   '/boot-spec.js',

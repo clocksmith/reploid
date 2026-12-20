@@ -39,28 +39,31 @@ describe('browser ownership boundaries', () => {
       .toBe(data + "\nnew URL('../../identity.js', import.meta.url);");
     expect(() => toServedModuleSource("import '../../../../shared/identity.js'; const invalid = ;", 'apps/poolday/ui/pool-home/probe.js')).toThrow();
   });
-  it('lets the product load shared code and the documented substrate entry points', async () => {
+  it('lets the product load shared code', async () => {
     const repoRoot = await repository({
       'shared/core/utils.js': 'export const id = 1;',
       'self/zero/boot.js': "import { id } from '../../shared/core/utils.js'; export const bootZero = () => id;",
       'apps/poolday/ui/pool-home/index.js': "import { id } from '../../../../shared/core/utils.js'; export default id;",
-      'apps/poolday/index.html': "<script type=\"module\">import('/zero/boot.js'); import('/ui/pool-home/index.js');</script>"
+      'apps/poolday/index.html': "<script type=\"module\">import('/ui/pool-home/index.js');</script>"
     });
     expect(await findBoundaryViolations({ repoRoot })).toEqual([]);
   });
 
-  it('rejects substrate, shared and undocumented product crossings', async () => {
+  it('rejects substrate, shared and product crossings, including a product page that boots Zero', async () => {
     const repoRoot = await repository({
       'apps/poolday/pool/config.js': 'export default {};',
       'self/core/agent.js': "import '../../apps/poolday/pool/config.js';",
       'self/core/loader.js': "export const load = () => import('/pool/config.js');",
       'shared/identity.js': "import '../self/core/agent.js';",
       'apps/poolday/ui/view.js': "import '../../../self/core/agent.js'; import '../../../packages/reploid/src/index.js';",
-      'apps/poolday/page.html': '<link rel="stylesheet" href="/styles/missing.css">'
+      'apps/poolday/page.html': '<link rel="stylesheet" href="/styles/missing.css">',
+      'self/zero/boot.js': 'export const bootZero = () => 1;',
+      'apps/poolday/index.html': "<script type=\"module\">import('/zero/boot.js');</script>"
     });
     expect(reasons(await findBoundaryViolations({ repoRoot })).sort()).toEqual([
+      'apps/poolday/index.html apps/poolday may not load self',
       'apps/poolday/page.html served reference names no file in the browser tree',
-      'apps/poolday/ui/view.js apps/poolday may not load self outside its documented entry points',
+      'apps/poolday/ui/view.js apps/poolday may not load self',
       'apps/poolday/ui/view.js relative reference leaves the browser tree or names no source file',
       'self/core/agent.js self may not load apps/poolday',
       'self/core/loader.js self may not load apps/poolday',

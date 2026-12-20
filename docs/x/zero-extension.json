@@ -11,9 +11,9 @@
     {
       "kind": "x-base-module-not-in-zero",
       "rule": "d",
-      "reason": "The two-file X route adapter that boots Zero's capsule on /x, renders the Optional upgrades selector defaulting to None: Zero core, and switches to the upgraded substrate only when an operator selects reflection..full.",
+      "reason": "The X route adapter: its page (x.html), which boots Zero's capsule on /x, renders the Optional upgrades selector defaulting to None: Zero core, and switches to the upgraded substrate only when an operator selects reflection..full.",
       "evidence": [
-        "apps/poolday/index.html:220-222",
+        "self/x.html",
         "self/host/boot-x.js",
         "self/config/lab-upgrade-levels.js"
       ],

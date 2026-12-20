@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -54,28 +55,13 @@ export const boot = () => import('/zero/main.js');`)).toEqual([]);
     expect(xToolRunnerRequiresActivation(`export default {};`)).toBe(false);
   });
 
-  it('extracts the /x route boot entry from index.html and catches legacy-kernel regressions', () => {
-    const converged = `<script type="module">
-      const bootLegacyKernel = () => import('/kernel/boot.js?v=1');
-      if (pathname === '/zero') {
-        const { bootZero } = await import('/zero/boot.js');
-        await bootZero({ onLegacy: bootLegacyKernel });
-      } else if (pathname === '/x') {
-        const { bootX } = await import('/host/boot-x.js');
-        await bootX({ onLegacy: bootLegacyKernel });
-      } else {
-        await bootLegacyKernel();
-      }
-    </script>`;
-    expect(resolveXRouteEntries(converged)).toEqual(['host/boot-x.js']);
+  it('extracts the /x boot entry from x.html and catches legacy-kernel regressions', () => {
+    const page = readFileSync('self/x.html', 'utf8');
+    expect(resolveXRouteEntries(page)).toEqual(['host/boot-x.js']);
 
     const regressedFallback = `<script type="module">
       const bootLegacyKernel = () => import('/kernel/boot.js?v=1');
-      if (pathname === '/zero') {
-        await import('/zero/boot.js');
-      } else {
-        await bootLegacyKernel();
-      }
+      await bootLegacyKernel();
     </script>`;
     expect(resolveXRouteEntries(regressedFallback)).toEqual(['kernel/boot.js']);
   });

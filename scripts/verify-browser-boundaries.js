@@ -4,8 +4,8 @@
  *
  *   self/          agent substrate: may load self and shared
  *   shared/        loaded by both: may load shared only
- *   apps/poolday/  the Poolday product: may load apps/poolday, shared and the
- *                  documented substrate entry points below
+ *   apps/poolday/  the Poolday product: may load apps/poolday and shared, never self
+ *                  (Zero and X have their own pages, self/zero.html and self/x.html)
  *
  * Each may also load the library (packages/reploid/src), whose own rules verify-layers.js checks.
  *
@@ -22,8 +22,6 @@ import { browserModuleReferences } from '../server/browser-module-references.js'
 import { openBrowserTree, rootOf, servedPathOf } from '../server/browser-tree.js';
 import { LIBRARY_ROOT } from '../server/browser-roots.js';
 
-/** Substrate modules the product may load: index.html boots /zero and the other substrate routes through them. */
-export const SELF_ENTRY_POINTS = Object.freeze(['zero/boot.js', 'host/boot-x.js', 'kernel/boot.js']);
 const ALLOWED = Object.freeze({ self: ['self', 'shared', LIBRARY_ROOT], shared: ['shared', LIBRARY_ROOT],
   'apps/poolday': ['apps/poolday', 'shared', LIBRARY_ROOT] });
 const posix = path.posix;
@@ -81,9 +79,8 @@ export async function findBoundaryViolations({ repoRoot } = {}) {
         }
       }
       if (ALLOWED[owner].includes(targetOwner)) continue;
-      if (owner === 'apps/poolday' && targetOwner === 'self' && SELF_ENTRY_POINTS.includes(target)) continue;
       violations.push({ source, reference: value, target: tree.source(target),
-        reason: `${owner} may not load ${targetOwner}${owner === 'apps/poolday' ? ' outside its documented entry points' : ''}` });
+        reason: `${owner} may not load ${targetOwner}` });
     }
   }
   return violations;

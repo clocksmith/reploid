@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"
+    />
+    <base id="reploid-base" href="/" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <title>Zero</title>
+    <script>
+      window.REPLOID_BUILD_VERSION = '2026091901';
+      window.REPLOID_SW_VERSION = window.REPLOID_BUILD_VERSION;
+      window.REPLOID_VFS_VERSION = window.REPLOID_BUILD_VERSION;
+    </script>
+  </head>
+  <body>
+    <div id="wizard-container" class="wizard-container" style="display: none"></div>
+    <div id="app"></div>
+    <script type="module">
+      // The /zero page: Zero's own entry, served for /zero. Its design system (RD) is linked by the boot code. A pre-capsule instance continues in kernel/boot.js.
+      const bootLegacyKernel = () => import(`/kernel/boot.js?v=${window.REPLOID_BUILD_VERSION}`);
+      const { bootZero } = await import('/zero/boot.js');
+      await bootZero({ onLegacy: bootLegacyKernel });
+    </script>
+  </body>
+</html>

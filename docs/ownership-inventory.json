@@ -14,14 +14,9 @@
     "document-study.html",
     "repair-smoke.html"
   ],
-  "selfEntryPoints": [
-    "zero/boot.js",
-    "host/boot-x.js",
-    "kernel/boot.js"
-  ],
   "counts": {
     "apps/poolday": 358,
-    "self": 474,
+    "self": 476,
     "shared": 1674,
     "packages/reploid/src": 257
   },
@@ -14749,10 +14744,22 @@
       "basis": "Read-only tab using the Zero agent with the Browse extension and optional local inference."
     },
     {
+      "served": "x.html",
+      "source": "self/x.html",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
+    },
+    {
       "served": "x/design.html",
       "source": "self/x/design.html",
       "owner": "self",
       "basis": "Zero / X RD design-system specimen page (/x/design); loads only styles/rd.css."
+    },
+    {
+      "served": "zero.html",
+      "source": "self/zero.html",
+      "owner": "self",
+      "basis": "Reached only from substrate entries."
     },
     {
       "served": "zero/agent.js",

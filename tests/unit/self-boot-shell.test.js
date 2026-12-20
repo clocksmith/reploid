@@ -36,8 +36,15 @@ describe('self-first boot shell', () => {
       expect(html).toMatch(/\/ui\/react\/app\.js\?v=[a-f0-9]{64}/);
       expect(html).toContain('import(`${productBundle}');
     }
-    expect(sourceIndexHtml).toContain('const bootLegacyKernel = () => import(`/kernel/boot.js?v=${window.REPLOID_BUILD_VERSION}`);');
-    expect(sourceIndexHtml).toContain('await bootLegacyKernel();');
+    // The product page loads no substrate module; any other path continues on the kernel's own page.
+    expect(sourceIndexHtml).not.toMatch(/import\(['`]\/(kernel|zero|host)\//);
+    expect(sourceIndexHtml).toContain('window.location.replace(`/kernel/index.html${window.location.search}${window.location.hash}`);');
+    for (const [page, boot] of [['self/zero.html', 'bootZero'], ['self/x.html', 'bootX']]) {
+      const html = readRepoFile(page);
+      expect(html).toContain('href="/"');
+      expect(html).toContain(`await ${boot}({ onLegacy: bootLegacyKernel });`);
+      expect(html).not.toMatch(/pool-page|styles\/poolday/);
+    }
   });
 
   describe.each([

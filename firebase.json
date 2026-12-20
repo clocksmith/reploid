@@ -381,11 +381,11 @@
         },
         {
           "source": "/zero",
-          "destination": "/index.html"
+          "destination": "/zero.html"
         },
         {
           "source": "/x",
-          "destination": "/index.html"
+          "destination": "/x.html"
         }
       ],
       "redirects": [

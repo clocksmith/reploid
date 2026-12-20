@@ -76,7 +76,7 @@ The removed proxy summary shell named `/api/llm/:provider`, `/api/models`, `/api
 
 ## 5. Static and browser route policy
 
-WGSL files are served as text. Product routes return the served `pool-entry.html` (source `apps/poolday/pool-entry.html`); `/passports` returns `change-passport-entry.html`; `/zero` and `/x` return the served `index.html` from the composed browser tree (`proxy-static.js:35-48`). Files resolve through `browserFile`, which uses `resolveServedFile` over the overlay of `self/`, `shared/` and `apps/poolday/` (`proxy-app.js:112`, `server/browser-tree.js`). Doppler, proto and kernel assets retain explicit roots. The final static fallback serves the browser tree, and unknown routes return 404 (`proxy-static.js:79-110`).
+WGSL files are served as text. Product routes return the served `pool-entry.html` (source `apps/poolday/pool-entry.html`); `/passports` returns `change-passport-entry.html`; `/zero` and `/x` return the served `zero.html` and `x.html` from the composed browser tree (`SUBSTRATE_ROUTES` in `proxy-static.js`). Files resolve through `browserFile`, which uses `resolveServedFile` over the overlay of `self/`, `shared/` and `apps/poolday/` (`proxy-app.js:112`, `server/browser-tree.js`). Doppler, proto and kernel assets retain explicit roots. The final static fallback serves the browser tree, and unknown routes return 404 (`proxy-static.js:79-110`).
 
 ## 6. WebSocket ownership
 

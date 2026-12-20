@@ -4127,7 +4127,7 @@
     {
       "path": "self/host/sw-module-loader.js",
       "owner": "self",
-      "sha256": "sha256:d88ab78e0aee886404912e7a29d8b65dd0ba81b6bf8ad08f8b752776d8365f4e",
+      "sha256": "sha256:aa8de1ffc4d75277cec5cb0d47e196515f4ff5a3fbc71af0d9a8f50531009806",
       "imports": []
     },
     {

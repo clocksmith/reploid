@@ -57,10 +57,10 @@
       "destination": "/index.html"
     },
     "/zero": {
-      "destination": "/index.html"
+      "destination": "/zero.html"
     },
     "/x": {
-      "destination": "/index.html"
+      "destination": "/x.html"
     }
   }
 }

@@ -25,7 +25,7 @@ Ring slots can be local or remote.
 ## Route Policy
 
 - `/` is the Poolday product path. It does not boot the RGR runtime: `server/proxy-static.js` serves it, with the other product routes, from `pool-entry.html` (source `apps/poolday/pool-entry.html`).
-- `/zero` and `/x` are the lab paths where the ring runs. `server/proxy-static.js` serves them from the browser-tree `index.html` (source `apps/poolday/index.html`), which imports `/zero/boot.js` on `/zero` and `/kernel/boot.js` otherwise. There is no `self/index.html`.
+- `/zero` and `/x` are the lab paths where the ring runs. `server/proxy-static.js` serves them from their own pages, `zero.html` and `x.html` (sources `self/zero.html`, `self/x.html`), which import `/zero/boot.js` and `/host/boot-x.js`. There is no `self/index.html`.
 - Lab boot stays compact: identity, executor state, ring topology, objective, awaken.
 - Lab boot must not require local inference. Remote slots are a valid awaken state.
 - Lab boot does not expose dashboards, arenas, GEPA, or full VFS controls by default.
@@ -78,7 +78,7 @@ Feature ideas without this evidence are only ideas, not Shadow RSI results.
 
 ## Served Contract
 
-The server routes `/zero` and `/x` to the browser-tree `index.html` and `/` to `pool-entry.html` (`PRODUCT_ROUTES` and `SUBSTRATE_ROUTES` in [`server/proxy-static.js`](../../server/proxy-static.js)). The lab page sets the document title to `Zero` or `X`; product routes use `Reploid`.
+The server routes `/zero` to `zero.html`, `/x` to `x.html` and `/` to `pool-entry.html` (`PRODUCT_ROUTES` and `SUBSTRATE_ROUTES` in [`server/proxy-static.js`](../../server/proxy-static.js)). The two lab pages are titled `Zero` and `X`; product routes use `Reploid`.
 
 The generated self descriptor (`buildSelfManifest` in [`self/manifest.js`](../manifest.js)) lists the kernel prompt under `promptPaths` and these lazy references under `blueprints.lazyReferencePaths`:
 

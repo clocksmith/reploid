@@ -46,10 +46,11 @@ promotion decision, and generation rollback. See
 
 ## Boot Sequence
 
-### 1. Entry Point (`apps/poolday/index.html` + `entry/seed-vfs.js`)
+### 1. Entry Point (`self/zero.html`, `self/x.html` + `entry/seed-vfs.js`)
 
-The served page `apps/poolday/index.html` boots Zero on `/zero` (`self/zero/boot.js`) and X on
-`/x` (`self/kernel/boot.js`); `/` is the Poolday product. `self/entry/seed-vfs.js` forwards to
+Zero's page `self/zero.html` boots Zero on `/zero` (`self/zero/boot.js`), and X's page `self/x.html` boots X on
+`/x` (`self/host/boot-x.js`, which continues in `self/kernel/boot.js` for an upgrade); `/` is the Poolday product,
+whose pages load no substrate module. `self/entry/seed-vfs.js` forwards to
 `self/host/seed-vfs.js`. The boot UI allows operators to configure:
 - **Genesis Level**: `tabula` through `full`
 - **Primary Reploid Launch**: attach a local executor, enable remote ring slots, or optionally unlock a sponsor access window

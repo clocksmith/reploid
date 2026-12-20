@@ -8,7 +8,7 @@ Serve replo.id: shared models first, independent conversations, and secondary de
 
 ## Authority
 - Owns the product's HTML entries, interface, runtime, host composition and configuration in this tree.
-- Loads shared code and only the documented substrate entry points, never substrate internals.
+- Loads shared code and never a substrate file; Zero and X have their own pages (`self/zero.html`, `self/x.html`).
 - Does not own the agent/VFS substrate, shared browser code, Doppler computation or hosted relay truth.
 
 ## Scope

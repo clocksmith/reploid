@@ -7,8 +7,7 @@
  *
  * Ownership follows references, not names. A file reachable from the product
  * entries and from the substrate entries is shared; otherwise it belongs to the
- * side that reaches it. Product traversal stops at the documented substrate entry
- * points. Files no entry reaches are assigned by the explicit rules below, each
+ * side that reaches it. The product loads no substrate file. Files no entry reaches are assigned by the explicit rules below, each
  * with its reason. Writes docs/ownership-inventory.{json,md}; --check verifies them and
  * that every file lives in its owner's root.
  */
@@ -19,10 +18,8 @@ import { parse } from 'acorn';
 import { browserModuleReferences } from '../server/browser-module-references.js';
 import { openBrowserTree, servedPathOf, rootOf, BROWSER_ROOTS } from '../server/browser-tree.js';
 import { LIBRARY_ROOT } from '../server/browser-roots.js';
-import { SELF_ENTRY_POINTS } from './verify-browser-boundaries.js';
 import { reactEntryInputs } from './build-product-entry.js';
 
-export { SELF_ENTRY_POINTS };
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const JSON_OUTPUT = 'docs/ownership-inventory.json';
@@ -39,7 +36,8 @@ const SUBSTRATE_ENTRIES = Object.freeze([
   'sw.js', 'sw-module-loader.js', 'bridge.js', 'runtime.js', 'manifest.js', 'tool-runner.js', 'boot-spec.js',
   'dream-instance.js', 'cloud-access.js', 'change-passport-entry.html', 'audit.html',
   'host/sw-module-loader.js', 'host/start-app.js', 'host/start-reploid.js', 'host/seed-vfs.js', 'host/vfs-bootstrap.js',
-  'host/reploid-launch.js', 'host/boot-x.js', 'entry/seed-vfs.js', 'entry/start-app.js', 'kernel/index.html', 'kernel/boot.js', 'zero/boot.js'
+  'host/reploid-launch.js', 'host/boot-x.js', 'entry/seed-vfs.js', 'entry/start-app.js', 'kernel/index.html', 'kernel/boot.js', 'zero/boot.js',
+  'zero.html', 'x.html'
 ]);
 /** Substrate components by charter: every file under these is a substrate entry. */
 const SUBSTRATE_TREES = Object.freeze([
@@ -236,7 +234,7 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
     }
   }
   const native = reach([...nativeEntries].filter(has));
-  const product = reach(PRODUCT_ENTRIES.filter(has), new Set(SELF_ENTRY_POINTS));
+  const product = reach(PRODUCT_ENTRIES.filter(has));
   const substrate = reach(substrateEntries);
   const tabHost = reach([TAB_HOST_ENTRY].filter(has));
   if (why) return { edges, productEntries: PRODUCT_ENTRIES.filter(has), substrateEntries: [...substrateEntries] };
@@ -297,14 +295,14 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
       const a = ownerOf.get(from), b = ownerOf.get(to);
       if (a === b || b === LIBRARY_ROOT || from.startsWith('vendor/')) continue;
       if (a === 'shared' || (a === 'self' && b === 'apps/poolday')
-        || (a === 'apps/poolday' && b === 'self' && !SELF_ENTRY_POINTS.includes(to))) violations.push(`${from} (${a}) -> ${to} (${b})`);
+        || (a === 'apps/poolday' && b === 'self')) violations.push(`${from} (${a}) -> ${to} (${b})`);
     }
   }
   const location = entry => rootOf(entry.source);
   return {
     schema: 'reploid.ownership_inventory/v1',
     roots: BROWSER_ROOTS,
-    productEntries: PRODUCT_ENTRIES, selfEntryPoints: SELF_ENTRY_POINTS,
+    productEntries: PRODUCT_ENTRIES,
     counts: Object.fromEntries(OWNERS.map(owner => [owner, entries.filter(entry => entry.owner === owner).length])),
     pendingMoves: entries.filter(entry => location(entry) !== entry.owner).length,
     violations,
@@ -329,7 +327,7 @@ export async function explainOwnership(target) {
     for (let name = target; name; name = previous.get(name)) path.unshift(name);
     return path;
   };
-  return { product: chain(productEntries, SELF_ENTRY_POINTS), substrate: chain(substrateEntries) };
+  return { product: chain(productEntries), substrate: chain(substrateEntries) };
 }
 
 function renderMarkdown(inventory) {
@@ -345,8 +343,8 @@ function renderMarkdown(inventory) {
     '- **shared**: files both load. Shared files reference only shared files and the library.',
     '- **packages/reploid/src**: the library, which each may load.', '',
     'Ownership follows references: imports, HTML and CSS references, and absolute served URLs in code',
-    'and JSON. A file reached from the product entries and the substrate entries is shared. Product',
-    `traversal stops at the documented substrate entry point${inventory.selfEntryPoints.length > 1 ? 's' : ''} (${inventory.selfEntryPoints.map(name => `\`${name}\``).join(', ')}).`,
+    'and JSON. A file reached from the product entries and the substrate entries is shared. The product',
+    'loads no substrate file: Zero and X have their own pages (`zero.html`, `x.html`).',
     'Files no entry reaches are assigned by the rules in the generator, with the reason shown.', '',
     `Product entries: ${inventory.productEntries.map(name => `\`${name}\``).join(', ')}.`, '',
     '| Owner | Files |', '| --- | ---: |',

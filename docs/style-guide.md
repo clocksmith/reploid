@@ -153,7 +153,7 @@ three layers, and each layer uses only the one below it.
 
 `apps/poolday/pool-entry.html` loads only these layers, in the order `layers.json` lists, and
 its root carries `class="pool-page"` so the page shell uses the same tokens.
-`index.html` hosts both Poolday routes and the Zero and X surfaces. Zero and X use the
+Zero and X have their own pages (`self/zero.html`, `self/x.html`) and use the
 [RD design system](#rd-design-system-zero-and-x), which shares no token, class or file with
 Poolday; `rd.css` and `boot.css` are scoped to stop at `.pool-home`.
 

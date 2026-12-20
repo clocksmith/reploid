@@ -154,10 +154,10 @@ describe('Zero and X unified design system, network default, and overrides', () 
   });
 
   it('leaves /zero and /x to the RD design system without adding X boot divergences', () => {
-    const indexHtml = readFileSync(path.join(ROOT, 'apps/poolday/index.html'), 'utf8');
-    expect(resolveXRouteEntries(indexHtml)).toEqual(['host/boot-x.js']);
-    expect(indexHtml).not.toMatch(/pathname === '\/zero'[\s\S]{0,120}ensurePooldayStylesheet\(\)/);
-    expect(indexHtml).not.toMatch(/pathname === '\/x'[\s\S]{0,120}ensurePooldayStylesheet\(\)/);
+    expect(resolveXRouteEntries(readFileSync(path.join(ROOT, 'self/x.html'), 'utf8'))).toEqual(['host/boot-x.js']);
+    for (const page of ['self/zero.html', 'self/x.html']) {
+      expect(readFileSync(path.join(ROOT, page), 'utf8')).not.toMatch(/ensurePooldayStylesheet|styles\/poolday/);
+    }
     expect(readFileSync(path.join(ROOT, 'self/zero/boot.js'), 'utf8')).toContain("'/styles/rd.css'");
   });
 
