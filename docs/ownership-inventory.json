@@ -19,9 +19,9 @@
     "kernel/boot.js"
   ],
   "counts": {
-    "apps/poolday": 401,
+    "apps/poolday": 366,
     "self": 480,
-    "shared": 1889
+    "shared": 1928
   },
   "pendingMoves": 0,
   "violations": [],
@@ -1337,7 +1337,7 @@
       "served": "capabilities/communication/library-adapter.js",
       "source": "shared/capabilities/communication/library-adapter.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "capabilities/communication/signaling-config.js",
@@ -1349,7 +1349,7 @@
       "served": "capabilities/communication/swarm-join-policy.js",
       "source": "shared/capabilities/communication/swarm-join-policy.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "capabilities/communication/swarm-sync.js",
@@ -1457,43 +1457,43 @@
       "served": "config/adapter-evaluations/grounded-writer-briefs-v1.json",
       "source": "shared/config/adapter-evaluations/grounded-writer-briefs-v1.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/grounded-writer-receipt-v1.json",
       "source": "shared/config/adapter-evaluations/grounded-writer-receipt-v1.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-strict-range-string-answers-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-strict-range-string-answers-v1.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-strict-range-string-spec-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-strict-range-string-spec-v1.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/ner-json-people-places-dates-v1.json",
-      "source": "apps/poolday/config/adapter-evaluations/ner-json-people-places-dates-v1.json",
-      "owner": "apps/poolday",
-      "basis": "Held-out adapter evaluations read by product adapter evidence (host/adapter-evidence.js)."
+      "source": "shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json",
+      "owner": "shared",
+      "basis": "Held-out adapter evaluations the shared catalog declares and the browser tab host checks (host/adapter-evidence.js)."
     },
     {
       "served": "config/blueprint-registry.json",
@@ -1541,19 +1541,19 @@
       "served": "config/chat-execution-policy.json",
       "source": "shared/config/chat-execution-policy.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/chat-files.json",
       "source": "shared/config/chat-files.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/chat-models.json",
       "source": "shared/config/chat-models.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/chat-prompts.json",
@@ -1589,49 +1589,49 @@
       "served": "config/doppler-asset-base.js",
       "source": "shared/config/doppler-asset-base.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-execution-contracts.d.ts",
       "source": "shared/config/doppler-execution-contracts.d.ts",
       "owner": "shared",
-      "basis": "Describes config/doppler-execution-contracts.js. Reached from Node servers and browser entries."
+      "basis": "Describes config/doppler-execution-contracts.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-execution-contracts.js",
       "source": "shared/config/doppler-execution-contracts.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-execution-contracts.json",
       "source": "shared/config/doppler-execution-contracts.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-generation-contract.d.ts",
       "source": "shared/config/doppler-generation-contract.d.ts",
       "owner": "shared",
-      "basis": "Describes config/doppler-generation-contract.js. Reached from Node servers and browser entries."
+      "basis": "Describes config/doppler-generation-contract.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-generation-contract.js",
       "source": "shared/config/doppler-generation-contract.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-generation-contract.provenance.json",
       "source": "shared/config/doppler-generation-contract.provenance.json",
       "owner": "shared",
-      "basis": "Describes config/doppler-generation-contract.js. Reached from Node servers and browser entries."
+      "basis": "Describes config/doppler-generation-contract.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-local-models.js",
       "source": "shared/config/doppler-local-models.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/doppler-metadata-contract.js",
@@ -1649,7 +1649,7 @@
       "served": "config/doppler-package.json",
       "source": "shared/config/doppler-package.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/file-tool-schemas.json",
@@ -1661,7 +1661,7 @@
       "served": "config/firebase-public.json",
       "source": "shared/config/firebase-public.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/genesis-levels.json",
@@ -1679,13 +1679,13 @@
       "served": "config/hosted-api.js",
       "source": "shared/config/hosted-api.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/hosted-api.json",
       "source": "shared/config/hosted-api.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/immutability.js",
@@ -1739,37 +1739,37 @@
       "served": "config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json",
       "source": "shared/config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json",
       "source": "shared/config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json",
       "source": "shared/config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
       "source": "shared/config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
       "source": "shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
       "source": "shared/config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json",
@@ -1781,49 +1781,49 @@
       "served": "config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
       "source": "shared/config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/inkling-2-mini-pieces.json",
       "source": "shared/config/model-pieces/inkling-2-mini-pieces.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen-0-8b-pieces.json",
       "source": "shared/config/model-pieces/qwen-0-8b-pieces.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen-2b-pieces.json",
       "source": "shared/config/model-pieces/qwen-2b-pieces.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen27b-q4-pieces.json",
       "source": "shared/config/model-pieces/qwen27b-q4-pieces.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen35b-q4_0-pieces.json",
       "source": "shared/config/model-pieces/qwen35b-q4_0-pieces.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen4-35b-q4k-pieces.json",
       "source": "shared/config/model-pieces/qwen4-35b-q4k-pieces.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/model-release.js",
       "source": "shared/config/model-release.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/module-inventory.json",
@@ -1853,19 +1853,19 @@
       "served": "config/partition-generation.js",
       "source": "shared/config/partition-generation.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/partition-policy.json",
       "source": "shared/config/partition-policy.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/partition-releases.json",
       "source": "shared/config/partition-releases.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/peer-timing.json",
@@ -1883,7 +1883,7 @@
       "served": "config/reploid-library.json",
       "source": "shared/config/reploid-library.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/requester-weights.json",
@@ -1931,7 +1931,7 @@
       "served": "config/swarm-bootstrap.json",
       "source": "shared/config/swarm-bootstrap.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/tool-surfaces.js",
@@ -1973,7 +1973,7 @@
       "served": "config/work-profile.json",
       "source": "shared/config/work-profile.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "config/zero-goals.js",
@@ -2195,7 +2195,7 @@
       "served": "core/utils.js",
       "source": "shared/core/utils.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "core/vendor/ACORN-LICENSE.txt",
@@ -2361,21 +2361,21 @@
     },
     {
       "served": "host/adapter-evidence.js",
-      "source": "apps/poolday/host/adapter-evidence.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/adapter-evidence.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/blake3-file-digest.js",
-      "source": "apps/poolday/host/blake3-file-digest.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/blake3-file-digest.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/blake3-file-worker.js",
-      "source": "apps/poolday/host/blake3-file-worker.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/blake3-file-worker.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/boot-x.js",
@@ -2400,6 +2400,24 @@
       "source": "apps/poolday/host/browser-tab-search.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/browser-tab.js",
+      "source": "shared/host/browser-tab.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+    },
+    {
+      "served": "host/byte-size.d.ts",
+      "source": "shared/host/byte-size.d.ts",
+      "owner": "shared",
+      "basis": "Describes host/byte-size.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+    },
+    {
+      "served": "host/byte-size.js",
+      "source": "shared/host/byte-size.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/chat-context.js",
@@ -2469,21 +2487,21 @@
     },
     {
       "served": "host/computer-records.d.ts",
-      "source": "apps/poolday/host/computer-records.d.ts",
-      "owner": "apps/poolday",
-      "basis": "Describes host/computer-records.js. Reached only from product entries."
+      "source": "shared/host/computer-records.d.ts",
+      "owner": "shared",
+      "basis": "Describes host/computer-records.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/computer-records.js",
-      "source": "apps/poolday/host/computer-records.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/computer-records.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/contribution-history.js",
-      "source": "apps/poolday/host/contribution-history.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/contribution-history.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/contribution-resume.js",
@@ -2493,9 +2511,9 @@
     },
     {
       "served": "host/contributor-identity.js",
-      "source": "apps/poolday/host/contributor-identity.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/contributor-identity.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/contributor-search.js",
@@ -2544,12 +2562,6 @@
       "source": "apps/poolday/host/decisions/browser-utils.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
-    },
-    {
-      "served": "host/decisions/byte-size.d.ts",
-      "source": "apps/poolday/host/decisions/byte-size.d.ts",
-      "owner": "apps/poolday",
-      "basis": "Describes host/decisions/byte-size.js. Reached only from product entries."
     },
     {
       "served": "host/decisions/byte-size.js",
@@ -2823,15 +2835,15 @@
     },
     {
       "served": "host/fleet-browser-computer.js",
-      "source": "apps/poolday/host/fleet-browser-computer.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/fleet-browser-computer.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/governed-chat-adapters.js",
-      "source": "apps/poolday/host/governed-chat-adapters.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/governed-chat-adapters.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/guest-join.js",
@@ -2853,9 +2865,9 @@
     },
     {
       "served": "host/local-graphics.js",
-      "source": "apps/poolday/host/local-graphics.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/local-graphics.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/lora-training-executor.js",
@@ -2883,9 +2895,9 @@
     },
     {
       "served": "host/model-acquisition.js",
-      "source": "apps/poolday/host/model-acquisition.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/model-acquisition.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/model-artifact-probe.js",
@@ -2903,13 +2915,25 @@
       "served": "host/model-providers.js",
       "source": "shared/host/model-providers.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+    },
+    {
+      "served": "host/model-selection.js",
+      "source": "shared/host/model-selection.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/model-storage.js",
       "source": "apps/poolday/host/model-storage.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/network-choices.js",
+      "source": "shared/host/network-choices.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/open-product-host.js",
@@ -2927,7 +2951,7 @@
       "served": "host/partition-release.js",
       "source": "shared/host/partition-release.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/peer-execution-config.js",
@@ -3051,9 +3075,9 @@
     },
     {
       "served": "host/verified-inkling-cache.js",
-      "source": "apps/poolday/host/verified-inkling-cache.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/verified-inkling-cache.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/vfs-bootstrap.js",
@@ -3087,15 +3111,15 @@
     },
     {
       "served": "host/weight-supply-host.js",
-      "source": "apps/poolday/host/weight-supply-host.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/weight-supply-host.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-capability-discovery.js",
-      "source": "apps/poolday/host/work-capability-discovery.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-capability-discovery.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-evolution.js",
@@ -3117,51 +3141,51 @@
     },
     {
       "served": "host/work-model-cache.js",
-      "source": "apps/poolday/host/work-model-cache.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-model-cache.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-model-files.js",
-      "source": "apps/poolday/host/work-model-files.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-model-files.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-partition-artifact-source.js",
       "source": "shared/host/work-partition-artifact-source.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-partition-capsule.js",
       "source": "shared/host/work-partition-capsule.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-partition-networks.js",
-      "source": "apps/poolday/host/work-partition-networks.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-partition-networks.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-partition-plan.js",
       "source": "shared/host/work-partition-plan.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-partition-tokenizer-guard.js",
       "source": "shared/host/work-partition-tokenizer-guard.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-partitions.js",
-      "source": "apps/poolday/host/work-partitions.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-partitions.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-peer-jobs.js",
@@ -3177,9 +3201,9 @@
     },
     {
       "served": "host/work-peer-result.js",
-      "source": "apps/poolday/host/work-peer-result.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-peer-result.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-repository.js",
@@ -3195,9 +3219,9 @@
     },
     {
       "served": "host/work-swarm.js",
-      "source": "apps/poolday/host/work-swarm.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/host/work-swarm.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-task.js",
@@ -3215,7 +3239,7 @@
       "served": "identity.js",
       "source": "shared/identity.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "image/export.js",
@@ -3273,9 +3297,9 @@
     },
     {
       "served": "infrastructure/custody-supply-budget.js",
-      "source": "apps/poolday/infrastructure/custody-supply-budget.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/infrastructure/custody-supply-budget.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/di-container.js",
@@ -3293,13 +3317,13 @@
       "served": "infrastructure/doppler-runtime-service.d.ts",
       "source": "shared/infrastructure/doppler-runtime-service.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/doppler-runtime-service.js. Reached from Node servers and browser entries."
+      "basis": "Describes infrastructure/doppler-runtime-service.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/doppler-runtime-service.js",
       "source": "shared/infrastructure/doppler-runtime-service.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/error-store.js",
@@ -3311,13 +3335,13 @@
       "served": "infrastructure/event-bus.js",
       "source": "shared/infrastructure/event-bus.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/generation-completion.js",
       "source": "shared/infrastructure/generation-completion.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/genesis-snapshot.js",
@@ -3339,9 +3363,9 @@
     },
     {
       "served": "infrastructure/model-storage-lock.js",
-      "source": "apps/poolday/infrastructure/model-storage-lock.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/infrastructure/model-storage-lock.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/observability.js",
@@ -3353,13 +3377,13 @@
       "served": "infrastructure/output-constraint.d.ts",
       "source": "shared/infrastructure/output-constraint.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/output-constraint.js. Reached from Node servers and browser entries."
+      "basis": "Describes infrastructure/output-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/output-constraint.js",
       "source": "shared/infrastructure/output-constraint.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/pack-job-storage.d.ts",
@@ -3375,15 +3399,15 @@
     },
     {
       "served": "infrastructure/pack-release-storage.js",
-      "source": "apps/poolday/infrastructure/pack-release-storage.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/infrastructure/pack-release-storage.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/pack-transfer-storage.js",
-      "source": "apps/poolday/infrastructure/pack-transfer-storage.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/infrastructure/pack-transfer-storage.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/policy-engine.js",
@@ -3395,13 +3419,13 @@
       "served": "infrastructure/qwen-tool-format.js",
       "source": "shared/infrastructure/qwen-tool-format.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/qwen-tool-grammar.js",
       "source": "shared/infrastructure/qwen-tool-grammar.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/rate-limiter.js",
@@ -3419,13 +3443,13 @@
       "served": "infrastructure/reverse-prompt-profile.js",
       "source": "shared/infrastructure/reverse-prompt-profile.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/scoped-model-provider.js",
       "source": "shared/infrastructure/scoped-model-provider.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/search-response.js",
@@ -3449,25 +3473,25 @@
       "served": "infrastructure/tool-call-constraint.d.ts",
       "source": "shared/infrastructure/tool-call-constraint.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/tool-call-constraint.js. Reached from Node servers and browser entries."
+      "basis": "Describes infrastructure/tool-call-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-call-constraint.js",
       "source": "shared/infrastructure/tool-call-constraint.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-call-format.d.ts",
       "source": "shared/infrastructure/tool-call-format.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/tool-call-format.js. Reached from Node servers and browser entries."
+      "basis": "Describes infrastructure/tool-call-format.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-call-format.js",
       "source": "shared/infrastructure/tool-call-format.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-executor.js",
@@ -3485,7 +3509,7 @@
       "served": "instance.js",
       "source": "shared/instance.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "kernel/boot.js",
@@ -3581,13 +3605,13 @@
       "served": "pool/acceptance-pricing.js",
       "source": "shared/pool/acceptance-pricing.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/account-root-proof.js",
       "source": "shared/pool/account-root-proof.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-canary-publication.js",
@@ -3597,21 +3621,21 @@
     },
     {
       "served": "pool/adapter-evaluation.js",
-      "source": "apps/poolday/pool/adapter-evaluation.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/pool/adapter-evaluation.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-execution-policy.d.ts",
       "source": "shared/pool/adapter-execution-policy.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/adapter-execution-policy.js. Reached from Node servers and browser entries."
+      "basis": "Describes pool/adapter-execution-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-execution-policy.js",
       "source": "shared/pool/adapter-execution-policy.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-execution.d.ts",
@@ -3629,25 +3653,25 @@
       "served": "pool/adapter-pack.js",
       "source": "shared/pool/adapter-pack.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-publication-proof.js",
       "source": "shared/pool/adapter-publication-proof.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-publication.js",
       "source": "shared/pool/adapter-publication.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adapter-registry.js",
-      "source": "apps/poolday/pool/adapter-registry.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/pool/adapter-registry.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/adjudication-north-star.js",
@@ -3659,7 +3683,7 @@
       "served": "pool/artifact-origin.js",
       "source": "shared/pool/artifact-origin.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/artifact-router.js",
@@ -3683,7 +3707,7 @@
       "served": "pool/canonical-json.js",
       "source": "shared/pool/canonical-json.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/capsule-artifact-cache.js",
@@ -3701,19 +3725,19 @@
       "served": "pool/config-contract.js",
       "source": "shared/pool/config-contract.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/config.js",
       "source": "shared/pool/config.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/device-identity.js",
       "source": "shared/pool/device-identity.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/discovery-action-value.js",
@@ -3797,13 +3821,13 @@
       "served": "pool/enrolled-relay-proof.js",
       "source": "shared/pool/enrolled-relay-proof.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/enrolled-rtc-config.js",
-      "source": "apps/poolday/pool/enrolled-rtc-config.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/pool/enrolled-rtc-config.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/evidence-admission.js",
@@ -4037,13 +4061,13 @@
       "served": "pool/executable-pack.d.ts",
       "source": "shared/pool/executable-pack.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/executable-pack.js. Reached from Node servers and browser entries."
+      "basis": "Describes pool/executable-pack.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/executable-pack.js",
       "source": "shared/pool/executable-pack.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/failure-capture.js",
@@ -4055,37 +4079,37 @@
       "served": "pool/firebase-auth.js",
       "source": "shared/pool/firebase-auth.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/fleet-execution-admission.js",
       "source": "shared/pool/fleet-execution-admission.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/fleet-pairing-records.js",
       "source": "shared/pool/fleet-pairing-records.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/fleet-presence.js",
       "source": "shared/pool/fleet-presence.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/fleet-service-client.js",
       "source": "shared/pool/fleet-service-client.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/forecast-workload.js",
       "source": "shared/pool/forecast-workload.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/identity-claims.js",
@@ -4097,13 +4121,13 @@
       "served": "pool/identity.js",
       "source": "shared/pool/identity.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/inference-receipt.js",
       "source": "shared/pool/inference-receipt.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/local-pack-executor.d.ts",
@@ -4127,7 +4151,7 @@
       "served": "pool/model-artifacts.js",
       "source": "shared/pool/model-artifacts.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/model-cache-integrity.js",
@@ -4139,7 +4163,7 @@
       "served": "pool/model-contract.js",
       "source": "shared/pool/model-contract.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/model-evidence-view.js",
@@ -4175,7 +4199,7 @@
       "served": "pool/operation-model.js",
       "source": "shared/pool/operation-model.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/operation-participation.d.ts",
@@ -4211,37 +4235,37 @@
       "served": "pool/p2p-transport.js",
       "source": "shared/pool/p2p-transport.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-adapters.d.ts",
       "source": "shared/pool/pack-operation-adapters.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/pack-operation-adapters.js. Reached from Node servers and browser entries."
+      "basis": "Describes pool/pack-operation-adapters.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-adapters.js",
       "source": "shared/pool/pack-operation-adapters.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-data.js",
       "source": "shared/pool/pack-operation-data.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-policy.d.ts",
       "source": "shared/pool/pack-operation-policy.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/pack-operation-policy.js. Reached from Node servers and browser entries."
+      "basis": "Describes pool/pack-operation-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-policy.js",
       "source": "shared/pool/pack-operation-policy.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation.d.ts",
@@ -4259,19 +4283,19 @@
       "served": "pool/pack-release-policy.js",
       "source": "shared/pool/pack-release-policy.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/paired-exact-study.js",
-      "source": "apps/poolday/pool/paired-exact-study.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/pool/paired-exact-study.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/participation-profile.js",
       "source": "shared/pool/participation-profile.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-adapter-execution.d.ts",
@@ -4307,13 +4331,13 @@
       "served": "pool/peer-capabilities.d.ts",
       "source": "shared/pool/peer-capabilities.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/peer-capabilities.js. Reached from Node servers and browser entries."
+      "basis": "Describes pool/peer-capabilities.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-capabilities.js",
       "source": "shared/pool/peer-capabilities.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-control-plane.js",
@@ -4353,21 +4377,21 @@
     },
     {
       "served": "pool/peer-pack-custody.d.ts",
-      "source": "apps/poolday/pool/peer-pack-custody.d.ts",
-      "owner": "apps/poolday",
-      "basis": "Describes pool/peer-pack-custody.js. Reached only from product entries."
+      "source": "shared/pool/peer-pack-custody.d.ts",
+      "owner": "shared",
+      "basis": "Describes pool/peer-pack-custody.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-custody.js",
-      "source": "apps/poolday/pool/peer-pack-custody.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/pool/peer-pack-custody.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-data-channel.js",
       "source": "shared/pool/peer-pack-data-channel.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-episode.js",
@@ -4385,13 +4409,13 @@
       "served": "pool/peer-pack-job-policy.d.ts",
       "source": "shared/pool/peer-pack-job-policy.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/peer-pack-job-policy.js. Reached from Node servers and browser entries."
+      "basis": "Describes pool/peer-pack-job-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-job-policy.js",
       "source": "shared/pool/peer-pack-job-policy.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-job.d.ts",
@@ -4529,7 +4553,7 @@
       "served": "pool/pool-config.json",
       "source": "shared/pool/pool-config.json",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/protein-uncertainty-campaign.js",
@@ -4547,7 +4571,7 @@
       "served": "pool/public-relay-proof.js",
       "source": "shared/pool/public-relay-proof.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/realized-action-value.js",
@@ -4583,7 +4607,7 @@
       "served": "pool/rtc-config.js",
       "source": "shared/pool/rtc-config.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/runtime-profile.js",
@@ -4613,7 +4637,7 @@
       "served": "pool/sdk.js",
       "source": "shared/pool/sdk.js",
       "owner": "shared",
-      "basis": "Reached from product and substrate entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "pool/sequence-result.js",
@@ -4625,7 +4649,7 @@
       "served": "pool/sequence-workload.js",
       "source": "shared/pool/sequence-workload.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "prompts/kernel.md",
@@ -4647,9 +4671,9 @@
     },
     {
       "served": "providers/peer-inference.js",
-      "source": "apps/poolday/providers/peer-inference.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/providers/peer-inference.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "providers/reploid-mesh.js",
@@ -4683,15 +4707,15 @@
     },
     {
       "served": "providers/work-provider.js",
-      "source": "apps/poolday/providers/work-provider.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/providers/work-provider.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "providers/work-resident-provider.js",
-      "source": "apps/poolday/providers/work-resident-provider.js",
-      "owner": "apps/poolday",
-      "basis": "Reached only from product entries."
+      "source": "shared/providers/work-resident-provider.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "receipt.js",
@@ -4715,7 +4739,7 @@
       "served": "reward-policy.js",
       "source": "shared/reward-policy.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "robots.txt",
@@ -4949,7 +4973,7 @@
       "served": "swarm.js",
       "source": "shared/swarm.js",
       "owner": "shared",
-      "basis": "Reached from Node servers and browser entries."
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "testing/arena/README.md",
@@ -5570,50 +5594,50 @@
       "basis": "Reached only from product entries."
     },
     {
-      "served": "ui/react/chunks/AskRoute-2FAG7R5O.js",
-      "source": "apps/poolday/ui/react/chunks/AskRoute-2FAG7R5O.js",
+      "served": "ui/react/chunks/AskRoute-WBPXKG3D.js",
+      "source": "apps/poolday/ui/react/chunks/AskRoute-WBPXKG3D.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ComputeRoute-4E3LJTLN.js",
-      "source": "apps/poolday/ui/react/chunks/ComputeRoute-4E3LJTLN.js",
+      "served": "ui/react/chunks/ComputeRoute-WP4FBUSA.js",
+      "source": "apps/poolday/ui/react/chunks/ComputeRoute-WP4FBUSA.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExamplesRoute-WY3SQGJJ.js",
-      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-WY3SQGJJ.js",
+      "served": "ui/react/chunks/ExamplesRoute-WTFQLNUH.js",
+      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-WTFQLNUH.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExperimentsRoute-PIPDLJW4.js",
-      "source": "apps/poolday/ui/react/chunks/ExperimentsRoute-PIPDLJW4.js",
+      "served": "ui/react/chunks/ExperimentsRoute-33WIIORR.js",
+      "source": "apps/poolday/ui/react/chunks/ExperimentsRoute-33WIIORR.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ImproveRoute-2SK3YT6X.js",
-      "source": "apps/poolday/ui/react/chunks/ImproveRoute-2SK3YT6X.js",
+      "served": "ui/react/chunks/ImproveRoute-MELDJZPY.js",
+      "source": "apps/poolday/ui/react/chunks/ImproveRoute-MELDJZPY.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ModelsRoute-UITVIHB6.js",
-      "source": "apps/poolday/ui/react/chunks/ModelsRoute-UITVIHB6.js",
+      "served": "ui/react/chunks/ModelsRoute-5PSM4PRY.js",
+      "source": "apps/poolday/ui/react/chunks/ModelsRoute-5PSM4PRY.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/OperatorRoute-UXP2ZTXD.js",
-      "source": "apps/poolday/ui/react/chunks/OperatorRoute-UXP2ZTXD.js",
+      "served": "ui/react/chunks/OperatorRoute-TOEO6F7E.js",
+      "source": "apps/poolday/ui/react/chunks/OperatorRoute-TOEO6F7E.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/RecordsRoute-GDORRS3Z.js",
-      "source": "apps/poolday/ui/react/chunks/RecordsRoute-GDORRS3Z.js",
+      "served": "ui/react/chunks/RecordsRoute-OMCKXELP.js",
+      "source": "apps/poolday/ui/react/chunks/RecordsRoute-OMCKXELP.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5624,14 +5648,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-22C7XJQH.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-22C7XJQH.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-3XBWLWUC.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-3XBWLWUC.js",
+      "served": "ui/react/chunks/chunk-46ER37XX.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-46ER37XX.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5642,8 +5660,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-5MEPPGRX.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-5MEPPGRX.js",
+      "served": "ui/react/chunks/chunk-4IUHOY47.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-4IUHOY47.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-5NDUKSRN.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-5NDUKSRN.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5654,32 +5678,26 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
+      "served": "ui/react/chunks/chunk-7GLSE26R.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-7GLSE26R.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
       "served": "ui/react/chunks/chunk-7LBKKE3H.js",
       "source": "apps/poolday/ui/react/chunks/chunk-7LBKKE3H.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-7NUOEDZB.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-7NUOEDZB.js",
+      "served": "ui/react/chunks/chunk-A2S6Y7IO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-A2S6Y7IO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-7UHU3IYL.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-7UHU3IYL.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-A6GPEHVE.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-A6GPEHVE.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-A74QRNSB.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-A74QRNSB.js",
+      "served": "ui/react/chunks/chunk-AFTSRQQE.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-AFTSRQQE.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5690,14 +5708,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-BHIYWZDL.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-BHIYWZDL.js",
+      "served": "ui/react/chunks/chunk-BAC3Y4MS.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-BAC3Y4MS.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-BUFAW7N6.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-BUFAW7N6.js",
+      "served": "ui/react/chunks/chunk-BNRZ3RYI.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-BNRZ3RYI.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5720,20 +5738,20 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-DPWAGVEH.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-DPWAGVEH.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-E7A7CISY.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-E7A7CISY.js",
+      "served": "ui/react/chunks/chunk-ESAGYSKL.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-ESAGYSKL.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
       "served": "ui/react/chunks/chunk-EY7E7D5D.js",
       "source": "apps/poolday/ui/react/chunks/chunk-EY7E7D5D.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-FK3VU5P2.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-FK3VU5P2.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5750,14 +5768,32 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-HHDVTKSI.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-HHDVTKSI.js",
+      "served": "ui/react/chunks/chunk-HNCLYZ74.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-HNCLYZ74.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-HQMWKVBV.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-HQMWKVBV.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-IWMXW3KP.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-IWMXW3KP.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
       "served": "ui/react/chunks/chunk-JDFSOHSM.js",
       "source": "apps/poolday/ui/react/chunks/chunk-JDFSOHSM.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-KVKDHZXO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-KVKDHZXO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5774,20 +5810,32 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-NLMFWCFU.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-NLMFWCFU.js",
+      "served": "ui/react/chunks/chunk-MUTZPREK.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-MUTZPREK.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-ONW223CG.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-ONW223CG.js",
+      "served": "ui/react/chunks/chunk-MYQ35VQL.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-MYQ35VQL.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-P6J7EUZA.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-P6J7EUZA.js",
+      "served": "ui/react/chunks/chunk-N2NHTIU3.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-N2NHTIU3.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-NIWO6DPK.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-NIWO6DPK.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-OX3K6AX5.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-OX3K6AX5.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5798,14 +5846,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-PQ5CPYD4.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-PQ5CPYD4.js",
+      "served": "ui/react/chunks/chunk-QLO5YHT4.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-QLO5YHT4.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-QFYBFCFY.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-QFYBFCFY.js",
+      "served": "ui/react/chunks/chunk-QOZNCTZC.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-QOZNCTZC.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5816,14 +5864,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-R45KRLWE.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-R45KRLWE.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-SEORI2Z4.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-SEORI2Z4.js",
+      "served": "ui/react/chunks/chunk-RGJ6CSAT.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-RGJ6CSAT.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5834,14 +5876,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-UCXTYUPV.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-UCXTYUPV.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-UDWWVTEH.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-UDWWVTEH.js",
+      "served": "ui/react/chunks/chunk-URZZRS7Q.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-URZZRS7Q.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5852,26 +5888,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-VGK6RXUY.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-VGK6RXUY.js",
+      "served": "ui/react/chunks/chunk-WIBJE47K.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-WIBJE47K.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-VVXYAGQW.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-VVXYAGQW.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-VXMXRWKI.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-VXMXRWKI.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-WXJFFYGM.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-WXJFFYGM.js",
+      "served": "ui/react/chunks/chunk-WINDEZVO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-WINDEZVO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5882,8 +5906,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-YLMY2UXG.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-YLMY2UXG.js",
+      "served": "ui/react/chunks/chunk-XIJ6MSXW.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-XIJ6MSXW.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5900,8 +5924,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/verified-inkling-cache-WWLW4ACS.js",
-      "source": "apps/poolday/ui/react/chunks/verified-inkling-cache-WWLW4ACS.js",
+      "served": "ui/react/chunks/verified-inkling-cache-U7HEU2CP.js",
+      "source": "apps/poolday/ui/react/chunks/verified-inkling-cache-U7HEU2CP.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },

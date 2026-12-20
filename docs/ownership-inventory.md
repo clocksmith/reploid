@@ -18,10 +18,10 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 
 | Owner | Files |
 | --- | ---: |
-| apps/poolday | 401 |
+| apps/poolday | 366 |
 | self | 480 |
-| shared | 1889 |
-| total | 2770 |
+| shared | 1928 |
+| total | 2774 |
 
 Every file lives in its owner's root.
 
@@ -257,9 +257,9 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `capabilities/cognition/symbolic/symbol-grounder.js` | `self/capabilities/cognition/symbolic/symbol-grounder.js` | self | Reached only from substrate entries. |
 | `capabilities/cognition/vector-math.js` | `self/capabilities/cognition/vector-math.js` | self | Reached only from substrate entries. |
 | `capabilities/communication/consensus.js` | `self/capabilities/communication/consensus.js` | self | Reached only from substrate entries. |
-| `capabilities/communication/library-adapter.js` | `shared/capabilities/communication/library-adapter.js` | shared | Reached from product and substrate entries. |
+| `capabilities/communication/library-adapter.js` | `shared/capabilities/communication/library-adapter.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `capabilities/communication/signaling-config.js` | `self/capabilities/communication/signaling-config.js` | self | Optional agent capabilities (Optional Capabilities charter). |
-| `capabilities/communication/swarm-join-policy.js` | `shared/capabilities/communication/swarm-join-policy.js` | shared | Reached from product and substrate entries. |
+| `capabilities/communication/swarm-join-policy.js` | `shared/capabilities/communication/swarm-join-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `capabilities/communication/swarm-sync.js` | `self/capabilities/communication/swarm-sync.js` | self | Reached only from substrate entries. |
 | `capabilities/communication/swarm-transport.js` | `self/capabilities/communication/swarm-transport.js` | self | Reached only from substrate entries. |
 | `capabilities/communication/webrtc-swarm.js` | `self/capabilities/communication/webrtc-swarm.js` | self | Reached only from substrate entries. |
@@ -277,13 +277,13 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `cloud-access-status.js` | `self/cloud-access-status.js` | self | Reached only from substrate entries. |
 | `cloud-access-windows.js` | `self/cloud-access-windows.js` | self | Reached only from substrate entries. |
 | `cloud-access.js` | `self/cloud-access.js` | self | Reached only from substrate entries. |
-| `config/adapter-evaluations/grounded-writer-briefs-v1.json` | `shared/config/adapter-evaluations/grounded-writer-briefs-v1.json` | shared | Reached from Node servers and browser entries. |
-| `config/adapter-evaluations/grounded-writer-receipt-v1.json` | `shared/config/adapter-evaluations/grounded-writer-receipt-v1.json` | shared | Reached from Node servers and browser entries. |
-| `config/adapter-evaluations/inkling-strict-range-string-answers-v1.json` | `shared/config/adapter-evaluations/inkling-strict-range-string-answers-v1.json` | shared | Reached from Node servers and browser entries. |
-| `config/adapter-evaluations/inkling-strict-range-string-spec-v1.json` | `shared/config/adapter-evaluations/inkling-strict-range-string-spec-v1.json` | shared | Reached from Node servers and browser entries. |
-| `config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json` | `shared/config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json` | shared | Reached from Node servers and browser entries. |
-| `config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json` | `shared/config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json` | shared | Reached from Node servers and browser entries. |
-| `config/adapter-evaluations/ner-json-people-places-dates-v1.json` | `apps/poolday/config/adapter-evaluations/ner-json-people-places-dates-v1.json` | apps/poolday | Held-out adapter evaluations read by product adapter evidence (host/adapter-evidence.js). |
+| `config/adapter-evaluations/grounded-writer-briefs-v1.json` | `shared/config/adapter-evaluations/grounded-writer-briefs-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/adapter-evaluations/grounded-writer-receipt-v1.json` | `shared/config/adapter-evaluations/grounded-writer-receipt-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/adapter-evaluations/inkling-strict-range-string-answers-v1.json` | `shared/config/adapter-evaluations/inkling-strict-range-string-answers-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/adapter-evaluations/inkling-strict-range-string-spec-v1.json` | `shared/config/adapter-evaluations/inkling-strict-range-string-spec-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json` | `shared/config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json` | `shared/config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/adapter-evaluations/ner-json-people-places-dates-v1.json` | `shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json` | shared | Held-out adapter evaluations the shared catalog declares and the browser tab host checks (host/adapter-evidence.js). |
 | `config/blueprint-registry.json` | `self/config/blueprint-registry.json` | self | Substrate design records and their index. |
 | `config/boot-modes.js` | `self/config/boot-modes.js` | self | Reached only from substrate entries. |
 | `config/boot-seed.js` | `self/config/boot-seed.js` | self | Reached only from substrate entries. |
@@ -291,31 +291,31 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/browser-search-copy.js` | `apps/poolday/config/browser-search-copy.js` | apps/poolday | Reached only from product entries. |
 | `config/browser-search.json` | `apps/poolday/config/browser-search.json` | apps/poolday | Reached only from product entries. |
 | `config/chat-context-policy.json` | `apps/poolday/config/chat-context-policy.json` | apps/poolday | Reached only from product entries. |
-| `config/chat-execution-policy.json` | `shared/config/chat-execution-policy.json` | shared | Reached from Node servers and browser entries. |
-| `config/chat-files.json` | `shared/config/chat-files.json` | shared | Reached from Node servers and browser entries. |
-| `config/chat-models.json` | `shared/config/chat-models.json` | shared | Reached from Node servers and browser entries. |
+| `config/chat-execution-policy.json` | `shared/config/chat-execution-policy.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/chat-files.json` | `shared/config/chat-files.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/chat-models.json` | `shared/config/chat-models.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/chat-prompts.json` | `apps/poolday/config/chat-prompts.json` | apps/poolday | Reached only from product entries. |
 | `config/chat-remote-permission.json` | `apps/poolday/config/chat-remote-permission.json` | apps/poolday | Reached only from product entries. |
 | `config/clockwork-gamma-receipts.js` | `self/config/clockwork-gamma-receipts.js` | self | Reached only from substrate entries. |
 | `config/computer-preferences.json` | `apps/poolday/config/computer-preferences.json` | apps/poolday | Reached only from product entries. |
 | `config/document-comparison-sample.json` | `apps/poolday/config/document-comparison-sample.json` | apps/poolday | Fixture for the product document comparison. |
-| `config/doppler-asset-base.js` | `shared/config/doppler-asset-base.js` | shared | Reached from Node servers and browser entries. |
-| `config/doppler-execution-contracts.d.ts` | `shared/config/doppler-execution-contracts.d.ts` | shared | Describes config/doppler-execution-contracts.js. Reached from Node servers and browser entries. |
-| `config/doppler-execution-contracts.js` | `shared/config/doppler-execution-contracts.js` | shared | Reached from Node servers and browser entries. |
-| `config/doppler-execution-contracts.json` | `shared/config/doppler-execution-contracts.json` | shared | Reached from Node servers and browser entries. |
-| `config/doppler-generation-contract.d.ts` | `shared/config/doppler-generation-contract.d.ts` | shared | Describes config/doppler-generation-contract.js. Reached from Node servers and browser entries. |
-| `config/doppler-generation-contract.js` | `shared/config/doppler-generation-contract.js` | shared | Reached from Node servers and browser entries. |
-| `config/doppler-generation-contract.provenance.json` | `shared/config/doppler-generation-contract.provenance.json` | shared | Describes config/doppler-generation-contract.js. Reached from Node servers and browser entries. |
-| `config/doppler-local-models.js` | `shared/config/doppler-local-models.js` | shared | Reached from Node servers and browser entries. |
+| `config/doppler-asset-base.js` | `shared/config/doppler-asset-base.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-execution-contracts.d.ts` | `shared/config/doppler-execution-contracts.d.ts` | shared | Describes config/doppler-execution-contracts.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-execution-contracts.js` | `shared/config/doppler-execution-contracts.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-execution-contracts.json` | `shared/config/doppler-execution-contracts.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-generation-contract.d.ts` | `shared/config/doppler-generation-contract.d.ts` | shared | Describes config/doppler-generation-contract.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-generation-contract.js` | `shared/config/doppler-generation-contract.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-generation-contract.provenance.json` | `shared/config/doppler-generation-contract.provenance.json` | shared | Describes config/doppler-generation-contract.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/doppler-local-models.js` | `shared/config/doppler-local-models.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/doppler-metadata-contract.js` | `apps/poolday/config/doppler-metadata-contract.js` | apps/poolday | Reached only from product entries. |
 | `config/doppler-metadata-contract.provenance.json` | `apps/poolday/config/doppler-metadata-contract.provenance.json` | apps/poolday | Describes config/doppler-metadata-contract.js. Reached only from product entries. |
-| `config/doppler-package.json` | `shared/config/doppler-package.json` | shared | Reached from Node servers and browser entries. |
+| `config/doppler-package.json` | `shared/config/doppler-package.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/file-tool-schemas.json` | `self/config/file-tool-schemas.json` | self | Reached only from substrate entries. |
-| `config/firebase-public.json` | `shared/config/firebase-public.json` | shared | Reached from Node servers and browser entries. |
+| `config/firebase-public.json` | `shared/config/firebase-public.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/genesis-levels.json` | `self/config/genesis-levels.json` | self | Reached only from substrate entries. |
 | `config/genesis-template.json` | `self/config/genesis-template.json` | self | Substrate module registry, Genesis levels and Zero configuration. |
-| `config/hosted-api.js` | `shared/config/hosted-api.js` | shared | Reached from product and substrate entries. |
-| `config/hosted-api.json` | `shared/config/hosted-api.json` | shared | Reached from Node servers and browser entries. |
+| `config/hosted-api.js` | `shared/config/hosted-api.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/hosted-api.json` | `shared/config/hosted-api.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/immutability.js` | `self/config/immutability.js` | self | Reached only from substrate entries. |
 | `config/lab-upgrade-levels.js` | `self/config/lab-upgrade-levels.js` | self | Reached only from substrate entries. |
 | `config/lab-upgrades.js` | `self/config/lab-upgrades.js` | self | Reached only from substrate entries. |
@@ -324,31 +324,31 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/lora-adapters/doppler-wgsl-qwen35-9b-v12-external20-seed47.json` | `self/config/lora-adapters/doppler-wgsl-qwen35-9b-v12-external20-seed47.json` | self | Adapter manifests the substrate neural compiler reads from /config/lora-adapters. |
 | `config/lora-adapters/react-forms.json` | `self/config/lora-adapters/react-forms.json` | self | Adapter manifests the substrate neural compiler reads from /config/lora-adapters. |
 | `config/lora-training.json` | `apps/poolday/config/lora-training.json` | apps/poolday | Reached only from product entries. |
-| `config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json` | `shared/config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json` | `shared/config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json` | `shared/config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json` | `shared/config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json` | `shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json` | `shared/config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json` | shared | Reached from Node servers and browser entries. |
+| `config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json` | `shared/config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json` | `shared/config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json` | `shared/config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json` | `shared/config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json` | `shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json` | `shared/config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json` | `shared/config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json` | shared | Retained catalog data beside the shared catalog's manifests; the current catalog does not reference it. |
-| `config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json` | `shared/config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-pieces/inkling-2-mini-pieces.json` | `shared/config/model-pieces/inkling-2-mini-pieces.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-pieces/qwen-0-8b-pieces.json` | `shared/config/model-pieces/qwen-0-8b-pieces.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-pieces/qwen-2b-pieces.json` | `shared/config/model-pieces/qwen-2b-pieces.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-pieces/qwen27b-q4-pieces.json` | `shared/config/model-pieces/qwen27b-q4-pieces.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-pieces/qwen35b-q4_0-pieces.json` | `shared/config/model-pieces/qwen35b-q4_0-pieces.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-pieces/qwen4-35b-q4k-pieces.json` | `shared/config/model-pieces/qwen4-35b-q4k-pieces.json` | shared | Reached from Node servers and browser entries. |
-| `config/model-release.js` | `shared/config/model-release.js` | shared | Reached from Node servers and browser entries. |
+| `config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json` | `shared/config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-pieces/inkling-2-mini-pieces.json` | `shared/config/model-pieces/inkling-2-mini-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-pieces/qwen-0-8b-pieces.json` | `shared/config/model-pieces/qwen-0-8b-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-pieces/qwen-2b-pieces.json` | `shared/config/model-pieces/qwen-2b-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-pieces/qwen27b-q4-pieces.json` | `shared/config/model-pieces/qwen27b-q4-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-pieces/qwen35b-q4_0-pieces.json` | `shared/config/model-pieces/qwen35b-q4_0-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-pieces/qwen4-35b-q4k-pieces.json` | `shared/config/model-pieces/qwen4-35b-q4k-pieces.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/model-release.js` | `shared/config/model-release.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/module-inventory.json` | `self/config/module-inventory.json` | self | Generated VFS hydration list and module inventory read by the substrate loader. |
 | `config/module-registry.json` | `self/config/module-registry.json` | self | Reached only from substrate entries. |
 | `config/module-resolution.js` | `self/config/module-resolution.js` | self | Reached only from substrate entries. |
 | `config/ordered-participation.json` | `shared/config/ordered-participation.json` | shared | Reached from Node servers and browser entries. |
-| `config/partition-generation.js` | `shared/config/partition-generation.js` | shared | Reached from Node servers and browser entries. |
-| `config/partition-policy.json` | `shared/config/partition-policy.json` | shared | Reached from Node servers and browser entries. |
-| `config/partition-releases.json` | `shared/config/partition-releases.json` | shared | Reached from Node servers and browser entries. |
+| `config/partition-generation.js` | `shared/config/partition-generation.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/partition-policy.json` | `shared/config/partition-policy.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `config/partition-releases.json` | `shared/config/partition-releases.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/peer-timing.json` | `apps/poolday/config/peer-timing.json` | apps/poolday | Reached only from product entries. |
 | `config/reploid-environments.js` | `self/config/reploid-environments.js` | self | Reached only from substrate entries. |
-| `config/reploid-library.json` | `shared/config/reploid-library.json` | shared | Reached from Node servers and browser entries. |
+| `config/reploid-library.json` | `shared/config/reploid-library.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/requester-weights.json` | `apps/poolday/config/requester-weights.json` | apps/poolday | Reached only from product entries. |
 | `config/route-boot.js` | `self/config/route-boot.js` | self | Reached only from substrate entries. |
 | `config/self-source-catalog.json` | `self/config/self-source-catalog.json` | self | Reached only from substrate entries. |
@@ -356,14 +356,14 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/service-worker.js` | `self/config/service-worker.js` | self | Reached only from substrate entries. |
 | `config/surface-intents.js` | `self/config/surface-intents.js` | self | Reached only from substrate entries. |
 | `config/surface-resources.js` | `self/config/surface-resources.js` | self | Reached only from substrate entries. |
-| `config/swarm-bootstrap.json` | `shared/config/swarm-bootstrap.json` | shared | Reached from Node servers and browser entries. |
+| `config/swarm-bootstrap.json` | `shared/config/swarm-bootstrap.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/tool-surfaces.js` | `self/config/tool-surfaces.js` | self | Reached only from substrate entries. |
 | `config/vfs-manifest.json` | `self/config/vfs-manifest.json` | self | Reached only from substrate entries. |
 | `config/vfs-policy.js` | `self/config/vfs-policy.js` | self | Reached only from substrate entries. |
 | `config/web-settings.d.ts` | `apps/poolday/config/web-settings.d.ts` | apps/poolday | Describes config/web-settings.js. Reached only from product entries. |
 | `config/web-settings.js` | `apps/poolday/config/web-settings.js` | apps/poolday | Reached only from product entries. |
 | `config/work-evolution.json` | `apps/poolday/config/work-evolution.json` | apps/poolday | Reached only from product entries. |
-| `config/work-profile.json` | `shared/config/work-profile.json` | shared | Reached from Node servers and browser entries. |
+| `config/work-profile.json` | `shared/config/work-profile.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `config/zero-goals.js` | `self/config/zero-goals.js` | self | Reached only from substrate entries. |
 | `config/zero-inference.js` | `self/config/zero-inference.js` | self | Reached only from substrate entries. |
 | `core/README.md` | `self/core/README.md` | self | Note of a directory split among self, shared; it stays with self. |
@@ -400,7 +400,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `core/tool-runner.js` | `self/core/tool-runner.js` | self | Reached only from substrate entries. |
 | `core/tool-writer.js` | `self/core/tool-writer.js` | self | Reached only from substrate entries. |
 | `core/transformers-client.js` | `self/core/transformers-client.js` | self | Reached only from substrate entries. |
-| `core/utils.js` | `shared/core/utils.js` | shared | Reached from product and substrate entries. |
+| `core/utils.js` | `shared/core/utils.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `core/vendor/ACORN-LICENSE.txt` | `shared/core/vendor/ACORN-LICENSE.txt` | shared | Describes core/vendor/acorn.js. Reached from product and substrate entries. |
 | `core/vendor/acorn.js` | `shared/core/vendor/acorn.js` | shared | Reached from product and substrate entries. |
 | `core/verification-manager.js` | `self/core/verification-manager.js` | self | Reached only from substrate entries. |
@@ -428,13 +428,16 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `experimental/openclaw-audit/index.js` | `self/experimental/openclaw-audit/index.js` | self | Reached only from substrate entries. |
 | `experimental/openclaw-audit/self-audit.js` | `self/experimental/openclaw-audit/self-audit.js` | self | Reached only from substrate entries. |
 | `favicon.svg` | `shared/favicon.svg` | shared | Reached from product and substrate entries. |
-| `host/adapter-evidence.js` | `apps/poolday/host/adapter-evidence.js` | apps/poolday | Reached only from product entries. |
-| `host/blake3-file-digest.js` | `apps/poolday/host/blake3-file-digest.js` | apps/poolday | Reached only from product entries. |
-| `host/blake3-file-worker.js` | `apps/poolday/host/blake3-file-worker.js` | apps/poolday | Reached only from product entries. |
+| `host/adapter-evidence.js` | `shared/host/adapter-evidence.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/blake3-file-digest.js` | `shared/host/blake3-file-digest.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/blake3-file-worker.js` | `shared/host/blake3-file-worker.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/boot-x.js` | `self/host/boot-x.js` | self | Reached only from substrate entries. |
 | `host/bridge-files.js` | `self/host/bridge-files.js` | self | Reached only from substrate entries. |
 | `host/browser-search.js` | `apps/poolday/host/browser-search.js` | apps/poolday | Reached only from product entries. |
 | `host/browser-tab-search.js` | `apps/poolday/host/browser-tab-search.js` | apps/poolday | Reached only from product entries. |
+| `host/browser-tab.js` | `shared/host/browser-tab.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/byte-size.d.ts` | `shared/host/byte-size.d.ts` | shared | Describes host/byte-size.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/byte-size.js` | `shared/host/byte-size.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/chat-context.js` | `apps/poolday/host/chat-context.js` | apps/poolday | Reached only from product entries. |
 | `host/chat-drafts.js` | `apps/poolday/host/chat-drafts.js` | apps/poolday | Reached only from product entries. |
 | `host/chat-execution.js` | `apps/poolday/host/chat-execution.js` | apps/poolday | Reached only from product entries. |
@@ -446,11 +449,11 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/circle-invites.js` | `apps/poolday/host/circle-invites.js` | apps/poolday | Reached only from product entries. |
 | `host/coalesced-refresh.js` | `apps/poolday/host/coalesced-refresh.js` | apps/poolday | Reached only from product entries. |
 | `host/computer-preferences.js` | `apps/poolday/host/computer-preferences.js` | apps/poolday | Reached only from product entries. |
-| `host/computer-records.d.ts` | `apps/poolday/host/computer-records.d.ts` | apps/poolday | Describes host/computer-records.js. Reached only from product entries. |
-| `host/computer-records.js` | `apps/poolday/host/computer-records.js` | apps/poolday | Reached only from product entries. |
-| `host/contribution-history.js` | `apps/poolday/host/contribution-history.js` | apps/poolday | Reached only from product entries. |
+| `host/computer-records.d.ts` | `shared/host/computer-records.d.ts` | shared | Describes host/computer-records.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/computer-records.js` | `shared/host/computer-records.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/contribution-history.js` | `shared/host/contribution-history.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/contribution-resume.js` | `apps/poolday/host/contribution-resume.js` | apps/poolday | Reached only from product entries. |
-| `host/contributor-identity.js` | `apps/poolday/host/contributor-identity.js` | apps/poolday | Reached only from product entries. |
+| `host/contributor-identity.js` | `shared/host/contributor-identity.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/contributor-search.js` | `apps/poolday/host/contributor-search.js` | apps/poolday | Reached only from product entries. |
 | `host/credits/browser.js` | `apps/poolday/host/credits/browser.js` | apps/poolday | Reached only from product entries. |
 | `host/credits/local-sign-in.js` | `apps/poolday/host/credits/local-sign-in.js` | apps/poolday | Reached only from product entries. |
@@ -459,7 +462,6 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/decisions/automatic-model.js` | `apps/poolday/host/decisions/automatic-model.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/browser-utils.d.ts` | `apps/poolday/host/decisions/browser-utils.d.ts` | apps/poolday | Describes host/decisions/browser-utils.js. Reached only from product entries. |
 | `host/decisions/browser-utils.js` | `apps/poolday/host/decisions/browser-utils.js` | apps/poolday | Reached only from product entries. |
-| `host/decisions/byte-size.d.ts` | `apps/poolday/host/decisions/byte-size.d.ts` | apps/poolday | Describes host/decisions/byte-size.js. Reached only from product entries. |
 | `host/decisions/byte-size.js` | `apps/poolday/host/decisions/byte-size.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/compute.js` | `apps/poolday/host/decisions/compute.js` | apps/poolday | Reached only from product entries. |
 | `host/decisions/computer-token-usage.js` | `apps/poolday/host/decisions/computer-token-usage.js` | apps/poolday | Reached only from product entries. |
@@ -505,24 +507,26 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/execution-route.js` | `apps/poolday/host/execution-route.js` | apps/poolday | Reached only from product entries. |
 | `host/file-access.js` | `self/host/file-access.js` | self | Reached only from substrate entries. |
 | `host/fleet-account.js` | `apps/poolday/host/fleet-account.js` | apps/poolday | Reached only from product entries. |
-| `host/fleet-browser-computer.js` | `apps/poolday/host/fleet-browser-computer.js` | apps/poolday | Reached only from product entries. |
-| `host/governed-chat-adapters.js` | `apps/poolday/host/governed-chat-adapters.js` | apps/poolday | Reached only from product entries. |
+| `host/fleet-browser-computer.js` | `shared/host/fleet-browser-computer.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/governed-chat-adapters.js` | `shared/host/governed-chat-adapters.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/guest-join.js` | `apps/poolday/host/guest-join.js` | apps/poolday | Reached only from product entries. |
 | `host/history-handover.js` | `apps/poolday/host/history-handover.js` | apps/poolday | Reached only from product entries. |
 | `host/local-data.js` | `apps/poolday/host/local-data.js` | apps/poolday | Reached only from product entries. |
-| `host/local-graphics.js` | `apps/poolday/host/local-graphics.js` | apps/poolday | Reached only from product entries. |
+| `host/local-graphics.js` | `shared/host/local-graphics.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/lora-training-executor.js` | `apps/poolday/host/lora-training-executor.js` | apps/poolday | Reached only from product entries. |
 | `host/lora-training-worker.js` | `apps/poolday/host/lora-training-worker.js` | apps/poolday | Reached only from product entries. |
 | `host/lora-training.js` | `apps/poolday/host/lora-training.js` | apps/poolday | Reached only from product entries. |
 | `host/mcp-client.js` | `apps/poolday/host/mcp-client.js` | apps/poolday | Reached only from product entries. |
-| `host/model-acquisition.js` | `apps/poolday/host/model-acquisition.js` | apps/poolday | Reached only from product entries. |
+| `host/model-acquisition.js` | `shared/host/model-acquisition.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/model-artifact-probe.js` | `apps/poolday/host/model-artifact-probe.js` | apps/poolday | Reached only from product entries. |
 | `host/model-download-size.js` | `apps/poolday/host/model-download-size.js` | apps/poolday | Reached only from product entries. |
-| `host/model-providers.js` | `shared/host/model-providers.js` | shared | Reached from Node servers and browser entries. |
+| `host/model-providers.js` | `shared/host/model-providers.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/model-selection.js` | `shared/host/model-selection.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/model-storage.js` | `apps/poolday/host/model-storage.js` | apps/poolday | Reached only from product entries. |
+| `host/network-choices.js` | `shared/host/network-choices.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/open-product-host.js` | `apps/poolday/host/open-product-host.js` | apps/poolday | Reached only from product entries. |
 | `host/owner-pairing.js` | `apps/poolday/host/owner-pairing.js` | apps/poolday | Reached only from product entries. |
-| `host/partition-release.js` | `shared/host/partition-release.js` | shared | Reached from Node servers and browser entries. |
+| `host/partition-release.js` | `shared/host/partition-release.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/peer-execution-config.js` | `apps/poolday/host/peer-execution-config.js` | apps/poolday | Reached only from product entries. |
 | `host/peer-run-session.js` | `apps/poolday/host/peer-run-session.js` | apps/poolday | Reached only from product entries. |
 | `host/private-computers.js` | `apps/poolday/host/private-computers.js` | apps/poolday | Reached only from product entries. |
@@ -543,34 +547,34 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `host/swarm-autoconnect.js` | `apps/poolday/host/swarm-autoconnect.js` | apps/poolday | Reached only from product entries. |
 | `host/tool-transport.js` | `apps/poolday/host/tool-transport.js` | apps/poolday | Reached only from product entries. |
 | `host/verified-host-peer.js` | `apps/poolday/host/verified-host-peer.js` | apps/poolday | Reached only from product entries. |
-| `host/verified-inkling-cache.js` | `apps/poolday/host/verified-inkling-cache.js` | apps/poolday | Reached only from product entries. |
+| `host/verified-inkling-cache.js` | `shared/host/verified-inkling-cache.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/vfs-bootstrap.js` | `self/host/vfs-bootstrap.js` | self | Reached only from substrate entries. |
 | `host/web-access.d.ts` | `apps/poolday/host/web-access.d.ts` | apps/poolday | Describes host/web-access.js. Reached only from product entries. |
 | `host/web-access.js` | `apps/poolday/host/web-access.js` | apps/poolday | Reached only from product entries. |
 | `host/web-search.js` | `apps/poolday/host/web-search.js` | apps/poolday | Reached only from product entries. |
 | `host/webmcp-tools.js` | `apps/poolday/host/webmcp-tools.js` | apps/poolday | Reached only from product entries. |
-| `host/weight-supply-host.js` | `apps/poolday/host/weight-supply-host.js` | apps/poolday | Reached only from product entries. |
-| `host/work-capability-discovery.js` | `apps/poolday/host/work-capability-discovery.js` | apps/poolday | Reached only from product entries. |
+| `host/weight-supply-host.js` | `shared/host/weight-supply-host.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-capability-discovery.js` | `shared/host/work-capability-discovery.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/work-evolution.js` | `apps/poolday/host/work-evolution.js` | apps/poolday | Reached only from product entries. |
 | `host/work-helpers.js` | `apps/poolday/host/work-helpers.js` | apps/poolday | Reached only from product entries. |
 | `host/work-inputs.js` | `apps/poolday/host/work-inputs.js` | apps/poolday | Reached only from product entries. |
-| `host/work-model-cache.js` | `apps/poolday/host/work-model-cache.js` | apps/poolday | Reached only from product entries. |
-| `host/work-model-files.js` | `apps/poolday/host/work-model-files.js` | apps/poolday | Reached only from product entries. |
-| `host/work-partition-artifact-source.js` | `shared/host/work-partition-artifact-source.js` | shared | Reached from Node servers and browser entries. |
-| `host/work-partition-capsule.js` | `shared/host/work-partition-capsule.js` | shared | Reached from Node servers and browser entries. |
-| `host/work-partition-networks.js` | `apps/poolday/host/work-partition-networks.js` | apps/poolday | Reached only from product entries. |
-| `host/work-partition-plan.js` | `shared/host/work-partition-plan.js` | shared | Reached from Node servers and browser entries. |
-| `host/work-partition-tokenizer-guard.js` | `shared/host/work-partition-tokenizer-guard.js` | shared | Reached from Node servers and browser entries. |
-| `host/work-partitions.js` | `apps/poolday/host/work-partitions.js` | apps/poolday | Reached only from product entries. |
+| `host/work-model-cache.js` | `shared/host/work-model-cache.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-model-files.js` | `shared/host/work-model-files.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-partition-artifact-source.js` | `shared/host/work-partition-artifact-source.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-partition-capsule.js` | `shared/host/work-partition-capsule.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-partition-networks.js` | `shared/host/work-partition-networks.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-partition-plan.js` | `shared/host/work-partition-plan.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-partition-tokenizer-guard.js` | `shared/host/work-partition-tokenizer-guard.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/work-partitions.js` | `shared/host/work-partitions.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/work-peer-jobs.js` | `apps/poolday/host/work-peer-jobs.js` | apps/poolday | Reached only from product entries. |
 | `host/work-peer-offers.js` | `apps/poolday/host/work-peer-offers.js` | apps/poolday | Reached only from product entries. |
-| `host/work-peer-result.js` | `apps/poolday/host/work-peer-result.js` | apps/poolday | Reached only from product entries. |
+| `host/work-peer-result.js` | `shared/host/work-peer-result.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/work-repository.js` | `apps/poolday/host/work-repository.js` | apps/poolday | Reached only from product entries. |
 | `host/work-session.js` | `apps/poolday/host/work-session.js` | apps/poolday | Reached only from product entries. |
-| `host/work-swarm.js` | `apps/poolday/host/work-swarm.js` | apps/poolday | Reached only from product entries. |
+| `host/work-swarm.js` | `shared/host/work-swarm.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/work-task.js` | `apps/poolday/host/work-task.js` | apps/poolday | Reached only from product entries. |
 | `host/work-view.js` | `apps/poolday/host/work-view.js` | apps/poolday | Reached only from product entries. |
-| `identity.js` | `shared/identity.js` | shared | Reached from Node servers and browser entries. |
+| `identity.js` | `shared/identity.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `image/export.js` | `self/image/export.js` | self | Reached only from substrate entries. |
 | `image/manifest.js` | `self/image/manifest.js` | self | Reached only from substrate entries. |
 | `index.html` | `apps/poolday/index.html` | apps/poolday | Reached only from product entries. |
@@ -580,42 +584,42 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `infrastructure/capsule-artifact-storage.js` | `apps/poolday/infrastructure/capsule-artifact-storage.js` | apps/poolday | Reached only from product entries. |
 | `infrastructure/circuit-breaker.js` | `self/infrastructure/circuit-breaker.js` | self | Reached only from substrate entries. |
 | `infrastructure/code-sandbox.js` | `apps/poolday/infrastructure/code-sandbox.js` | apps/poolday | Reached only from product entries. |
-| `infrastructure/custody-supply-budget.js` | `apps/poolday/infrastructure/custody-supply-budget.js` | apps/poolday | Reached only from product entries. |
+| `infrastructure/custody-supply-budget.js` | `shared/infrastructure/custody-supply-budget.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/di-container.js` | `self/infrastructure/di-container.js` | self | Reached only from substrate entries. |
 | `infrastructure/doppler-kv-prefix.js` | `self/infrastructure/doppler-kv-prefix.js` | self | Reached only from substrate entries. |
-| `infrastructure/doppler-runtime-service.d.ts` | `shared/infrastructure/doppler-runtime-service.d.ts` | shared | Describes infrastructure/doppler-runtime-service.js. Reached from Node servers and browser entries. |
-| `infrastructure/doppler-runtime-service.js` | `shared/infrastructure/doppler-runtime-service.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/doppler-runtime-service.d.ts` | `shared/infrastructure/doppler-runtime-service.d.ts` | shared | Describes infrastructure/doppler-runtime-service.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/doppler-runtime-service.js` | `shared/infrastructure/doppler-runtime-service.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/error-store.js` | `self/infrastructure/error-store.js` | self | Reached only from substrate entries. |
-| `infrastructure/event-bus.js` | `shared/infrastructure/event-bus.js` | shared | Reached from product and substrate entries. |
-| `infrastructure/generation-completion.js` | `shared/infrastructure/generation-completion.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/event-bus.js` | `shared/infrastructure/event-bus.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/generation-completion.js` | `shared/infrastructure/generation-completion.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/genesis-snapshot.js` | `self/infrastructure/genesis-snapshot.js` | self | Reached only from substrate entries. |
 | `infrastructure/hitl-controller.js` | `self/infrastructure/hitl-controller.js` | self | Reached only from substrate entries. |
 | `infrastructure/intent-bundle-gate.js` | `self/infrastructure/intent-bundle-gate.js` | self | Reached only from substrate entries. |
-| `infrastructure/model-storage-lock.js` | `apps/poolday/infrastructure/model-storage-lock.js` | apps/poolday | Reached only from product entries. |
+| `infrastructure/model-storage-lock.js` | `shared/infrastructure/model-storage-lock.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/observability.js` | `self/infrastructure/observability.js` | self | Reached only from substrate entries. |
-| `infrastructure/output-constraint.d.ts` | `shared/infrastructure/output-constraint.d.ts` | shared | Describes infrastructure/output-constraint.js. Reached from Node servers and browser entries. |
-| `infrastructure/output-constraint.js` | `shared/infrastructure/output-constraint.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/output-constraint.d.ts` | `shared/infrastructure/output-constraint.d.ts` | shared | Describes infrastructure/output-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/output-constraint.js` | `shared/infrastructure/output-constraint.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/pack-job-storage.d.ts` | `apps/poolday/infrastructure/pack-job-storage.d.ts` | apps/poolday | Describes infrastructure/pack-job-storage.js. Reached only from product entries. |
 | `infrastructure/pack-job-storage.js` | `apps/poolday/infrastructure/pack-job-storage.js` | apps/poolday | Reached only from product entries. |
-| `infrastructure/pack-release-storage.js` | `apps/poolday/infrastructure/pack-release-storage.js` | apps/poolday | Reached only from product entries. |
-| `infrastructure/pack-transfer-storage.js` | `apps/poolday/infrastructure/pack-transfer-storage.js` | apps/poolday | Reached only from product entries. |
+| `infrastructure/pack-release-storage.js` | `shared/infrastructure/pack-release-storage.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/pack-transfer-storage.js` | `shared/infrastructure/pack-transfer-storage.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/policy-engine.js` | `self/infrastructure/policy-engine.js` | self | Reached only from substrate entries. |
-| `infrastructure/qwen-tool-format.js` | `shared/infrastructure/qwen-tool-format.js` | shared | Reached from Node servers and browser entries. |
-| `infrastructure/qwen-tool-grammar.js` | `shared/infrastructure/qwen-tool-grammar.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/qwen-tool-format.js` | `shared/infrastructure/qwen-tool-format.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/qwen-tool-grammar.js` | `shared/infrastructure/qwen-tool-grammar.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/rate-limiter.js` | `self/infrastructure/rate-limiter.js` | self | Reached only from substrate entries. |
 | `infrastructure/replay-engine.js` | `self/infrastructure/replay-engine.js` | self | Reached only from substrate entries. |
-| `infrastructure/reverse-prompt-profile.js` | `shared/infrastructure/reverse-prompt-profile.js` | shared | Reached from Node servers and browser entries. |
-| `infrastructure/scoped-model-provider.js` | `shared/infrastructure/scoped-model-provider.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/reverse-prompt-profile.js` | `shared/infrastructure/reverse-prompt-profile.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/scoped-model-provider.js` | `shared/infrastructure/scoped-model-provider.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/search-response.js` | `shared/infrastructure/search-response.js` | shared | Reached from Node servers and browser entries. |
 | `infrastructure/stream-parser.js` | `self/infrastructure/stream-parser.js` | self | Reached only from substrate entries. |
 | `infrastructure/telemetry-timeline.js` | `self/infrastructure/telemetry-timeline.js` | self | Reached only from substrate entries. |
-| `infrastructure/tool-call-constraint.d.ts` | `shared/infrastructure/tool-call-constraint.d.ts` | shared | Describes infrastructure/tool-call-constraint.js. Reached from Node servers and browser entries. |
-| `infrastructure/tool-call-constraint.js` | `shared/infrastructure/tool-call-constraint.js` | shared | Reached from Node servers and browser entries. |
-| `infrastructure/tool-call-format.d.ts` | `shared/infrastructure/tool-call-format.d.ts` | shared | Describes infrastructure/tool-call-format.js. Reached from Node servers and browser entries. |
-| `infrastructure/tool-call-format.js` | `shared/infrastructure/tool-call-format.js` | shared | Reached from Node servers and browser entries. |
+| `infrastructure/tool-call-constraint.d.ts` | `shared/infrastructure/tool-call-constraint.d.ts` | shared | Describes infrastructure/tool-call-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/tool-call-constraint.js` | `shared/infrastructure/tool-call-constraint.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/tool-call-format.d.ts` | `shared/infrastructure/tool-call-format.d.ts` | shared | Describes infrastructure/tool-call-format.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `infrastructure/tool-call-format.js` | `shared/infrastructure/tool-call-format.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `infrastructure/tool-executor.js` | `self/infrastructure/tool-executor.js` | self | Reached only from substrate entries. |
 | `infrastructure/trace-store.js` | `self/infrastructure/trace-store.js` | self | Reached only from substrate entries. |
-| `instance.js` | `shared/instance.js` | shared | Reached from Node servers and browser entries. |
+| `instance.js` | `shared/instance.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `kernel/boot.js` | `self/kernel/boot.js` | self | Reached only from substrate entries. |
 | `kernel/index.html` | `self/kernel/index.html` | self | Reached only from substrate entries. |
 | `key-unsealer.js` | `self/key-unsealer.js` | self | Reached only from substrate entries. |
@@ -631,29 +635,29 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `plugins/model-imitation/plugin.js` | `apps/poolday/plugins/model-imitation/plugin.js` | apps/poolday | Reached only from product entries. |
 | `plugins/model-imitation/protocol.json` | `apps/poolday/plugins/model-imitation/protocol.json` | apps/poolday | Reached only from product entries. |
 | `pool-entry.html` | `apps/poolday/pool-entry.html` | apps/poolday | Reached only from product entries. |
-| `pool/acceptance-pricing.js` | `shared/pool/acceptance-pricing.js` | shared | Reached from Node servers and browser entries. |
-| `pool/account-root-proof.js` | `shared/pool/account-root-proof.js` | shared | Reached from Node servers and browser entries. |
+| `pool/acceptance-pricing.js` | `shared/pool/acceptance-pricing.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/account-root-proof.js` | `shared/pool/account-root-proof.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/adapter-canary-publication.js` | `shared/pool/adapter-canary-publication.js` | shared | Pool records the hosted services write and check; the substrate source list or its design records name their served paths. |
-| `pool/adapter-evaluation.js` | `apps/poolday/pool/adapter-evaluation.js` | apps/poolday | Reached only from product entries. |
-| `pool/adapter-execution-policy.d.ts` | `shared/pool/adapter-execution-policy.d.ts` | shared | Describes pool/adapter-execution-policy.js. Reached from Node servers and browser entries. |
-| `pool/adapter-execution-policy.js` | `shared/pool/adapter-execution-policy.js` | shared | Reached from Node servers and browser entries. |
+| `pool/adapter-evaluation.js` | `shared/pool/adapter-evaluation.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/adapter-execution-policy.d.ts` | `shared/pool/adapter-execution-policy.d.ts` | shared | Describes pool/adapter-execution-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/adapter-execution-policy.js` | `shared/pool/adapter-execution-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/adapter-execution.d.ts` | `apps/poolday/pool/adapter-execution.d.ts` | apps/poolday | Describes pool/adapter-execution.js. Reached only from product entries. |
 | `pool/adapter-execution.js` | `apps/poolday/pool/adapter-execution.js` | apps/poolday | Reached only from product entries. |
-| `pool/adapter-pack.js` | `shared/pool/adapter-pack.js` | shared | Reached from Node servers and browser entries. |
-| `pool/adapter-publication-proof.js` | `shared/pool/adapter-publication-proof.js` | shared | Reached from Node servers and browser entries. |
-| `pool/adapter-publication.js` | `shared/pool/adapter-publication.js` | shared | Reached from Node servers and browser entries. |
-| `pool/adapter-registry.js` | `apps/poolday/pool/adapter-registry.js` | apps/poolday | Reached only from product entries. |
+| `pool/adapter-pack.js` | `shared/pool/adapter-pack.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/adapter-publication-proof.js` | `shared/pool/adapter-publication-proof.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/adapter-publication.js` | `shared/pool/adapter-publication.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/adapter-registry.js` | `shared/pool/adapter-registry.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/adjudication-north-star.js` | `apps/poolday/pool/adjudication-north-star.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `pool/artifact-origin.js` | `shared/pool/artifact-origin.js` | shared | Reached from Node servers and browser entries. |
+| `pool/artifact-origin.js` | `shared/pool/artifact-origin.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/artifact-router.js` | `apps/poolday/pool/artifact-router.js` | apps/poolday | Reached only from product entries. |
 | `pool/browser-qualification.js` | `apps/poolday/pool/browser-qualification.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/browser-release-identity.js` | `apps/poolday/pool/browser-release-identity.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `pool/canonical-json.js` | `shared/pool/canonical-json.js` | shared | Reached from Node servers and browser entries. |
+| `pool/canonical-json.js` | `shared/pool/canonical-json.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/capsule-artifact-cache.js` | `apps/poolday/pool/capsule-artifact-cache.js` | apps/poolday | Reached only from product entries. |
 | `pool/complete-forecast.js` | `apps/poolday/pool/complete-forecast.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `pool/config-contract.js` | `shared/pool/config-contract.js` | shared | Reached from Node servers and browser entries. |
-| `pool/config.js` | `shared/pool/config.js` | shared | Reached from Node servers and browser entries. |
-| `pool/device-identity.js` | `shared/pool/device-identity.js` | shared | Reached from Node servers and browser entries. |
+| `pool/config-contract.js` | `shared/pool/config-contract.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/config.js` | `shared/pool/config.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/device-identity.js` | `shared/pool/device-identity.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/discovery-action-value.js` | `apps/poolday/pool/discovery-action-value.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/discovery-candidate-action.js` | `apps/poolday/pool/discovery-candidate-action.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/discovery-contract.js` | `apps/poolday/pool/discovery-contract.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
@@ -667,8 +671,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `pool/document-search.js` | `apps/poolday/pool/document-search.js` | apps/poolday | Reached only from product entries. |
 | `pool/doppler-browser-observation.js` | `apps/poolday/pool/doppler-browser-observation.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/doppler-runtime.js` | `apps/poolday/pool/doppler-runtime.js` | apps/poolday | Reached only from product entries. |
-| `pool/enrolled-relay-proof.js` | `shared/pool/enrolled-relay-proof.js` | shared | Reached from Node servers and browser entries. |
-| `pool/enrolled-rtc-config.js` | `apps/poolday/pool/enrolled-rtc-config.js` | apps/poolday | Reached only from product entries. |
+| `pool/enrolled-relay-proof.js` | `shared/pool/enrolled-relay-proof.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/enrolled-rtc-config.js` | `shared/pool/enrolled-rtc-config.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/evidence-admission.js` | `apps/poolday/pool/evidence-admission.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/evidence-network.js` | `apps/poolday/pool/evidence-network.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/evidence-normalization.js` | `apps/poolday/pool/evidence-normalization.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
@@ -707,66 +711,66 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `pool/evidence/scientific-normalization.js` | `apps/poolday/pool/evidence/scientific-normalization.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/evidence/similarity.js` | `apps/poolday/pool/evidence/similarity.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/evidence/verification-checks.js` | `apps/poolday/pool/evidence/verification-checks.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `pool/executable-pack.d.ts` | `shared/pool/executable-pack.d.ts` | shared | Describes pool/executable-pack.js. Reached from Node servers and browser entries. |
-| `pool/executable-pack.js` | `shared/pool/executable-pack.js` | shared | Reached from Node servers and browser entries. |
+| `pool/executable-pack.d.ts` | `shared/pool/executable-pack.d.ts` | shared | Describes pool/executable-pack.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/executable-pack.js` | `shared/pool/executable-pack.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/failure-capture.js` | `apps/poolday/pool/failure-capture.js` | apps/poolday | Reached only from product entries. |
-| `pool/firebase-auth.js` | `shared/pool/firebase-auth.js` | shared | Reached from product and substrate entries. |
-| `pool/fleet-execution-admission.js` | `shared/pool/fleet-execution-admission.js` | shared | Reached from Node servers and browser entries. |
-| `pool/fleet-pairing-records.js` | `shared/pool/fleet-pairing-records.js` | shared | Reached from Node servers and browser entries. |
-| `pool/fleet-presence.js` | `shared/pool/fleet-presence.js` | shared | Reached from Node servers and browser entries. |
-| `pool/fleet-service-client.js` | `shared/pool/fleet-service-client.js` | shared | Reached from Node servers and browser entries. |
-| `pool/forecast-workload.js` | `shared/pool/forecast-workload.js` | shared | Reached from Node servers and browser entries. |
+| `pool/firebase-auth.js` | `shared/pool/firebase-auth.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/fleet-execution-admission.js` | `shared/pool/fleet-execution-admission.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/fleet-pairing-records.js` | `shared/pool/fleet-pairing-records.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/fleet-presence.js` | `shared/pool/fleet-presence.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/fleet-service-client.js` | `shared/pool/fleet-service-client.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/forecast-workload.js` | `shared/pool/forecast-workload.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/identity-claims.js` | `shared/pool/identity-claims.js` | shared | Reached from Node servers and browser entries. |
-| `pool/identity.js` | `shared/pool/identity.js` | shared | Reached from product and substrate entries. |
-| `pool/inference-receipt.js` | `shared/pool/inference-receipt.js` | shared | Reached from Node servers and browser entries. |
+| `pool/identity.js` | `shared/pool/identity.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/inference-receipt.js` | `shared/pool/inference-receipt.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/local-pack-executor.d.ts` | `apps/poolday/pool/local-pack-executor.d.ts` | apps/poolday | Describes pool/local-pack-executor.js. Reached only from product entries. |
 | `pool/local-pack-executor.js` | `apps/poolday/pool/local-pack-executor.js` | apps/poolday | Reached only from product entries. |
 | `pool/local-session-policy.json` | `apps/poolday/pool/local-session-policy.json` | apps/poolday | Reached only from product entries. |
-| `pool/model-artifacts.js` | `shared/pool/model-artifacts.js` | shared | Reached from Node servers and browser entries. |
+| `pool/model-artifacts.js` | `shared/pool/model-artifacts.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/model-cache-integrity.js` | `apps/poolday/pool/model-cache-integrity.js` | apps/poolday | Reached only from product entries. |
-| `pool/model-contract.js` | `shared/pool/model-contract.js` | shared | Reached from Node servers and browser entries. |
+| `pool/model-contract.js` | `shared/pool/model-contract.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/model-evidence-view.js` | `apps/poolday/pool/model-evidence-view.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/model-promotion.js` | `apps/poolday/pool/model-promotion.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/observation-timeout.js` | `apps/poolday/pool/observation-timeout.js` | apps/poolday | Reached only from product entries. |
 | `pool/operation-acceptance.d.ts` | `apps/poolday/pool/operation-acceptance.d.ts` | apps/poolday | Describes pool/operation-acceptance.js. Reached only from product entries. |
 | `pool/operation-acceptance.js` | `apps/poolday/pool/operation-acceptance.js` | apps/poolday | Reached only from product entries. |
-| `pool/operation-model.js` | `shared/pool/operation-model.js` | shared | Reached from Node servers and browser entries. |
+| `pool/operation-model.js` | `shared/pool/operation-model.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/operation-participation.d.ts` | `apps/poolday/pool/operation-participation.d.ts` | apps/poolday | Describes pool/operation-participation.js. Reached only from product entries. |
 | `pool/operation-participation.js` | `apps/poolday/pool/operation-participation.js` | apps/poolday | Reached only from product entries. |
 | `pool/operation-room-network.d.ts` | `apps/poolday/pool/operation-room-network.d.ts` | apps/poolday | Describes pool/operation-room-network.js. Reached only from product entries. |
 | `pool/operation-room-network.js` | `apps/poolday/pool/operation-room-network.js` | apps/poolday | Reached only from product entries. |
 | `pool/p2p-payload.js` | `apps/poolday/pool/p2p-payload.js` | apps/poolday | Reached only from product entries. |
-| `pool/p2p-transport.js` | `shared/pool/p2p-transport.js` | shared | Reached from product and substrate entries. |
-| `pool/pack-operation-adapters.d.ts` | `shared/pool/pack-operation-adapters.d.ts` | shared | Describes pool/pack-operation-adapters.js. Reached from Node servers and browser entries. |
-| `pool/pack-operation-adapters.js` | `shared/pool/pack-operation-adapters.js` | shared | Reached from Node servers and browser entries. |
-| `pool/pack-operation-data.js` | `shared/pool/pack-operation-data.js` | shared | Reached from Node servers and browser entries. |
-| `pool/pack-operation-policy.d.ts` | `shared/pool/pack-operation-policy.d.ts` | shared | Describes pool/pack-operation-policy.js. Reached from Node servers and browser entries. |
-| `pool/pack-operation-policy.js` | `shared/pool/pack-operation-policy.js` | shared | Reached from Node servers and browser entries. |
+| `pool/p2p-transport.js` | `shared/pool/p2p-transport.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/pack-operation-adapters.d.ts` | `shared/pool/pack-operation-adapters.d.ts` | shared | Describes pool/pack-operation-adapters.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/pack-operation-adapters.js` | `shared/pool/pack-operation-adapters.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/pack-operation-data.js` | `shared/pool/pack-operation-data.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/pack-operation-policy.d.ts` | `shared/pool/pack-operation-policy.d.ts` | shared | Describes pool/pack-operation-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/pack-operation-policy.js` | `shared/pool/pack-operation-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/pack-operation.d.ts` | `apps/poolday/pool/pack-operation.d.ts` | apps/poolday | Describes pool/pack-operation.js. Reached only from product entries. |
 | `pool/pack-operation.js` | `apps/poolday/pool/pack-operation.js` | apps/poolday | Reached only from product entries. |
-| `pool/pack-release-policy.js` | `shared/pool/pack-release-policy.js` | shared | Reached from Node servers and browser entries. |
-| `pool/paired-exact-study.js` | `apps/poolday/pool/paired-exact-study.js` | apps/poolday | Reached only from product entries. |
-| `pool/participation-profile.js` | `shared/pool/participation-profile.js` | shared | Reached from Node servers and browser entries. |
+| `pool/pack-release-policy.js` | `shared/pool/pack-release-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/paired-exact-study.js` | `shared/pool/paired-exact-study.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/participation-profile.js` | `shared/pool/participation-profile.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/peer-adapter-execution.d.ts` | `apps/poolday/pool/peer-adapter-execution.d.ts` | apps/poolday | Describes pool/peer-adapter-execution.js. Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/peer-adapter-execution.js` | `apps/poolday/pool/peer-adapter-execution.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/peer-agreement.js` | `apps/poolday/pool/peer-agreement.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-assignment-planning.js` | `apps/poolday/pool/peer-assignment-planning.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-assignment.js` | `apps/poolday/pool/peer-assignment.js` | apps/poolday | Reached only from product entries. |
-| `pool/peer-capabilities.d.ts` | `shared/pool/peer-capabilities.d.ts` | shared | Describes pool/peer-capabilities.js. Reached from Node servers and browser entries. |
-| `pool/peer-capabilities.js` | `shared/pool/peer-capabilities.js` | shared | Reached from Node servers and browser entries. |
+| `pool/peer-capabilities.d.ts` | `shared/pool/peer-capabilities.d.ts` | shared | Describes pool/peer-capabilities.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/peer-capabilities.js` | `shared/pool/peer-capabilities.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/peer-control-plane.js` | `apps/poolday/pool/peer-control-plane.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-execution-offers.d.ts` | `apps/poolday/pool/peer-execution-offers.d.ts` | apps/poolday | Describes pool/peer-execution-offers.js. Reached only from product entries. |
 | `pool/peer-execution-offers.js` | `apps/poolday/pool/peer-execution-offers.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-ledger.js` | `apps/poolday/pool/peer-ledger.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-model-match.js` | `apps/poolday/pool/peer-model-match.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-operation-room.js` | `apps/poolday/pool/peer-operation-room.js` | apps/poolday | Reached only from product entries. |
-| `pool/peer-pack-custody.d.ts` | `apps/poolday/pool/peer-pack-custody.d.ts` | apps/poolday | Describes pool/peer-pack-custody.js. Reached only from product entries. |
-| `pool/peer-pack-custody.js` | `apps/poolday/pool/peer-pack-custody.js` | apps/poolday | Reached only from product entries. |
-| `pool/peer-pack-data-channel.js` | `shared/pool/peer-pack-data-channel.js` | shared | Reached from Node servers and browser entries. |
+| `pool/peer-pack-custody.d.ts` | `shared/pool/peer-pack-custody.d.ts` | shared | Describes pool/peer-pack-custody.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/peer-pack-custody.js` | `shared/pool/peer-pack-custody.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/peer-pack-data-channel.js` | `shared/pool/peer-pack-data-channel.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/peer-pack-episode.js` | `apps/poolday/pool/peer-pack-episode.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-pack-job-channel.js` | `apps/poolday/pool/peer-pack-job-channel.js` | apps/poolday | Reached only from product entries. |
-| `pool/peer-pack-job-policy.d.ts` | `shared/pool/peer-pack-job-policy.d.ts` | shared | Describes pool/peer-pack-job-policy.js. Reached from Node servers and browser entries. |
-| `pool/peer-pack-job-policy.js` | `shared/pool/peer-pack-job-policy.js` | shared | Reached from Node servers and browser entries. |
+| `pool/peer-pack-job-policy.d.ts` | `shared/pool/peer-pack-job-policy.d.ts` | shared | Describes pool/peer-pack-job-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `pool/peer-pack-job-policy.js` | `shared/pool/peer-pack-job-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/peer-pack-job.d.ts` | `apps/poolday/pool/peer-pack-job.d.ts` | apps/poolday | Describes pool/peer-pack-job.js. Reached only from product entries. |
 | `pool/peer-pack-job.js` | `apps/poolday/pool/peer-pack-job.js` | apps/poolday | Reached only from product entries. |
 | `pool/peer-pack-provider.d.ts` | `apps/poolday/pool/peer-pack-provider.d.ts` | apps/poolday | Describes pool/peer-pack-provider.js. Reached only from product entries. |
@@ -789,38 +793,38 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `pool/peer-transport.js` | `apps/poolday/pool/peer-transport.js` | apps/poolday | Reached only from product entries. |
 | `pool/policy-router.js` | `apps/poolday/pool/policy-router.js` | apps/poolday | Reached only from product entries. |
 | `pool/policy-validation.js` | `shared/pool/policy-validation.js` | shared | Reached from Node servers and browser entries. |
-| `pool/pool-config.json` | `shared/pool/pool-config.json` | shared | Reached from Node servers and browser entries. |
+| `pool/pool-config.json` | `shared/pool/pool-config.json` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/protein-uncertainty-campaign.js` | `apps/poolday/pool/protein-uncertainty-campaign.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/provider-client.js` | `apps/poolday/pool/provider-client.js` | apps/poolday | Reached only from product entries. |
-| `pool/public-relay-proof.js` | `shared/pool/public-relay-proof.js` | shared | Reached from Node servers and browser entries. |
+| `pool/public-relay-proof.js` | `shared/pool/public-relay-proof.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/realized-action-value.js` | `apps/poolday/pool/realized-action-value.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/reputation.js` | `shared/pool/reputation.js` | shared | Pool records the hosted services write and check; the substrate source list or its design records name their served paths. |
 | `pool/requester-client.js` | `apps/poolday/pool/requester-client.js` | apps/poolday | Reached only from product entries. |
 | `pool/research-cycle.js` | `apps/poolday/pool/research-cycle.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/retry-policy.js` | `apps/poolday/pool/retry-policy.js` | apps/poolday | Reached only from product entries. |
-| `pool/rtc-config.js` | `shared/pool/rtc-config.js` | shared | Reached from product and substrate entries. |
+| `pool/rtc-config.js` | `shared/pool/rtc-config.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/runtime-profile.js` | `apps/poolday/pool/runtime-profile.js` | apps/poolday | Reached only from product entries. |
 | `pool/scientific-evaluation.js` | `apps/poolday/pool/scientific-evaluation.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/scientific-fitness.js` | `apps/poolday/pool/scientific-fitness.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `pool/scientific-policy-promotion.js` | `apps/poolday/pool/scientific-policy-promotion.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `pool/sdk.js` | `shared/pool/sdk.js` | shared | Reached from product and substrate entries. |
+| `pool/sdk.js` | `shared/pool/sdk.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `pool/sequence-result.js` | `apps/poolday/pool/sequence-result.js` | apps/poolday | Reached only from product entries. |
-| `pool/sequence-workload.js` | `shared/pool/sequence-workload.js` | shared | Reached from Node servers and browser entries. |
+| `pool/sequence-workload.js` | `shared/pool/sequence-workload.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `prompts/kernel.md` | `self/prompts/kernel.md` | self | Reached only from substrate entries. |
 | `providers/doppler-reploid.js` | `self/providers/doppler-reploid.js` | self | Reached only from substrate entries. |
 | `providers/external-brain.js` | `self/providers/external-brain.js` | self | Reached only from substrate entries. |
-| `providers/peer-inference.js` | `apps/poolday/providers/peer-inference.js` | apps/poolday | Reached only from product entries. |
+| `providers/peer-inference.js` | `shared/providers/peer-inference.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `providers/reploid-mesh.js` | `self/providers/reploid-mesh.js` | self | Reached only from substrate entries. |
 | `providers/work-adapter.js` | `apps/poolday/providers/work-adapter.js` | apps/poolday | Reached only from product entries. |
 | `providers/work-device.js` | `apps/poolday/providers/work-device.js` | apps/poolday | Reached only from product entries. |
 | `providers/work-generation-completion.js` | `apps/poolday/providers/work-generation-completion.js` | apps/poolday | Reached only from product entries. |
 | `providers/work-network-provider.js` | `apps/poolday/providers/work-network-provider.js` | apps/poolday | Reached only from product entries. |
-| `providers/work-provider.js` | `apps/poolday/providers/work-provider.js` | apps/poolday | Reached only from product entries. |
-| `providers/work-resident-provider.js` | `apps/poolday/providers/work-resident-provider.js` | apps/poolday | Reached only from product entries. |
+| `providers/work-provider.js` | `shared/providers/work-provider.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `providers/work-resident-provider.js` | `shared/providers/work-resident-provider.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `receipt.js` | `self/receipt.js` | self | Reached only from substrate entries. |
 | `repair-smoke.html` | `apps/poolday/repair-smoke.html` | apps/poolday | Reached only from product entries. |
 | `reset.html` | `self/reset.html` | self | Zero / X storage reset page (/reset), opened from the X boot wizard; styled by RD. |
-| `reward-policy.js` | `shared/reward-policy.js` | shared | Reached from Node servers and browser entries. |
+| `reward-policy.js` | `shared/reward-policy.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `robots.txt` | `apps/poolday/robots.txt` | apps/poolday | Crawler and language-model index of replo.id, generated by scripts/build-discoverability.js. |
 | `runtime.js` | `self/runtime.js` | self | Reached only from substrate entries. |
 | `shared/change-passport/contract.js` | `self/shared/change-passport/contract.js` | self | Reached only from substrate entries. |
@@ -859,7 +863,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `styles/zero.css` | `self/styles/zero.css` | self | Reached only from substrate entries. |
 | `sw-module-loader.js` | `self/sw-module-loader.js` | self | Reached only from substrate entries. |
 | `sw.js` | `self/sw.js` | self | Reached only from substrate entries. |
-| `swarm.js` | `shared/swarm.js` | shared | Reached from Node servers and browser entries. |
+| `swarm.js` | `shared/swarm.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `testing/arena/README.md` | `self/testing/arena/README.md` | self | Note of a directory with one owner. |
 | `testing/arena/arena-harness.js` | `self/testing/arena/arena-harness.js` | self | Reached only from substrate entries. |
 | `testing/arena/arena-metrics.js` | `self/testing/arena/arena-metrics.js` | self | Reached only from substrate entries. |
@@ -963,62 +967,62 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/proto/workers.js` | `self/ui/proto/workers.js` | self | Reached only from substrate entries. |
 | `ui/rd-components.js` | `self/ui/rd-components.js` | self | Reached only from substrate entries. |
 | `ui/react/app.js` | `apps/poolday/ui/react/app.js` | apps/poolday | Reached only from product entries. |
-| `ui/react/chunks/AskRoute-2FAG7R5O.js` | `apps/poolday/ui/react/chunks/AskRoute-2FAG7R5O.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ComputeRoute-4E3LJTLN.js` | `apps/poolday/ui/react/chunks/ComputeRoute-4E3LJTLN.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ExamplesRoute-WY3SQGJJ.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-WY3SQGJJ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ExperimentsRoute-PIPDLJW4.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-PIPDLJW4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ImproveRoute-2SK3YT6X.js` | `apps/poolday/ui/react/chunks/ImproveRoute-2SK3YT6X.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ModelsRoute-UITVIHB6.js` | `apps/poolday/ui/react/chunks/ModelsRoute-UITVIHB6.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/OperatorRoute-UXP2ZTXD.js` | `apps/poolday/ui/react/chunks/OperatorRoute-UXP2ZTXD.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/RecordsRoute-GDORRS3Z.js` | `apps/poolday/ui/react/chunks/RecordsRoute-GDORRS3Z.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/AskRoute-WBPXKG3D.js` | `apps/poolday/ui/react/chunks/AskRoute-WBPXKG3D.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ComputeRoute-WP4FBUSA.js` | `apps/poolday/ui/react/chunks/ComputeRoute-WP4FBUSA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ExamplesRoute-WTFQLNUH.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-WTFQLNUH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ExperimentsRoute-33WIIORR.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-33WIIORR.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ImproveRoute-MELDJZPY.js` | `apps/poolday/ui/react/chunks/ImproveRoute-MELDJZPY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ModelsRoute-5PSM4PRY.js` | `apps/poolday/ui/react/chunks/ModelsRoute-5PSM4PRY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/OperatorRoute-TOEO6F7E.js` | `apps/poolday/ui/react/chunks/OperatorRoute-TOEO6F7E.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/RecordsRoute-OMCKXELP.js` | `apps/poolday/ui/react/chunks/RecordsRoute-OMCKXELP.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/browser-FAT5EQBH.js` | `apps/poolday/ui/react/chunks/browser-FAT5EQBH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-22C7XJQH.js` | `apps/poolday/ui/react/chunks/chunk-22C7XJQH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-3XBWLWUC.js` | `apps/poolday/ui/react/chunks/chunk-3XBWLWUC.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-46ER37XX.js` | `apps/poolday/ui/react/chunks/chunk-46ER37XX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-4GFE7XIJ.js` | `apps/poolday/ui/react/chunks/chunk-4GFE7XIJ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-5MEPPGRX.js` | `apps/poolday/ui/react/chunks/chunk-5MEPPGRX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-4IUHOY47.js` | `apps/poolday/ui/react/chunks/chunk-4IUHOY47.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-5NDUKSRN.js` | `apps/poolday/ui/react/chunks/chunk-5NDUKSRN.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-76N37R6U.js` | `apps/poolday/ui/react/chunks/chunk-76N37R6U.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-7GLSE26R.js` | `apps/poolday/ui/react/chunks/chunk-7GLSE26R.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-7LBKKE3H.js` | `apps/poolday/ui/react/chunks/chunk-7LBKKE3H.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-7NUOEDZB.js` | `apps/poolday/ui/react/chunks/chunk-7NUOEDZB.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-7UHU3IYL.js` | `apps/poolday/ui/react/chunks/chunk-7UHU3IYL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-A6GPEHVE.js` | `apps/poolday/ui/react/chunks/chunk-A6GPEHVE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-A74QRNSB.js` | `apps/poolday/ui/react/chunks/chunk-A74QRNSB.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-A2S6Y7IO.js` | `apps/poolday/ui/react/chunks/chunk-A2S6Y7IO.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-AFTSRQQE.js` | `apps/poolday/ui/react/chunks/chunk-AFTSRQQE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-B2IF7RI7.js` | `apps/poolday/ui/react/chunks/chunk-B2IF7RI7.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-BHIYWZDL.js` | `apps/poolday/ui/react/chunks/chunk-BHIYWZDL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-BUFAW7N6.js` | `apps/poolday/ui/react/chunks/chunk-BUFAW7N6.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-BAC3Y4MS.js` | `apps/poolday/ui/react/chunks/chunk-BAC3Y4MS.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-BNRZ3RYI.js` | `apps/poolday/ui/react/chunks/chunk-BNRZ3RYI.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-BVRGZVMH.js` | `apps/poolday/ui/react/chunks/chunk-BVRGZVMH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-BYPPCBMQ.js` | `apps/poolday/ui/react/chunks/chunk-BYPPCBMQ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-DDNLRHZX.js` | `apps/poolday/ui/react/chunks/chunk-DDNLRHZX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-DPWAGVEH.js` | `apps/poolday/ui/react/chunks/chunk-DPWAGVEH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-E7A7CISY.js` | `apps/poolday/ui/react/chunks/chunk-E7A7CISY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-ESAGYSKL.js` | `apps/poolday/ui/react/chunks/chunk-ESAGYSKL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-EY7E7D5D.js` | `apps/poolday/ui/react/chunks/chunk-EY7E7D5D.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-FK3VU5P2.js` | `apps/poolday/ui/react/chunks/chunk-FK3VU5P2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-FK5YBKVL.js` | `apps/poolday/ui/react/chunks/chunk-FK5YBKVL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-FKYMOMTE.js` | `apps/poolday/ui/react/chunks/chunk-FKYMOMTE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-HHDVTKSI.js` | `apps/poolday/ui/react/chunks/chunk-HHDVTKSI.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-HNCLYZ74.js` | `apps/poolday/ui/react/chunks/chunk-HNCLYZ74.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-HQMWKVBV.js` | `apps/poolday/ui/react/chunks/chunk-HQMWKVBV.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-IWMXW3KP.js` | `apps/poolday/ui/react/chunks/chunk-IWMXW3KP.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-JDFSOHSM.js` | `apps/poolday/ui/react/chunks/chunk-JDFSOHSM.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-KVKDHZXO.js` | `apps/poolday/ui/react/chunks/chunk-KVKDHZXO.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-L56E3A6Q.js` | `apps/poolday/ui/react/chunks/chunk-L56E3A6Q.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-MPWYICPQ.js` | `apps/poolday/ui/react/chunks/chunk-MPWYICPQ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-NLMFWCFU.js` | `apps/poolday/ui/react/chunks/chunk-NLMFWCFU.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-ONW223CG.js` | `apps/poolday/ui/react/chunks/chunk-ONW223CG.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-P6J7EUZA.js` | `apps/poolday/ui/react/chunks/chunk-P6J7EUZA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-MUTZPREK.js` | `apps/poolday/ui/react/chunks/chunk-MUTZPREK.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-MYQ35VQL.js` | `apps/poolday/ui/react/chunks/chunk-MYQ35VQL.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-N2NHTIU3.js` | `apps/poolday/ui/react/chunks/chunk-N2NHTIU3.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-NIWO6DPK.js` | `apps/poolday/ui/react/chunks/chunk-NIWO6DPK.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-OX3K6AX5.js` | `apps/poolday/ui/react/chunks/chunk-OX3K6AX5.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-PGIG5DP2.js` | `apps/poolday/ui/react/chunks/chunk-PGIG5DP2.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-PQ5CPYD4.js` | `apps/poolday/ui/react/chunks/chunk-PQ5CPYD4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-QFYBFCFY.js` | `apps/poolday/ui/react/chunks/chunk-QFYBFCFY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-QLO5YHT4.js` | `apps/poolday/ui/react/chunks/chunk-QLO5YHT4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-QOZNCTZC.js` | `apps/poolday/ui/react/chunks/chunk-QOZNCTZC.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-QQ75GUHE.js` | `apps/poolday/ui/react/chunks/chunk-QQ75GUHE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-R45KRLWE.js` | `apps/poolday/ui/react/chunks/chunk-R45KRLWE.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-SEORI2Z4.js` | `apps/poolday/ui/react/chunks/chunk-SEORI2Z4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-RGJ6CSAT.js` | `apps/poolday/ui/react/chunks/chunk-RGJ6CSAT.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-SKF2WXJV.js` | `apps/poolday/ui/react/chunks/chunk-SKF2WXJV.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-UCXTYUPV.js` | `apps/poolday/ui/react/chunks/chunk-UCXTYUPV.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-UDWWVTEH.js` | `apps/poolday/ui/react/chunks/chunk-UDWWVTEH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-URZZRS7Q.js` | `apps/poolday/ui/react/chunks/chunk-URZZRS7Q.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-VC46IEJQ.js` | `apps/poolday/ui/react/chunks/chunk-VC46IEJQ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-VGK6RXUY.js` | `apps/poolday/ui/react/chunks/chunk-VGK6RXUY.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-VVXYAGQW.js` | `apps/poolday/ui/react/chunks/chunk-VVXYAGQW.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-VXMXRWKI.js` | `apps/poolday/ui/react/chunks/chunk-VXMXRWKI.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-WXJFFYGM.js` | `apps/poolday/ui/react/chunks/chunk-WXJFFYGM.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-WIBJE47K.js` | `apps/poolday/ui/react/chunks/chunk-WIBJE47K.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-WINDEZVO.js` | `apps/poolday/ui/react/chunks/chunk-WINDEZVO.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-XAF6HSTT.js` | `apps/poolday/ui/react/chunks/chunk-XAF6HSTT.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/chunk-YLMY2UXG.js` | `apps/poolday/ui/react/chunks/chunk-YLMY2UXG.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/chunk-XIJ6MSXW.js` | `apps/poolday/ui/react/chunks/chunk-XIJ6MSXW.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-YYSF5FBX.js` | `apps/poolday/ui/react/chunks/chunk-YYSF5FBX.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ed25519-RYYV3HM4.js` | `apps/poolday/ui/react/chunks/ed25519-RYYV3HM4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/verified-inkling-cache-WWLW4ACS.js` | `apps/poolday/ui/react/chunks/verified-inkling-cache-WWLW4ACS.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/verified-inkling-cache-U7HEU2CP.js` | `apps/poolday/ui/react/chunks/verified-inkling-cache-U7HEU2CP.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/design.js` | `apps/poolday/ui/react/design.js` | apps/poolday | Reached only from product entries. |
 | `ui/react/docs.js` | `apps/poolday/ui/react/docs.js` | apps/poolday | Reached only from product entries. |
 | `ui/reploid-home/index.js` | `self/ui/reploid-home/index.js` | self | Reached only from substrate entries. |

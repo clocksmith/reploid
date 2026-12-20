@@ -343,8 +343,8 @@
     },
     {
       "path": "artifacts/custody/runtime.js",
-      "bytes": 22350,
-      "sha256": "df7295427dff47a12032c39168beb3ca9c1e3a86df770b238bd69e8de361560f"
+      "bytes": 22677,
+      "sha256": "462aa89067e4f37e3be00379e567e3e3cd7810044e63bad205617ffe6368c2bb"
     },
     {
       "path": "artifacts/custody/shared-inventory.js",
@@ -778,8 +778,8 @@
     },
     {
       "path": "mesh/index.js",
-      "bytes": 4056,
-      "sha256": "7767f1d0dd03a74c8230ce596928c232169f2caefa1ad27fed1efadd34ebc37f"
+      "bytes": 4207,
+      "sha256": "66ed90e0e502f5aa2a9a6cbb9e72ad712a224d92a62157b67f67c9b1013ec430"
     },
     {
       "path": "mesh/jobs/contracts.js",
@@ -798,8 +798,8 @@
     },
     {
       "path": "mesh/jobs/index.js",
-      "bytes": 469,
-      "sha256": "1778f5791655a02f8e287901eb3cceb0b8f38e11a202fd6e59238efe15f65295"
+      "bytes": 617,
+      "sha256": "9f316deac078175bac43d8c7dc2d4aae620a8d674d521bfa9f19f6d0bfab75ac"
     },
     {
       "path": "mesh/jobs/operation-privacy.js",
