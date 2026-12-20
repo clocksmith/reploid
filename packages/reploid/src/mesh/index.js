@@ -81,6 +81,7 @@ export { createWebAccessNetwork } from './web-access-network.js';
 export { createPartitionPreparationOwner } from './partitions/preparation-owner.js';
 export { publicProviderHardware } from './provider-hardware.js';
 export { publicPreparationProgress } from './preparation-progress.js';
+export { createGenerationContextCache } from './generation-context-cache.js';
 export { ROUTE_ENVELOPE_POLICY } from './partitions/partition-route-envelope.js';
 /** The limits and service versions both ends of contributor web access hold to; a copy, so no reader changes the library's. */
 export const WEB_ACCESS_POLICY = Object.freeze({ ...webAccessPolicy, services: Object.freeze({ ...webAccessPolicy.services }) });

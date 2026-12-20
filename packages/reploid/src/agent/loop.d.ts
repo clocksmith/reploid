@@ -3,7 +3,7 @@ import type {
   ExecutionEvent, ProviderResponse, ToolActivityEvent, ToolCall, ToolDefinition, ToolExchange, ToolMessage, ToolRegistry, ToolRequest
 } from './engine-contracts.js';
 
-export type { ExecutionEvent, ProviderResponse, ToolActivityEvent, ToolCall, ToolDefinition, ToolExchange, ToolMessage, ToolRegistry };
+export type { ExecutionEvent, ProviderResponse, ToolActivityEvent, ToolCall, ToolDefinition, ToolExchange, ToolMessage, ToolRegistry, ToolRequest };
 
 export const TURN_NEXT: 'next';
 export const TURN_STOP: 'stop';
@@ -15,13 +15,19 @@ export interface ExecutionEngine {
   delay(delayMs: number): Promise<void>;
   provider<T>(operation: () => T | Promise<T>): Promise<T>;
   generate<M, R>(options: {
-    candidates: M[]; request: (model: M) => Promise<R>;
+    candidates: readonly M[]; request: (model: M) => Promise<R>;
     onFailure?: (error: unknown, model: M, index: number, retrying: boolean) => void;
     onSuccess?: (model: M, index: number) => void;
   }): Promise<{ response: R; model: M }>;
   tool(request: ToolRequest): Promise<unknown>;
-  skipTool(call: ToolCall, result?: string): unknown;
-  batch<C, R>(options: { groups: { mode: string; calls: C[] }[]; execute: (call: C) => Promise<R>; [key: string]: unknown }): Promise<R[]>;
+  skipTool(call: ToolCall, reason?: unknown): void;
+  batch<C, R>(options: {
+    groups: { mode: string; calls: C[] }[]; execute: (call: C) => Promise<R>;
+    failed?: (result: R) => boolean; stopOnFailure?: boolean; skipped?: (call: C, failedCall: C) => R;
+    next?: (result: R) => C[]; maxFollowups?: number;
+    before?: (group: { mode: string; calls: C[] }, index: number) => void;
+    after?: (results: R[], group: { mode: string; calls: C[] }) => void;
+  }): Promise<R[]>;
   interpret(response: ProviderResponse, parse: (text: string) => ToolCall[]): { content: string; calls: ToolCall[] };
   start<T>(operation: (signal: AbortSignal) => Promise<T>, control?: { timeoutMs?: number; onTimeout?: () => void }): Promise<T>;
   turns(strategy: { canContinue: () => boolean; turn: () => Promise<string | void> }): Promise<unknown>;
@@ -49,6 +55,6 @@ export function exchangeTool(engine: ExecutionEngine, registry: ToolRegistry, ca
 export function toolResultMessage(exchange: ToolExchange): ToolMessage;
 
 export function isRetryableToolError(error: unknown): boolean;
-export const TRANSIENT_PROVIDER_STATUSES: Set<number>;
+export const TRANSIENT_PROVIDER_STATUSES: ReadonlySet<number>;
 export function getProviderErrorStatus(input: unknown): number | null;
 export function getProviderRetryAfterMs(input: unknown, now?: number): number | null;

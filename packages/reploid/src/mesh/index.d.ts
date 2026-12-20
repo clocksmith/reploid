@@ -51,6 +51,7 @@ export interface PublicPreparationProgress {
 /** Bounded public loading telemetry: never file paths, prompts or raw errors. */
 export function publicPreparationProgress(progress: unknown): PublicPreparationProgress | null;
 export { ROUTE_ENVELOPE_POLICY } from './partitions/partition-route-envelope.js';
+export { createGenerationContextCache } from './generation-context-cache.js';
 export const WEB_ACCESS_POLICY: Readonly<{
   pollMs: number; timeoutMs: number; maxPending: number; maxInbound: number; maxPeers: number; maxMessageBytes: number;
   maxQueryCharacters: number; maxResults: number; maxSourceCharacters: number; maxSeen: number; resultTtlMs: number;

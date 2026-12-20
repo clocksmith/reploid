@@ -1,8 +1,7 @@
 /** Shared scoped Doppler/provider bridge; hosts supply catalog and execution policy. */
-import { createGenerationContextCache } from '../../packages/reploid/src/mesh/generation-context-cache.js';
+import { createGenerationContextCache, publicProviderHardware } from '../../packages/reploid/src/mesh/index.js';
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePromptTemplate } from './reverse-prompt-profile.js';
 import { DOPPLER_PACKAGE_VERSION, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../config/doppler-local-models.js';
-import { publicProviderHardware } from '../../packages/reploid/src/mesh/provider-hardware.js';
 import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
