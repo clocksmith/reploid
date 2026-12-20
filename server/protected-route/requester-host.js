@@ -7,7 +7,7 @@
  * Doppler checkout (`doppler`), or the host's own `openKeyHolder`. With neither, the route refuses: there is no default.
  */
 import { createProtectedExecution } from '../../packages/reploid/src/inference/protected.js';
-import { requestProtectedAdvertisement } from '../../packages/reploid/src/mesh/protected-generation.js';
+import { requestProtectedAdvertisement } from '../../packages/reploid/src/inference/protected.js';
 import { connectFrameSocket } from './frame-socket.js';
 import { openDopplerKeyHolder } from './doppler-key-holder.js';
 

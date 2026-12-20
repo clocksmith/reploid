@@ -17654,7 +17654,7 @@
     {
       "path": "vendor/reploid/inference/protected.js",
       "owner": "vendor",
-      "sha256": "sha256:2ec5e876112930acfb0f8968230e97e1b81f23760a45e2393badbfb365ba1c58",
+      "sha256": "sha256:896c09ae70ffe0f52959c0c4b959f77bc17eaa0f3f20659fc277a48c0f6c1194",
       "imports": [
         "../artifacts/identity.js",
         "../artifacts/signatures.js",

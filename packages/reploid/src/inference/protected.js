@@ -21,6 +21,10 @@ import {
 } from '../mesh/protected-generation.js';
 
 export { PROTECTED_PROTOCOL, PROTECTED_BACKEND };
+/** The evaluator side and wire framing of the same unreviewed route, for a Node server that serves it (server/protected-route).
+ * Off by default like the requester: serving it needs the server's own opt-in. */
+export { createProtectedAdvertisement, requestProtectedAdvertisement, serveProtectedEvaluatorSession, createProtectedJournal,
+  createFrameDecoder, encodeProtectedFrame, inspectProtectedHeader } from '../mesh/protected-generation.js';
 const freeze = value => {
   if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
   return value;

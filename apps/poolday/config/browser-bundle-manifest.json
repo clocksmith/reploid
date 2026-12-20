@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 653087,
-      "sha256": "sha256:2e3854be091f4f558a6d1d1ef9e0b33aad9898f7ddc4ec9945206f3c78c711f2"
+      "sha256": "sha256:2143ec57a74883b985c46b84e381409da5086e3045d6f3b82cb147bcc7b009e2"
     },
     {
       "path": "config/module-registry.json",
@@ -12785,8 +12785,8 @@
     },
     {
       "path": "vendor/reploid/inference/protected.js",
-      "byteLength": 15819,
-      "sha256": "sha256:2ec5e876112930acfb0f8968230e97e1b81f23760a45e2393badbfb365ba1c58"
+      "byteLength": 16266,
+      "sha256": "sha256:896c09ae70ffe0f52959c0c4b959f77bc17eaa0f3f20659fc277a48c0f6c1194"
     },
     {
       "path": "vendor/reploid/inference/protection-evidence.js",
@@ -13619,5 +13619,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:9774708bb8e24f862c538aa29f2d49e8d8f05892847dee3e92509e39d4f7ed0e"
+  "bundleHash": "sha256:cc4be997f1420fe230268fe7fe93a55a5ad4e4c7fe199fc35f2389bc5d85d6f3"
 }

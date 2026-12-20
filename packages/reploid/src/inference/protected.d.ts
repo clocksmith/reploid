@@ -36,3 +36,7 @@ export declare function createProtectedExecution(ports: ProtectedExecutionPorts)
 export declare function protectedEvidence(input: { plan: unknown; admitted: unknown; evidence?: unknown; error?: unknown }): {
   privacy: PrivacyEvidence; integrity: IntegrityEvidence;
 };
+/** The evaluator side and wire framing of the same unreviewed route, for a Node server that serves it (server/protected-route).
+ * Off by default like the requester: serving it needs the server's own opt-in. */
+export { createProtectedAdvertisement, requestProtectedAdvertisement, serveProtectedEvaluatorSession, createProtectedJournal,
+  createFrameDecoder, encodeProtectedFrame, inspectProtectedHeader } from '../mesh/protected-generation.js';
