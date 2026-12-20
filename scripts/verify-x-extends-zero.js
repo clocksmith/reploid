@@ -134,8 +134,8 @@ export function analyzeZeroModule(file, source, inZeroClosure) {
   return found;
 }
 
-/** Zero's tool host registers its built-in schemas by literal name. */
-export const zeroHostToolNames = source => [...source.matchAll(/registerToolSchema\(\s*'([A-Za-z0-9]+)'/g)].map(match => match[1]);
+/** Zero's tool host sets its built-in schemas by literal name. */
+export const zeroHostToolNames = source => [...source.matchAll(/\bschemas\.set\(\s*'([A-Za-z0-9]+)'/g)].map(match => match[1]);
 
 /** X's tool runner must enforce Zero's verifiedToolSource gate on /self/tools/. */
 export const xToolRunnerRequiresActivation = source => (

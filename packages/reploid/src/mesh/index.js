@@ -1,4 +1,3 @@
-export { createPeerGenerationMesh } from './peer-generation.js';
 export { identifyComputer, participantLabel } from './computer-identity.js';
 export { captureGpuSignature, compareGpuSignatures } from './gpu-signature.js';
 export { projectPlacementBeliefs, resolvePlacementBeliefPolicy } from './placement-beliefs.js';
@@ -10,6 +9,13 @@ export { default as contributionPolicy } from './contribution.js';
 export { default as swarmCoordination } from './swarm-coordination.js';
 import routing from '../rules/routing.rules.json' with { type: 'json' };
 import { requireResolvedConfig, snapshotJson, ConfigurationError } from '../config/index.js';
+import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
+import { createPeerGenerationMesh as openPeerGenerationMesh } from './peer-generation.js';
+
+const acceptCharge = ({ identity, ...charge }) => acceptMeshOperationCharge({ signer: createAttemptEvidenceSigner({ identity }), ...charge });
+
+/** Whole-request generation by authorized peers, for a host that may also take payment for answering. */
+export const createPeerGenerationMesh = options => openPeerGenerationMesh({ acceptCharge, ...options });
 
 export function createIntelligenceMesh({ config, ports }) {
   const policy = requireResolvedConfig(config);

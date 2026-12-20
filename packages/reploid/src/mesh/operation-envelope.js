@@ -18,37 +18,20 @@ import { MESH_OPERATION_CANCEL, MESH_OPERATION_RECEIPT, MESH_OPERATION_REQUEST, 
 import { AUTO_ROUTES, PROTECTIONS, PROTECTION_ROUTES } from '../chat/execution-policy.js';
 import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
 import { DIGEST_PATTERN, PARTICIPANT_ID_PATTERN } from '../contracts/identifiers.js';
+import { MESH_OPERATIONS, MESH_OPERATION_SCHEMA, meshOperationPlanDigest, supportedMeshOperations } from './operations.js';
 
+export { MESH_OPERATIONS, MESH_OPERATION_SCHEMA, meshOperationPlanDigest, supportedMeshOperations, wholeModelOperationPlanDigest } from './operations.js';
 // The signed records of a charged whole-model attempt are owned by settlement/; these names stay exported here.
 export {
   MESH_OPERATION_ATTEMPT_SCHEMA, MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA, MESH_OPERATION_SETTLEMENT_RECORD_SCHEMAS, acceptMeshOperationCharge,
   meshOperationOutputChain, meshOperationRouteHash, openMeshOperationCharge
 } from '../settlement/charge.js';
 
-export const MESH_OPERATION_SCHEMA = 'reploid.mesh-operation/v1';
 export const MESH_OPERATION_GRANT_SCHEMA = 'reploid.mesh-operation-grant/v1';
 /** The unit a non-generation receipt counts in (its signed `usage`); generation keeps `raw-model-tokens/v1`. */
 export const MESH_OPERATION_UNITS = 'reploid.mesh-operation-units/v1';
 // The frame types are registered with the transports, which own their names (transport/message-types.js).
 export { MESH_OPERATION_REQUEST, MESH_OPERATION_RESULT, MESH_OPERATION_CANCEL, MESH_OPERATION_RECEIPT };
-
-/**
- * Every operation the envelope carries. `costUnit` is what one charged unit is; `orderedSplit` says whether an
- * ordered split route (stages in sequence) can run it. Only generation streams through stages today.
- *
- * `rerank` is not one of them. Doppler defines it only as a Capsule operation (capsule-operations.json,
- * executeCapsuleRerank): it needs a signed application binding and a target plan, runs on a reranker Pack, and the
- * resident session a whole-model provider holds (DopplerX's scoped session) has no rerank method. Reploid runs it
- * locally, in document search through the Pack executor (shared/pool/pack-operation-adapters.js), and nothing sends it
- * to a provider. Adding it here needs a provider runtime that serves a reranker Capsule first; until then an offer of
- * it would be one no provider can run.
- */
-export const MESH_OPERATIONS = Object.freeze({
-  generate: Object.freeze({ costUnit: 'output-token', orderedSplit: true }),
-  scoreTargetSequence: Object.freeze({ costUnit: 'scored-target-sequence', orderedSplit: false }),
-  scoreChoices: Object.freeze({ costUnit: 'scored-choice-set', orderedSplit: false }),
-  embed: Object.freeze({ costUnit: 'embedding', orderedSplit: false })
-});
 
 /** Stable refusal codes, in the style of the inference API's EXECUTION_ERROR_CODES. */
 export const MESH_OPERATION_ERROR_CODES = Object.freeze({
@@ -76,25 +59,6 @@ const REQUEST_ID = /^[A-Za-z0-9_-]{8,128}$/;
 const invalid = message => meshOperationError('OPERATION_REQUEST_INVALID', message);
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const freezeJson = value => Object.freeze(JSON.parse(JSON.stringify(value)));
-
-/** The operations a peer offers: those it advertises, or generation alone for a peer that predates the list. */
-export function supportedMeshOperations(value) {
-  if (value === undefined || value === null) return ['generate'];
-  if (!Array.isArray(value) || value.length > 16 || !value.every(name => Object.hasOwn(MESH_OPERATIONS, name))) return [];
-  return [...new Set(value)];
-}
-
-/** What the plan binds: the operation, the model artifact, the requirements and the recipient. */
-export const meshOperationPlanDigest = ({ operation, modelId, manifestDigest, execution, recipientGrant }) =>
-  hashJson({ schema: MESH_OPERATION_SCHEMA, operation, modelId, manifestDigest,
-    execution: { protection: execution?.protection, route: execution?.route }, recipient: recipientGrant?.recipient });
-
-/** The whole-model route of an operation plan: what `planDigest` binds for one named recipient. */
-const WHOLE_MODEL_EXECUTION = Object.freeze({ protection: 'plaintext', route: 'remote' });
-
-/** The plan digest of a whole-model operation served by `recipient`, as both sides compute it. */
-export const wholeModelOperationPlanDigest = ({ operation, modelId, manifestDigest, recipient }) =>
-  meshOperationPlanDigest({ operation, modelId, manifestDigest, execution: WHOLE_MODEL_EXECUTION, recipientGrant: { recipient } });
 
 /** The digest a receipt and a credit reservation bind for an operation's input. */
 export const meshOperationInputDigest = envelope => hashJson({ schema: MESH_OPERATION_SCHEMA, requestId: envelope.requestId,

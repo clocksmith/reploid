@@ -58,6 +58,10 @@ export interface PeerGenerationMeshPorts {
    * the request's details and no messages. The provider then advertises that it can decide before the prompt is
    * sent, and all requester policies require admission before the prompt is sent. */
   admitsBeforeDisclosure?: boolean;
+  /** Provider side: the account a charged request pays into. A host that names one signs the settlement records. */
+  settlementAccount?(): Promise<string> | string;
+  /** This provider's own copy of a charged request's signed records, each time it signs or receives one. */
+  onSettlementRecords?(value: { reservationId: string; records: import('../settlement/charge.js').SignedSettlementRecord[] }): unknown;
   /** Optional requester-side order over eligible providers: connection ids or identities proven on this channel, best first.
    * Providers it does not name keep the default order after it. The choice and its reason reach `authorize` as `placement`. */
   rankProviders?(candidates: PlacementCandidate[], request: { modelId: string | null; modelIdentity: string | null }): string[] | null | undefined;

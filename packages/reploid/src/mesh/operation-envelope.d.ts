@@ -1,22 +1,21 @@
 import type { SwarmTransport } from '../transport/swarm.js';
+import type { MeshOperationName } from './operations.js';
 import type { Protection } from '../chat/execution-policy.js';
 import type { MeshOperationCharge, SignedSettlementRecord } from '../settlement/charge.js';
 
 export * from '../settlement/charge.js';
+export * from './operations.js';
 
-export type MeshOperationName = 'generate' | 'scoreTargetSequence' | 'scoreChoices' | 'embed';
 export type MeshOperationErrorCode = 'UNKNOWN_OPERATION' | 'UNSUPPORTED_OPERATION' | 'OPERATION_OFFER_MISMATCH'
   | 'OPERATION_GRANT_REVOKED' | 'OPERATION_REQUEST_INVALID' | 'OPERATION_RESULT_INVALID' | 'OPERATION_REFUSED' | 'OPERATION_BUSY';
 export type MeshOperationRoute = 'local' | 'remote' | 'split' | 'split-local-edges' | 'auto';
 
-export const MESH_OPERATION_SCHEMA: 'reploid.mesh-operation/v1';
 export const MESH_OPERATION_GRANT_SCHEMA: 'reploid.mesh-operation-grant/v1';
 export const MESH_OPERATION_UNITS: 'reploid.mesh-operation-units/v1';
 export const MESH_OPERATION_REQUEST: 'reploid:mesh-operation-request';
 export const MESH_OPERATION_RESULT: 'reploid:mesh-operation-result';
 export const MESH_OPERATION_CANCEL: 'reploid:mesh-operation-cancel';
 export const MESH_OPERATION_RECEIPT: 'reploid:mesh-operation-receipt';
-export const MESH_OPERATIONS: Readonly<Record<MeshOperationName, Readonly<{ costUnit: string; orderedSplit: boolean }>>>;
 export const MESH_OPERATION_ERROR_CODES: Readonly<{ [K in MeshOperationErrorCode]: K }>;
 export function meshOperationError(code: MeshOperationErrorCode, message: string): Error & { code: MeshOperationErrorCode };
 
@@ -77,9 +76,6 @@ export interface MeshOperationPorts {
 }
 type OperationTransport = Required<Pick<SwarmTransport, 'getPeerBinding' | 'onMessage' | 'sendToPeer'>>;
 
-export function supportedMeshOperations(value: unknown): MeshOperationName[];
-export function meshOperationPlanDigest(fields: Pick<MeshOperationEnvelope, 'operation' | 'modelId' | 'manifestDigest' | 'execution' | 'recipientGrant'>): Promise<string>;
-export function wholeModelOperationPlanDigest(plan: { operation: MeshOperationName; modelId: string; manifestDigest: string; recipient: string }): Promise<string>;
 export function meshOperationInputDigest(envelope: MeshOperationEnvelope): Promise<string>;
 export function createMeshOperationEnvelope(fields: Omit<MeshOperationEnvelope, 'schema' | 'planDigest'> & { planDigest?: string | null }): Promise<Readonly<MeshOperationEnvelope>>;
 /** Refuses, among others, a payload with nothing to run: an empty target, prompt, choice list or input. */

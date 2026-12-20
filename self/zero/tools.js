@@ -3,7 +3,7 @@ import { createToolRunner } from '../../packages/reploid/src/agent/tool-runner.j
 import { filterToolDepsForTool } from '../core/tool-capabilities.js';
 import ToolWriter from '../core/tool-writer.js';
 import VerificationManager from '../core/verification-manager.js';
-import SchemaRegistry from '../core/schema-registry.js';
+import { validateSchema } from '../core/schema-check.js';
 import CreateTool, { tool as createToolSchema, verifiedToolSource } from '../core/create-tool.js';
 import { loadVfsModule } from '../core/vfs-module-loader.js';
 import { sha256 } from '../core/promotion-policy.js';
@@ -20,10 +20,8 @@ const reserved = name => name === 'CreateTool' || name === 'Promote';
 export async function createZeroTools({ VFS, source = null, emit = () => {}, logger = console }) {
   const Utils = { logger, Errors: { ValidationError: Error, ToolError: Error } };
   // Schemas are rebuilt from approved modules, not mutable persisted declarations.
-  const registry = SchemaRegistry.factory({ Utils });
-  registry.registerToolSchema('CreateTool', {
-    description: createToolSchema.description, parameters: createToolSchema.inputSchema
-  }, { builtin: true });
+  const schemas = new Map();
+  schemas.set('CreateTool', { description: createToolSchema.description, parameters: createToolSchema.inputSchema });
   const exportedSources = new Map((source?.files || []).filter(entry => installedName(`/${entry.path}`))
     .map(entry => [`/${entry.path}`, { ...entry }]));
   const installed = new Map();
@@ -61,7 +59,7 @@ export async function createZeroTools({ VFS, source = null, emit = () => {}, log
   const remove = name => {
     installed.get(name)?.runner.close();
     installed.delete(name);
-    registry.unregisterToolSchema(name);
+    schemas.delete(name);
   };
   const runtimeVfs = signal => Object.fromEntries(['read', 'list', 'exists', 'write', 'delete'].map(method => [method,
     async (rawPath = '/', ...args) => {
@@ -86,9 +84,9 @@ export async function createZeroTools({ VFS, source = null, emit = () => {}, log
     signal = AbortSignal.any([bindSignal(signal), scope.signal]);
     try {
       assertActive(signal);
-      const schema = registry.getToolSchema(name);
+      const schema = schemas.get(name);
       if (!schema || (name !== 'CreateTool' && !installed.get(name)?.committed)) throw new Error(`Tool not available: ${name}`);
-      const validation = registry.validateSchema(args, schema.parameters);
+      const validation = validateSchema(args, schema.parameters);
       if (!validation.valid) throw new Error(`Invalid ${name} arguments: ${validation.errors.join('; ')}`);
       const result = await (name === 'CreateTool' ? creator : installed.get(name).runner).executeTool(name, args, { signal });
       assertActive(signal);
@@ -178,7 +176,7 @@ export async function createZeroTools({ VFS, source = null, emit = () => {}, log
           } }
         });
         installed.set(name, record);
-        registry.registerToolSchema(name, structuredClone({ description: mod.tool?.description || `Tool: ${name}`,
+        schemas.set(name, structuredClone({ description: mod.tool?.description || `Tool: ${name}`,
           parameters: mod.tool?.inputSchema || { type: 'object', properties: {} } }));
         return true;
       }
@@ -238,7 +236,7 @@ export async function createZeroTools({ VFS, source = null, emit = () => {}, log
       return enqueue(() => invoke(name, input, { signal }));
     },
     schemas: () => disposed ? [] : ['CreateTool', ...[...installed].filter(([, tool]) => tool.committed).map(([name]) => name)]
-      .map(name => ({ type: 'function', function: { name, ...structuredClone(registry.getToolSchema(name)) } })),
+      .map(name => ({ type: 'function', function: { name, ...structuredClone(schemas.get(name)) } })),
     restore: () => enqueue(async () => {
       const restored = [], rejected = [];
       for (const path of await VFS.list('/self/tools/')) {

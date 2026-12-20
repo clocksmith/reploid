@@ -49,7 +49,7 @@ export const boot = () => import('/zero/main.js');`)).toEqual([]);
   });
 
   it('reads the tools Zero registers from its host and checks X activation gating', () => {
-    expect(zeroHostToolNames(`registry.registerToolSchema('CreateTool', {})`)).toEqual(['CreateTool']);
+    expect(zeroHostToolNames(`schemas.set('CreateTool', {}); schemas.set('Extra', {}); schemas.set(name, {})`)).toEqual(['CreateTool', 'Extra']);
     expect(xToolRunnerRequiresActivation(`import { verifiedToolSource } from './create-tool.js';\nverifiedToolSource(VFS, file);`)).toBe(true);
     expect(xToolRunnerRequiresActivation(`export default {};`)).toBe(false);
   });

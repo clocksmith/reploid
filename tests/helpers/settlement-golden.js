@@ -17,7 +17,7 @@ import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import * as operations from '../../packages/reploid/src/mesh/operation-envelope.js';
 import * as evidence from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
 import * as settlement from '../../packages/reploid/src/settlement/index.js';
-import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
+import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/index.js';
 import { issueSettlementStatement, signSettlementStatement } from '../../server/fleet/settlement-statement.js';
 
 const T0 = Date.parse('2026-12-01T12:00:00.000Z');

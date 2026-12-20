@@ -7,7 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { GENERATION_SETTINGS_CAPABILITY as SETTINGS } from '../../packages/reploid/src/mesh/generation-settings.js';
-import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
+import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/index.js';
 import { identityOf } from './settlement-golden.js';
 
 const T0 = Date.parse('2026-12-01T12:00:00.000Z');

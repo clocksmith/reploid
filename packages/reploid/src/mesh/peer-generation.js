@@ -12,8 +12,7 @@ import { rankProviderPeers, applyReceiptToContribution } from './contribution.js
 import { createReceiptDraft, countersignReceipt, signReceiptDraft, verifyReceipt } from '../artifacts/receipt.js';
 import { measureWholeModelReceipt, matchesWholeModelReceipt } from '../artifacts/whole-model-receipt.js';
 import { hashJson } from '../artifacts/signatures.js';
-import { acceptMeshOperationCharge, createAttemptEvidenceSigner } from '../settlement/index.js';
-import { wholeModelOperationPlanDigest } from './operation-envelope.js';
+import { wholeModelOperationPlanDigest } from './operations.js';
 import { signGenerationTerminal, verifyGenerationTerminal } from '../artifacts/generation-terminal.js';
 import { deliverCountersigned, dropRequesterRecords, receiptBindsRequest } from './whole-model/acceptance.js';
 import { PEER_ADVERTISEMENT, SETTLEMENT_PROTOCOL, applyAdvertisement, encodeAdvertisement, isNewerAdvertisement, readAdvertisement } from './whole-model/advertisement.js';
@@ -68,7 +67,9 @@ const admissionSalt = () => Array.from(crypto.getRandomValues(new Uint8Array(32)
 // Whole-request generation by authorized peers over the swarm protocol: advertisement,
 // provider choice, streamed requests, receipts and recovery. Receipts are signed records,
 // not independent evaluation, durable job replay, or hardware attestation.
-export function createPeerGenerationMesh({ config, ports }) {
+// `acceptCharge` signs a provider's acceptance of a paid request. The package entry (mesh/index.js) supplies it; a page
+// that only asks opens this module without it.
+export function createPeerGenerationMesh({ config, ports, acceptCharge = null }) {
   const policy = requireResolvedConfig(config);
   for (const name of ['authorize', 'createTransport', 'generate']) {
     if (typeof ports?.[name] !== 'function') throw new TypeError(`Mesh port ${name} is required`);
@@ -115,6 +116,7 @@ export function createPeerGenerationMesh({ config, ports }) {
   const admitsBeforeDisclosure = ports.admitsBeforeDisclosure === true;
   // The acceptance travels in the answer to an admission, so only a host that admits before disclosure signs one.
   const signsSettlement = admitsBeforeDisclosure && typeof ports.settlementAccount === 'function';
+  if (signsSettlement && typeof acceptCharge !== 'function') throw new TypeError('A host that takes payment must sign charges');
   // Provider side: the signed records of recent charged requests, until the requester's acknowledgment arrives.
   const settlementCharges = new Map();
   // Served receipts already counted (consumer and job), so a resent receipt adds nothing.
@@ -816,7 +818,7 @@ export function createPeerGenerationMesh({ config, ports }) {
     let settlement = null;
     if (signsSettlement && payload.settlement !== undefined) {
       try {
-        settlement = await acceptMeshOperationCharge({ signer: createAttemptEvidenceSigner({ identity: identityBundle }), settlement: payload.settlement,
+        settlement = await acceptCharge({ identity: identityBundle, settlement: payload.settlement,
           consumer: request.consumer, requestId, payoutAccount: await ports.settlementAccount(),
           planDigest: await wholeModelOperationPlanDigest({ operation: 'generate', modelId: request.binding.model, manifestDigest: request.binding.modelIdentity,
             recipient: identityBundle.peerId }) });

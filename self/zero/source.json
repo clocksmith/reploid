@@ -13,11 +13,6 @@
       "sha256": "3817b8edfb5feb704566d0d488cca8c23e1a8314830899e6fad64e4f80ef1ebe"
     },
     {
-      "path": "config/file-tool-schemas.json",
-      "bytes": 3084,
-      "sha256": "f23dfa769b5364188b9f280e6a2be438ebd271195730a9ecab57cd2d64a48e05"
-    },
-    {
       "path": "config/reploid-library.json",
       "bytes": 1102,
       "sha256": "eed20fe51e8d35023cfeb44ce1019af0000d39984cfea1a873465f819d62c05b"
@@ -31,11 +26,6 @@
       "path": "config/swarm-bootstrap.json",
       "bytes": 996,
       "sha256": "6086a43816e2045a5c707297cebb6971ae7651f2848fe5961b2c51a5a31f462a"
-    },
-    {
-      "path": "config/tool-surfaces.js",
-      "bytes": 2900,
-      "sha256": "d802dee103c069bf12f8d869f5048a74ae6af18909b3bd97b4e8a55223f34a82"
     },
     {
       "path": "config/vfs-policy.js",
@@ -58,14 +48,9 @@
       "sha256": "4e5cdbc0502144bc2170007a0953fb6df0239d15388faa9f43033c849ad2dfa8"
     },
     {
-      "path": "core/runtime-mode.js",
-      "bytes": 732,
-      "sha256": "19b86df16f8f1b700540930e6e4a1aa619723fdaf21185e8e25bfbe57e7899c3"
-    },
-    {
-      "path": "core/schema-registry.js",
-      "bytes": 20776,
-      "sha256": "1a0b2c967dbb2d5c8466e93b1ba1ed8d1e591f68315a7db35a18498e83c57a1a"
+      "path": "core/schema-check.js",
+      "bytes": 1830,
+      "sha256": "23b8e46e94b438ffac99b120387b6a06cc8fe4f3926b1fc847bc62ddb78b7785"
     },
     {
       "path": "core/security-config.js",
@@ -213,11 +198,6 @@
       "sha256": "d289e37f03b5669019d48f71b548a8c9e9550324988a0bae463bf6c13dd1aca0"
     },
     {
-      "path": "vendor/reploid/artifacts/participant-proofs.js",
-      "bytes": 10449,
-      "sha256": "eb4f057262b7245b876c72c6e51df1b0babc37757908b02c567e85033dea7547"
-    },
-    {
       "path": "vendor/reploid/artifacts/receipt.js",
       "bytes": 4998,
       "sha256": "15fb08734f95f83ba796c5bfff9493e84e8376c6268007d1242a24a6f92b8afb"
@@ -358,19 +338,14 @@
       "sha256": "f8ddc198a265afb227362c041c1cf55299881b16c235e9e707b069be786b6fbf"
     },
     {
-      "path": "vendor/reploid/mesh/operation-envelope.js",
-      "bytes": 37622,
-      "sha256": "cdfb2ef8df3f6d89bf8501ab033173672d36ffcf7adf066464fe3e8651255111"
-    },
-    {
-      "path": "vendor/reploid/mesh/partitions/partition-receiver-policy.json",
-      "bytes": 152,
-      "sha256": "9812817d30a9193292e98c291a8b55db49b08c669fc284d5640ade26232b160e"
+      "path": "vendor/reploid/mesh/operations.js",
+      "bytes": 2879,
+      "sha256": "c82baff3d322c903c6d4f2876d014337baa718c541058d963f6297aa9906a2c2"
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 105998,
-      "sha256": "84476f016135a87ff25b4f7ca37d0afe7102e8ff78724f101f4470a70bc84c53"
+      "bytes": 106158,
+      "sha256": "2db0155c82a97ef90d147c89b13e7f3c2e0e91e7496e1d8f5b776b10fa38579c"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
@@ -409,8 +384,8 @@
     },
     {
       "path": "vendor/reploid/mesh/whole-model/advertisement.js",
-      "bytes": 10499,
-      "sha256": "f58ba7227ac6e1a0749d3472228352eaea39a8cb7f61123cb9ed0b048b26d120"
+      "bytes": 10491,
+      "sha256": "fcae7ea3cd0b947c3c51ea10e860c11bdabf6e703e7dbcab05d63414abea3294"
     },
     {
       "path": "vendor/reploid/mesh/whole-model/bindings.js",
@@ -436,26 +411,6 @@
       "path": "vendor/reploid/rules/routing.rules.json",
       "bytes": 313,
       "sha256": "9eb2ed7ffc1bc7c00a7a1435392f7539873e7ac1462611f77dbc92f3bfeff779"
-    },
-    {
-      "path": "vendor/reploid/settlement/charge.js",
-      "bytes": 20649,
-      "sha256": "790eb1c44ff679cb41c17a52f2497987249ce0f7f894aaa6eae23018c4122fd6"
-    },
-    {
-      "path": "vendor/reploid/settlement/index.js",
-      "bytes": 1436,
-      "sha256": "7e7303ef1d2a9c7641b2766edf7f5e4b173e34400a44f8491b81766f606abe37"
-    },
-    {
-      "path": "vendor/reploid/settlement/records.js",
-      "bytes": 21516,
-      "sha256": "ded8841945a7053909e68466dc8f0b1f5fcc7444d65e691dbdddfb4157c10746"
-    },
-    {
-      "path": "vendor/reploid/settlement/terms.js",
-      "bytes": 19568,
-      "sha256": "500697a2a87042a9d965865f86024f0c53b82269c3dda8ff0ca3526466595326"
     },
     {
       "path": "vendor/reploid/transport/capability-directory-policy.json",
@@ -619,8 +574,8 @@
     },
     {
       "path": "zero/tools.js",
-      "bytes": 14475,
-      "sha256": "b686bece085845624b751a53cd9a7b49f0654eb67ab34695d3b8f1903fcd6671"
+      "bytes": 14348,
+      "sha256": "c3582c72e79b7090a13591ebe17231f7db9eb991abc63965ba436e19fd9c21a2"
     },
     {
       "path": "zero/ui.js",

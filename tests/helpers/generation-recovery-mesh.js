@@ -3,7 +3,7 @@ import { expect, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
+import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/index.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';

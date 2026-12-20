@@ -7,7 +7,7 @@ import { validateExecutionOffers } from '../../chat/execution-offers.js';
 import { snapshotJson } from '../../config/index.js';
 import { inferenceOfferFromAdvertisement } from '../../contracts/computer-records.js';
 import { normalizeGenerationSettingsCapability } from '../generation-settings.js';
-import { supportedMeshOperations } from '../operation-envelope.js';
+import { supportedMeshOperations } from '../operations.js';
 import { publicPreparationProgress } from '../preparation-progress.js';
 import { publicProviderHardware } from '../provider-hardware.js';
 import { DELIVERY_PROTOCOL, DELIVERY_PROTOCOLS, PATH_DELIVERY_PROTOCOL, advertisedDeliveryProtocol } from '../request-delivery.js';
