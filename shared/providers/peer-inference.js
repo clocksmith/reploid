@@ -4,7 +4,7 @@
  * route, admission check, stable refusal codes and execution receipt as conversations, the CLI and the HTTP adapters.
  *
  * `generateOnPeer` is the internal peer binding: one whole request to one Reploid peer over the text swarm. Only
- * inference execute ports call it (the one below, and the conversation port in host/chat-execution.js).
+ * inference execute ports call it (the one below, and the tab's own in host/chat-execution.js).
  *
  * Boundary: Work's local steps (this computer's Doppler runtime) and injected non-Doppler cloud adapters are not
  * Reploid peer inference. They keep their own paths in work-network-provider.js and never pass through here.
@@ -41,37 +41,22 @@ const inferenceAnswer = raw => {
     ...(raw.usage ? { usage: raw.usage } : {}), execution: { completion, stopReason: completion?.stopReason ?? null } };
 };
 
-/**
- * `inference` is the client API of this tab's peer route: a caller prepares, runs, cancels and rejoins a run with it and
- * needs nothing else from this host. `models()` lists the whole models it may name. `generate` is the older one-call form.
- */
-export function createPeerInference({ swarm, models = () => [] }) {
-  const named = pin => models().find(model => model.provider === 'doppler' && !model.partition && model.id === pin.id && model.identity === pin.identity
-    && JSON.stringify(adapterIdentitiesOf(model)) === JSON.stringify(pin.adapterIdentities));
+export function createPeerInference({ swarm }) {
   const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
-  const availabilityOf = model => {
-    const selection = { modelIdentity: model.identity, adapterIdentities: adapterIdentitiesOf(model) };
-    if (!swarm?.hasProvider?.(model.id, selection)) return null;
-    return swarm.hasProvider(model.id, { ...selection, includeBusy: false }) ? 'ready' : 'busy';
-  };
   const inference = createInference({
-    listModels: () => models().filter(model => model.provider === 'doppler' && !model.partition).flatMap(model => {
-      const availability = availabilityOf(model);
-      return availability ? [{ id: model.id, identity: model.identity, adapterIdentities: adapterIdentitiesOf(model), routes: [{ route: 'remote', availability }] }] : [];
-    }),
     // Describes the route the swarm will bind, without sending anything.
-    resolveRoute({ policy, model }, { context } = {}) {
+    resolveRoute({ policy }, { context } = {}) {
       if (policy.placement !== 'network-allowed' || policy.recipients.kind === 'none') throw unavailable('Peer inference needs network placement.');
-      if (typeof swarm?.generate !== 'function' || !(context?.model ?? named(model))) throw unavailable('No connected participant can execute this model.');
+      if (typeof swarm?.generate !== 'function' || !context?.model) throw unavailable('No connected participant can execute this model.');
       return policy.recipients.kind === 'named'
         // Free: a peer step places no charge; this provider has no spending path.
         ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge: { kind: 'free' } }
         : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: { kind: 'free' } };
     },
-    async execute({ plan, policy, request }, controls, context = {}) {
+    async execute({ policy, request }, controls, context = {}) {
       try {
         const { maxOutputTokens } = request.generation;
-        context.raw = await generateOnPeer({ swarm, model: context.model ?? named(plan.route.model), privacy: policy, messages: request.messages,
+        context.raw = await generateOnPeer({ swarm, model: context.model, privacy: policy, messages: request.messages,
           signal: controls.signal, contextId: context.contextId ?? request.attemptId, onProgress: context.onProgress, record: context.record ?? (async () => {}),
           onDelivery: controls.onDelivery, ...(maxOutputTokens === null ? {} : { settings: normalizeGenerationSettings({ maxOutputTokens }) }),
           approve: preview => controls.requestApproval(preview),
@@ -102,5 +87,5 @@ export function createPeerInference({ swarm, models = () => [] }) {
     if (context.failure && !Object.hasOwn(EXECUTION_ERROR_CODES, result.error.code)) throw context.failure;
     throw Object.assign(new Error(result.error.message), { code: result.error.code, executionReceipt: result.executionReceipt });
   }
-  return Object.freeze({ generate, inference });
+  return Object.freeze({ generate });
 }

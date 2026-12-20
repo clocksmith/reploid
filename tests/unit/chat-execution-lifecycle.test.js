@@ -6,11 +6,11 @@ vi.mock('../../shared/vendor/reploid/chat/index.js', async importOriginal => ({
   createChatScheduler: createScheduler,
   remoteDisclosureKind: () => null
 }));
-import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
+import { createChatExecution } from '../../shared/host/chat-execution.js';
 
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatScheduler } from '../../packages/reploid/src/chat/scheduler.js';
-import { FAILURE_CASE_SCHEMA, serializeFailureForExport } from '../../apps/poolday/pool/failure-capture.js';
+import { captureFailedRun, FAILURE_CASE_SCHEMA, serializeFailureForExport } from '../../apps/poolday/pool/failure-capture.js';
 
 const LOCAL_POLICY = createExecutionPolicy();
 const options = () => ({ service: {}, models: [], getModels: () => [], profile: {} });
@@ -30,19 +30,23 @@ it('retries an owned scheduler after failed close and shares in-flight closure',
 
 it('refuses a per-request output limit on a route that would drop it, before anything is sent', async () => {
   const model = { id: 'model', identity: 'sha256:' + 'a'.repeat(64), provider: 'doppler', adapters: [] };
-  const swarm = { generate: vi.fn() }, fleet = { execute: vi.fn() };
+  const answer = { model: model.id, modelIdentity: model.identity, provider: 'doppler', adapterIdentities: [], content: 'x' };
+  const swarm = { generate: vi.fn(async () => answer) }, fleet = { execute: vi.fn() };
   createScheduler.mockReturnValue({ close: vi.fn() });
   const execution = createChatExecution({ ...options(), swarm, fleet, getModels: () => [model] });
   const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
   const controls = { signal: new AbortController().signal, requestApproval: vi.fn(), onState: vi.fn(), onDelta: vi.fn() };
   const request = { threadId: 't', attemptId: 'a', messages: [{ role: 'user', content: 'x' }], privacy, maxOutputTokens: 5,
     permissions: { executionLocation: 'network', sharingScope: 'network' } };
-  for (const route of [model, { ...model, fleet: { poolIdentity: 'pool' } }]) {
+  for (const route of [{ ...model, partition: { planId: 'plan' } }, { ...model, fleet: { poolIdentity: 'pool' } }]) {
     await expect(execution.execute({ ...request, model: route }, controls)).rejects.toThrow('cannot apply an output limit');
   }
   expect(swarm.generate).not.toHaveBeenCalled();
   expect(fleet.execute).not.toHaveBeenCalled();
   expect(controls.requestApproval).not.toHaveBeenCalled();
+  // A whole-model peer applies the limit, so it is sent with the request.
+  await execution.execute({ ...request, model }, controls).catch(() => {});
+  expect(swarm.generate.mock.calls[0][1].settings).toMatchObject({ maxOutputTokens: 5 });
 });
 
 it('never closes a borrowed scheduler', async () => {
@@ -167,6 +171,7 @@ it('captures failed executions locally without approving export and preserves th
     ...options(),
     models: [model],
     getModels: () => [model],
+    captureFailure: captureFailedRun,
     onFailureCapture: (fc) => { captured.push(fc); },
   });
   const request = {

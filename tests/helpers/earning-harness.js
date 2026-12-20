@@ -17,7 +17,7 @@ import { createFirestoreRouteBackend, createMemoryRouteBackend, createRouteIdemp
 import { mountEarningRoutes } from '../../server/earning-routes/mount.js';
 import { installJsonBodyMiddleware } from '../../server/json-body-middleware.js';
 import { EVIDENCE_RULES_ID } from '../../server/ledger/attempt-evidence.js';
-import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
+import { createChatExecution } from '../../shared/host/chat-execution.js';
 import { createEarningAttempts } from '../../apps/poolday/host/earning/attempts.js';
 import { EARNING_CLIENT_SCHEMA, createEarningClient } from '../../shared/host/earning/client.js';
 import { createEarningContribution } from '../../server/native-earning-contribution.js';

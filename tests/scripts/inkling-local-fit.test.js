@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadLoRAFromManifest } from 'dopplerx/training';
 import engine from '../../shared/config/doppler-package.json' with { type: 'json' };
-import { createWorkAdapterResolver } from '../../apps/poolday/providers/work-adapter.js';
+import { createModelAdapterResolver } from '../../shared/vendor/reploid/adapters/resident.js';
 import { prepareStudy, checkFitBindings } from '../../scripts/inkling-adapter-study.js';
 import { loadLocalFit, restoreLocalFit } from '../../scripts/inkling-local-fit.js';
 import { makeWeightFactory, sha } from '../../scripts/inkling-projected-weights.js';
@@ -59,7 +59,7 @@ test('private draft uses the selected tensor identity in the normal resolver and
     });
     assert.equal(fit.entry.artifact.url, undefined);
     assert.equal(fit.binding.adapter, adapter.digest);
-    const resolve = createWorkAdapterResolver({ models: [{ availableAdapters: [fit.entry] }], acquire: () => readFile(fit.adapterFile) });
+    const resolve = createModelAdapterResolver({ models: [{ availableAdapters: [fit.entry] }], acquire: () => readFile(fit.adapterFile) });
     const resolved = await resolve(fit.entry, { signal: new AbortController().signal });
     assert.equal((await loadLoRAFromManifest(resolved.manifest, resolved.options)).identity.digest, adapter.digest);
     checkFitBindings(fit.binding, [{ studyBinding: fit.binding }]);

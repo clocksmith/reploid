@@ -13,12 +13,12 @@ import { availablePartitionRoute } from '../../../shared/host/partition-release.
 import { createChatWorkspace, createRemotePermission, createSearchPermission, remotePermissionCovers, remotePermissionNeed,
   searchPermissionWording, validPermissionWording, validateRemotePermission, executionRequirementsFor, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/chat/index.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
-import { createInference } from '../../../shared/vendor/reploid/inference/index.js';
 import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
 import { reviewModelDownloadSize } from './model-download-size.js';
 import { createModelAcquisition } from '../../../shared/host/model-acquisition.js';
 import { announceModelCacheChange } from '../../../shared/host/work-model-cache.js';
-import { createChatExecution } from './chat-execution.js';
+import { createTabInference } from '../../../shared/host/tab-inference.js';
+import { captureFailedRun } from '../pool/failure-capture.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { automaticDownloadAvailable, automaticDownloadModel, automaticDownloadsChanged, automaticDownloadsEnabled,
   reserveAutomaticDownload, setAutomaticDownloadsEnabled } from './decisions/automatic-model.js';
@@ -246,7 +246,9 @@ export function createChatSession({
   // A phone that paired, or joined an invited computer, returns to that computer's room on load without a tap.
   if (ownerPairing.state().paired) queueMicrotask(() => { ownerPairing.reconnect().catch(() => {}); });
   else if (guestJoin.state().joined) queueMicrotask(() => { guestJoin.reconnect().catch(() => {}); });
-  const execution = createChatExecution({ localExecution: !zeroRequesterWeights, service, swarm, partitions, scheduler, models, earning, fleet, resolveLocalSource, isCached,
+  // Conversations use the tab's client API, like any other app: prepare a pinned route, then run it. `execution` is the
+  // same host's local model state: loading, unloading and measuring on this computer.
+  const { inference, execution } = createTabInference({ captureFailure: captureFailedRun, localExecution: !zeroRequesterWeights, service, swarm, partitions, scheduler, models, earning, fleet, resolveLocalSource, isCached,
     getModels: () => [...models, ...peerModels, ...(partitions?.getModels() || [])], profile, onChange: () => {
       const local = execution.getLocalState();
       if (local?.phase === 'failed') failedLocalModel = local.modelId;
@@ -254,19 +256,6 @@ export function createChatSession({
       notifyAll();
     } });
 
-  // Conversations use the same requester API as the CLI and the SDK: prepare a pinned route, then run it.
-  const inference = createInference({
-    resolveRoute: (request, { context }) => execution.resolveRoute(context.request, request),
-    async execute({ policy, request }, controls, context) {
-      try {
-        const pinned = context.controls?.expectedRecipient;
-        const value = await execution.execute({ ...context.request, privacy: policy, messages: request.messages },
-          pinned ? { ...controls, expectedRecipient: pinned } : controls);
-        context.raw = value;
-        return value;
-      } catch (error) { context.failure = error; throw error; }
-    }
-  });
   /**
    * The computer each running send of a conversation must reach, fixed when it was sent (a new message, a held send
    * released, a Retry or a comparison): the conversation's pin (attempt-computer.js conversationPin). A remote pin is

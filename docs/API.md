@@ -21,7 +21,7 @@ session.stream([{ role: 'user', content: 'Question' }], {
 ```
 
 `consumeWorkGenerationStream` in
-[`work-generation-completion.js`](../apps/poolday/providers/work-generation-completion.js)
+[`generation-completion.js`](../shared/infrastructure/generation-completion.js)
 accepts only that schema and those three event types; the implementation is in
 [`shared/infrastructure/generation-completion.js`](../shared/infrastructure/generation-completion.js). Text additions are bounded and
 delivered in order, awaiting each consumer. Exactly one completion must follow;
@@ -35,11 +35,13 @@ unknown. Chunk count and text length never stand in for token usage. Adapter
 generation additionally checks Doppler's model and adapter evidence. Signed
 Capsule operations retain their separate verified event and receipt contracts.
 
-[`chat-execution.js`](../apps/poolday/host/chat-execution.js) attaches `threadId`,
+[`chat-execution.js`](../shared/host/chat-execution.js) attaches `threadId`,
 `attemptId` and an increasing `sequence` to text additions. Local and whole-model
 peer results share one mapper for `content`, model and adapter identities,
-completion, stop reason and reported timing. The local request's
+completion, stop reason and reported timing. On this computer
 `maxOutputTokens` maps to Doppler's `maxTokens`, capped by host generation policy;
+a whole-model peer receives the limit with the request, and a split or a private
+computer refuses it;
 it does not mutate the resident model's configuration for the next request.
 The scheduler retains its slot until execution and cleanup settle.
 
@@ -56,15 +58,18 @@ requester-side API. Its requirements (`protection`, `route`, `participants`,
 `allowMetadata`), `listModels`, `listCapabilities`, `prepare`, `run`, display names, refusal
 codes, the execution receipt and who can read what are specified once, in
 [confidential-execution.md](confidential-execution.md). Hosts supply
-`resolveRoute` and `execute` ports: [`chat-execution.js`](../apps/poolday/host/chat-execution.js)
+`resolveRoute` and `execute` ports: [`chat-execution.js`](../shared/host/chat-execution.js)
 for the browser, [`native-node-ask.js`](../server/native-node-ask.js) for the CLI
 and [`text-requester.js`](../server/text-requester.js) for HTTP.
 
 Starting, streaming, cancelling and rejoining a whole-model request on another
 computer behave the same in both forms. The browser tab's entry is
 `openBrowserTab({ storage }).inference`
-([`browser-tab.js`](../shared/host/browser-tab.js)), which also answers for
-others and shares model files as the person chose, and loads no Poolday code; a tab that
+([`browser-tab.js`](../shared/host/browser-tab.js)), which answers on this computer
+when it holds the model, and otherwise on one other computer or an approved split.
+It also answers for others and shares model files as the person chose, and loads no
+Poolday code. Poolday's conversations use the same API
+([`tab-inference.js`](../shared/host/tab-inference.js)). A tab that
 only asks, as Zero and X do, uses `openRequestInference().inference`
 ([`request-inference.js`](../self/zero/request-inference.js)). The Node server's is `createParticipantInference({ participant })`
 ([`participant-inference.js`](../server/participant-inference.js)). A page or

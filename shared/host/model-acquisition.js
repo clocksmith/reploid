@@ -4,14 +4,13 @@ import { engine } from '../engine/browser.js';
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../vendor/reploid/cancellation.js';
 import { formatByteSize } from './byte-size.js';
-import policy from '../config/chat-files.json' with { type: 'json' };
 import { createLocalGraphicsCheck } from './local-graphics.js';
 import files from '../config/chat-files.json' with { type: 'json' };
 
 export const loadModelCache = () => engine.load('modelCache');
 
-export async function retainedModelSource(model, load = loadModelCache, { verification = policy.retainedModelVerification.method, signal, concurrency, pipeline = false } = {}) {
-  if (verification === 'wasm-workers' && model.identity === policy.retainedModelVerification.identity) {
+export async function retainedModelSource(model, load = loadModelCache, { verification = files.retainedModelVerification.method, signal, concurrency, pipeline = false } = {}) {
+  if (verification === 'wasm-workers' && model.identity === files.retainedModelVerification.identity) {
     const { openVerifiedInklingCache } = await import('./verified-inkling-cache.js');
     const verified = await openVerifiedInklingCache(model, { signal, concurrency, pipeline });
     if (verified !== undefined) return verified;
@@ -94,7 +93,7 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
       const validateSize = (size, maximum) => {
         if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw Error('Model exceeds this computer’s approved storage limit. Choose a smaller model.');
       };
-      if (!automatic) validateSize(sizeBytes, policy.maxStoredBytes);
+      if (!automatic) validateSize(sizeBytes, files.maxStoredBytes);
       const run = async lock => {
         if (!lock) throw Error('Another tab is downloading a model. Wait for it to finish, then retry.');
         controller.signal.throwIfAborted();

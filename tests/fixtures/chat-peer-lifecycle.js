@@ -3,7 +3,7 @@ import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.j
 import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
-import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
+import { createChatExecution } from '../../shared/host/chat-execution.js';
 import profile from '../../shared/config/work-profile.json';
 
 // Real workspace, execution adapter, mesh identity and receipt code. Transport and

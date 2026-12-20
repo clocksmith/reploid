@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { qualifiedPartitionRoute, availablePartitionRoute, currentPartitionRoute, releasedPartitionCatalog } from '../../shared/host/partition-release.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
-import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
+import { createChatExecution } from '../../shared/host/chat-execution.js';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
 import { projectModelRoutes } from '../../apps/poolday/ui/pool-home/model-providers.js';
 

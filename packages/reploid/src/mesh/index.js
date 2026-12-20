@@ -72,3 +72,4 @@ export * from './operation-envelope.js';
 export { signAsParticipant, verifyParticipantSignature } from '../artifacts/participant-proofs.js';
 export { createWebAccessNetwork } from './web-access-network.js';
 export { createPartitionPreparationOwner } from './partitions/preparation-owner.js';
+export { publicProviderHardware } from './provider-hardware.js';

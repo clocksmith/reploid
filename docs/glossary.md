@@ -96,7 +96,7 @@ sequenceDiagram
   R->>R: Save answer and receipt
 ```
 
-Owners: [chat execution](../apps/poolday/host/chat-execution.js),
+Owners: [chat execution](../shared/host/chat-execution.js),
 [peer execution and receipt exchange](../packages/reploid/src/mesh/peer-generation.js),
 [saved conversations](../apps/poolday/host/chat-session.js),
 [Doppler runtime bridge](../shared/infrastructure/doppler-runtime-service.js).
@@ -251,7 +251,7 @@ defined with its owning contracts.
 | --- | --- |
 | Product interface | [`apps/poolday/ui/pool-home/`](../apps/poolday/ui/pool-home) |
 | Compose the browser tab's application | [`product-session.js`](../apps/poolday/host/product-session.js) |
-| Conversation lifecycle and execution routing | [`chat-session.js`](../apps/poolday/host/chat-session.js), [`chat-execution.js`](../apps/poolday/host/chat-execution.js), reusable [`chat/`](../packages/reploid/src/chat) |
+| Conversation lifecycle and execution routing | [`chat-session.js`](../apps/poolday/host/chat-session.js), [`chat-execution.js`](../shared/host/chat-execution.js), reusable [`chat/`](../packages/reploid/src/chat) |
 | Peer discovery and execution coordination | [`mesh/`](../packages/reploid/src/mesh), the browser tab's [`work-swarm.js`](../shared/host/work-swarm.js) |
 | Peer connections and delivery | [`transport/`](../packages/reploid/src/transport) |
 | Connect Reploid to Doppler | [`doppler-runtime-service.js`](../shared/infrastructure/doppler-runtime-service.js), product [`providers/`](../apps/poolday/providers) |

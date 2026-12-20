@@ -42,3 +42,4 @@ export function signAsParticipant(identity: import('../artifacts/identity.js').S
 export function verifyParticipantSignature(publicJwk: JsonWebKey, domain: string, body: unknown, signature: string): Promise<boolean>;
 export { createWebAccessNetwork } from './web-access-network.js';
 export { createPartitionPreparationOwner } from './partitions/preparation-owner.js';
+export { publicProviderHardware } from './provider-hardware.js';

@@ -1,0 +1,128 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTabInference } from '../../shared/host/tab-inference.js';
+import { createHeldModels } from '../../shared/host/held-models.js';
+
+const approvals = vi.hoisted(() => []);
+vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals } }));
+afterEach(() => { approvals.length = 0; });
+
+const adapter = { id: 'adapter', identity: 'sha256:' + 'b'.repeat(64) };
+const model = { id: 'model', identity: 'sha256:' + 'a'.repeat(64), provider: 'doppler' };
+const tuned = { ...model, availableAdapters: [{ ...adapter, baseModelIdentity: model.identity }] };
+const splitModel = { ...model, availability: 'ready', adapters: [], partition: { planId: 'sha256:plan', participantA: 'a', participantB: 'b' } };
+const pin = { id: model.id, identity: model.identity };
+const allowMetadata = ['model-id', 'timing', 'length', 'access-patterns'];
+const asks = route => ({ protection: 'plaintext', route, ...(route === 'local' ? {} : { participants: { kind: 'open' } }), allowMetadata });
+const messages = [{ role: 'user', content: 'private question' }];
+const NOWHERE = { code: 'EXECUTION_ROUTE_UNAVAILABLE' };
+
+function boot({ stored = [], serving = false, models = [model], partitionModels = [], ...options } = {}) {
+  const ran = [];
+  const scheduler = { getState: () => ({}), async schedule(request, controls) {
+    ran.push(request); controls.onState('executing'); controls.onDelta('lo'); controls.onDelta('cal');
+    return { model: request.model.id, modelIdentity: request.model.identity, provider: 'doppler', content: 'local',
+      adapterIdentities: (request.model.adapters || []).map(item => item.identity) };
+  } };
+  const swarm = { generate: vi.fn(async () => { throw new Error('not reached in these tests'); }), hasProvider: () => serving };
+  const partitions = { getModels: () => partitionModels, generate: vi.fn(async () => { throw new Error('split ran'); }) };
+  const scan = vi.fn(async () => stored), eventTarget = new EventTarget();
+  const held = createHeldModels({ scan, eventTarget });
+  const tab = createTabInference({ swarm, partitions, scheduler, held, models, ...options });
+  return { ...tab, ran, swarm, partitions, scan, eventTarget };
+}
+const ask = async (tab, route, input = {}) => {
+  const plan = await tab.inference.prepare({ model: pin, execution: asks(route), ...input });
+  const run = await tab.inference.run({ planId: plan.id, requestId: 'r-' + route, input: { messages } }, { approve: () => true });
+  const events = [];
+  for await (const event of run.events) events.push(event.type);
+  return { plan, events, result: await run.result };
+};
+
+describe('the client API of a browser tab', () => {
+  it('answers on this computer when it holds the model, and the network hears nothing', async () => {
+    const tab = boot({ stored: [model], serving: true });
+    const { plan, events, result } = await ask(tab, 'auto', { generation: { maxOutputTokens: 5 } });
+    expect(plan.routeKind).toBe('local');
+    expect(events).toEqual(['admitted', 'output.delta', 'output.delta', 'completed']);
+    expect(result).toMatchObject({ status: 'completed', output: { text: 'local' } });
+    expect(tab.ran[0]).toMatchObject({ maxOutputTokens: 5, messages, privacy: { placement: 'network-allowed' } });
+    expect(tab.swarm.generate).not.toHaveBeenCalled();
+    await tab.close();
+  });
+
+  it('keeps an explicit route: local never leaves this computer, remote never runs on it', async () => {
+    const empty = boot({ serving: true });
+    await expect(empty.inference.prepare({ model: pin, execution: asks('local') })).rejects.toMatchObject(NOWHERE);
+    expect((await empty.inference.prepare({ model: pin, execution: asks('auto') })).routeKind).toBe('remote');
+    await empty.close();
+    const holder = boot({ stored: [model], serving: true });
+    const { result } = await ask(holder, 'remote');
+    expect(result.status).toBe('failed');
+    expect(holder.swarm.generate).toHaveBeenCalledTimes(1);
+    expect(holder.ran).toEqual([]);
+    await holder.close();
+  });
+
+  it('never runs on this computer when the app turned that off', async () => {
+    const tab = boot({ stored: [model], serving: true, localExecution: false });
+    await expect(tab.inference.prepare({ model: pin, execution: asks('local') })).rejects.toMatchObject(NOWHERE);
+    expect((await tab.inference.prepare({ model: pin, execution: asks('auto') })).routeKind).toBe('remote');
+    expect((await tab.inference.listModels()).models[0].routes).toEqual([{ route: 'remote', availability: 'ready' }]);
+    await tab.close();
+  });
+
+  it('runs a split only on an approved plan', async () => {
+    const tab = boot({ models: [], partitionModels: [splitModel] });
+    await expect(tab.inference.prepare({ model: pin, execution: asks('split') })).rejects.toMatchObject(NOWHERE);
+    expect((await tab.inference.listModels()).models).toEqual([]);
+    approvals.push({ modelId: model.id, modelIdentity: model.identity, partition: splitModel.partition, adapterIdentities: [], evidence: 'test-fixture://split' });
+    const { plan, result } = await ask(tab, 'split');
+    expect(plan.route.participants).toEqual(['a', 'b']);
+    expect(result).toMatchObject({ status: 'failed', error: { message: 'split ran' } });
+    expect(tab.partitions.generate.mock.calls[0][0]).toMatchObject({ model: splitModel, messages });
+    await tab.close();
+  });
+
+  it('lists one row a model, with every route that can serve it now', async () => {
+    approvals.push({ modelId: model.id, modelIdentity: model.identity, partition: splitModel.partition, adapterIdentities: [], evidence: 'test-fixture://split' });
+    const tab = boot({ stored: [model], serving: true, partitionModels: [splitModel] });
+    expect((await tab.inference.listModels()).models).toEqual([{ ...pin, adapterIdentities: [],
+      routes: ['local', 'remote', 'split'].map(route => ({ route, availability: 'ready' })) }]);
+    await tab.close();
+  });
+
+  it('applies exactly the adapters a pin names, or refuses', async () => {
+    const tab = boot({ stored: [tuned], models: [tuned] });
+    const plan = await tab.inference.prepare({ model: { ...pin, adapterIdentities: [adapter.identity] }, execution: asks('local') });
+    const run = await tab.inference.run({ planId: plan.id, requestId: 'tuned', input: { messages } });
+    expect((await run.result).status).toBe('completed');
+    expect(tab.ran[0].model.adapters).toMatchObject([adapter]);
+    await expect(tab.inference.prepare({ model: { ...pin, adapterIdentities: ['sha256:' + 'c'.repeat(64)] }, execution: asks('local') }))
+      .rejects.toMatchObject(NOWHERE);
+    await tab.close();
+  });
+
+  it('reads browser storage only when a question needs it, then keeps up with it', async () => {
+    const tab = boot({ serving: true });
+    await tab.inference.prepare({ model: pin, execution: asks('remote') });
+    expect(tab.scan).not.toHaveBeenCalled();
+    await tab.inference.listModels();
+    await tab.inference.listModels();
+    expect(tab.scan).toHaveBeenCalledTimes(1);
+    tab.scan.mockResolvedValue([model]);
+    tab.eventTarget.dispatchEvent(new Event('reploid:model-cache-changed'));
+    await vi.waitFor(async () => expect((await tab.inference.prepare({ model: pin, execution: asks('auto') })).routeKind).toBe('local'));
+    await tab.close();
+  });
+});
+
+it('opens stored files without ever allowing a download, and closes them', async () => {
+  const files = { prepareSource: vi.fn(async () => 'source'), close: vi.fn(async () => {}) };
+  const held = createHeldModels({ scan: async () => [model], eventTarget: new EventTarget(), openFiles: () => files });
+  expect(await held.source(model, { cacheOnly: false })).toBe('source');
+  expect(files.prepareSource).toHaveBeenCalledWith(model, { cacheOnly: true });
+  await held.close();
+  expect(files.close).toHaveBeenCalledTimes(1);
+  expect(() => held.source(model, {})).toThrow('closed');
+  expect(await held.list()).toBe(null);
+});

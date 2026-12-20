@@ -122,6 +122,9 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
     if (relative === 'self/host/chat-session.js' && target.startsWith('self/providers/')) {
       reason = 'chat session must adapt execution through its execution port';
     }
+    if (target === 'self/host/chat-execution.js' && !posix(path.relative(repoRoot, sourcePath)).startsWith('shared/host/')) {
+      reason = 'an app runs requests through the tab host\'s client API (shared/host/tab-inference.js), not its executor';
+    }
     if (['self/host/chat-view.js', 'self/host/readonly-view.js', 'self/host/model-providers.js'].includes(relative)
       && !['self/host/computer-records.js', 'self/host/model-providers.js', 'self/vendor/reploid/contracts/computer-records.js'].includes(target)) {
       reason = 'conversation projections must remain independent of runtime owners';

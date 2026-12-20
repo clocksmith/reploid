@@ -140,7 +140,7 @@ conversation-controller.js (UI actions; the @reploid/poolday-ui screens render i
   -> chat-session.js (host composition, storage, lifecycle)
      -> @reploid/core/chat public entry -> workspace.js (attempts, grants, recovery)
      -> chat-view.js (pure catalog and accepted-history projections; provider eligibility from shared/host/model-providers.js)
-     -> chat-execution.js (host execution adapter)
+     -> tab-inference.js (the tab's client API) -> chat-execution.js (its executor)
         -> @reploid/core/chat public entry -> scheduler.js (local queue and resident slot)
         -> peer-inference.js generateOnPeer (internal peer binding) -> work-swarm.js (mesh placement)
            -> @reploid/core/mesh (generation and partition protocols)

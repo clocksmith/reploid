@@ -10,14 +10,22 @@
  * A page that only asks needs less: self/zero/request-inference.js.
  */
 import { LOCAL_DOPPLER_MODELS } from '../config/doppler-local-models.js';
-import { createPeerInference } from '../providers/peer-inference.js';
+import { engine } from '../engine/browser.js';
+import { createHeldModels } from './held-models.js';
+import { createTabInference } from './tab-inference.js';
 import { createWorkSwarm } from './work-swarm.js';
 
 export { NETWORK_CHOICES, readNetworkChoice } from './network-choices.js';
 
-/** `models()` lists the whole models this tab may name; every other option is createWorkSwarm's. */
-export function openBrowserTab({ models = () => LOCAL_DOPPLER_MODELS, ...options }) {
-  const network = createWorkSwarm(options);
-  const { inference } = createPeerInference({ swarm: network, models });
-  return Object.freeze({ inference, network, close: () => network.close() });
+/**
+ * `models()` lists the whole models this tab may name, `held` the ones it already stores; every other option is
+ * createWorkSwarm's. `inference` answers on this computer when it holds the model, and otherwise on the network.
+ */
+export function openBrowserTab({ models = () => LOCAL_DOPPLER_MODELS, service = engine.wholeModel(), held = createHeldModels({ models }), ...options }) {
+  const network = createWorkSwarm({ ...options, service });
+  const { partitions } = network, catalog = models();
+  const tab = createTabInference({ swarm: network, partitions, service, held, models: catalog,
+    getModels: () => [...models(), ...(partitions?.getModels?.() || [])] });
+  return Object.freeze({ inference: tab.inference, network,
+    async close() { try { await tab.close(); } finally { await network.close(); } } });
 }

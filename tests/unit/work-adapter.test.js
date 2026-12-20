@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { createWorkAdapterResolver } from '../../apps/poolday/providers/work-adapter.js';
+import { createModelAdapterResolver } from '../../shared/vendor/reploid/adapters/resident.js';
 
 const signal = () => new AbortController().signal;
 async function fixture(acquire) {
@@ -9,7 +9,7 @@ async function fixture(acquire) {
   const adapter = { identity: 'sha256:' + 'b'.repeat(64), baseModelIdentity: 'sha256:' + 'a'.repeat(64),
     weightsLayout: 'peft', artifact: { hash, sizeBytes: 3 }, manifest: { baseModel: 'base', weightsPath: 'weights' } };
   const source = vi.fn(acquire || (async () => bytes));
-  return { bytes, adapter, source, resolve: createWorkAdapterResolver({ models: [{ availableAdapters: [adapter] }], acquire: source }) };
+  return { bytes, adapter, source, resolve: createModelAdapterResolver({ models: [{ availableAdapters: [adapter] }], acquire: source }) };
 }
 it('verifies bytes, caches them and never lends its cached buffer to the runtime', async () => {
   const f = await fixture();

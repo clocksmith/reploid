@@ -6,7 +6,7 @@ Parent: [Shared Browser Code](../CATSCAN.md)
 Run Reploid as a browser tab for any app: join, ask, answer for others, share model files.
 
 ## Authority
-- Owns the tab's network connections, stored network choices, model files and caches, contribution, credited connection, split residents and adapter checks.
+- Owns the tab's client API and executor, network connections, stored network choices, model files and caches, contribution, credited connection, split residents and adapter checks.
 - Does not own conversations, screens, setting names shown to people, search, or which model a person is offered; the app does.
 
 ## Scope
@@ -17,6 +17,8 @@ Inputs: storage; an app's optional ports (`rankProviders`, `participantIdentity`
 Outputs: `openBrowserTab()` gives `inference` ([client API](../../packages/reploid/src/inference/CATSCAN.md)) and `network`, the connection itself.
 
 ## Invariants
+- `inference` states one route before anything is sent: this computer, one peer, or an approved split. An explicit route is kept; no model is downloaded to answer.
+- An app runs requests through [the client API](tab-inference.js), never [the executor](chat-execution.js); `npm run verify:layers` checks it.
 - The entry loads no app: every file it reaches is shared, and shared files load only shared files.
 - [Saved choices](network-choices.js) keep their names; one that cannot be read is off.
 - Discovery and cached contribution default on; earning defaults off. Only cached models and files are shared.
@@ -25,7 +27,7 @@ Outputs: `openBrowserTab()` gives `inference` ([client API](../../packages/replo
 - Served paths, databases, locks and worker URLs stay as saved browsers know them.
 
 ## Acceptance
-Evidence: [client API](../../tests/integration/client-api-contract.test.js), [races](../../tests/unit/work-swarm-lifecycle.test.js), [choices](../../tests/unit/network-choices.test.js), `npm run verify:ownership-inventory`.
+Evidence: [client API](../../tests/integration/client-api-contract.test.js), [routes](../../tests/unit/tab-inference.test.js), [races](../../tests/unit/work-swarm-lifecycle.test.js), [choices](../../tests/unit/network-choices.test.js), `npm run verify:ownership-inventory`.
 
 ## Non-goals
 - A page that only asks; [Zero's host](../../self/zero/request-inference.js) is smaller.

@@ -158,8 +158,9 @@ describe('layer verification', () => {
     ['apps/poolday/pool/pack-operation.js', '../../../shared/vendor/engine-doppler/stream.js'],
     ['packages/reploid/src/transport/peer.js', '../chat/index.js'],
     ['apps/poolday/host/chat-session.js', '../providers/work-network-provider.js'],
-    ['apps/poolday/host/chat-execution.js', '../../../shared/vendor/reploid/chat/scheduler.js'],
-    ['apps/poolday/host/chat-view.js', './chat-execution.js'],
+    ['shared/host/chat-execution.js', '../vendor/reploid/chat/scheduler.js'],
+    ['apps/poolday/host/chat-session.js', '../../../shared/host/chat-execution.js'],
+    ['apps/poolday/host/chat-view.js', '../../../shared/host/tab-inference.js'],
     ['shared/host/model-providers.js', '../infrastructure/doppler-runtime-service.js'],
     ['apps/poolday/host/readonly-view.js', '../infrastructure/storage.js']
   ])('rejects the boundary crossing from %s', (source, target) => {

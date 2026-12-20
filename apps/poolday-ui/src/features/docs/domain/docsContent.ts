@@ -83,7 +83,7 @@ for await (const event of session.stream([{ role: 'user', content: prompt }], {
 }
 \`\`\`
 
-- **Browser host port:** \`apps/poolday/host/chat-execution.js\`
+- **Browser host port:** \`shared/host/chat-execution.js\`
 - **CLI host port:** \`server/native-node-ask.js\`
 - **HTTP host port:** \`server/text-requester.js\`
 - **Stream validator:** \`shared/infrastructure/generation-completion.js\``,

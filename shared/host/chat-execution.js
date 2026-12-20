@@ -1,21 +1,20 @@
-import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, executionError } from '../../../shared/vendor/reploid/chat/index.js';
-import { currentPartitionRoute } from '../../../shared/host/partition-release.js';
-import { findCatalogModel } from '../../../shared/config/doppler-local-models.js';
-/** Adapt identified chat attempts to existing execution ports; own only the scheduler we create. */
-import { createChatScheduler, CHAT_SCHEDULER_POLICY, remoteDisclosureKind } from '../../../shared/vendor/reploid/chat/index.js';
-import { createWorkResidentProvider } from '../../../shared/providers/work-resident-provider.js';
-import { createWorkAdapterResolver } from '../providers/work-adapter.js';
-import { generateOnPeer } from '../../../shared/providers/peer-inference.js';
-import { requirePeerAnswerText } from '../../../shared/host/work-peer-result.js';
-import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/execution/index.js';
-import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
-import executionPolicy from '../../../shared/config/chat-execution-policy.json' with { type: 'json' };
-import { captureFailedRun } from '../pool/failure-capture.js';
+/** Run one identified request on this computer, on one peer or across a split. It owns only the scheduler it creates. */
+import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, executionError,
+  createChatScheduler, CHAT_SCHEDULER_POLICY, remoteDisclosureKind } from '../vendor/reploid/chat/index.js';
+import { createModelAdapterResolver } from '../vendor/reploid/adapters/resident.js';
+import { normalizeGenerationSettings, GENERATION_SETTINGS_SCHEMA } from '../vendor/reploid/execution/index.js';
+import { publicProviderHardware } from '../vendor/reploid/mesh/index.js';
+import { findCatalogModel } from '../config/doppler-local-models.js';
+import executionPolicy from '../config/chat-execution-policy.json' with { type: 'json' };
+import { readWorkGenerationCompletion } from '../infrastructure/generation-completion.js';
+import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
+import { generateOnPeer } from '../providers/peer-inference.js';
+import { currentPartitionRoute } from './partition-release.js';
+import { requirePeerAnswerText } from './work-peer-result.js';
 
 // This scheduler runs the device owner's own chats on their own GPU. The participant token budget exists to
 // share a contributed computer fairly between strangers, so it does not apply to the owner here.
 const ownerSchedulerPolicy = Object.freeze({ ...CHAT_SCHEDULER_POLICY, participantTokenBudget: Number.MAX_SAFE_INTEGER });
-import { publicProviderHardware } from '../../../shared/vendor/reploid/mesh/provider-hardware.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
@@ -43,7 +42,7 @@ function chatResult({ threadId, attemptId }, result, placement) {
       timing: result.timing ?? null, hardware: publicProviderHardware(result.hardware) } };
 }
 
-export function createChatExecution({ localExecution = true, service, swarm, partitions, scheduler, models, getModels, profile, earning = null, fleet = null, resolveLocalSource, isCached = () => false, onChange = () => {}, onFailureCapture = null, policy = executionPolicy }) {
+export function createChatExecution({ localExecution = true, service, swarm, partitions, scheduler, models, getModels, profile, earning = null, fleet = null, resolveLocalSource, isCached = () => false, onChange = () => {}, captureFailure = null, onFailureCapture = null, policy = executionPolicy }) {
   const limits = structuredClone(policy);
   assert(limits && Object.keys(limits).length === 2
     && Number.isSafeInteger(limits.defaultOutputTokens) && limits.defaultOutputTokens > 0
@@ -54,7 +53,9 @@ export function createChatExecution({ localExecution = true, service, swarm, par
   const capturedFailures = [];
   const MAX_CAPTURED_FAILURES = 64;
 
+  /** `captureFailure` is the app's recorder (Poolday: pool/failure-capture.js); without one nothing is kept. */
   const recordLocalFailure = async (request, error) => {
+    if (!captureFailure) return;
     try {
       const model = request?.model;
       if (!model?.id) return;
@@ -62,7 +63,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       const promptText = typeof lastUser?.content === 'string'
         ? lastUser.content
         : JSON.stringify(request.messages || []);
-      const failureCase = await captureFailedRun({
+      const failureCase = await captureFailure({
         runId: String(request.attemptId || request.threadId || `attempt-${Date.now()}`),
         modelIdentity: {
           modelId: model.id,
@@ -87,7 +88,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
   // The same routing execute() applies: partitions always leave this computer; local scope or a ready local copy stays.
   const runsHere = (model, sharingScope, location = 'auto') => localExecution && !model.partition && location !== 'network'
     && (location === 'local' || sharingScope === 'local' || isCached(model) || (local?.ready && local.modelIdentity === model.identity));
-  const resolveAdapter = createWorkAdapterResolver({ models });
+  const resolveAdapter = createModelAdapterResolver({ models });
   // Threads keep a model selection without its load options (chat/workspace.js); loading reads them from the catalog.
   const withLoadOptions = model => {
     const known = [...(getModels?.() || []), ...(models || [])].find(item => item.id === model.id && item.identity === model.identity && item.loadOptions);
@@ -115,6 +116,11 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     observe: () => {}
   });
 
+  const peerSettings = request => {
+    if (request.maxOutputTokens !== undefined) return { settings: normalizeGenerationSettings({ maxOutputTokens: request.maxOutputTokens }) };
+    return request.longAnswer ? { settings: { schema: GENERATION_SETTINGS_SCHEMA, maxOutputTokens: limits.maxOutputTokens } } : {};
+  };
+
   // Reuse the existing network provider. No simulated production responses.
   const executeInner = async (request, controls) => {
     request = structuredClone(request);
@@ -140,10 +146,10 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     assert(localExecution || (request.privacy.placement !== 'local-only' && request.permissions?.executionLocation !== 'local'
       && request.permissions?.sharingScope !== 'local'), 'This deployment answers on network computers only. Nothing was run on this computer.');
     assert(model.provider === 'doppler', 'Chat requires a Doppler participant');
-    // Only this computer's scheduler applies a per-request limit here. Elsewhere it would be dropped without notice.
+    // This computer's scheduler and a whole-model peer apply a per-request limit. Elsewhere it would be dropped without notice.
     const staysHere = !model.fleet && !model.partition && (request.privacy.placement === 'local-only'
       || runsHere(model, request.permissions?.sharingScope, request.permissions?.executionLocation));
-    assert(request.maxOutputTokens === undefined || staysHere, 'This route cannot apply an output limit. Nothing was sent.');
+    assert(request.maxOutputTokens === undefined || (!model.fleet && !model.partition), 'This route cannot apply an output limit. Nothing was sent.');
     // A pinned recovery reaches its one verified computer only through the whole-request peer route.
     assert(!controls.expectedRecipient || (!model.fleet && !model.partition && !staysHere),
       'This route cannot reach the computer that started this answer. Nothing was sent. Start a fresh search.');
@@ -200,7 +206,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     // This port runs inside the conversation's @reploid/core/inference run, so it calls the internal peer binding directly.
     const result = await generateOnPeer({
       swarm, model, privacy: request.privacy, messages: request.messages, signal: controls.signal, contextId: threadId,
-      ...(request.longAnswer ? { settings: { schema: GENERATION_SETTINGS_SCHEMA, maxOutputTokens: limits.maxOutputTokens } } : {}),
+      ...peerSettings(request),
       ...(controls.expectedRecipient ? { requiredRecipient: controls.expectedRecipient } : {}),
       async approve(preview) {
         const approved = await controls.requestApproval({ ...preview, peerId: preview.providerId, threadId, attemptId });
@@ -301,7 +307,10 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     /** The output limit this deployment applies on this computer, for a context preview of a remote route. */
     outputPolicy: () => ({ ...limits }),
     /** The disclosure a request for this model would make, or null when it runs on this computer. */
-    remoteDisclosure: (model, sharingScope, location) => model.fleet ? 'public' : runsHere(model, sharingScope, location) ? null : remoteDisclosureKind(model),
+    remoteDisclosure(model, sharingScope, location) {
+      if (model.fleet) return 'public';
+      return runsHere(model, sharingScope, location) ? null : remoteDisclosureKind(model);
+    },
     prepareLocal: model => sessionScheduler.prepare(model),
     async unloadLocal() { assert(!scheduler, 'A borrowed scheduler cannot be unloaded here'); await sessionScheduler.unload(); local = null; onChange(); },
     getLocalState: () => local ? structuredClone(local) : null,

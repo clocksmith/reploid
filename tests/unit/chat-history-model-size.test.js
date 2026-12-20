@@ -10,7 +10,7 @@ vi.mock('../../shared/providers/work-resident-provider.js', () => ({
   }
 }));
 import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.js';
-import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
+import { createChatExecution } from '../../shared/host/chat-execution.js';
 
 // A large catalog entry: the 35B and 177B entries carry about 100 KB of runtime load options.
 const loadOptions = { runtimeConfig: { loading: { tensors: Array.from({ length: 2000 }, (_, index) => ({ name: `layer.${index}.weight`, dtype: 'q4_0' })) } } };

@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import { executionRouteFor, locationForRoute } from '../../apps/poolday/host/execution-route.js';
 import { deferredEarning } from '../../apps/poolday/host/credits/browser.js';
-import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
+import { createChatExecution } from '../../shared/host/chat-execution.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 
 const hash = c => 'sha256:' + c.repeat(64);

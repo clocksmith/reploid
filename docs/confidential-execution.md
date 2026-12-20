@@ -712,7 +712,8 @@ They carry no execution receipt. Work's RequestPeerJob tool runs signed Pack
 operations under its own operation-consent protocol, not this API.
 `generateOnPeer` in `peer-inference.js` is the internal peer binding. Only
 inference execute ports call it: the one in `peer-inference.js`, and the
-conversation port in `host/chat-execution.js`.
+browser tab's in `host/chat-execution.js`, which conversations and other apps
+reach through `host/tab-inference.js`.
 
 ## Threat model per protection and route
 
