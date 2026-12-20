@@ -1,8 +1,8 @@
 import { operationConsentRequirements, verifyOperationConsent } from './operation-privacy.js';
 /** Reusable complete-job behavior. The host supplies policy, protocol and execution ports. */
 export function createPackJobContracts(ports) {
-  const { resolveOperationAcceptance, resolveDopplerExecutionContract, normalizeExecutionAdapterSet, dopplerExecutionAdapterSet, PACK_JOB_POLICY, resolvePackJobPolicy, assertOperationLimits, hashJson, sha256Hex, createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES, sealPeerAssignmentIdentity, validateOperationModel, createPackOperationRegistry, assertPackOperationRequest, snapshot, hashDopplerEvidence, validateProviderCapabilities, validateWorkRequirements, planOperationProviders } = ports;
-  for (const name of ["resolveOperationAcceptance","resolveDopplerExecutionContract","normalizeExecutionAdapterSet","dopplerExecutionAdapterSet","PACK_JOB_POLICY","resolvePackJobPolicy","assertOperationLimits","hashJson","sha256Hex","createSignedPeerMessage","verifyPeerMessage","PEER_MESSAGE_TYPES","sealPeerAssignmentIdentity","validateOperationModel","createPackOperationRegistry","assertPackOperationRequest","snapshot","hashDopplerEvidence","validateProviderCapabilities","validateWorkRequirements","planOperationProviders"]) {
+  const { resolveOperationAcceptance, resolveExecutionContract, normalizeExecutionAdapterSet, executionAdapterSet, PACK_JOB_POLICY, resolvePackJobPolicy, assertOperationLimits, hashJson, sha256Hex, createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES, sealPeerAssignmentIdentity, validateOperationModel, createPackOperationRegistry, assertPackOperationRequest, snapshot, hashEvidence, validateProviderCapabilities, validateWorkRequirements, planOperationProviders } = ports;
+  for (const name of ["resolveOperationAcceptance","resolveExecutionContract","normalizeExecutionAdapterSet","executionAdapterSet","PACK_JOB_POLICY","resolvePackJobPolicy","assertOperationLimits","hashJson","sha256Hex","createSignedPeerMessage","verifyPeerMessage","PEER_MESSAGE_TYPES","sealPeerAssignmentIdentity","validateOperationModel","createPackOperationRegistry","assertPackOperationRequest","snapshot","hashEvidence","validateProviderCapabilities","validateWorkRequirements","planOperationProviders"]) {
     if (ports[name] === undefined) throw new TypeError('Missing createPackJobContracts port: ' + name);
   }
 
@@ -76,7 +76,7 @@ async function checkAdvertCapabilities(advert, { registry, policy, now }) {
     && advert.body.models.length <= policy.limits.maxModels, 'bounded model pins required');
   const models = advert.body.models.map(model => packPeerModel(model, registry));
   const capabilities = validateProviderCapabilities(advert.body.capabilities, { schema: policy.providerCapabilitySchema, now });
-  const identities = await Promise.all(models.map(hashDopplerEvidence));
+  const identities = await Promise.all(models.map(hashEvidence));
   requirePackJob(identities.length === capabilities.models.length && capabilities.models.every(row => identities.includes(row.identity)), 'capability model identity mismatch');
   requirePackJob(capabilities.operations.every(operation => registry[operation.name]?.version === operation.version), 'unknown advertised operation');
   for (const model of models) requirePackJob(capabilities.operations.some(operation => operation.name === model.executablePack.requiredOperation
@@ -111,7 +111,7 @@ async function workRequirements(intent, operation) {
   const privacy = operationConsentRequirements(intent.consent);
   requirePackJob(Array.isArray(intent.consent.providerIds) && intent.consent.providerIds.length > 0, 'explicit provider consent required');
   const { deadlineAt: _deadline, ...limits } = intent.limits;
-  return validateWorkRequirements({ schema: 'reploid.pool.work-requirements/v1', modelIdentity: await hashDopplerEvidence(intent.model),
+  return validateWorkRequirements({ schema: 'reploid.pool.work-requirements/v1', modelIdentity: await hashEvidence(intent.model),
     operation, inputClass: intent.inputClass, adapterIdentities: intent.adapterSet.map(entry => typeof entry === 'string' ? entry : entry.identity), expertIdentities: [],
     providerIds: intent.consent.providerIds, resources: intent.resources, limits, ...privacy });
 }
@@ -138,16 +138,16 @@ async function jobParts({ requesterId, advert, intent, input, options, registry,
   if (!legacy) {
     const definition = registry[operation.name].definition;
     requirePackJob(intent.inputClass === (privacy.privacy ? 'private_text' : definition.inputClasses.defaultRemote), 'input class differs from disclosure authority');
-    const binding = await verifyOperationConsent(intent.consent, { modelId: model.modelId, modelIdentity: await hashDopplerEvidence(model),
+    const binding = await verifyOperationConsent(intent.consent, { modelId: model.modelId, modelIdentity: await hashEvidence(model),
       adapterIdentities: intent.adapterSet.map(entry => typeof entry === 'string' ? entry : entry.identity), operation, providerId: advert.fromPeerId });
     if (binding) requirePackJob(binding.policy.retention === 'execution-and-recovery', 'unqualified retention mode');
     requirePackJob(Number.isSafeInteger(intent.attemptNumber) && intent.attemptNumber > 0
       && intent.attemptNumber <= policy.attempts.maximumNumber, 'explicit bounded attempt number required');
     requirePackJob(definition.inputClasses.remote.includes(intent.inputClass), 'operation does not permit this remote input class');
-    requirePackJob(intent.operationPolicyDigest === await hashDopplerEvidence(registry[operation.name].policy)
-      && intent.jobPolicyDigest === await hashDopplerEvidence(policy), 'assignment policy differs from resolved configuration');
-    requirePackJob(intent.operationPolicyDigest === await hashDopplerEvidence(intent.operationPolicy)
-      && intent.jobPolicyDigest === await hashDopplerEvidence(intent.jobPolicy), 'signed policy snapshot mismatch');
+    requirePackJob(intent.operationPolicyDigest === await hashEvidence(registry[operation.name].policy)
+      && intent.jobPolicyDigest === await hashEvidence(policy), 'assignment policy differs from resolved configuration');
+    requirePackJob(intent.operationPolicyDigest === await hashEvidence(intent.operationPolicy)
+      && intent.jobPolicyDigest === await hashEvidence(intent.jobPolicy), 'signed policy snapshot mismatch');
     if (policy.version < 3) requirePackJob(await equal(intent.adapterSet, policy.execution.adapterSet), 'adapter set is outside resolved execution policy');
     else await normalizeExecutionAdapterSet(intent.adapterSet, { model, policy: policy.execution.adapters });
     if (policy.version >= 2) {
@@ -159,7 +159,7 @@ async function jobParts({ requesterId, advert, intent, input, options, registry,
         && plan.candidates.some(row => row.providerId === advert.fromPeerId && row.advertHash === advert.messageHash), 'assignment differs from deterministic provider plan');
     }
   }
-  requirePackJob(intent.inputHash === await hashDopplerEvidence({ input, options }), 'input differs from signed intent');
+  requirePackJob(intent.inputHash === await hashEvidence({ input, options }), 'input differs from signed intent');
   if (!legacy && policy.version === 3) {
     const acceptance = await resolveOperationAcceptance({ mode: intent.acceptance?.mode, operation, comparisonPolicy: intent.comparisonPolicy, policy: policy.acceptance });
     requirePackJob(await equal(acceptance, intent.acceptance), 'acceptance policy mismatch');
@@ -172,15 +172,15 @@ async function jobParts({ requesterId, advert, intent, input, options, registry,
   const assignment = { schema: 'reploid.peer.assignment/v1', ...identity, jobId: intent.jobId, requesterId,
     providerId: advert.fromPeerId, providerPublicKey: advert.publicKey, intentHash, routeDecisionHash,
     providerAdvertHash: advert.messageHash, providerParticipationProfileHash: null, providerLimits: limits,
-    assignmentAttemptId: intent.attemptId, comparisonPolicyDigest: await hashDopplerEvidence(intent.comparisonPolicy),
+    assignmentAttemptId: intent.attemptId, comparisonPolicyDigest: await hashEvidence(intent.comparisonPolicy),
     inputHash: intent.inputHash, model, expiresAt: new Date(deadlineAt).toISOString() };
   if (privacy.privacy) Object.assign(assignment, { privacyBinding: intent.consent.privacyBinding, offerId: intent.consent.offerId });
-  if (!legacy && policy.version === 3) assignment.acceptancePolicyDigest = await hashDopplerEvidence(intent.acceptance);
+  if (!legacy && policy.version === 3) assignment.acceptancePolicyDigest = await hashEvidence(intent.acceptance);
   if (!legacy) Object.assign(assignment, { attemptNumber: intent.attemptNumber, inputClass: intent.inputClass,
     operationPolicyDigest: intent.operationPolicyDigest, jobPolicyDigest: intent.jobPolicyDigest, adapterSet: intent.adapterSet });
-  const request = { schema: intent.requestSchema ?? resolveDopplerExecutionContract(model.executablePack.schema).requestSchema, operation, input, options, assignment,
+  const request = { schema: intent.requestSchema ?? resolveExecutionContract(model.executablePack.schema).requestSchema, operation, input, options, assignment,
     limits: { maxInputBytes: limits.maxInputBytes, maxOutputBytes: limits.maxOutputBytes, deadlineAt } };
-  if (intent.adapterSet?.length) request.adapterSet = dopplerExecutionAdapterSet(intent.adapterSet, model);
+  if (intent.adapterSet?.length) request.adapterSet = executionAdapterSet(intent.adapterSet, model);
   assertPackOperationRequest(model.executablePack, request, registry);
   return { assignment, request };
 }
@@ -199,9 +199,9 @@ async function createPackPeerJob({ identity, advert, adverts, model, input, opti
   const intent = { ...(data.requestSchema === null ? {} : { requestSchema: data.requestSchema }), model: data.model, limits: data.limits, consent: data.consent, comparisonPolicy: data.comparisonPolicy,
     jobId, attemptId, attemptNumber, adapterSet: data.adapterSet, inputClass: operationConsentRequirements(data.consent).privacy ? 'private_text' : registry[data.model.executablePack.requiredOperation].definition.inputClasses.defaultRemote,
     operationPolicy: registry[data.model.executablePack.requiredOperation].policy, jobPolicy: policy,
-    operationPolicyDigest: await hashDopplerEvidence(registry[data.model.executablePack.requiredOperation].policy),
-    jobPolicyDigest: await hashDopplerEvidence(policy), resources: data.resources,
-    selectedAt: Date.now(), inputHash: await hashDopplerEvidence({ input: data.input, options: data.options }) };
+    operationPolicyDigest: await hashEvidence(registry[data.model.executablePack.requiredOperation].policy),
+    jobPolicyDigest: await hashEvidence(policy), resources: data.resources,
+    selectedAt: Date.now(), inputHash: await hashEvidence({ input: data.input, options: data.options }) };
   await normalizeExecutionAdapterSet(data.adapterSet, { model: data.model, policy: policy.execution.adapters });
   const operation = { name: data.model.executablePack.requiredOperation, version: registry[data.model.executablePack.requiredOperation].version };
   intent.acceptance = await resolveOperationAcceptance({ mode: data.acceptanceMode, operation, comparisonPolicy: data.comparisonPolicy, policy: policy.acceptance });

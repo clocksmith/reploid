@@ -524,8 +524,8 @@
     },
     {
       "path": "zero/boot.js",
-      "bytes": 8338,
-      "sha256": "1b622a1aa143bb9a31919f4bfd949e6744d967171dfa8a8204dabcba55e72ab9"
+      "bytes": 8408,
+      "sha256": "a51f5d979f485af14ce5598a7bbf33adf003c1b8fa2289ae9ba8281272912c92"
     },
     {
       "path": "zero/config.json",

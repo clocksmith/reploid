@@ -1,7 +1,7 @@
 /** Reusable complete-job behavior. The host supplies policy, protocol and execution ports. */
 export function createPackEpisodeVerifier(ports) {
-  const { assessPeerOperation, PEER_MESSAGE_TYPES, hashDopplerEvidence, snapshot, assertPackOperationEvent, createPackOperationStream, createPackOperationRegistry, PACK_JOB_POLICY, resolvePackJobPolicy, PACK_UPDATE_SCHEMA, requirePackJob, verifyPackPeerMessage, verifyPackPeerJob, packJobBytes } = ports;
-  for (const name of ["assessPeerOperation","PEER_MESSAGE_TYPES","hashDopplerEvidence","snapshot","assertPackOperationEvent","createPackOperationStream","createPackOperationRegistry","PACK_JOB_POLICY","resolvePackJobPolicy","PACK_UPDATE_SCHEMA","requirePackJob","verifyPackPeerMessage","verifyPackPeerJob","packJobBytes"]) {
+  const { assessPeerOperation, PEER_MESSAGE_TYPES, hashEvidence, snapshot, assertPackOperationEvent, createPackOperationStream, createPackOperationRegistry, PACK_JOB_POLICY, resolvePackJobPolicy, PACK_UPDATE_SCHEMA, requirePackJob, verifyPackPeerMessage, verifyPackPeerJob, packJobBytes } = ports;
+  for (const name of ["assessPeerOperation","PEER_MESSAGE_TYPES","hashEvidence","snapshot","assertPackOperationEvent","createPackOperationStream","createPackOperationRegistry","PACK_JOB_POLICY","resolvePackJobPolicy","PACK_UPDATE_SCHEMA","requirePackJob","verifyPackPeerMessage","verifyPackPeerJob","packJobBytes"]) {
     if (ports[name] === undefined) throw new TypeError('Missing createPackEpisodeVerifier port: ' + name);
   }
 
@@ -34,7 +34,7 @@ async function verifyPackPeerEpisode({ job, updates, acceptance, reference, mode
   requirePackJob(Array.isArray(updates) && updates.length > 0 && updates.length <= job.body.intent.limits.maxEvents,
     'archived stream length invalid');
   const request = job.body.request, model = job.body.intent.model;
-  const requestHash = await hashDopplerEvidence(request);
+  const requestHash = await hashEvidence(request);
   const streamAccumulator = await createPackOperationStream(model.executablePack, request, model.runtimeVersion, runtimeService);
   let previousUpdateHash = null, previousEventDigest = null, bytes = 0, completion = null;
   for (const [index, update] of updates.entries()) {
@@ -60,7 +60,7 @@ async function verifyPackPeerEpisode({ job, updates, acceptance, reference, mode
   const execution = { request, output: completion.output, receipt: completion.receipt };
   const assessment = await assessPeerOperation({ job, execution, reference, registry });
   requirePackJob(assessment.accepted && acceptance.body.finalUpdateHash === previousUpdateHash
-    && await hashDopplerEvidence(acceptance.body.assessment) === await hashDopplerEvidence(assessment), 'archived acceptance does not match execution comparison');
+    && await hashEvidence(acceptance.body.assessment) === await hashEvidence(assessment), 'archived acceptance does not match execution comparison');
   return snapshot({ accepted: true, acceptedAt: acceptance.createdAt, execution, assessment, acceptanceHash: acceptance.messageHash });
 }
 

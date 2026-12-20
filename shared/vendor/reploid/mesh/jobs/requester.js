@@ -1,7 +1,7 @@
 /** Reusable complete-job behavior. The host supplies policy, protocol and execution ports. */
 export function createPackRequesterFactory(ports) {
-  const { assessPeerOperation, validateOperationReference, PACK_JOB_POLICY, resolvePackJobPolicy, PEER_MESSAGE_TYPES, createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashDopplerEvidence, DopplerRuntimeService, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, createPackPeerJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage } = ports;
-  for (const name of ["assessPeerOperation","validateOperationReference","PACK_JOB_POLICY","resolvePackJobPolicy","PEER_MESSAGE_TYPES","createPackOperationRegistry","snapshot","assertPackOperationEvent","createPackOperationStream","hashDopplerEvidence","DopplerRuntimeService","PACK_UPDATE_SCHEMA","PACK_CANCEL_SCHEMA","requirePackJob","packJobBytes","createPackPeerJob","verifyPackPeerJob","verifyPackPeerMessage","signPackPeerMessage"]) {
+  const { assessPeerOperation, validateOperationReference, PACK_JOB_POLICY, resolvePackJobPolicy, PEER_MESSAGE_TYPES, createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashEvidence, engineService, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, createPackPeerJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage } = ports;
+  for (const name of ["assessPeerOperation","validateOperationReference","PACK_JOB_POLICY","resolvePackJobPolicy","PEER_MESSAGE_TYPES","createPackOperationRegistry","snapshot","assertPackOperationEvent","createPackOperationStream","hashEvidence","engineService","PACK_UPDATE_SCHEMA","PACK_CANCEL_SCHEMA","requirePackJob","packJobBytes","createPackPeerJob","verifyPackPeerJob","verifyPackPeerMessage","signPackPeerMessage"]) {
     if (ports[name] === undefined) throw new TypeError('Missing createPackRequesterFactory port: ' + name);
   }
 
@@ -15,7 +15,7 @@ export function createPackRequesterFactory(ports) {
 
 /** Explicit public delegation. Local document search never calls this automatically. */
 function createPackPeerRequester({ identity, bus, models, registry = createPackOperationRegistry(),
-  policy: policyInput = PACK_JOB_POLICY, maxDeliveries = policyInput.retry.maxDeliveries, retryMs = policyInput.retry.delayMs, onError = () => {}, runtimeService = DopplerRuntimeService }) {
+  policy: policyInput = PACK_JOB_POLICY, maxDeliveries = policyInput.retry.maxDeliveries, retryMs = policyInput.retry.delayMs, onError = () => {}, runtimeService = engineService }) {
   const policy = resolvePackJobPolicy(policyInput);
   requirePackJob(Number.isSafeInteger(maxDeliveries) && maxDeliveries >= 1 && maxDeliveries <= policy.retry.maximumDeliveries
     && Number.isSafeInteger(retryMs) && retryMs >= policy.retry.minimumDelayMs && retryMs <= policy.retry.maximumDelayMs, 'bounded retry policy required');
@@ -149,7 +149,7 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
           await verifyPackPeerJob(job, { providerId: job.toPeerId, models, registry, policy });
           current(record);
           await validateOperationReference({ job, reference: data.reference, registry });
-          record.requestHash = await hashDopplerEvidence(job.body.request);
+          record.requestHash = await hashEvidence(job.body.request);
           record.streamAccumulator = await createPackOperationStream(record.model.executablePack,
             job.body.request, record.model.runtimeVersion, runtimeService);
           current(record);

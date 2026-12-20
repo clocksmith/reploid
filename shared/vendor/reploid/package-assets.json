@@ -350,8 +350,8 @@
     },
     {
       "path": "artifacts/custody/runtime.js",
-      "bytes": 22399,
-      "sha256": "98c476930471585ad9092f1d03e3e3d2233b31fcc7e8307c366867c4af5e914e"
+      "bytes": 22350,
+      "sha256": "df7295427dff47a12032c39168beb3ca9c1e3a86df770b238bd69e8de361560f"
     },
     {
       "path": "artifacts/custody/shared-inventory.js",
@@ -770,13 +770,13 @@
     },
     {
       "path": "mesh/jobs/contracts.js",
-      "bytes": 21890,
-      "sha256": "a392d79f43bfb82e8637d2877a6564f8f84e963e0b66d9bd32ee53514824e567"
+      "bytes": 21743,
+      "sha256": "8a4c88c7e4d28b627d6528023fe5875f0ce8b957b3fbe85c08118d931360c57c"
     },
     {
       "path": "mesh/jobs/episode.js",
-      "bytes": 5070,
-      "sha256": "a1dfbe662b963d2f6a3b5a71a9cf3ba33e7b03431099c00dd477ed64f7d07c13"
+      "bytes": 5035,
+      "sha256": "9c6b13a218c2eef597b808bec1647ea6e8588d90ca7352b2de8a20d7b6394902"
     },
     {
       "path": "mesh/jobs/independent-units.js",
@@ -795,13 +795,13 @@
     },
     {
       "path": "mesh/jobs/provider.js",
-      "bytes": 18274,
-      "sha256": "0aa61ca28e6c95ff266555c4225d94e8a3b36f27ce1aa1e7a16cdb6f00da39be"
+      "bytes": 18215,
+      "sha256": "6a679ad8ea0ee6dc87bd5088f127da85366e150227eaab06928c90b3b7765f0f"
     },
     {
       "path": "mesh/jobs/requester.js",
-      "bytes": 10675,
-      "sha256": "47bb5e9876f1d903ee77661f03c6c0a04b3dab73c46f1d60fa0b5645310f596f"
+      "bytes": 10630,
+      "sha256": "356d9418fb3c8e4cfc10e3a98d7bc69c753b72a19ff84bbd6e88a62686e2ea37"
     },
     {
       "path": "mesh/operation-envelope.js",
