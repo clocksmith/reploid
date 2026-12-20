@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652600,
-      "sha256": "sha256:0e6d727fcb373ae25d5974c935ce9611f4b4ca607b134b091d6e689b7e4b4dcb"
+      "sha256": "sha256:192c6db38442eb590e6e0ad394ef1a32cca28141f37aa9b7566db1613552c203"
     },
     {
       "path": "config/module-registry.json",
@@ -1990,8 +1990,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 73092,
-      "sha256": "sha256:7878c315fc49287be57f50cda041257132f4ba6cd375d806d1c7ed2ab3b60c27"
+      "byteLength": 76495,
+      "sha256": "sha256:11b6c290945cb84117aee1ab1d426ef895d047ee73930e56f0ce5ec899c7779a"
     },
     {
       "path": "host/chat-view.js",
@@ -2606,7 +2606,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:f1acdce4157737074d98aa5926c634db72955b0a58f3c792a91a3c4fbed43f5b"
+      "sha256": "sha256:4a885dddab948a35529ca1057dd989de99948db1bc3ab1d3b9560de3cddb4427"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2851,7 +2851,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:15e4f5214e4059497ac9d4e317f59623d926f8f14cc94f9fe8898c6ef4013f80"
+      "sha256": "sha256:edf514802b9371d4bcce2be8780b86b5e9999106138198bafe19ea5a56c5219c"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4380,8 +4380,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 907292,
-      "sha256": "sha256:04d32d279e290e279d571473a64cef14162d876a37be0673d917d6aba4495a7d"
+      "byteLength": 908755,
+      "sha256": "sha256:ed011398c0681a5748d53212f8d058ba0adb45f913bf14aace592c2ab1ff17a6"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:da41949cd1ef5fd91bc0b853ffcbef8b1ff01457eb432b08d70d3ad2c350b782"
+  "bundleHash": "sha256:3aab51e4c202071a6fc8cee59f314ba00a7f234b3fdddf893880770a255a8e68"
 }

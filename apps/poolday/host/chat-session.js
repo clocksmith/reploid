@@ -128,6 +128,9 @@ export function createChatSession({
   getCircleOwnerRequest = () => null,
   // Reads declared adapter evaluation files; only verified passing receipts label an adapter evaluated.
   fetchEvidence = globalThis.fetch?.bind(globalThis),
+  // Another host of the client API (a Node server's createInferenceClient). Conversations then use only what that API
+  // returns; the tab's own execution evidence is absent.
+  inference: externalInference = null,
   now = Date.now,
   id = () => crypto.randomUUID()
 } = {}) {
@@ -248,13 +251,15 @@ export function createChatSession({
   else if (guestJoin.state().joined) queueMicrotask(() => { guestJoin.reconnect().catch(() => {}); });
   // Conversations use the tab's client API, like any other app: prepare a pinned route, then run it. `execution` is the
   // same host's local model state: loading, unloading and measuring on this computer.
-  const { inference, execution } = createTabInference({ captureFailure: captureFailedRun, localExecution: !zeroRequesterWeights, service, swarm, partitions, scheduler, models, earning, fleet, resolveLocalSource, isCached,
+  const { inference: tabInference, execution } = createTabInference({ captureFailure: captureFailedRun, localExecution: !zeroRequesterWeights, service, swarm, partitions, scheduler, models, earning, fleet, resolveLocalSource, isCached,
     getModels: () => [...models, ...peerModels, ...(partitions?.getModels() || [])], profile, onChange: () => {
       const local = execution.getLocalState();
       if (local?.phase === 'failed') failedLocalModel = local.modelId;
       else if (local?.ready) failedLocalModel = null;
       notifyAll();
     } });
+
+  const inference = externalInference ?? tabInference;
 
   /**
    * The computer each running send of a conversation must reach, fixed when it was sent (a new message, a held send
@@ -298,13 +303,58 @@ export function createChatSession({
       execution: withRoute(executionRequirementsFor(request.privacy), request)
     }, { signal: controls.signal, context });
     const run = await inference.run({ planId: plan.id, requestId: request.attemptId, input: { messages: request.messages } },
-      { signal: controls.signal, approve: preview => controls.requestApproval(preview), context });
+      { signal: controls.signal, approve: preview => controls.requestApproval(externalInference ? ownPreview(preview, request) : preview), context });
+    // The tab's host hands output to controls itself; another host's output arrives only as the run's events.
+    const streamed = externalInference ? forwardOutput(run, request, controls) : null;
     const result = await run.result;
-    if (result.status === 'completed') return { raw: context.raw, result };
+    await streamed;
+    if (result.status === 'completed') return { raw: externalInference ? answerOf(result, plan, request) : context.raw, result };
     // Keep the executor's own error (with its credit outcome) unless the inference layer refused first.
     if (context.failure && !Object.hasOwn(EXECUTION_ERROR_CODES, result.error.code)) throw context.failure;
     throw Object.assign(new Error(result.error.message), { code: result.error.code,
       ...(result.settlement ? { serviceCredit: result.settlement } : {}) });
+  }
+
+  /**
+   * Another host's disclosure preview, addressed to this conversation's attempt, with the approval window a tab gives its
+   * own (work-swarm.js): the person's approval lapses after peers.maxPreviewMs. Every binding in it is checked as is.
+   */
+  function ownPreview(preview, request) {
+    // A whole answer from one other computer reading plain text is what a tab calls a public generate; nothing else is.
+    const hops = preview?.privacyBinding?.route?.hops;
+    const wholeRemote = preview?.privacyBinding?.route?.backend === 'doppler-plaintext/v1' && Array.isArray(hops) && hops.length === 1
+      && hops[0].placement === 'remote' && hops[0].recipient === preview.recipientIdentity;
+    return { ...preview, ...(wholeRemote ? { operation: 'generate', disclosure: 'public' } : {}), id: id(), threadId: request.threadId,
+      attemptId: request.attemptId, expiresAt: now() + profile.peers.maxPreviewMs,
+      ...(preview?.peerId || !preview?.providerId ? {} : { peerId: preview.providerId }) };
+  }
+
+  /** Each output.delta of another host's run, given to the conversation in order. A refused delta cancels the run. */
+  async function forwardOutput(run, request, controls) {
+    try {
+      for await (const event of run.events) {
+        if (event.type !== 'output.delta') continue;
+        controls.onDelta?.({ threadId: request.threadId, attemptId: request.attemptId, sequence: event.sequence, text: event.text });
+      }
+    } catch (error) { run.cancel?.(); throw error; }
+  }
+
+  /**
+   * The answer from another host's result alone. Its model is the one the receipt says was asked, and the computer is
+   * named only when the receipt names exactly one; otherwise no executor is reported (supply-provenance.js: not counted
+   * as the mesh, and a conversation pinned to a computer refuses it).
+   */
+  function answerOf(result, plan, request) {
+    const receipt = result.executionReceipt;
+    assert(receipt?.status === 'completed' && receipt.planId === plan.id && receipt.requestId === request.attemptId,
+      'The server\'s receipt does not match this request');
+    const model = receipt.requested?.model, route = receipt.route;
+    const executor = route?.shape === 'remote' && route.participants?.length === 1
+      ? { provider: 'peer', placement: 'peer-whole-request', peerId: route.participants[0] } : {};
+    return { threadId: request.threadId, attemptId: request.attemptId, modelId: model?.id, modelIdentity: model?.identity,
+      adapterIdentities: model?.adapterIdentities ?? [], content: result.output.text, ...(result.usage ? { usage: result.usage } : {}),
+      execution: { ...executor, ...(result.output.stopReason ? { stopReason: result.output.stopReason } : {}),
+        ...(result.settlement ? { serviceCredit: result.settlement } : {}) } };
   }
 
   const workspace = createChatWorkspace({
