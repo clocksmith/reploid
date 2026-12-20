@@ -6,6 +6,8 @@ export function assertPartition(value: unknown, message: string): asserts value;
 export type PartitionFailureCode = 'RESULT_EXPIRED' | 'RESOURCE_EXHAUSTED' | 'AUTHORIZATION_DENIED' | 'EXECUTION_FAILED'
   | 'OUTPUT_LIMIT_EXCEEDED' | 'GENERATION_OUTPUT_INVALID' | 'CAPACITY_UNAVAILABLE' | 'CAPACITY_QUEUE_FULL'
   | 'CAPACITY_QUEUE_TIMEOUT' | 'CONNECTION_LOST' | 'REQUEST_TIMEOUT' | 'CLEANUP_FAILED';
+/** The declared message for each partition failure code, as partitionFailure throws it. */
+export const PARTITION_FAILURE_MESSAGES: Readonly<Record<PartitionFailureCode, string>>;
 export function partitionFailure<T extends object = {}>(code: PartitionFailureCode, detail?: T): Error & T & { code: PartitionFailureCode };
 /** Throws CAPACITY_UNAVAILABLE unless `value` holds. */
 export function assertCapacity(value: unknown): asserts value;

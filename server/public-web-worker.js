@@ -3,7 +3,7 @@
  * The guarded reader checks DNS/redirects and bounds compressed and decoded bytes. */
 import { createPageFetcher } from './search/page-fetch.js';
 import { extractDocumentText, selectPassage, sha256Text } from '../packages/reploid/src/retrieval/index.js';
-import policy from '../packages/reploid/src/mesh/web-access-policy.json' with { type: 'json' };
+import { WEB_ACCESS_POLICY as policy } from '../packages/reploid/src/mesh/index.js';
 
 const requireValue = (ok, message) => { if (!ok) throw new Error(message); };
 const text = value => extractDocumentText({ body: new TextEncoder().encode(value), contentType: 'text/html' }).text;

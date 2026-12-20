@@ -9,3 +9,5 @@ import type { createPeerPackSupplier, createPeerPackArtifactStore } from '../../
 export function createCustodyContracts(ports: CustodyPorts): { createPeerPackSupplier: typeof createPeerPackSupplier; createPeerPackArtifactStore: typeof createPeerPackArtifactStore };
 
 export { createPieceAcquisition } from './piece-acquisition.js';
+export { MAX_NAMED_SUPPLIERS, OTHER_SUPPLIERS, supplierLabel, countSupplier } from './supplier-summary.js';
+export type { SupplierSummary } from './supplier-summary.js';

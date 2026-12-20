@@ -406,3 +406,5 @@ async function createPeerPackArtifactStore({ authorization, index, inventories, 
 }
 
 export { createPieceAcquisition } from './piece-acquisition.js';
+// The per-supplier tally piece acquisition reports; a host that fills a model itself counts the same way.
+export { MAX_NAMED_SUPPLIERS, OTHER_SUPPLIERS, supplierLabel, countSupplier } from './supplier-summary.js';

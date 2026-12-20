@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import express from 'express';
 import { sha256Hex } from '../hashing.js';
 import { extractDocumentText, selectPassage } from '../../packages/reploid/src/retrieval/index.js';
-import pageFetchPolicy from '../../packages/reploid/src/retrieval/page-fetch.json' with { type: 'json' };
+import { PAGE_FETCH_POLICY as pageFetchPolicy } from '../../packages/reploid/src/retrieval/index.js';
 
 export const SERVER_SEARCH_STATUS_SCHEMA = 'reploid.server-search-status/v1';
 export const SERVER_SEARCH_RESULTS_SCHEMA = 'reploid.server-search-results/v1';

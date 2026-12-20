@@ -13,8 +13,8 @@ import net from 'node:net';
 import zlib from 'node:zlib';
 import { PageFetchError } from './errors.js';
 import { sha256Digest } from '../hashing.js';
-// The limits device-side extractors share (packages/reploid/src/retrieval/page-fetch.json).
-import policy from '../../packages/reploid/src/retrieval/page-fetch.json' with { type: 'json' };
+// The limits device-side extractors share (the retrieval entry's PAGE_FETCH_POLICY).
+import { PAGE_FETCH_POLICY as policy } from '../../packages/reploid/src/retrieval/index.js';
 
 export const DEFAULT_ALLOWED_TYPES = Object.freeze([...policy.contentTypes]);
 const UNSUPPORTED_TYPES = new Set(policy.unsupportedContentTypes);

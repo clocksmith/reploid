@@ -10,7 +10,7 @@ import { parseToolCallOutput, toolCallId } from '../shared/infrastructure/tool-c
 /** Text-only HTTP projection of admitted whole-model and partition routes. No model fallback. */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
-import partitionFailures from '../packages/reploid/src/transport/partition-errors.json' with { type: 'json' };
+import { PARTITION_FAILURE_MESSAGES as partitionFailures } from '../packages/reploid/src/execution/index.js';
 
 const STATELESS_THREAD_SALT = randomBytes(16).toString('hex');
 const activeDerivedThreads = new WeakMap();

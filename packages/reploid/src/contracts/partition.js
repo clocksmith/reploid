@@ -4,6 +4,8 @@ import { canonicalize } from '../artifacts/canonical-json.js';
 import { sha256Hex } from '../artifacts/signatures.js';
 
 /** Shared orchestration bindings. Tensor semantics remain supplied by Doppler. */
+/** The declared message for each partition failure code, as partitionFailure throws it. */
+export const PARTITION_FAILURE_MESSAGES = Object.freeze({ ...failureMessages });
 export const partitionIdentityKeys = Object.freeze(['modelId', 'modelIdentity', 'planId', 'threadId', 'attemptId', 'participantA', 'participantB']);
 export const partitionActions = Object.freeze(['mesh.execute_partition_a', 'mesh.execute_partition_b',
   'mesh.transfer_intermediate_activation', 'mesh.transfer_token_context', 'mesh.transfer_partition_output']);
