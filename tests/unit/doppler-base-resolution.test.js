@@ -245,9 +245,11 @@ describe('Other Doppler base readers', () => {
     vi.unstubAllGlobals();
   });
 
-  it('the pool entry chooses Doppler before importing the application', () => {
+  it('the pool entry chooses the engine build before importing the application, and names nothing of Doppler', () => {
     const html = readRepoFile('apps/poolday/pool-entry.html');
     expect(html).toMatch(/const productBundle = '\/ui\/react\/app\.js(\?v=[0-9a-f]+)?'/);
-    expect(html.indexOf('REPLOID_DOPPLER_MODULE_URL =')).toBeLessThan(html.indexOf('import(`${productBundle}'));
+    expect(html.indexOf('choosePageBuild(')).toBeGreaterThan(0);
+    expect(html.indexOf('choosePageBuild(')).toBeLessThan(html.indexOf('import(`${productBundle}'));
+    expect(html).not.toMatch(/DOPPLER/);
   });
 });
