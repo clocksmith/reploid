@@ -10,7 +10,7 @@ import { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createOwnerPairingUrl, parseOwnerPairingUrl } from '../../apps/poolday/host/owner-pairing.js';
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';

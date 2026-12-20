@@ -121,7 +121,7 @@ serve this exact adapter for a network request. Both narrow Inkling adapters sta
 
 ## Held-out evaluation
 
-[`apps/poolday/pool/adapter-evaluation.js`](../apps/poolday/pool/adapter-evaluation.js) defines
+[`shared/pool/adapter-evaluation.js`](../shared/pool/adapter-evaluation.js) defines
 `reploid.adapter-evaluation-spec/v1` and `reploid.adapter-evaluation-receipt/v1`.
 Each spec fixes the task, prompts, licensed data, item digests, metrics and
 thresholds before either arm runs. For in-house training it also fixes the
@@ -142,7 +142,7 @@ scores for this task and its controls. Governed publication requires a separate
 signed promotion.
 
 The first spec,
-[`ner-json-people-places-dates-v1`](../apps/poolday/config/adapter-evaluations/ner-json-people-places-dates-v1.json),
+[`ner-json-people-places-dates-v1`](../shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json),
 uses the existing adapter's stated task for any base model:
 
 | Item | Value |

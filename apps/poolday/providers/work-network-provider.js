@@ -6,9 +6,9 @@
  * peer execution use separate paths below.
  */
 import { validateExecutionPolicy, assertAvailableExecutionPolicy, executionRequirementsFor } from '../../../shared/vendor/reploid/execution/index.js';
-import { retainModelStorage } from '../infrastructure/model-storage-lock.js';
-import { openWorkProvider } from './work-provider.js';
-import { createPeerInference } from './peer-inference.js';
+import { retainModelStorage } from '../../../shared/infrastructure/model-storage-lock.js';
+import { openWorkProvider } from '../../../shared/providers/work-provider.js';
+import { createPeerInference } from '../../../shared/providers/peer-inference.js';
 
 import { withWorkDevice } from './work-device.js';
 export { withWorkDevice } from './work-device.js';

@@ -1,7 +1,7 @@
 import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } from '../../shared/vendor/reploid/chat/execution-policy.js';
 import { projectContextBudget } from '../../apps/poolday/host/decisions/context-budget.js';
 import { describe, expect, it, vi } from 'vitest';
-import { createWorkResidentProvider as createBrowserResidentProvider } from '../../apps/poolday/providers/work-resident-provider.js';
+import { createWorkResidentProvider as createBrowserResidentProvider } from '../../shared/providers/work-resident-provider.js';
 import { withWorkDevice as withBrowserDevice } from '../../apps/poolday/providers/work-device.js';
 import { createNativeResidentProvider } from '../../server/native-resident-provider.js';
 import { withDevice } from '../../shared/vendor/reploid/adapters/device-lane.js';
@@ -308,7 +308,7 @@ it('rejects loader callbacks after preparation settles without altering ready ex
 });
 
 it.skipIf(host === 'native')('keeps the cache lease through failed GPU cleanup and releases it only after successful retirement', async () => {
-  const { withUnusedModelStorage, MODEL_STORAGE_LOCK } = await import('../../apps/poolday/infrastructure/model-storage-lock.js');
+  const { withUnusedModelStorage, MODEL_STORAGE_LOCK } = await import('../../shared/infrastructure/model-storage-lock.js');
   let held = false;
   const locks = { async request(name, options, operation) {
     if (name !== MODEL_STORAGE_LOCK) return operation({ name });

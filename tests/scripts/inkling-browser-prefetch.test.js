@@ -57,7 +57,7 @@ test('controlled seed of 284 pinned fixture files opens through the unchanged Do
   const { browserModelStorage } = await import('../fixtures/browser-model-storage.js');
   const { createOpfsStore, loadPersistentModelSource } = await import('dopplerx/tooling/storage');
   const { getRuntimeConfig } = await import('dopplerx/tooling/runtime');
-  const { retainedModelSource } = await import('../../apps/poolday/host/model-acquisition.js');
+  const { retainedModelSource } = await import('../../shared/host/model-acquisition.js');
   const { seedOpfsFiles } = await import('../../scripts/inkling-browser-prefetch.js');
   const { navigator: mock } = browserModelStorage({ quota: 10 * 2 ** 30 });
   t.mock.getter(globalThis, 'navigator', () => mock);

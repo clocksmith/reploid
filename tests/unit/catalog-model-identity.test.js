@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { LOCAL_DOPPLER_MODELS, findCatalogModel, sameCatalogModel } from '../../shared/config/doppler-local-models.js';
-import { generateOnPeer } from '../../apps/poolday/providers/peer-inference.js';
+import { generateOnPeer } from '../../shared/providers/peer-inference.js';
 
 describe('catalog model identity', () => {
   const pinned = LOCAL_DOPPLER_MODELS[0];

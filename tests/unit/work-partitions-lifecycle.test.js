@@ -30,7 +30,7 @@ vi.mock('dopplerx/host', () => ({ openCapsule: ports.openCapsule }));
 vi.mock('../../shared/vendor/reploid/mesh/index.js', async importOriginal => ({
   ...await importOriginal(), createResidentPartition: ports.resident,
 }));
-import { loadWorkPartition as loadBrowserPartition } from '../../apps/poolday/host/work-partitions.js';
+import { loadWorkPartition as loadBrowserPartition } from '../../shared/host/work-partitions.js';
 import { openNativePartition } from '../../server/native-participant.js';
 import { createSignedResidentFactory } from '../../packages/reploid/src/mesh/partitions/signed-resident-factory.js';
 

@@ -3,7 +3,7 @@ import { assertPackSession, hashDopplerEvidence } from '../../../shared/pool/exe
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { assertPackOperationRequest, runPackOperation, snapshotPackOperationData } from './pack-operation.js';
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
-import { openPackReleaseCheckpoints } from '../infrastructure/pack-release-storage.js';
+import { openPackReleaseCheckpoints } from '../../../shared/infrastructure/pack-release-storage.js';
 import { prepareLocalPackRelease } from '../../../shared/pool/pack-release-policy.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';

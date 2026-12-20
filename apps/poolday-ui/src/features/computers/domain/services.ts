@@ -195,7 +195,7 @@ export type DiagnosticView =
 export type StorageCapOption = { readonly bytes: number; readonly label: string; readonly disabled: boolean };
 
 /**
- * Weight supply (the host's network.weightSupply, apps/poolday/host/weight-supply-host.js getState), shown only
+ * Weight supply (the host's network.weightSupply, shared/host/weight-supply-host.js getState), shown only
  * behind the reploid.dev.weight-supply flag until the owner writes its copy. Null when the flag is off or before a
  * connection.
  */

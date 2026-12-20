@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createChatExecution } from '../../apps/poolday/host/chat-execution.js';
 import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.js';
-import { openWorkProvider } from '../../apps/poolday/providers/work-provider.js';
+import { openWorkProvider } from '../../shared/providers/work-provider.js';
 import { readWorkGenerationCompletion } from '../../apps/poolday/providers/work-generation-completion.js';
 import { consumeWorkGenerationStream } from '../../apps/poolday/providers/work-generation-completion.js';
 import { createScopedModelSession } from '../../node_modules/dopplerx/src/client/runtime/scoped-session.js';

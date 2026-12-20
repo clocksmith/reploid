@@ -8,9 +8,9 @@ import { checkCustodyKeyCertificate, createCustodyKeyCertifier, CUSTODY_CERTIFIC
 import { createCustodyExchange } from '../../../packages/reploid/src/artifacts/custody/exchange.js';
 import { verifyDeliveryAttestation } from '../../../packages/reploid/src/artifacts/delivery-attestation.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
-import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../../apps/poolday/pool/peer-pack-custody.js';
+import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../../shared/pool/peer-pack-custody.js';
 import { createPeerPackDataChannel } from '../../../shared/pool/peer-pack-data-channel.js';
-import { acquirePeerAdapterFile } from '../../../apps/poolday/host/work-model-files.js';
+import { acquirePeerAdapterFile } from '../../../shared/host/work-model-files.js';
 import { channels } from '../../helpers/memory-peer-network.js';
 import catalog from '../../../shared/config/chat-models.json' with { type: 'json' };
 import policy from '../../../shared/config/chat-files.json' with { type: 'json' };

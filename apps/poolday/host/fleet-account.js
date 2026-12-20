@@ -16,7 +16,7 @@ import {
   previewAccountKeyBundle
 } from '../../../shared/pool/account-root-proof.js';
 import { hostedFleetOrigin } from '../../../shared/config/hosted-api.js';
-import { enrollBrowserComputer, ensureBrowserComputerIdentity, readBrowserEnrollment, resetBrowserComputer } from './fleet-browser-computer.js';
+import { enrollBrowserComputer, ensureBrowserComputerIdentity, readBrowserEnrollment, resetBrowserComputer } from '../../../shared/host/fleet-browser-computer.js';
 
 const PAIRING_POLL_MS = 2000;
 const TERMINAL_PAIRING_STATES = new Set(['confirmed', 'cancelled', 'expired']);

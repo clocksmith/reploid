@@ -3,7 +3,7 @@ import { createFleetAccount } from './fleet-account.js';
 import { createCircleInviteOwner } from './circle-invites.js';
 import { createBrowserOwnerPairing } from './owner-pairing.js';
 import { createBrowserGuestJoin } from './guest-join.js';
-import { projectComputerUsage } from './contribution-history.js';
+import { projectComputerUsage } from '../../../shared/host/contribution-history.js';
 import { availablePartitionRoute } from '../../../shared/host/partition-release.js';
 /**
  * @fileoverview Host chat session connecting createChatWorkspace to Doppler WebGPU
@@ -16,8 +16,8 @@ import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { createInference } from '../../../shared/vendor/reploid/inference/index.js';
 import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
 import { reviewModelDownloadSize } from './model-download-size.js';
-import { createModelAcquisition } from './model-acquisition.js';
-import { announceModelCacheChange } from './work-model-cache.js';
+import { createModelAcquisition } from '../../../shared/host/model-acquisition.js';
+import { announceModelCacheChange } from '../../../shared/host/work-model-cache.js';
 import { createChatExecution } from './chat-execution.js';
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { automaticDownloadAvailable, automaticDownloadModel, automaticDownloadsChanged, automaticDownloadsEnabled,
@@ -27,7 +27,7 @@ import { projectChatCatalog, projectChatPlacements, selectAvailableChatModel, se
 import { createChatDrafts } from './chat-drafts.js';
 import { createChatContext } from './chat-context.js';
 import { calibrationOf, catalogContextLimit, projectContextBudget } from './decisions/context-budget.js';
-import { createAdapterEvidence } from './adapter-evidence.js';
+import { createAdapterEvidence } from '../../../shared/host/adapter-evidence.js';
 import { executionRouteFor } from './execution-route.js';
 import { modelDownloadKey, modelKey, localBindingLimitMessage } from './decisions/model-state.js';
 import { conversationPin } from './decisions/attempt-computer.js';

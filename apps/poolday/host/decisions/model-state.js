@@ -8,6 +8,7 @@
 import { SERVING_STATUSES, USABLE_STATUSES, featuredRank, servesPublicAnswers, storedHere } from '../chat-view.js';
 import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
 
+export { modelKey, modelDownloadKey, automaticSharingModel } from '../../../../shared/host/model-selection.js';
 export { SERVING_STATUSES, USABLE_STATUSES, servesPublicAnswers, storedHere };
 
 /**
@@ -18,19 +19,6 @@ export const FEATURED_CHAT_MODEL_FAMILIES = Object.freeze([...(workProfile.featu
 /** A model's place among the featured families, or -1 when it is not featured. */
 export const featuredChatModelRank = model => featuredRank(model, FEATURED_CHAT_MODEL_FAMILIES);
 export const isFeaturedChatModel = model => featuredChatModelRank(model) >= 0;
-
-/** A catalog entry's selection: its route (`selectionId`) when it has one, else the model id. */
-export const modelKey = model => model?.selectionId || model?.id;
-
-/** A reviewed download covers one selection, its pinned base model and its ordered adapters. */
-export const modelDownloadKey = model => JSON.stringify([modelKey(model), model.identity, ...(model.adapters || []).map(adapter => adapter.identity)]);
-
-/**
- * The one model automatic sharing offers: the first catalog model, in catalog order, whose exact build is downloaded
- * here. The swarm starts it while Answer requests or Share model files is on (work-swarm.js shareCachedModels) and
- * Computers names the same model (decisions/computers.js). It is not the "Suggested" row, which starts nothing.
- */
-export const automaticSharingModel = (catalog, downloaded) => catalog.find(item => downloaded.some(row => row.id === item.id && row.identity === item.identity)) ?? null;
 
 /** Statuses of a model being prepared: it becomes usable without the person acting. */
 export const PREPARING_STATUSES = Object.freeze(['loading', 'preparing']);

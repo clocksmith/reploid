@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { formatByteSize } from '../../apps/poolday/host/decisions/byte-size.js';
+import { formatByteSize } from '../../shared/host/byte-size.js';
 import { storedModelLabel } from '../../apps/poolday/host/decisions/settings.js';
 import { localFitText } from '../../apps/poolday/ui/pool-home/conversation-model-picker.js';
 

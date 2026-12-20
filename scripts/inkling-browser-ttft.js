@@ -53,7 +53,7 @@ export async function memoryGuard(starting = false) {
 
 // This function executes in Chromium. Its only model operations are the product provider's open and generate.
 async function browserArm({ arm, model, prompts, maxTokens, warmGeneration, vendor, intervention, seed, quota }) {
-  const { openWorkProvider } = await import('/apps/poolday/providers/work-provider.js');
+  const { openWorkProvider } = await import('/shared/providers/work-provider.js');
   const { createReploidDopplerRuntimeService } = await import('/shared/infrastructure/doppler-runtime-service.js');
   const probe = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   const info = probe?.info;
@@ -302,8 +302,8 @@ async function main() {
       assert(fs.bavail * fs.bsize > data.model.source.files.reduce((n, f) => n + f.sizeBytes, 0) + 4 * 2 ** 30, 'Need checkpoint plus 4 GiB on the profile volume');
       report.prefetchHelperSha256 = hash(await readFile(new URL('./inkling-browser-prefetch.js', import.meta.url)));
       if (values.intervention === 'wasm-verification') {
-        const files = ['apps/poolday/host/model-acquisition.js', 'apps/poolday/host/verified-inkling-cache.js',
-          'apps/poolday/host/blake3-file-worker.js', 'apps/poolday/host/blake3-file-digest.js', 'shared/vendor/blake3-wasm/2.1.5/browser.js'];
+        const files = ['shared/host/model-acquisition.js', 'shared/host/verified-inkling-cache.js',
+          'shared/host/blake3-file-worker.js', 'shared/host/blake3-file-digest.js', 'shared/vendor/blake3-wasm/2.1.5/browser.js'];
         report.verifierFiles = Object.fromEntries(await Promise.all(files.map(async path => [path, hash(await readFile(resolve(root, path)))])));
       }
     }

@@ -476,7 +476,7 @@ export function createRequesterStack({ signalingUrl, roomId, roomToken, publicRo
     }).catch(error => { error.observed = observed; throw error; });
     return { result, observed, privacy, route };
   };
-  /** What the web client hands its owner-pairing code (apps/poolday/host/work-swarm.js getOwnerPairingChannel). */
+  /** What the web client hands its owner-pairing code (shared/host/work-swarm.js getOwnerPairingChannel). */
   const pairingChannel = () => transport ? {
     roomId, transport,
     verifyPeer: (peerId, signal) => mesh.verifyPeerIdentity(peerId, signal),

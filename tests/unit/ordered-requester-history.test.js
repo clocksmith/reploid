@@ -29,7 +29,7 @@ vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...awa
 }));
 vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(),
   createSwarmTransport: () => ({ disconnect() {}, onMessage() {}, offMessage() {}, sendToPeer() {}, getPeerId: () => 'transport-requester', getConnectedPeers: () => [], getPeerStates: () => ports.connections }) }));
-vi.mock('../../apps/poolday/host/work-model-files.js', async original => ({ ...await original(),
+vi.mock('../../shared/host/work-model-files.js', async original => ({ ...await original(),
   createWorkModelFiles: () => ({ async attach() {}, async close() {}, announce() {}, getState: () => ({ sharing: false, preparing: false }) }) }));
 vi.mock('../../apps/poolday/host/work-peer-offers.js', () => ({ createWorkPeerOffers: () => ({
   acquire: async () => 'transport-requester', attach: async () => {}, close() {}, getState: () => null }) }));

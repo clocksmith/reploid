@@ -7,7 +7,7 @@ import { createChatTestService } from '../fixtures/chat-service.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 
 const ports = vi.hoisted(() => ({ acquire: vi.fn(), lock: vi.fn() }));
-vi.mock('../../apps/poolday/host/model-acquisition.js', async original => {
+vi.mock('../../shared/host/model-acquisition.js', async original => {
   const actual = await original();
   return { ...actual, createModelAcquisition: options => actual.createModelAcquisition({ ...options,
     capabilities: () => ({ gpu: true, storage: true, locks: { request: ports.lock } }),

@@ -83,8 +83,8 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
         reason = 'hosted services compose Poolday contracts and host adapters, never product presentation';
       }
     }
-    if (sourceLayer === 'server' && resolved && posix(path.relative(repoRoot, resolved)).startsWith('apps/poolday/providers/')) {
-      reason = 'native hosts must use shared execution ports, not product provider implementations';
+    if (sourceLayer === 'server' && resolved && posix(path.relative(repoRoot, resolved)).startsWith('shared/providers/')) {
+      reason = 'native hosts must use shared execution ports, not the browser tab host\'s providers';
     }
     if (sourceLayer === 'packages/reploid/src' && !(resolved && target.startsWith('packages/reploid/src/'))) {
       reason = 'library must remain independent of engines, host and Node services';

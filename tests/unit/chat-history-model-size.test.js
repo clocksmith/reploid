@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 const { opened } = vi.hoisted(() => ({ opened: [] }));
 // The local resident is replaced so the test sees the model the scheduler asks it to load; no inference runs.
-vi.mock('../../apps/poolday/providers/work-resident-provider.js', () => ({
+vi.mock('../../shared/providers/work-resident-provider.js', () => ({
   createWorkResidentProvider: ({ model }) => {
     opened.push(model);
     return { prepare: async () => {}, getState: () => ({ ready: true }), close: async () => {},

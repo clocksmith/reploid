@@ -1,8 +1,8 @@
 /** Measured, catalog-scoped browser storage. Inventories grant no execution readiness. */
 import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
 import { engine } from '../../../shared/engine/browser.js';
-import { withUnusedModelStorage } from '../infrastructure/model-storage-lock.js';
-import { announceModelCacheChange } from './work-model-cache.js';
+import { withUnusedModelStorage } from '../../../shared/infrastructure/model-storage-lock.js';
+import { announceModelCacheChange } from '../../../shared/host/work-model-cache.js';
 
 const key = file => ['sha256', 'blake3'].includes(file.hashAlgorithm) && /^[a-f0-9]{64}$/.test(file.hash)
   ? `${file.hashAlgorithm}-${file.hash}` : null;

@@ -17,7 +17,7 @@ import {
   createPublishedAdapterOriginFetcher,
   createPublishedAdapterPeerFetcher,
   listFetchableAdapterPublications
-} from '../../apps/poolday/pool/adapter-registry.js';
+} from '../../shared/pool/adapter-registry.js';
 import { createDopplerRuntime } from '../../apps/poolday/pool/doppler-runtime.js';
 import {
   buildPoolReceipt,
@@ -47,8 +47,8 @@ import {
 } from '../helpers/pool-sequence-fixture.js';
 
 import { transferPiece } from '../helpers/custody-transfer.js';
-import { openGovernedChatAdapters } from '../../apps/poolday/host/governed-chat-adapters.js';
-import { acquirePeerAdapterFile } from '../../apps/poolday/host/work-model-files.js';
+import { openGovernedChatAdapters } from '../../shared/host/governed-chat-adapters.js';
+import { acquirePeerAdapterFile } from '../../shared/host/work-model-files.js';
 import { adapterCost, supportsAdapters } from '../../packages/reploid/src/mesh/whole-model/bindings.js';
 
 const fakeHash = (character) => `sha256:${character.repeat(64)}`;

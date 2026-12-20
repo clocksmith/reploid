@@ -23,7 +23,7 @@ const profile = JSON.parse(await fs.readFile(resolveServedFile('config/work-prof
 assert.equal(digest(model.generation ?? profile.generation), contract.generationHash, 'Generation settings changed');
 const paths = ['node_modules/dopplerx/package.json', 'package-lock.json', 'shared/config/doppler-package.json',
   'shared/config/work-profile.json', 'server/native-whole-model.js', 'server/native-participant.js',
-  'apps/poolday/providers/work-resident-provider.js', 'shared/infrastructure/doppler-runtime-service.js',
+  'shared/providers/work-resident-provider.js', 'shared/infrastructure/doppler-runtime-service.js',
   'packages/reploid/src/retrieval/sources.js', 'tests/answer-regression/node/fixed-document-comparison.js',
   'tests/answer-regression/node/fixed-document-run.js'];
 const files = {};

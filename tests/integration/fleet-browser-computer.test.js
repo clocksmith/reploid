@@ -16,7 +16,7 @@ import { createFleetClient } from '../../server/fleet/service.js';
 import {
   FLEET_BROWSER_ENROLLMENT_KEY, browserComputerName, enrollBrowserComputer, ensureBrowserComputerIdentity, forgetBrowserEnrollment, isCreditedModel,
   openBrowserFleetProvider, readBrowserEnrollment
-} from '../../apps/poolday/host/fleet-browser-computer.js';
+} from '../../shared/host/fleet-browser-computer.js';
 import { createFleetAccount } from '../../apps/poolday/host/fleet-account.js';
 import { projectFleetAccount } from '../../apps/poolday/host/decisions/computers.js';
 import { SELF_SERVE_MODEL, browserAccountCaller, createTestRootIdentity, startSelfServeServer } from '../helpers/self-serve-fleet.js';

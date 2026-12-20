@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The browser host's weight supply (apps/poolday/host/weight-supply-host.js) over real custody exchanges in an
+ * The browser host's weight supply (shared/host/weight-supply-host.js) over real custody exchanges in an
  * in-process room: one service per session, created only when asked; the projection the UI renders; approve, refresh,
  * pause and resume; one shared-file inventory with the cached-model path; and the saved state across a reload, with
  * every held piece verified against the pinned piece index before it is shared again.
@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { parseOffer } from '../../packages/reploid/src/contracts/computer-records.js';
 import { pieceFile, pinnedModelPieces } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { createSharedFileInventory } from '../../packages/reploid/src/artifacts/custody/shared-inventory.js';
-import { createHostWeightSupply, createMemoryWeightSupplyRecords } from '../../apps/poolday/host/weight-supply-host.js';
+import { createHostWeightSupply, createMemoryWeightSupplyRecords } from '../../shared/host/weight-supply-host.js';
 import { ROOM_POLICY, createRoom, sha256Hex, syntheticModel } from '../fixtures/weight-supply-room.js';
 
 const PIECE = 4096;

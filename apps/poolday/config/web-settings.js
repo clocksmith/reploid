@@ -3,6 +3,7 @@ import context from './chat-context-policy.json' with { type: 'json' };
 import remote from './chat-remote-permission.json' with { type: 'json' };
 import files from '../../../shared/config/chat-files.json' with { type: 'json' };
 import computers from './computer-preferences.json' with { type: 'json' };
+import { NETWORK_CHOICES, readNetworkChoice } from '../../../shared/host/network-choices.js';
 import { validateExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
 
 const advanced = 'settings.advanced';
@@ -35,23 +36,19 @@ const choices = {
   },
   publicNetwork: {
     label: 'Public network', help: 'Discover and reconnect to computers on the public network.',
-    location: 'computers.public', owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_NETWORK_ENABLED_V2',
-    type: 'boolean', defaultValue: true
+    location: 'computers.public', owner: 'work-swarm', scope: 'browser', ...NETWORK_CHOICES.publicNetwork, type: 'boolean'
   },
   answerRequests: {
     label: 'Answer requests', help: 'Use a model already on this computer to answer for others while Reploid is open.',
-    location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_COMPUTE_CHOICE',
-    type: 'boolean', defaultValue: true
+    location: contribution, owner: 'work-swarm', scope: 'browser', ...NETWORK_CHOICES.answerRequests, type: 'boolean'
   },
   shareModelFiles: {
     label: 'Share model files', help: 'Offer cached model files to other computers while Reploid is open.',
-    location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_PRODUCER_FILES_CHOICE',
-    type: 'boolean', defaultValue: true
+    location: contribution, owner: 'work-swarm', scope: 'browser', ...NETWORK_CHOICES.shareModelFiles, type: 'boolean'
   },
   earnServiceCredits: {
     label: 'Earn service credits', help: 'Answer for other accounts under your account while Reploid is open.',
-    location: 'computers.account', owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_FLEET_BROWSER_EARNING_V1',
-    type: 'boolean', defaultValue: false
+    location: 'computers.account', owner: 'work-swarm', scope: 'browser', ...NETWORK_CHOICES.earnServiceCredits, type: 'boolean'
   },
   automaticDownloads: {
     label: 'Automatic model downloads', help: `Download a compatible model up to ${files.maxStoredBytes / 1048576 / 1024} GiB if no computer can answer.`,
@@ -60,8 +57,7 @@ const choices = {
   },
   helpPeersConnect: {
     label: 'Help computers connect', help: 'Introduce reachable computers to each other while connected.',
-    location: contribution, owner: 'work-swarm', scope: 'browser', storageKey: 'REPLOID_INTRODUCTIONS_ENABLED',
-    type: 'boolean', defaultValue: true
+    location: contribution, owner: 'work-swarm', scope: 'browser', ...NETWORK_CHOICES.helpPeersConnect, type: 'boolean'
   },
   answerChoice: {
     label: 'Answer on', help: 'Remembers an explicit model and computer choice for new conversations on this browser.',
@@ -161,8 +157,7 @@ export function readBrowserToggle(storage, setting) {
   try {
     const raw = storage?.getItem?.(setting.storageKey);
     if (setting === WEB_SETTINGS.automaticDownloads && (raw === 'on' || raw === 'off')) return raw === 'on';
-    if (raw != null && raw !== 'true' && raw !== 'false') return false;
-    return resolveWebSetting(setting.id, raw == null ? undefined : raw === 'true').requested;
+    return readNetworkChoice(storage, setting);
   } catch { return false; }
 }
 

@@ -1,5 +1,5 @@
 /**
- * An in-memory stand-in for the browser storage the host's model-file cache uses (apps/poolday/host/work-model-files.js):
+ * An in-memory stand-in for the browser storage the host's model-file cache uses (shared/host/work-model-files.js):
  * an OPFS directory tree (navigator.storage.getDirectory), the storage estimate and Web Locks. No GPU, no browser.
  */
 const notFound = () => Object.assign(new Error('Not found'), { name: 'NotFoundError' });

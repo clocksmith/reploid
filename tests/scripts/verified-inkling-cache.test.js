@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { computeHash } from 'dopplerx/tooling/storage';
 import { initializeBlake3 } from '../../shared/vendor/blake3-wasm/2.1.5/browser.js';
-import { digestChunkBytes, digestFile } from '../../apps/poolday/host/blake3-file-digest.js';
-import { verifySnapshotSource } from '../../apps/poolday/host/verified-inkling-cache.js';
-import { retainedModelSource } from '../../apps/poolday/host/model-acquisition.js';
+import { digestChunkBytes, digestFile } from '../../shared/host/blake3-file-digest.js';
+import { verifySnapshotSource } from '../../shared/host/verified-inkling-cache.js';
+import { retainedModelSource } from '../../shared/host/model-acquisition.js';
 
 const implementation = await initializeBlake3();
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -89,7 +89,7 @@ test('cancellation and a failure opening the second worker release every acquire
 });
 
 test('the shipped default applies only to the qualified identity; incomplete existing caches cannot fall back', async t => {
-  const { openVerifiedInklingCache } = await import('../../apps/poolday/host/verified-inkling-cache.js');
+  const { openVerifiedInklingCache } = await import('../../shared/host/verified-inkling-cache.js');
   const { readFile } = await import('node:fs/promises');
   const { resolveServedFile } = await import('../../server/browser-roots.js');
   const policy = JSON.parse(await readFile(resolveServedFile('config/chat-files.json'))).retainedModelVerification;

@@ -1,5 +1,5 @@
 /** Real public WebRTC and signed generation. Scripted workstation by default, with an opt-in local Doppler resident. */
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { createPeerGenerationMesh } from '../../shared/vendor/reploid/mesh/peer-generation.js';
 import { createWebRTCSwarm } from '../../shared/vendor/reploid/transport/swarm.js';
 import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
@@ -21,7 +21,7 @@ async function preparePhysicalResident() {
   if (!adapter || adapter.info.isFallbackAdapter !== false || /swiftshader|llvmpipe/i.test(adapter.info.description)) {
     throw new Error('This test requires physical WebGPU');
   }
-  const { createWorkResidentProvider } = await import('../../apps/poolday/providers/work-resident-provider.js');
+  const { createWorkResidentProvider } = await import('../../shared/providers/work-resident-provider.js');
   const { createReploidDopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');
   const { DOPPLER_MODULE_URL, DOPPLER_PACKAGE_VERSION } = await import('../../shared/config/doppler-local-models.js');
   const { default: profile } = await import('../../shared/config/work-profile.json', { with: { type: 'json' } });

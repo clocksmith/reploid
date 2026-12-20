@@ -6,7 +6,7 @@
  * contribution session (host/provider-contribution-session.js) loads, serves, signs and stops.
  * One controller per page, as the vanilla page kept one.
  */
-import { formatByteSize } from './byte-size.js';
+import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { createProviderContributionSession } from '../provider-contribution-session.js';
 import { getPeerRoomId, getPeerRelayMode } from '../product-context.js';
 import { createPeerRoomInviteUrl } from '../../pool/peer-rendezvous.js';

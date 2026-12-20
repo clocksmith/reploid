@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { beforeEach, expect, it, vi } from 'vitest';
 const ports = vi.hoisted(() => ({ swarm: vi.fn(), open: vi.fn(), legacy: vi.fn(), autoconnect: vi.fn(), service: vi.fn() }));
-vi.mock('../../apps/poolday/host/work-swarm.js', () => ({ createWorkSwarm: ports.swarm }));
+vi.mock('../../shared/host/work-swarm.js', () => ({ createWorkSwarm: ports.swarm }));
 vi.mock('../../apps/poolday/host/chat-session.js', async original => ({ ...await original(), createChatSession: ports.legacy, openCanonicalChatSession: ports.open }));
 vi.mock('../../apps/poolday/host/swarm-autoconnect.js', () => ({ startSwarmAutoconnect: ports.autoconnect }));
 vi.mock('../../shared/infrastructure/doppler-runtime-service.js', async original => ({ ...await original(), createReploidDopplerRuntimeService: ports.service }));

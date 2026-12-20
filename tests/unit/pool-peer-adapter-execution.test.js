@@ -7,8 +7,8 @@ import { operationFixture, operationCapabilities, operationResources, packPeerId
 import { normalizeExecutionAdapterSet, executionAdapterArtifact, executionAdapterArtifactSet } from '../../apps/poolday/pool/adapter-execution.js';
 import { createPackProviderAdvert, createPackPeerJob, verifyPackPeerJob, packPeerModel } from '../../apps/poolday/pool/peer-pack-job.js';
 import { createPeerAdapterResolver } from '../../apps/poolday/pool/peer-adapter-execution.js';
-import { createAdapterRegistry } from '../../apps/poolday/pool/adapter-registry.js';
-import { createPeerPackSupplier } from '../../apps/poolday/pool/peer-pack-custody.js';
+import { createAdapterRegistry } from '../../shared/pool/adapter-registry.js';
+import { createPeerPackSupplier } from '../../shared/pool/peer-pack-custody.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 const policy = config.peerJobs.execution.adapters;
 const limits = { maxInputBytes: 10000, maxOutputBytes: 10000, maxStreamBytes: 200000, maxEvents: 32, maxJobMs: 30000 };

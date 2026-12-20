@@ -23,7 +23,7 @@ Inputs:
 - [Runtime policy](../../../shared/pool/pool-config.json).
 
 Outputs:
-- [Custody](peer-pack-custody.js), [retrieval](document-search.js).
+- [Custody](../../../shared/pool/peer-pack-custody.js), [retrieval](document-search.js).
 - [Receipts](../../../shared/pool/inference-receipt.js), [state](research-cycle.js), [checkpoints](discovery-contract.js), [actions](discovery-candidate-action.js).
 - [Records](evidence-network.js), [campaign](protein-uncertainty-campaign.js), [adjudication](adjudication-north-star.js), [promotion](scientific-policy-promotion.js), [value](realized-action-value.js).
 - Forecasts reuse [assignments](peer-assignment.js)/signatures/acceptance; applications review, never admit.

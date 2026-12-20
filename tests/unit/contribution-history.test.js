@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { createContributionHistory, CONTRIBUTION_HISTORY_KEY, projectComputerUsage } from '../../apps/poolday/host/contribution-history.js';
+import { createContributionHistory, CONTRIBUTION_HISTORY_KEY, projectComputerUsage } from '../../shared/host/contribution-history.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const completion = { modelId: 'model', modelIdentity: 'sha256:fixture', outputTokens: 7 };

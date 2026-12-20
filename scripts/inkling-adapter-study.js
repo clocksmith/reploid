@@ -7,7 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { parseLoRATensorName } from 'dopplerx/training';
 import { boundedInklingEvaluation, checkBoundedArms } from './inkling-bounded-evaluation.js';
-import { evaluationPrompts, studyScore } from '../apps/poolday/pool/paired-exact-study.js';
+import { evaluationPrompts, studyScore } from '../shared/pool/paired-exact-study.js';
 import { loadLocalFit, restoreLocalFit } from './inkling-local-fit.js';
 import { runPrompts } from './adapter-evaluation.js';
 import { supportedLoRAModulesForManifest } from './prepare-adapter-entry.js';

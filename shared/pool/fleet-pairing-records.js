@@ -1,6 +1,6 @@
 /**
  * The signed records a computer sends to pair with a service-credit account, for a native host (server/fleet/join.js)
- * or a browser that enrolls its own key (apps/poolday/host/fleet-browser-computer.js). The account service
+ * or a browser that enrolls its own key (shared/host/fleet-browser-computer.js). The account service
  * (server/fleet/self-serve.js) verifies them.
  */
 export const PAIRING_CLAIM_SCHEMA = 'reploid.fleet-pairing-claim/v1';

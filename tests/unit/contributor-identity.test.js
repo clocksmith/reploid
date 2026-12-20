@@ -1,6 +1,6 @@
 import { createScopedReploidStorage } from '../../shared/instance.js';
 import { expect, it } from 'vitest';
-import { createContributorIdentity } from '../../apps/poolday/host/contributor-identity.js';
+import { createContributorIdentity } from '../../shared/host/contributor-identity.js';
 import { getIdentityStorageKey } from '../../shared/identity.js';
 
 function fixture() {

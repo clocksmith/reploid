@@ -1,4 +1,4 @@
-import type { CustodyPorts, CustodyCheckpoints } from './peer-pack-custody.js';
+import type { CustodyPorts, CustodyCheckpoints } from '../../../shared/pool/peer-pack-custody.js';
 import type { PackOperationEvent, PackOperationRequest, PackOperationResult, PackOperationSession } from './pack-operation.js';
 import type { ReploidDopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import type { JsonValue } from '../../../shared/pool/pack-operation-adapters.js';

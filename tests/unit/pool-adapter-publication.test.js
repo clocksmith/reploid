@@ -13,7 +13,7 @@ import {
   acquireAdapterForAssignment,
   createPublishedAdapterOriginFetcher,
   createAdapterRegistry
-} from '../../apps/poolday/pool/adapter-registry.js';
+} from '../../shared/pool/adapter-registry.js';
 import {
   createSigningKeyPair,
   exportPublicKey,

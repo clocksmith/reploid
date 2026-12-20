@@ -3,11 +3,12 @@ import { createDopplerRuntime } from '../pool/doppler-runtime.js';
 /** Application lifetime. Detaching a route never stops an owned conversation or document task. */
 import { engine } from '../../../shared/engine/browser.js';
 import { createModelStorage } from './model-storage.js';
-import { watchModelCache } from './work-model-cache.js';
-import { createWorkModelFiles } from './work-model-files.js';
+import { watchModelCache } from '../../../shared/host/work-model-cache.js';
+import { createWorkModelFiles } from '../../../shared/host/work-model-files.js';
 import { createWorkSession } from './work-session.js';
 import { createWorkEvolution } from './work-evolution.js';
-import { createWorkSwarm } from './work-swarm.js';
+import { createWorkPeerOffers } from './work-peer-offers.js';
+import { openBrowserTab } from '../../../shared/host/browser-tab.js';
 import { createWorkPeerJobs } from './work-peer-jobs.js';
 import { createChatSession, openCanonicalChatSession, LOCAL_HISTORY_IDENTITY, SEARCH_ROUTE, DEVICE_SEARCH_ROUTE, BROWSER_SEARCH_ROUTE, CONTRIBUTOR_SEARCH_ROUTE } from './chat-session.js';
 import { createWebSearch, defaultSearchCovers } from './web-search.js';
@@ -114,7 +115,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   // whole conversation state. In a busy room on a loaded computer that kept the page too busy to answer its peers'
   // pings for minutes, so swarm-driven refreshes are coalesced (coalesced-refresh.js).
   const networkRefresh = createCoalescedRefresh(() => chat?.refreshNetwork(), { minimumMs: NETWORK_REFRESH_MS });
-  const swarm = createWorkSwarm({ storage, eventTarget, evolution, service, getBlockedComputers: () => computers?.getBlocked() || [],
+  const { network: swarm } = openBrowserTab({ storage, eventTarget, openPeerOffers: ports => createWorkPeerOffers({ ...ports, evolution }), service, getBlockedComputers: () => computers?.getBlocked() || [],
     rankProviders: (candidates, route) => rankRoutes(candidates, routePreference.get(), routeObservations(chat?.getState().threads, route?.modelIdentity)), networkOptions: swarmNetworkOptions, canonical, ordered, webWorker: webContribution,
     ...(participantIdentity && !canonical ? { participantIdentity } : {}), onChange: () => { networkRefresh.request(); notifySearch(); } });
   computers = createComputerPreferences({ storage,

@@ -128,7 +128,7 @@ Owners: [signed receipt primitives](../packages/reploid/src/artifacts/receipt.js
 [credit evidence verification](../server/fleet/credit-evidence.js),
 [credit admission and settlement](../server/fleet/credits.js).
 Peer replication and independently replayed summaries remain proposed. The
-current [browser counters](../apps/poolday/host/contribution-history.js) summarize
+current [browser counters](../shared/host/contribution-history.js) summarize
 retained local records; they are not a mesh-wide audited total.
 
 ## Architecture vocabulary
@@ -252,7 +252,7 @@ defined with its owning contracts.
 | Product interface | [`apps/poolday/ui/pool-home/`](../apps/poolday/ui/pool-home) |
 | Compose the browser tab's application | [`product-session.js`](../apps/poolday/host/product-session.js) |
 | Conversation lifecycle and execution routing | [`chat-session.js`](../apps/poolday/host/chat-session.js), [`chat-execution.js`](../apps/poolday/host/chat-execution.js), reusable [`chat/`](../packages/reploid/src/chat) |
-| Peer discovery and execution coordination | [`mesh/`](../packages/reploid/src/mesh), the browser tab's [`work-swarm.js`](../apps/poolday/host/work-swarm.js) |
+| Peer discovery and execution coordination | [`mesh/`](../packages/reploid/src/mesh), the browser tab's [`work-swarm.js`](../shared/host/work-swarm.js) |
 | Peer connections and delivery | [`transport/`](../packages/reploid/src/transport) |
 | Connect Reploid to Doppler | [`doppler-runtime-service.js`](../shared/infrastructure/doppler-runtime-service.js), product [`providers/`](../apps/poolday/providers) |
 | Node server participation and private-fleet accounting | [`native-participant.js`](../server/native-participant.js), [`server/fleet/`](../server/fleet) |

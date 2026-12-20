@@ -2,7 +2,7 @@ import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } fr
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { createWorkPeerJobs } from '../../apps/poolday/host/work-peer-jobs.js';
 import { peerAdapterFixture } from '../fixtures/peer-adapter.js';
-import { createAdapterRegistry } from '../../apps/poolday/pool/adapter-registry.js';
+import { createAdapterRegistry } from '../../shared/pool/adapter-registry.js';
 import { createAdapterRevocation } from '../../shared/pool/adapter-publication.js';
 import { createPeerAdapterResolver } from '../../apps/poolday/pool/peer-adapter-execution.js';
 // @vitest-environment node

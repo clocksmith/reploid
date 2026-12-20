@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
 import { sha256Hex } from '../../../packages/reploid/src/artifacts/signatures.js';
-import { computeAdapterEvaluation } from '../../../apps/poolday/pool/adapter-evaluation.js';
+import { computeAdapterEvaluation } from '../../../shared/pool/adapter-evaluation.js';
 import { retentionMessages, scoreEntities, scoreFinalNumber, taskMessages } from '../../../scripts/adapter-evaluation.js';
 import catalog from '../../../shared/config/chat-models.json' with { type: 'json' };
 import engine from '../../../shared/config/doppler-package.json' with { type: 'json' };
@@ -11,7 +11,7 @@ const load = async path => {
   const bytes = await readFile(path);
   return { json: JSON.parse(bytes), hash: await sha256Hex(bytes) };
 };
-const spec = await load(new URL('../../../apps/poolday/config/adapter-evaluations/ner-json-people-places-dates-v1.json', import.meta.url));
+const spec = await load(new URL('../../../shared/config/adapter-evaluations/ner-json-people-places-dates-v1.json', import.meta.url));
 assert.equal(spec.hash, 'sha256:234485846e8648926d93100259e9cc4d67967f739afbb850fd09697c7da7e218');
 const panel = await load(new URL('../../../docs/evidence/qwen-ner/qualification-panel.json', import.meta.url));
 assert.equal(panel.hash, 'sha256:420a288445e9aa37f5d7b205d480cb2d1467ce0ec57fdd9aa8e5af005559c1a2');

@@ -8,7 +8,7 @@
 import { hasBrowserModelOrigin, modelFamilies, modelVariants } from '../../ui/components/model-select.js';
 import { sharingOptionChoices } from '../../ui/pool-home/choice-availability.js';
 import { localFitText } from '../../ui/pool-home/conversation-model-picker.js';
-import { formatByteSize } from './byte-size.js';
+import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { modelDownloadKey, modelKey } from './model-state.js';
 import { adapterOptionLabel, modelFamilyLabel } from './model-choices.js';
 

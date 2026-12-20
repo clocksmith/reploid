@@ -14,7 +14,7 @@ import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
 import { SELF_SERVE_MODEL, browserAccountCaller, createTestRootIdentity, startSelfServeServer } from '../helpers/self-serve-fleet.js';
 
 const ports = vi.hoisted(() => ({ transports: [], contributor: null }));
-vi.mock('../../apps/poolday/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
+vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
   ensure: async () => structuredClone(ports.contributor), save() {}, close: async () => {}
 }) }));
 vi.mock('../../shared/vendor/reploid/transport/index.js', async importOriginal => ({
@@ -31,9 +31,9 @@ vi.mock('../../shared/vendor/reploid/transport/index.js', async importOriginal =
   },
   createToolOfferChannel: vi.fn()
 }));
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { WEB_SETTINGS } from '../../apps/poolday/config/web-settings.js';
-import { FLEET_BROWSER_ENROLLMENT_KEY, enrollBrowserComputer, ensureBrowserComputerIdentity } from '../../apps/poolday/host/fleet-browser-computer.js';
+import { FLEET_BROWSER_ENROLLMENT_KEY, enrollBrowserComputer, ensureBrowserComputerIdentity } from '../../shared/host/fleet-browser-computer.js';
 
 const ROOM = 'reploid-swarm-fleet-test', COMPUTER_LOCK = 'reploid:fleet-browser-computer:v1';
 let root, hosted, values, storage, locks, swarms;

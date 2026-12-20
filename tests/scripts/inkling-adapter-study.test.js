@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { consumeStrictRangeString } from '../../apps/poolday/pool/paired-exact-study.js';
+import { consumeStrictRangeString } from '../../shared/pool/paired-exact-study.js';
 import { prepareStudy, studyScore, validateProjectionCoverage } from '../../scripts/inkling-adapter-study.js';
 
 const identity = 'sha256:' + 'a'.repeat(64);

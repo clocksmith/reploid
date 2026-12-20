@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { createModelStorage } from '../../apps/poolday/host/model-storage.js';
-import { retainModelStorage, withUnusedModelStorage } from '../../apps/poolday/infrastructure/model-storage-lock.js';
+import { retainModelStorage, withUnusedModelStorage } from '../../shared/infrastructure/model-storage-lock.js';
 
 function lockManager() {
   const held = new Map();

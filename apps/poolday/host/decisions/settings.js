@@ -9,7 +9,7 @@ import { routePreferenceChoices, webSearchAvailability } from '../../ui/pool-hom
 import { webSearchDisclosure, knownBuiltInSearchProvider, browserSearchSetting } from '../../ui/pool-home/web-search-settings.js';
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../route-preference.js';
 import { resolveWebSetting, WEB_SETTINGS } from '../../config/web-settings.js';
-import { formatByteSize } from './byte-size.js';
+import { formatByteSize } from '../../../../shared/host/byte-size.js';
 
 export const bundledEngine = Object.freeze({ version: enginePackage.version, integrity: enginePackage.integrity });
 export const WEB_APPEARANCE = WEB_SETTINGS.appearance;

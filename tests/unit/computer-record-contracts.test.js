@@ -10,7 +10,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as library from '../../packages/reploid/src/contracts/computer-records.js';
-import * as browser from '../../apps/poolday/host/computer-records.js';
+import * as browser from '../../shared/host/computer-records.js';
 import * as native from '../../server/computer-records.js';
 import * as http from '../../server/fleet/contract.js';
 import { buildSwarmState, chooseProviderPeer } from '../../packages/reploid/src/mesh/swarm-coordination.js';

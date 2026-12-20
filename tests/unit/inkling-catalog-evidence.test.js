@@ -1,8 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { createAdapterEvidence } from '../../apps/poolday/host/adapter-evidence.js';
+import { createAdapterEvidence } from '../../shared/host/adapter-evidence.js';
 import { projectModelDirectory } from '../../apps/poolday/host/decisions/models.js';
-import { verifyPairedStudy } from '../../apps/poolday/pool/paired-exact-study.js';
+import { verifyPairedStudy } from '../../shared/pool/paired-exact-study.js';
 import { prepareStudy } from '../../scripts/inkling-adapter-study.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 

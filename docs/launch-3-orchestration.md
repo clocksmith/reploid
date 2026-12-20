@@ -48,7 +48,7 @@ outside this arrangement.
 | Useful replicas | `replicas: { queueBound, bottleneckRatio }`, with `autoStage` | Once every stage is supplied, an automatic contributor joins a stage whose advertised queue exceeds `queueBound`. Failing that, it joins a stage that a ranking coordinator's advertised `stageCosts` show at least `bottleneckRatio` times slower than every other stage. An idle contributor moves there only if its own stage keeps another supplier. Coordinators with ranking route new attempts to either replica; existing attempts stay. |
 
 Where admission is enforced without these switches: Doppler's device budget
-(`configureDeviceMemoryBudget`, called in `apps/poolday/host/work-partitions.js` and
+(`configureDeviceMemoryBudget`, called in `shared/host/work-partitions.js` and
 `server/native-partition.js` with `maxGpuBufferBytes` from
 `shared/config/partition-policy.json`, 1,420,000,000 bytes) rejects allocations above
 that budget while executing, not at admission. Slots are counted per resident

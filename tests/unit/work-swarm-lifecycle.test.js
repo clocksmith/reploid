@@ -6,7 +6,7 @@ import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
 import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
 
 const ports = vi.hoisted(() => ({ ensure: vi.fn(), createTransport: vi.fn() }));
-vi.mock('../../apps/poolday/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
+vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
   ensure: (...args) => ports.ensure(...args), save: vi.fn(), close: vi.fn(async () => {})
 }) }));
 vi.mock('../../shared/identity.js', () => ({ ensureIdentityBundle: ports.ensure,
@@ -24,7 +24,7 @@ vi.mock('../../shared/config/doppler-local-models.js', async importOriginal => {
     files: base.source.files.filter(file => file.role !== 'model-piece-index') } };
   return { ...actual, LOCAL_DOPPLER_MODELS: [...actual.LOCAL_DOPPLER_MODELS, wholeRequest] };
 });
-import { REQUESTER_INSTANCE_ID, createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { REQUESTER_INSTANCE_ID, createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 const wholeModelIdentity = LOCAL_DOPPLER_MODELS.find(model => model.id === 'whole-model-lifecycle-fixture').identity;
 

@@ -11,7 +11,7 @@ vi.mock('dopplerx/partitions', () => ({ canonicalGenerationIdentity: ports.gener
   createLayerPartitionPlan: () => ({ vocabSize: 100 }), hashLayerPartitionPlan: () => 'plan',
   createManifestResidentPartitionFactory: value => value, inspectDeviceMemory: () => ({}) }));
 import { openNativePartition } from '../../server/native-participant.js';
-import { loadWorkPartition } from '../../apps/poolday/host/work-partitions.js';
+import { loadWorkPartition } from '../../shared/host/work-partitions.js';
 let files, resident, signer;
 const selected = { id: 'fixture', identity: 'sha256:' + 'a'.repeat(64), partitionSplitLayer: 2,
   canonicalGeneration: { policy: { explicit: true }, executionIdentity: 'execution' } };

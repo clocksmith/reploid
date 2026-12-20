@@ -210,9 +210,9 @@ async function runNodeArm({ model, directory, prompts }) {
 }
 
 async function browserArmEval({ arm, model, prompts, maxTokens, vendor, concurrency, pipeline }) {
-  const { openWorkProvider } = await import('/apps/poolday/providers/work-provider.js');
+  const { openWorkProvider } = await import('/shared/providers/work-provider.js');
   const { createReploidDopplerRuntimeService } = await import('/shared/infrastructure/doppler-runtime-service.js');
-  const { retainedModelSource } = await import('/apps/poolday/host/model-acquisition.js');
+  const { retainedModelSource } = await import('/shared/host/model-acquisition.js');
   const { DOPPLER_MODULE_URL } = await import('/shared/config/doppler-local-models.js');
 
   const probe = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });

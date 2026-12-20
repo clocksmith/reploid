@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { localCapabilitySelectors, createWorkCapabilityDiscovery } from '../../apps/poolday/host/work-capability-discovery.js';
+import { localCapabilitySelectors, createWorkCapabilityDiscovery } from '../../shared/host/work-capability-discovery.js';
 
 const model = { id: 'pinned', identity: 'sha256:' + 'b'.repeat(64) };
 const selector = { kind: 'whole-model', modelIdentity: model.identity };

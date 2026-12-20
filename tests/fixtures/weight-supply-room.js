@@ -11,7 +11,7 @@ import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createCustodyExchange } from '../../packages/reploid/src/artifacts/custody/exchange.js';
 import { CUSTODY_CERTIFICATE_LIFETIME_MS, checkCustodyKeyCertificate, createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/custody-certificate.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
-import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../apps/poolday/pool/peer-pack-custody.js';
+import { createPeerPackArtifactStore, createPeerPackSupplier } from '../../shared/pool/peer-pack-custody.js';
 import { createPeerPackDataChannel } from '../../shared/pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';

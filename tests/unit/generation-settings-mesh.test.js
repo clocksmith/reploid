@@ -12,7 +12,7 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
-import { requirePeerAnswerText } from '../../apps/poolday/host/work-peer-result.js';
+import { requirePeerAnswerText } from '../../shared/host/work-peer-result.js';
 
 const cleanup = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });

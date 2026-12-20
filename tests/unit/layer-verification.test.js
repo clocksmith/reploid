@@ -30,8 +30,8 @@ describe('layer verification', () => {
   it('keeps native execution independent from product provider implementations', () => {
     const sourcePath = path.join(repoRoot, 'server/native-whole-model.js');
     expect(findLayerViolations({ repoRoot, sourcePath,
-      source: "import { createWorkResidentProvider } from '../apps/poolday/providers/work-resident-provider.js'" }))
-      .toEqual([expect.objectContaining({ reason: 'native hosts must use shared execution ports, not product provider implementations' })]);
+      source: "import { createWorkResidentProvider } from '../shared/providers/work-resident-provider.js'" }))
+      .toEqual([expect.objectContaining({ reason: 'native hosts must use shared execution ports, not the browser tab host\'s providers' })]);
     expect(findLayerViolations({ repoRoot, sourcePath,
       source: "import policy from '../shared/config/work-profile.json' with { type: 'json' }" })).toEqual([]);
   });

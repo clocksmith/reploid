@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * Catalog-origin downloads in the host's model-file cache (apps/poolday/host/work-model-files.js `origin`): a transfer
+ * Catalog-origin downloads in the host's model-file cache (shared/host/work-model-files.js `origin`): a transfer
  * fails only when no byte arrives for `originIdleTimeoutMs` (chat-files.json), never because a steady transfer is slow;
  * a transfer that fails part-way keeps its received bytes for a retry that asks only for the rest, and returns the
  * download-allowance bytes that never arrived. The origin is a fake stream the test feeds; time is fake.
@@ -13,13 +13,13 @@ vi.mock('../../shared/config/doppler-local-models.js', async original => ({ ...a
 vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: () => ({
   offer() {}, stopSupply() {}, announce() {}, announceDemand() {}, close() {}, has: () => false, getState: () => ({sharing: false, offers: []})
 }) }));
-vi.mock('../../apps/poolday/infrastructure/pack-transfer-storage.js', () => ({
+vi.mock('../../shared/infrastructure/pack-transfer-storage.js', () => ({
   openPeerPackFileCheckpoints: async () => ({ close() {}, getStats: async () => ({ storedBytes: 0 }) }) }));
-vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
+vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
   openBrowserSupplyBudget: async ({ maxBytes }) => ({ getState: () => ({ maxBytes, reservedBytes: 0 }), reserve: async () => ({}), close() {} }),
   openBrowserAcquisitionBudget: openAllowance }));
 
-import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
+import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
 import policy from '../../shared/config/chat-files.json' with { type: 'json' };
 import { browserModelStorage } from '../fixtures/browser-model-storage.js';
 

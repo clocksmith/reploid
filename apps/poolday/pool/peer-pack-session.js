@@ -1,7 +1,7 @@
 /** Acquire authorized bytes and open a local runtime. Custody does not authorize delegation. */
-import { openPeerPackCheckpoints } from '../infrastructure/pack-transfer-storage.js';
+import { openPeerPackCheckpoints } from '../../../shared/infrastructure/pack-transfer-storage.js';
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
-import { createPeerPackArtifactStore } from './peer-pack-custody.js';
+import { createPeerPackArtifactStore } from '../../../shared/pool/peer-pack-custody.js';
 import { assertPackSession } from '../../../shared/pool/executable-pack.js';
 import { runPackOperation, snapshotPackOperationData } from './pack-operation.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';

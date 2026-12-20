@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { requirePeerAnswerText } from '../../apps/poolday/host/work-peer-result.js';
+import { requirePeerAnswerText } from '../../shared/host/work-peer-result.js';
 
 describe('requester acceptance of a completed peer answer', () => {
   it('does not accept a reasoning-only completion with no visible text at its token limit', () => {

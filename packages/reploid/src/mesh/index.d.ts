@@ -40,3 +40,5 @@ export * from './target-scoring.js';
 export * from './operation-envelope.js';
 export function signAsParticipant(identity: import('../artifacts/identity.js').SigningIdentity, domain: string, body: unknown): Promise<string>;
 export function verifyParticipantSignature(publicJwk: JsonWebKey, domain: string, body: unknown, signature: string): Promise<boolean>;
+export { createWebAccessNetwork } from './web-access-network.js';
+export { createPartitionPreparationOwner } from './partitions/preparation-owner.js';

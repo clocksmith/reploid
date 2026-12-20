@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.js';
-import { openWorkProvider } from '../../apps/poolday/providers/work-provider.js';
+import { openWorkProvider } from '../../shared/providers/work-provider.js';
 import { consumeWorkGenerationStream } from '../../shared/infrastructure/generation-completion.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 

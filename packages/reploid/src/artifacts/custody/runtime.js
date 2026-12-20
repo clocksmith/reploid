@@ -1,5 +1,9 @@
 /** Reusable artifact custody behavior. The host supplies policy, protocol and execution ports. */
 export { createCustodyExchange } from './exchange.js';
+export { SHARED_FILE_SOURCES, createSharedFileInventory } from './shared-inventory.js';
+export { createWeightSupply } from './weight-supply.js';
+export { pieceFile, pinnedModelPieces } from '../../contracts/weight-supply.js';
+export { custodyBudgetError, reserveCustodyBudget, releaseCustodyBudget } from './supply-budget.js';
 export function createCustodyContracts(ports) {
   const { hashEvidence, validateExecutablePack, executablePacksMatch, sha256Hex, signCanonical, verifyCanonicalSignature } = ports;
   for (const name of ["hashEvidence","validateExecutablePack","executablePacksMatch","sha256Hex","signCanonical","verifyCanonicalSignature"]) {

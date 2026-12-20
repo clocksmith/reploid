@@ -3,10 +3,10 @@ import { currentPartitionRoute } from '../../../shared/host/partition-release.js
 import { findCatalogModel } from '../../../shared/config/doppler-local-models.js';
 /** Adapt identified chat attempts to existing execution ports; own only the scheduler we create. */
 import { createChatScheduler, CHAT_SCHEDULER_POLICY, remoteDisclosureKind } from '../../../shared/vendor/reploid/chat/index.js';
-import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
+import { createWorkResidentProvider } from '../../../shared/providers/work-resident-provider.js';
 import { createWorkAdapterResolver } from '../providers/work-adapter.js';
-import { generateOnPeer } from '../providers/peer-inference.js';
-import { requirePeerAnswerText } from './work-peer-result.js';
+import { generateOnPeer } from '../../../shared/providers/peer-inference.js';
+import { requirePeerAnswerText } from '../../../shared/host/work-peer-result.js';
 import { GENERATION_SETTINGS_SCHEMA } from '../../../shared/vendor/reploid/execution/index.js';
 import { readWorkGenerationCompletion } from '../providers/work-generation-completion.js';
 import executionPolicy from '../../../shared/config/chat-execution-policy.json' with { type: 'json' };

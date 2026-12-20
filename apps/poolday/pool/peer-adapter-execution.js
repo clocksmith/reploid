@@ -1,6 +1,6 @@
 /** Adapter acquisition composes the existing publication registry and custody owner. */
-import { openPeerPackCheckpoints } from '../infrastructure/pack-transfer-storage.js';
-import { createPeerPackArtifactStore } from './peer-pack-custody.js';
+import { openPeerPackCheckpoints } from '../../../shared/infrastructure/pack-transfer-storage.js';
+import { createPeerPackArtifactStore } from '../../../shared/pool/peer-pack-custody.js';
 import { executionAdapterArtifact, executionAdapterArtifactSet, normalizeExecutionAdapterSet,
   resolveAdapterExecutionPolicy } from './adapter-execution.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';

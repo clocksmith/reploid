@@ -20,7 +20,7 @@ import { pathToFileURL } from 'node:url';
 import {
   ADAPTER_EVALUATION_RECEIPT_SCHEMA, computeAdapterEvaluation, itemListDigest, seededRandom,
   validateAdapterEvaluationSpec, verifyAdapterEvaluationReceipt
-} from '../apps/poolday/pool/adapter-evaluation.js';
+} from '../shared/pool/adapter-evaluation.js';
 import { resolveServedFile } from '../server/browser-roots.js';
 
 const sha256 = value => 'sha256:' + createHash('sha256').update(value).digest('hex');

@@ -1,16 +1,15 @@
 // @vitest-environment node
 /**
- * One client API, every way in. Each case below is written once and runs unchanged against a browser tab's peer route
- * (apps/poolday/providers/peer-inference.js over the tab's own swarm), a tab that only asks, as Zero and X do
+ * One client API, every way in. Each case below is written once and runs unchanged against a browser tab
+ * (shared/host/browser-tab.js, over its own swarm), a tab that only asks, as Zero and X do
  * (self/zero/request-inference.js over its own mesh), the Node server's participant
  * (server/participant-inference.js over its own requester) and that same server over HTTP (server/inference-api.js through
  * createInferenceClient). All answer through the real peer mesh; the link between the two computers and the text
  * generator are the test's.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createPeerInference } from '../../apps/poolday/providers/peer-inference.js';
 import { openRequestInference } from '../../self/zero/request-inference.js';
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { openBrowserTab } from '../../shared/host/browser-tab.js';
 import http from 'node:http';
 import { createParticipantInference } from '../../server/participant-inference.js';
 import { createTextApi } from '../../server/text-api.js';
@@ -51,19 +50,19 @@ const hosts = {
   async 'browser tab'(options) {
     const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)),
       removeItem: key => values.delete(key) };
-    let swarm;
+    let tab;
     const f = await createRecoveryMesh(cleanup, { ports: limits, ...options, async openRequester(createTransport) {
       tabLink.create = () => ({ getConnectedPeers: () => [], getIntroductions: () => null, ...createTransport() });
-      swarm = createWorkSwarm({ storage, service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
+      tab = openBrowserTab({ models: () => [model], storage, service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
         createPartitions: () => ({ getModels: () => [], stop: async () => {}, close: async () => {} }),
         createModelFiles: () => ({ attach: async () => {}, announce() {}, stop: async () => {}, close: async () => {}, getState: () => ({}) }),
         networkOptions: () => ({ autoConnect: false, discoveryScope: 'test', getInviteUrl: () => 'https://example.invalid/',
           config: resolveConfig({ overrides: { mesh: { enabled: true, roomId: 'recovery', requestAckTimeoutMs: ACK_MS } } }) }) });
-      cleanup.push(() => swarm.close());
-      await swarm.connect();
+      cleanup.push(() => tab.close());
+      await tab.network.connect();
     } });
-    await vi.waitFor(() => expect(swarm.getState().consumer?.peers?.some(peer => peer.readiness === 'ready')).toBe(true));
-    return { f, inference: createPeerInference({ swarm, models: () => [model] }).inference };
+    await vi.waitFor(() => expect(tab.network.getState().consumer?.peers?.some(peer => peer.readiness === 'ready')).toBe(true));
+    return { f, inference: tab.inference };
   },
   async 'browser tab that only asks'(options) {
     let host;

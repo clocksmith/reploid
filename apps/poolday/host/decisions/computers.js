@@ -10,7 +10,7 @@ import { computerLabel } from '../../ui/pool-home/computer-labels.js';
 import { hardwareText } from '../../ui/pool-home/execution-ribbon.js';
 import { preparationStatus } from '../../ui/pool-home/model-preparation.js';
 import { localOutputTokenUsage, recordedOutputTokenText, reportedOutputTokenUsage } from './computer-token-usage.js';
-import { formatByteSize } from './byte-size.js';
+import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { fileSharingStatus } from './settings.js';
 import { projectProduction, modelSupplyText, suggestedModelId } from '../../ui/pool-home/contribution-models.js';
 import { creditDetails, creditTiles } from '../../ui/pool-home/fleet-account-view.js';
@@ -18,7 +18,7 @@ import { hasBrowserModelOrigin, modelExecutionState, modelFamilies, modelVariant
 import { sameModelVariant } from '../../ui/pool-home/model-providers.js';
 import { projectProviderEligibility, reachablePeerIds } from '../chat-view.js';
 import { automaticSharingModel, modelKey, localBindingLimitMessage } from './model-state.js';
-import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../computer-records.js';
+import { computerRecord, inferenceOffer, isConnectionId, isDigest, isParticipantId, isRecordId, offerAvailability } from '../../../../shared/host/computer-records.js';
 
 export { creditDetails, creditTiles };
 export { creditAccounts, creditActivity } from '../../ui/pool-home/service-credit-text.js';

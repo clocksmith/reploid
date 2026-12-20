@@ -62,8 +62,9 @@ and [`text-requester.js`](../server/text-requester.js) for HTTP.
 
 Starting, streaming, cancelling and rejoining a whole-model request on another
 computer behave the same in both forms. The browser tab's entry is
-`createPeerInference({ swarm, models }).inference`
-([`peer-inference.js`](../apps/poolday/providers/peer-inference.js)); a tab that
+`openBrowserTab({ storage }).inference`
+([`browser-tab.js`](../shared/host/browser-tab.js)), which also answers for
+others and shares model files as the person chose, and loads no Poolday code; a tab that
 only asks, as Zero and X do, uses `openRequestInference().inference`
 ([`request-inference.js`](../self/zero/request-inference.js)). The Node server's is `createParticipantInference({ participant })`
 ([`participant-inference.js`](../server/participant-inference.js)). A page or

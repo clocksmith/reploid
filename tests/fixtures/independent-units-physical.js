@@ -1,6 +1,6 @@
 /** Physical extension of the same signed-job and IndexedDB fixture, one GPU/operator. */
 import { start, storagePolicy } from './independent-units-browser.js';
-import { openPackReleaseCheckpoints } from '../../apps/poolday/infrastructure/pack-release-storage.js';
+import { openPackReleaseCheckpoints } from '../../shared/infrastructure/pack-release-storage.js';
 import { prepareLocalPackRelease } from '../../shared/pool/pack-release-policy.js';
 import { hashDopplerEvidence, assertPackSession } from '../../shared/pool/executable-pack.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';

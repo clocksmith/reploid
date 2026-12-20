@@ -1,7 +1,7 @@
 /** Physical-browser proof plumbing. All identities here have one internal operator. */
 import { createSigningKeyPair, exportPublicKey, exportPrivateKey, importSigningKeyPair } from '../../shared/pool/inference-receipt.js';
-import { createPeerPackSupplier, createPeerPackArtifactStore } from '../../apps/poolday/pool/peer-pack-custody.js';
-import { openPeerPackFileCheckpoints } from '../../apps/poolday/infrastructure/pack-transfer-storage.js';
+import { createPeerPackSupplier, createPeerPackArtifactStore } from '../../shared/pool/peer-pack-custody.js';
+import { openPeerPackFileCheckpoints } from '../../shared/infrastructure/pack-transfer-storage.js';
 import { openPeerPack } from '../../apps/poolday/pool/peer-pack-session.js';
 import { createPeerPackDataChannel } from '../../shared/pool/peer-pack-data-channel.js';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';

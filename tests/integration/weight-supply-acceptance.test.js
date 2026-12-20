@@ -14,7 +14,7 @@
  * the same scenarios (about 1-2 minutes, network bound). REPLOID_WEIGHT_SUPPLY_EVIDENCE=<file> writes the tables.
  * No GPU: piece transfer only.
  *
- * The new peer runs the browser host's wired path (apps/poolday/host/weight-supply-host.js over the shared-file
+ * The new peer runs the browser host's wired path (shared/host/weight-supply-host.js over the shared-file
  * inventory, as work-swarm.js composes it: recommend, approve with the UI's cap, saved state, served-transfer
  * forwarding), and every peer talks over the production room transport (tests/fixtures/weight-supply-room.js), so
  * an unregistered frame type fails these scenarios. The two-peer frame check is weight-supply-transport.test.js.
@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { pieceFile, pinnedModelPieces, parseWeightTransfer } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { weightTransferFromDelivery } from '../../packages/reploid/src/artifacts/custody/weight-supply.js';
 import { createSharedFileInventory } from '../../packages/reploid/src/artifacts/custody/shared-inventory.js';
-import { createHostWeightSupply, createMemoryWeightSupplyRecords } from '../../apps/poolday/host/weight-supply-host.js';
+import { createHostWeightSupply, createMemoryWeightSupplyRecords } from '../../shared/host/weight-supply-host.js';
 import { createPieceAcquisition } from '../../packages/reploid/src/artifacts/custody/piece-acquisition.js';
 import { WEIGHT_SUPPLY_POLICY } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { ROOM_POLICY, createRoom, sha256Hex, syntheticModel } from '../fixtures/weight-supply-room.js';

@@ -24,7 +24,7 @@ with existing paths separated from proposed archive replication and replay.
 | Whole-model evidence | [Provider signature, requester countersignature](../packages/reploid/src/artifacts/receipt.js), exact-model and output binding in [peer generation](../packages/reploid/src/mesh/peer-generation.js) | Durable retention by both browser parties and authorized replica repair |
 | Native recovery | [SQLite generation journal](../server/native-generation-journal.js), admission fences and bounded result replay | Replicated evidence; the recovery journal is not an archival accounting history |
 | Private credit service | [Transactional reservations, balances, evidence and journal](../server/fleet/credits.js), [verification](../server/fleet/credit-evidence.js), restart outboxes | Signed export of authoritative account revisions and replayable remote audit views |
-| Browser dashboard | [Recent contribution metadata and saved attempt measurements](../apps/poolday/host/contribution-history.js) | Receipt-backed coverage, per-model projections and recovery outside one browser |
+| Browser dashboard | [Recent contribution metadata and saved attempt measurements](../shared/host/contribution-history.js) | Receipt-backed coverage, per-model projections and recovery outside one browser |
 
 Implementation prerequisite in this revision: the browser retains a whole-model
 receipt returned by its execution port with the saved answer, across history

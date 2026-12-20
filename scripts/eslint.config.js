@@ -61,7 +61,7 @@ export default [
     { group: ['**/self/**'], message: 'Poolday loads the substrate only through its documented entry points (scripts/verify-browser-boundaries.js).' }] }] } },
   { files: ['server/**/*.js'], plugins: { architecture: { rules: { 'server-library-imports': serverLibraryRule } } },
     rules: { 'architecture/server-library-imports': 'error', 'no-restricted-imports': ['error', { patterns: [
-    { group: ['**/apps/poolday/ui/**', '**/apps/poolday/styles/**', '**/apps/poolday/providers/**',
+    { group: ['**/apps/poolday/ui/**', '**/apps/poolday/styles/**', '**/apps/poolday/providers/**', '**/shared/providers/**',
       '**/self/core/**', '**/self/ui/**', '**/self/tools/**', '**/self/capabilities/**'],
       message: 'Hosted services compose contracts and host adapters; presentation and substrate execution stay with their owners.' }] }] } },
   { files: workerFiles, languageOptions: { globals: { ...globals.worker, ...globals.serviceworker } } },

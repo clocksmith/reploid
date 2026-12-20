@@ -17,7 +17,7 @@ import {
   validateAdapterRequirement
 } from '../../../shared/pool/adapter-pack.js';
 import { validatePublishedAdapterRequirement, verifyAdapterUseApproval } from '../../../shared/pool/adapter-publication.js';
-import { acquireAdapterForAssignment, createAdapterRegistry } from './adapter-registry.js';
+import { acquireAdapterForAssignment, createAdapterRegistry } from '../../../shared/pool/adapter-registry.js';
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import {

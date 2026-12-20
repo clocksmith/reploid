@@ -685,7 +685,7 @@ and never the participant process.
 
 Every Poolday call that runs inference on a Reploid peer outside a conversation
 goes through
-[`providers/peer-inference.js`](../apps/poolday/providers/peer-inference.js),
+[`providers/peer-inference.js`](../shared/providers/peer-inference.js),
 which prepares and runs it through `@reploid/core/inference`:
 
 - Work's network steps (the agent's own model steps and helper steps on a peer)

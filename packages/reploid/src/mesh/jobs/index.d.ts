@@ -9,3 +9,4 @@ export type { IndependentUnitCoordinator, IndependentUnitProgress } from './inde
 export type { IndependentUnitJournal, IndependentUnitManifest, IndependentUnitStoragePolicy } from '../../artifacts/independent-unit-journal.js';
 export type { SignedPackPeerMessage, PackPeerJobBody, PackPeerConsent } from '../../contracts/pool/peer-pack-job.js';
 export type { PackPeerJobResult } from '../../contracts/pool/peer-pack-requester.js';
+export { OPERATION_CONSENT_SCHEMA, operationConsentRequirements, verifyOperationConsent, operationObserverEvidence } from './operation-privacy.js';

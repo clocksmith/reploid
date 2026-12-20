@@ -1,0 +1,34 @@
+# CATSCAN: Browser Tab Host
+
+Parent: [Shared Browser Code](../CATSCAN.md)
+
+## Target
+Run Reploid as a browser tab for any app: join, ask, answer for others, share model files.
+
+## Authority
+- Owns the tab's network connections, stored network choices, model files and caches, contribution, credited connection, split residents and adapter checks.
+- Does not own conversations, screens, setting names shown to people, search, or which model a person is offered; the app does.
+
+## Scope
+This directory and the files [`browser-tab.js`](browser-tab.js) reaches in `shared/providers`, `shared/infrastructure` and `shared/pool`. Files a Node server imports here (`work-partition-*.js`, `partition-release.js`, `model-providers.js`, `earning/client.js`) run in both forms and load no browser storage.
+
+## Contracts
+Inputs: storage; an app's optional ports (`rankProviders`, `participantIdentity`, `getBlockedComputers`, `openPeerOffers`, `webWorker`).
+Outputs: `openBrowserTab()` gives `inference` ([client API](../../packages/reploid/src/inference/CATSCAN.md)) and `network`, the connection itself.
+
+## Invariants
+- The entry loads no app: every file it reaches is shared, and shared files load only shared files.
+- [Saved choices](network-choices.js) keep their names; one that cannot be read is off.
+- Discovery and cached contribution default on; earning defaults off. Only cached models and files are shared.
+- Contributors retain profile signing slots via Web Locks; copied tabs get distinct slots and fresh session IDs without migrating keys or claiming hardware uniqueness.
+- Only an adapter whose published evaluation recomputes to a pass is offered.
+- Served paths, databases, locks and worker URLs stay as saved browsers know them.
+
+## Acceptance
+Evidence: [client API](../../tests/integration/client-api-contract.test.js), [races](../../tests/unit/work-swarm-lifecycle.test.js), [choices](../../tests/unit/network-choices.test.js), `npm run verify:ownership-inventory`.
+
+## Non-goals
+- A page that only asks; [Zero's host](../../self/zero/request-inference.js) is smaller.
+
+## Freedom
+Any mechanism that preserves these boundaries.

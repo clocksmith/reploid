@@ -3,12 +3,12 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 const ports = vi.hoisted(() => ({ retained: vi.fn(async () => null) }));
-vi.mock('../../apps/poolday/host/model-acquisition.js', () => ({ retainedModelSource: ports.retained }));
-vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
+vi.mock('../../shared/host/model-acquisition.js', () => ({ retainedModelSource: ports.retained }));
+vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
   openBrowserSupplyBudget: async () => ({ getState: () => ({}), close() {} }),
   openBrowserAcquisitionBudget: async () => { throw Object.assign(Error('No allowance'), { code: 'CUSTODY_BUDGET_MISSING' }); }
 }));
-import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
+import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
 import { DOPPLER_MODULE_URL, LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 afterEach(() => { vi.unstubAllGlobals(); ports.retained.mockReset(); ports.retained.mockResolvedValue(null); });

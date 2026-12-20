@@ -1,7 +1,7 @@
 /** Model-picker presentation only. Selection and execution remain with the caller. */
 import { isDownloadableBaseModel, modelExecutionState, modelVariantKey, modelVariantLabel } from '../components/model-select.js';
 import { allowsOpenPlaintext } from './privacy-controls.js';
-import { formatByteSize } from '../../host/decisions/byte-size.js';
+import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, preparingStatus, storedHere } from '../../host/decisions/model-state.js';
 

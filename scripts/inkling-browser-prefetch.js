@@ -85,7 +85,7 @@ async function stageVerifiedFiles(model, runtimeRoot, sourceBase) {
 
 export async function prepareRetainedArm({ model, sourceBase, seed, runtimeRoot, candidate, intervention, quota, seedMode = 'product-download', pipeline = false, concurrency }) {
   const cache = await import(new URL('./storage/model-cache.js', runtimeRoot));
-  const { retainedModelSource } = await import('/apps/poolday/host/model-acquisition.js');
+  const { retainedModelSource } = await import('/shared/host/model-acquisition.js');
   const expected = model.source.files.filter(f => f.role === 'model-shard');
   if (expected.length !== 282 || expected.some(f => f.hashAlgorithm !== 'blake3' || f.sizeBytes > 64 * 2 ** 20))
     throw Error('Shard geometry or integrity algorithm differs from the pinned Inkling study');

@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The browser host's swarm (apps/poolday/host/work-swarm.js) wired to weight supply: on connect it builds this
+ * The browser host's swarm (shared/host/work-swarm.js) wired to weight supply: on connect it builds this
  * session's weight supply over the model-file cache's ports (here a real custody exchange in an in-process room),
  * reloads saved state, and reports this computer's weight-supply offer in getState().localOffers from it. Joining a
  * fresh profile offers nothing and computes nothing; a recommendation is computed only when asked.
@@ -13,14 +13,14 @@ import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
 import { ROOM_POLICY, createRoom, sha256Hex, syntheticModel } from '../fixtures/weight-supply-room.js';
 
 const ports = vi.hoisted(() => ({ ensure: vi.fn(), createTransport: vi.fn() }));
-vi.mock('../../apps/poolday/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
+vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
   ensure: (...args) => ports.ensure(...args), save: vi.fn(), close: vi.fn(async () => {}) }) }));
 vi.mock('../../shared/identity.js', () => ({ ensureIdentityBundle: (...args) => ports.ensure(...args), saveIdentityBundle: vi.fn(), rotateIdentityBundle: vi.fn() }));
 vi.mock('../../shared/vendor/reploid/transport/index.js', () => ({
   createSwarmTransport: (...args) => Object.assign({ getConnectedPeers: () => [] }, ports.createTransport(...args)), createToolOfferChannel: vi.fn(),
   TOOL_OFFER_MESSAGE: 'offer', TOOL_OFFER_ACK: 'ack' }));
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
-import { createMemoryWeightSupplyRecords } from '../../apps/poolday/host/weight-supply-host.js';
+import { createWorkSwarm } from '../../shared/host/work-swarm.js';
+import { createMemoryWeightSupplyRecords } from '../../shared/host/weight-supply-host.js';
 
 const until = async (check, ms = 5000) => {
   const deadline = Date.now() + ms;

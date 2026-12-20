@@ -10,7 +10,7 @@ import { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { CANONICAL_CHAT_MODELS, createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { parseCircleInviteUrl } from '../../apps/poolday/host/circle-invites.js';
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';

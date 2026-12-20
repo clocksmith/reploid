@@ -13,7 +13,7 @@ vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...awa
 }));
 vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(), createSwarmTransport: () => ports.transport }));
 import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
-import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
+import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { getOrderedParticipation } from '../../apps/poolday/host/product-context.js';
 import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { createNativeParticipant } from '../../server/native-participant.js';

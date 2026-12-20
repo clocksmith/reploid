@@ -1,6 +1,6 @@
 // @vitest-environment node
 /**
- * The host's model-file cache (apps/poolday/host/work-model-files.js) as weight supply's ports: one shared inventory
+ * The host's model-file cache (shared/host/work-model-files.js) as weight supply's ports: one shared inventory
  * over the custody exchange (the cached-model path sets only its own files), the piece store in the same cache with
  * weight-supply pieces kept from eviction, the pinned piece indexes read from this site and verified, served-transfer
  * forwarding, and demand announced while this computer's own load fetches a weights file. Browser storage is the
@@ -11,16 +11,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const ports = vi.hoisted(() => ({ exchange: vi.fn(), budget: null }));
 vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: ports.exchange }));
-vi.mock('../../apps/poolday/infrastructure/pack-transfer-storage.js', () => ({
+vi.mock('../../shared/infrastructure/pack-transfer-storage.js', () => ({
   openPeerPackFileCheckpoints: async () => ({ close() {}, getStats: async () => ({ storedBytes: 0 }), deleteChunk: async () => {} }) }));
-vi.mock('../../apps/poolday/infrastructure/custody-supply-budget.js', () => ({
+vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
   openBrowserSupplyBudget: async ({ maxBytes }) => ({ getState: () => ({ maxBytes, reservedBytes: 0 }), reserve: async () => ({ maxBytes, reservedBytes: 0 }), close() {} }),
   openBrowserAcquisitionBudget: async ({ maxBytes }) => {
     if (!ports.budget) throw Object.assign(new Error('none'), { code: 'CUSTODY_BUDGET_MISSING' });
     return ports.budget(maxBytes);
   } }));
 
-import { createWorkModelFiles } from '../../apps/poolday/host/work-model-files.js';
+import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
 import { DOPPLER_PARTITIONS_MODULE_URL, LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { pieceFile } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { browserModelStorage } from '../fixtures/browser-model-storage.js';
