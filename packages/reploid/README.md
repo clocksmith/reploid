@@ -36,6 +36,7 @@ charter states what it owns and guarantees; the table only says where to look.
 | @reploid/core/config/schema.json | Executed structural configuration schema |  |
 | @reploid/core/config/profiles/local.json | Explicit local-only profile asset |  |
 | @reploid/core/webrtc | Assignment signaling/WebRTC and separate legacy swarm transport | [transport](src/transport/CATSCAN.md) |
+| @reploid/core/public-mesh | The public room policy and neighbor sample the rendezvous server and every client share, with no WebRTC | [transport](src/transport/CATSCAN.md) |
 | @reploid/core/mesh | Placement policy, whole-request peer generation and partition coordination | [partitions](src/mesh/partitions/CATSCAN.md) |
 | @reploid/core/browser | Explicit IndexedDB, memory stores and VFS adapters |  |
 | @reploid/core/resident | Scoped resident model execution adapter |  |

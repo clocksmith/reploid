@@ -1,4 +1,11 @@
+/**
+ * `@reploid/core/public-mesh`: what the public rendezvous server and every browser and native client agree on.
+ * No WebRTC: the signaling server and its Worker import it without the transport entry.
+ */
 import limits from './public-mesh-policy.json' with { type: 'json' };
+
+/** The public room, connection budget, neighbor sample size and refresh periods; a copy, so no reader changes the library's. */
+export const PUBLIC_MESH_POLICY = Object.freeze({ ...limits });
 
 /** Bootstrap samples two successors and predecessors, two rotating long links, then nearer-first ring members up to the sample limit.
  * Only the rendezvous server needs its own admitted membership to compute this list.

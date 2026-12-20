@@ -509,8 +509,8 @@
     },
     {
       "path": "vendor/reploid/transport/public-neighbors.js",
-      "bytes": 1236,
-      "sha256": "cead35e31da92019c188a4ebf1bb53d2a2b2cd4643bb3636d6f9f8dfbbb0312e"
+      "bytes": 1639,
+      "sha256": "0012dc46fb73bfccf21c08ee6b5849c7a12e7eaf0231c456cd52b428920d6e61"
     },
     {
       "path": "vendor/reploid/transport/public-peer-dials.js",

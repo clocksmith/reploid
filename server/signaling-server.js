@@ -1,6 +1,5 @@
 #!/usr/bin/env node
-import { publicNeighborSample } from '../packages/reploid/src/transport/public-neighbors.js';
-import meshPolicy from '../packages/reploid/src/transport/public-mesh-policy.json' with { type: 'json' };
+import { PUBLIC_MESH_POLICY as meshPolicy, publicNeighborSample } from '../packages/reploid/src/transport/public-neighbors.js';
 import { tokensEqual } from './token-auth.js';
 
 /**

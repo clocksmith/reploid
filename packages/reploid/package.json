@@ -68,6 +68,10 @@
       "types": "./src/transport/index.d.ts",
       "import": "./src/transport/index.js"
     },
+    "./public-mesh": {
+      "types": "./src/transport/public-neighbors.d.ts",
+      "import": "./src/transport/public-neighbors.js"
+    },
     "./browser": {
       "types": "./src/adapters/browser.d.ts",
       "import": "./src/adapters/browser.js"

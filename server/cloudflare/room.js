@@ -1,7 +1,6 @@
 /* global WebSocketPair */
 import { DurableObject } from 'cloudflare:workers';
-import meshLimits from '../../packages/reploid/src/transport/public-mesh-policy.json';
-import { publicNeighborSample } from '../../packages/reploid/src/transport/public-neighbors.js';
+import { PUBLIC_MESH_POLICY as meshLimits, publicNeighborSample } from '../../packages/reploid/src/transport/public-neighbors.js';
 import bootstrap from '../../shared/config/swarm-bootstrap.json';
 import { sha256Bytes as digest } from '../../packages/reploid/src/artifacts/index.js';
 import {
