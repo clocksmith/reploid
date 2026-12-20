@@ -7,6 +7,7 @@
 import http from 'node:http';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
+import { createProductSession } from '../../apps/poolday/host/product-session.js';
 import { createInferenceClient } from '../../packages/reploid/src/inference/index.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createTextApi } from '../../server/text-api.js';
@@ -34,7 +35,8 @@ async function serverInference(execute) {
   const server = http.createServer(api.handle);
   await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
   cleanup.push(async () => { await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); }); });
-  return { f, inference: createInferenceClient({ baseUrl: `http://127.0.0.1:${server.address().port}` }) };
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  return { f, baseUrl, inference: createInferenceClient({ baseUrl }) };
 }
 
 const prompts = f => f.wire.filter(row => row.i === 0 && row.type === 'reploid:generation-request');
@@ -185,6 +187,24 @@ describe('the catalog a server\'s model list makes', () => {
     expect(session.getState().models.map(model => model.id)).toEqual([base.id]);
     expect(session.getState().network.introductionState).toBe('connected');
   });
+});
+
+it('a product session on a Node server offers no network of its own and asks no hosted service', async () => {
+  const { inference, baseUrl } = await serverInference(async () => answer('one two'));
+  const asked = [];
+  const fetch = globalThis.fetch;
+  globalThis.fetch = (input, init) => { asked.push(new URL(String(input), 'http://page.invalid').origin); return fetch(input, init); };
+  cleanup.push(() => { globalThis.fetch = fetch; });
+  const host = await createProductSession({ storage: memoryStorage(), eventTarget: new EventTarget(), inference });
+  cleanup.push(() => host.close());
+  await expect.poll(() => host.chat.getState().discoveryPhase).toBe('observed');
+  await host.search.refresh();
+  expect(host.swarm).toBeNull();
+  expect('operationSharing' in host).toBe(false);
+  expect(host.documents.getState().delegation.available).toBe(false);
+  await expect(host.training.peers()).toEqual([]);
+  // The server, and the page's own origin for search; nothing else.
+  expect([...new Set(asked)].sort()).toEqual([baseUrl, 'http://page.invalid'].sort());
 });
 
 it('a lost connection fails the answer once, with nothing left unhandled', async () => {

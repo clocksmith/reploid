@@ -613,6 +613,8 @@ test('Poolday asks a Node server that ?server= names, over HTTP, with no network
     for (const path of ['/network', '/work', '/compute', '/improve', '/records', '/models', '/operator', '/experiments']) {
       await page.goto(`${path}?server=${encodeURIComponent(nodeServer)}`);
       await expect(page.locator('main, [role=main]').first()).toBeVisible();
+      // Each page renders from the session before the next opens, so an error it throws is seen here.
+      await page.waitForLoadState('networkidle');
     }
     expect(errors).toEqual([]);
     expect(sockets).toEqual([]);

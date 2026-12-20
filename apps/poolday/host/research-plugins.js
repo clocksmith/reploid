@@ -24,7 +24,8 @@ export function createResearchPlugins({ chat, swarm, storage }) {
     async save(id, value) { storage.setItem(PREFIX + id, JSON.stringify(value)); storage.setItem(LAST, id); }
   };
   const models = () => chat.getState().models.filter(model => !model.partition && !model.adapters?.length && model.provider === 'doppler');
-  const recipients = (model, peers = swarm.getState().consumer?.peers || []) => [...new Set(peers.filter(peer => peer.model === model.id
+  // A page asking a Node server (?server=) sees none of the server's computers, so a study there has no recipients.
+  const recipients = (model, peers = swarm?.getState?.().consumer?.peers || []) => [...new Set(peers.filter(peer => peer.model === model.id
     // Capacity now comes from the peer's current inference offer, never its advertised role.
     && peer.modelIdentity === model.identity && offerAvailability({ offers: offersOfPeer(peer) }, 'inference', Date.now()).available && peer.readiness === 'ready'
     && peer.availableSlots > 0 && !peer.adapterIdentities?.length && peer.blocked !== true
@@ -71,7 +72,7 @@ export function createResearchPlugins({ chat, swarm, storage }) {
       assert(approved === true, 'Approve the study disclosure before starting');
       const target = models().find(model => model.id === targetId), imitator = models().find(model => model.id === imitatorId);
       assert(target && imitator && target.identity !== imitator.identity, 'Choose two different catalog models');
-      const peers = swarm.getState().consumer?.peers || [];
+      const peers = swarm?.getState?.().consumer?.peers || [];
       const confirmed = (model, selection) => {
         assert(selection?.id === model.id && selection.identity === model.identity && Array.isArray(selection.recipients),
           'Review the current models and recipients before starting');

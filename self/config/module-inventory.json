@@ -3972,7 +3972,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:266a8865a368666697165379a21ba3c315019f24ec90ed90bce2a2c95d58b830",
+      "sha256": "sha256:312c6c7568131e690afd0aa597c5b5f33b9ef5793caa6156265bf0d5c95488ec",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -4050,7 +4050,7 @@
     {
       "path": "self/host/research-plugins.js",
       "owner": "self",
-      "sha256": "sha256:450d565c4f88242dcebc9184a5ad8efe826240cde29f3402c0eb10fc9c21d156",
+      "sha256": "sha256:fb8edc14b3774833f50b33df6c7a6e603c2d3d062c93a97799dcff508344db68",
       "imports": [
         "../plugins/model-imitation/plugin.js",
         "../plugins/model-imitation/protocol.json",
@@ -5468,7 +5468,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:c761ba6633514ce817a10b44e670fbb2bc248174b3daff01bf4c1b472635c15c",
+      "sha256": "sha256:b63b1c59f379e9eef0303a2f7067df7abb4c4f211219f36bf7197c8182de9cff",
       "imports": []
     },
     {
@@ -5754,9 +5754,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ExperimentsRoute-SL2WTZGS.js",
+      "path": "ui/react/chunks/ExperimentsRoute-YRGLSIBS.js",
       "owner": "ui",
-      "sha256": "sha256:a88cce07aadb9638ef1cd1ac2555b82f4ff0560d477e14c6f44d5cd91bbd3330",
+      "sha256": "sha256:19f74277e7b893e1757f6ea26cdc92cfeebc13f4bee09cfb151c17041cf2f1df",
       "imports": []
     },
     {

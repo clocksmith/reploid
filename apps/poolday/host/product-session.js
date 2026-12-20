@@ -97,10 +97,11 @@ const CONTRIBUTOR_SEARCH_SERVICES = Object.freeze(['google-browser', 'bing']);
 export function createProductSession({ storage, networkOptions, swarmNetworkOptions, operationNetwork = null,
   canonical = null, ordered = null, eventTarget = window, onChanges = () => {}, onDocuments = () => {}, onSharing = () => {},
   historyPorts = {}, earning = null, participantIdentity = null, webAccess = null, webContribution = null, getCircleOwnerRequest,
-  search = createServerSearch({ baseUrl: HOSTED_API_ORIGIN, authorization: getPoolAuthToken }),
   // A Node server's client API (createInferenceClient) in place of this tab's own network: conversations ask that
   // server, and this tab opens no peer connection, shares no file and contributes nothing.
-  inference = null }) {
+  inference = null,
+  // On a Node server the page's own origin is asked, without a hosted sign-in token; openProductHost names the server.
+  search = inference ? createServerSearch() : createServerSearch({ baseUrl: HOSTED_API_ORIGIN, authorization: getPoolAuthToken }) }) {
   let notifySearch = () => {};
   let training, runtime, work, chat, modelCache, documents, operationSharing, closed = false, closing, ownsNetwork = false;
   const service = engine.wholeModel();
@@ -278,6 +279,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
         return closing;
       }
     };
+    // Sharing specialized operations opens an operation room; a page on a Node server has none, so it offers none.
+    if (inference) delete host.operationSharing;
     return host;
   }
 }
