@@ -92,6 +92,40 @@ for every request.
 - Runtime operation within valid grants does not depend on CI.
 - Signed records do not establish correct computation.
 
+## Nodes
+
+Owner, 2026-12-20: "they should just be making api ca;l to each other but fiully
+swappablae and decouplable for implementtion detais", and "make sure the API
+surfaces are tight and decouples as they are nodes in a system".
+
+The breakdown below is our reading of that decision. It is the target, not the
+current state. Other nodes may use what a node offers and never what it owns.
+
+| Node | Owns | Offers | May call |
+| --- | --- | --- | --- |
+| Poolday UI | Screens, wording, display settings | Nothing to other nodes | Client API |
+| Zero | Its agent loop, tools, editable source and saved files | Start and extend Zero | Client API |
+| X | The upgrades above `spark` and their settings | Nothing to other nodes | Zero, client API |
+| `/browse` | Its reading screens and page navigation | Nothing to other nodes | Zero, client API |
+| Library (`@reploid/core`) | Protocol, signing, receipts, peer connections, request lifecycle, the client and engine interfaces | JavaScript entry points | No other node |
+| Browser tab host | Tab storage, downloads, sharing the GPU | Client API in the page | Library, engine adapter, hosted services |
+| Node server (`reploid` on npm) | Its process, local files and GPU process | Commands, and the client API over HTTP | Library, engine adapter, hosted services |
+| Hosted services | Discovery, relay, accounts, credits | HTTP and WebSocket | Library |
+| Engine adapter | The translation to one engine | The engine interface | Doppler |
+| Doppler (`dopplerx`) | Model computation | Its public package entries | Nothing in Reploid |
+
+- The client API is one interface with two backends, the tab and the Node server.
+  Each backend reports what it supports, and a missing capability is refused.
+- An engine declares its capabilities. Whole-model answers do not imply split
+  inference or Doppler's signed execution records.
+- Zero may keep a pinned copy of library code inside its instance, because it
+  edits its own source. Its model requests still go through the client API.
+- Zero and X need their own web origin. Separate storage names on one origin
+  are not isolation.
+- Nodes are units of code ownership, not further forms of Reploid.
+- Changing a name used in peer messages requires accepting both names while
+  released versions still send the old one.
+
 ## Evidence
 
 Compare useful outcomes with the strongest feasible local alternative and,
