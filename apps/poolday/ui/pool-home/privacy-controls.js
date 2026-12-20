@@ -1,6 +1,6 @@
 import { createExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, EXECUTION_BACKENDS } from '../../../../packages/reploid/src/execution/index.js';
 import { protectionLabel } from '../../../../packages/reploid/src/inference/index.js';
-import { computerLabel } from './computer-labels.js';
+import { computerLabel, isThisComputer } from './computer-labels.js';
 import { executionRouteFor } from '../../host/execution-route.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 
@@ -74,7 +74,7 @@ function receiptReaders(execution, state) {
   if (receipt?.schema !== 'reploid.execution-receipt/v2' || !route || !Array.isArray(route.participants)
     || !route.participants.every(id => typeof id === 'string' && id.length)) return null;
   const local = route.shape === 'local';
-  return { receipt, local, names: local ? ['This computer'] : [...new Set(route.participants)].map(id => computerLabel(state || {}, id)) };
+  return { receipt, local, names: local ? ['This computer'] : [...new Set(route.participants.map(id => isThisComputer(state, id) ? 'This computer' : computerLabel(state || {}, id)))] };
 }
 
 /**

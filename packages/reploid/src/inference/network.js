@@ -39,6 +39,7 @@ export function openNetworkInference({ room, name = 'page', createMesh = createP
 
   async function open() {
     const { config, roomId, token } = await room();
+    if (config.value.mesh.executeJobs) throw new TypeError('A page that only asks cannot be configured to execute jobs');
     // A signing identity that lives only as long as this page.
     const identity = { ...await createSigningIdentity({ algorithm: 'ECDSA' }), contribution: {} }, eventBus = createEvents();
     mesh = createMesh({ config, ports: {

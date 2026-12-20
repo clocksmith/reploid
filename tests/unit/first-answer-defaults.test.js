@@ -814,6 +814,10 @@ it('names the model and provider on the answer from its execution evidence, not 
   const named = f.view.snapshot().messages.find(row => row.role === 'assistant');
   expect(named.activity.readable).toBe(`Answered by ${computerName(participantLabel('participant-medium'))} · ${MEDIUM.name}`);
   expect(answer.activity.title).toContain('1 computer');
+  // When this browser's own contribution answered, before its two keys are linked, the line says so instead of its public name.
+  f.publish({ network: { ...observed.network, supplier: { peerId: 'participant-medium', peers: [] } } });
+  const own = f.view.snapshot().messages.find(row => row.role === 'assistant');
+  expect(own.activity.readable).toBe(`Answered on this computer · ${MEDIUM.name}`);
 });
 
 describe('the computer that answers, by the message box', () => {

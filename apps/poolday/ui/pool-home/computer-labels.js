@@ -15,6 +15,11 @@ export function setBlockedComputers(session, ids) {
   sessions.get(session).blocked = new Set(ids);
 }
 
+/** This browser's own keys: the one it asks with and the one it answers with. */
+export const ownKeys = state => new Set([state?.participantId, state?.network?.consumer?.peerId, state?.network?.supplier?.peerId].filter(Boolean));
+/** Whether any of `ids` (signing identities) is this browser's own, as when a tab's question reaches its own contribution. */
+export const isThisComputer = (state, ...ids) => { const own = ownKeys(state); return ids.some(id => own.has(id)); };
+
 function collect(state, registry) {
   const groups = [];
   const addAliases = (aliases, preferHead = false) => {
@@ -64,7 +69,7 @@ function collect(state, registry) {
     }
   }
   const ids = new Set();
-  const own = new Set([state.participantId, state.network?.consumer?.peerId, state.network?.supplier?.peerId]);
+  const own = ownKeys(state);
   for (const source of [state.network, state.network?.consumer, state.network?.supplier]) {
     for (const peer of source?.connections || []) if (!own.has(peer.id)) ids.add(peer.id);
     for (const peer of source?.peers || []) if (!own.has(peer.peerId)) ids.add(peer.peerId);

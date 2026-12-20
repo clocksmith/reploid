@@ -13,7 +13,7 @@ import { catalogContextLimit } from './context-budget.js';
 import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../packages/reploid/src/chat/index.js';
 import { toolActivitySummary } from '../../../../packages/reploid/src/agent/tools.js';
 import { answerPrivacy, answerReaders, answerReceiptLines } from '../../ui/pool-home/privacy-controls.js';
-import { computerLabel, computerName } from '../../ui/pool-home/computer-labels.js';
+import { computerLabel, computerName, isThisComputer, ownKeys } from '../../ui/pool-home/computer-labels.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';
 import { failureLabel, isDisconnectedAttempt, preAnswerRefusal } from '../../ui/pool-home/message-list.js';
 import { projectExecutionActivity, projectSupplyLabel, supplyCaption } from '../../ui/pool-home/execution-activity.js';
@@ -91,7 +91,9 @@ function activityHistory(attempt, refusal) {
  */
 function answeredByLine(view, supplyText, model, state) {
   const readers = answerReaders(view.execution, state);
-  const local = readers ? readers.local : view.local || supplyText === 'This computer';
+  const provider = view.split || view.execution?.privateDelegation ? null : answeredProvider(view.attempt);
+  const local = isThisComputer(state, provider?.computerId, provider?.participantId)
+    || (readers ? readers.local : view.local || supplyText === 'This computer');
   if (local) return ['Answered on this computer', model].filter(Boolean).join(' · ');
   const names = answeringNames(view, state);
   if (names.length) return [`Answered by ${names.join(' + ')}`, model].filter(Boolean).join(' · ');
@@ -291,7 +293,7 @@ function tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources,
 
 /** `onProject` is told each time a message record is built, for tests that bound the work per update. */
 export function createTranscript({ onProject = null } = {}) {
-  let threadId = null, cache = new Map(), last = null;
+  let owner = null, cache = new Map(), last = null;
   return {
     /**
      * Records for `thread`'s messages; `usable` and `busy` decide whether Retry is offered and enabled.
@@ -299,7 +301,9 @@ export function createTranscript({ onProject = null } = {}) {
      * Retry cannot run carries it, so the failed turn is the one place that says what to do next.
      */
     update(thread, { usable, busy, state, getSources = null, recovery = null, retryTarget = null }) {
-      if (thread?.id !== threadId) { threadId = thread?.id ?? null; cache = new Map(); last = null; }
+      // Rows name this computer's own answers, so they are built again when its keys become known.
+      const nextOwner = [thread?.id ?? '', ...ownKeys(state)].join('\u0000');
+      if (nextOwner !== owner) { owner = nextOwner; cache = new Map(); last = null; }
       if (!thread) return [];
       const fastRows = tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources, cache, onProject });
       if (fastRows) return fastRows;
