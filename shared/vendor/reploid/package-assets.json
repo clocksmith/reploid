@@ -97,6 +97,14 @@
       "types": "./src/artifacts/index.d.ts",
       "import": "./src/artifacts/index.js"
     },
+    "./execution": {
+      "types": "./src/execution/index.d.ts",
+      "import": "./src/execution/index.js"
+    },
+    "./settlement": {
+      "types": "./src/settlement/index.d.ts",
+      "import": "./src/settlement/index.js"
+    },
     "./resident": {
       "types": "./src/adapters/resident.d.ts",
       "import": "./src/adapters/resident.js"
@@ -636,6 +644,11 @@
       "sha256": "e598168bf822862b84b83d73e3722992fd284bcfd400834625e19b43d15cba91"
     },
     {
+      "path": "execution/index.js",
+      "bytes": 704,
+      "sha256": "702a8d9da087b4997ef6a1901d313001345658ba486dba5ba502d591452f2e57"
+    },
+    {
       "path": "hashing.js",
       "bytes": 1453,
       "sha256": "b7caeeb6af68e0d534d18087d14dae9652a52dbf8b1fe88666110e2c3a8e9ae3"
@@ -1132,8 +1145,8 @@
     },
     {
       "path": "retrieval/index.js",
-      "bytes": 2049,
-      "sha256": "b1e3eb001189ede66e2c04f4ac047aa3db8ff9ff261d408dd921e312587e5c7c"
+      "bytes": 2226,
+      "sha256": "ae0b4241bff2929ea52b235796b83057a9d58613da970878381743767dfac4f7"
     },
     {
       "path": "retrieval/lexical-support.js",

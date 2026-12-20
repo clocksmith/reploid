@@ -109,8 +109,8 @@
     },
     {
       "path": "host/sw-module-loader.js",
-      "bytes": 22675,
-      "sha256": "488393ec51040ab24f7ae3f4e145fbd5177d4426f560cc7a25e03f59fddbfd2a"
+      "bytes": 22921,
+      "sha256": "67e9d553df85184e2f87175b9c0c2bbc10054ce2451a57c0925c2eb857d39bed"
     },
     {
       "path": "instance.js",
