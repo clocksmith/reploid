@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652600,
-      "sha256": "sha256:e1ceea74106cdf644b2d11970e9f129fef409d4348b3c3bb33ab1fe7bf54f42a"
+      "sha256": "sha256:7e0946d52d3f84ffa99324a3cb8f0fee6363668b62c2250bcb7c7081876ce617"
     },
     {
       "path": "config/module-registry.json",
@@ -1990,8 +1990,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 80227,
-      "sha256": "sha256:38a39faf9008b087889f7bb08c65939ba6d6bf6f0d61d46745a55f90f9a61f46"
+      "byteLength": 80810,
+      "sha256": "sha256:755b857749594368d2e51282d02ce5dde51f1f5c4a989cd0a52bfdfd1cd9be71"
     },
     {
       "path": "host/chat-view.js",
@@ -2606,7 +2606,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:33103cbb7dc8bcab46b190599f44fc451d74f66194cdcbc689f309442da2c6b6"
+      "sha256": "sha256:2f79f32db8f8a38e8389e79acda25b9d57bdeb40758e6e60475b4e5e4053de7d"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2851,7 +2851,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:ff27a3f30a1991eea446d97c20ff7b7297e6c675eb1e90b588df7906a64ca676"
+      "sha256": "sha256:698a99b3bafcb5c16610d85fb09ff298a1d07e2ad4e9bed38792d3c12b77818d"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4380,8 +4380,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 910476,
-      "sha256": "sha256:2cdabf9b8b8f0ac5ce4c2cea30ad85d9b8eba07761e9d879ef93591bea99459d"
+      "byteLength": 910619,
+      "sha256": "sha256:fe97c8c9f4c9841cd9a01b71d29bed12d744500059c3b5d8ad71b2f23214cd86"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:624301ce66631bc5083559d8a48e8b4bff772ce9e8854c03bd923705af15f24c"
+  "bundleHash": "sha256:b933e117a199f13835bdd2b3f58a6859df091a579384b90bd7eee3aecc2a056a"
 }

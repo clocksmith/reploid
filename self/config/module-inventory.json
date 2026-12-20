@@ -3108,7 +3108,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:38a39faf9008b087889f7bb08c65939ba6d6bf6f0d61d46745a55f90f9a61f46",
+      "sha256": "sha256:755b857749594368d2e51282d02ce5dde51f1f5c4a989cd0a52bfdfd1cd9be71",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -5459,7 +5459,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:2cdabf9b8b8f0ac5ce4c2cea30ad85d9b8eba07761e9d879ef93591bea99459d",
+      "sha256": "sha256:fe97c8c9f4c9841cd9a01b71d29bed12d744500059c3b5d8ad71b2f23214cd86",
       "imports": []
     },
     {

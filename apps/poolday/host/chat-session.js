@@ -23,7 +23,7 @@ import { WEB_SETTINGS } from '../config/web-settings.js';
 import { automaticDownloadAvailable, automaticDownloadModel, automaticDownloadsChanged, automaticDownloadsEnabled,
   reserveAutomaticDownload, setAutomaticDownloadsEnabled } from './decisions/automatic-model.js';
 import { createRemoteAccessPreference } from './chat-remote-permission.js';
-import { projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
+import { compatibleAdapters, projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
 import { createChatDrafts } from './chat-drafts.js';
 import { createChatContext } from './chat-context.js';
 import { calibrationOf, catalogContextLimit, projectContextBudget } from './decisions/context-budget.js';
@@ -189,21 +189,29 @@ export function createChatSession({
   startObservation('pending');
   // Another host of the client API says what it serves (listModels); its answer, or its failure, is this session's
   // discovery. Read on open and on each refreshNetwork().
-  let served = { state: 'connecting', rows: [] };
+  let served = { state: 'connecting', rows: [] }, servedReads = 0;
   const loadServed = async () => {
-    try { served = { state: 'connected', rows: (await externalInference.listModels()).models }; }
-    catch { served = { state: 'failed', rows: [] }; }
-    if (!closed) notifyAll();
+    // Only the latest read is kept: an earlier one that ends later never overwrites it.
+    const read = ++servedReads;
+    let next;
+    try { next = { state: 'connected', rows: (await externalInference.listModels()).models }; }
+    catch { next = { state: 'failed', rows: [] }; }
+    if (closed || read !== servedReads) return;
+    served = next;
+    notifyAll();
   };
-  // A served model is shown as the catalog knows it; one the catalog lacks keeps the server's id as its name. A model
-  // with adapters the catalog cannot name, or a staged model, is left out.
+  // A whole model the server serves is shown as the catalog knows it; one the catalog lacks keeps the server's id as
+  // its name. A staged model, a model served only as a split, or one with adapters the catalog cannot name is left out.
   const servedCatalog = () => served.rows.flatMap(row => {
     const known = models.find(model => model.id === row.id && model.identity === row.identity);
-    const adapters = (row.adapterIdentities ?? []).map(identity => known?.adapters?.find(adapter => adapter.identity === identity));
-    if (known?.partition || adapters.length > 1 || adapters.some(adapter => !adapter)) return [];
+    // The adapters a tab would offer for this model (projectChatCatalog), so a served adapter has the same selection.
+    const named = known ? [...compatibleAdapters(known), ...(known.adapters ?? [])] : [];
+    const adapters = (row.adapterIdentities ?? []).map(identity => named.find(adapter => adapter.identity === identity));
+    const whole = (row.routes ?? []).filter(route => route.route === 'remote' || route.route === 'local');
+    if (known?.partition || !whole.length || adapters.length > 1 || adapters.some(adapter => !adapter)) return [];
     return [{ ...(known ?? { id: row.id, identity: row.identity, name: row.id, provider: 'doppler' }), adapters,
       ...(adapters.length ? { name: adapters[0].name, selectionId: row.id + '/' + adapters[0].id } : {}),
-      availability: row.routes.some(route => route.availability === 'ready') ? 'ready' : 'busy', providerIds: [], reachableProviderIds: [] }];
+      availability: whole.some(route => route.availability === 'ready') ? 'ready' : 'busy', providerIds: [], reachableProviderIds: [] }];
   });
   // Discovery has seen enough once a public computer advertises a whole model it serves over an open channel: from
   // then on "Finding computers…" would only hide a computer that can answer. A private pool's model or a split route

@@ -5,7 +5,7 @@
  * The peer mesh behind the server and its request path are real; the link and the text generator are the test's.
  */
 import http from 'node:http';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createInferenceClient } from '../../packages/reploid/src/inference/index.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
@@ -14,6 +14,7 @@ import { createWholeModelRequester } from '../../server/whole-model-requester.js
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
+import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 
 const cleanup = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
@@ -148,6 +149,42 @@ it('a server that cannot be reached ends discovery with no models', async () => 
   cleanup.push(() => session.close());
   await expect.poll(() => session.getState().discoveryPhase).toBe('interrupted');
   expect(session.getState().models).toEqual([]);
+});
+
+describe('the catalog a server\'s model list makes', () => {
+  const listing = (...answers) => ({ listModels: () => answers.shift()() });
+  const open = inference => {
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), models: LOCAL_DOPPLER_MODELS, inference });
+    cleanup.push(() => session.close());
+    return session;
+  };
+  const base = LOCAL_DOPPLER_MODELS.find(row => row.availableAdapters?.length);
+  const [adapter] = base.availableAdapters;
+  const row = (model, routes, adapterIdentities = []) => ({ id: model.id, identity: model.identity, adapterIdentities, routes });
+
+  it('offers a served adapter as the selection a tab would offer, and leaves out what is only split or not routed', async () => {
+    const [other] = LOCAL_DOPPLER_MODELS.filter(model => model !== base);
+    const session = open(listing(async () => ({ models: [
+      row(base, [{ route: 'remote', availability: 'busy' }], [adapter.identity]),
+      row(other, [{ route: 'split', availability: 'ready' }]),
+      { id: 'unrouted', identity: 'sha256:' + 'c'.repeat(64), adapterIdentities: [], routes: [] }
+    ] })));
+    await expect.poll(() => session.getState().discoveryPhase).not.toBe('searching');
+    expect(session.getState().models.map(model => [model.selectionId ?? model.id, model.name, model.availability]))
+      .toEqual([[base.id + '/' + adapter.id, adapter.name, 'busy']]);
+  });
+
+  it('keeps the latest read of the list when an earlier one ends after it', async () => {
+    let failFirst;
+    const session = open(listing(() => new Promise((_resolve, reject) => { failFirst = reject; }),
+      async () => ({ models: [row(base, [{ route: 'remote', availability: 'ready' }])] })));
+    session.refreshNetwork();
+    await expect.poll(() => session.getState().models.map(model => model.id)).toEqual([base.id]);
+    failFirst(new Error('the first read ended late'));
+    await new Promise(resolve => { setTimeout(resolve, 20); });
+    expect(session.getState().models.map(model => model.id)).toEqual([base.id]);
+    expect(session.getState().network.introductionState).toBe('connected');
+  });
 });
 
 it('a lost connection fails the answer once, with nothing left unhandled', async () => {
