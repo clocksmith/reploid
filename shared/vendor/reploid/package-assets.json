@@ -614,6 +614,11 @@
       "sha256": "f336b3beb897caf3586ceda5ef8a1f67ad77dee1ca436817101243391cae007b"
     },
     {
+      "path": "contracts/route-cost-policy.js",
+      "bytes": 2786,
+      "sha256": "86b8e7821689d53897d832b55978f27e2f966bb61f053c8478fcb413ad980cbc"
+    },
+    {
       "path": "contracts/weight-supply-policy.json",
       "bytes": 401,
       "sha256": "fe0bb0e3f18ff45ce5a7da000792c57618a45298f9a3f8bdc56380780bd086d7"
@@ -630,8 +635,8 @@
     },
     {
       "path": "execution/index.js",
-      "bytes": 704,
-      "sha256": "702a8d9da087b4997ef6a1901d313001345658ba486dba5ba502d591452f2e57"
+      "bytes": 755,
+      "sha256": "d5d1a389e4b393a8cee00e817e43187b0221f16a5cfc76e8fa06c4aad3c7ad47"
     },
     {
       "path": "hashing.js",
@@ -955,8 +960,8 @@
     },
     {
       "path": "mesh/partitions/partition-route-ranking.js",
-      "bytes": 21266,
-      "sha256": "0604b1b1d3bbb192c7c5a701b534ee7da97155924bc54bf15897af3d031b2974"
+      "bytes": 19180,
+      "sha256": "04294d2406db9543a4aae5747f4f2058bcd2d80f1d20034e52e8a8238f37da7f"
     },
     {
       "path": "mesh/partitions/partition-runner.js",
