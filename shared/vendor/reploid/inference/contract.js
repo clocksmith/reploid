@@ -71,6 +71,24 @@ export function validateModelPin(model) {
   return { id: model.id, identity: model.identity, adapterIdentities: [...adapterIdentities] };
 }
 
+export const MODEL_AVAILABILITY = Object.freeze(['ready', 'busy']);
+const MODEL_ROUTES = ['local', 'remote', 'split'];
+
+/** The models a host says it can serve now: exact pins, each once, with at least one route and that route's availability. */
+export function describeServedModels(rows) {
+  const seen = new Set();
+  return rows.map(({ routes, ...pin }) => {
+    const model = validateModelPin(pin), key = canonicalPartitionJson(model);
+    if (seen.has(key)) throw new Error('A host listed the same model twice');
+    seen.add(key);
+    if (!Array.isArray(routes) || !routes.length || new Set(routes.map(row => row.route)).size !== routes.length
+      || !routes.every(row => MODEL_ROUTES.includes(row.route) && MODEL_AVAILABILITY.includes(row.availability))) {
+      throw new Error('A listed model needs distinct routes, each ready or busy');
+    }
+    return { ...model, routes: routes.map(({ route, availability }) => ({ route, availability })) };
+  });
+}
+
 /** prepare() input. It takes no prompts, tools or prompt hashes: only the pin, limits and requirements. */
 export function validatePrepareRequest(input, { protectedProtocol = null, secretShared = false } = {}) {
   if (!object(input)) throw invalid('prepare needs { model, generation?, execution }');

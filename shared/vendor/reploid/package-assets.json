@@ -665,8 +665,8 @@
     },
     {
       "path": "inference/contract.js",
-      "bytes": 31941,
-      "sha256": "70860d07063ff56987e2ea1e1a7dbc58e935dfbd018e8f2732dbd403fcd76d9c"
+      "bytes": 32905,
+      "sha256": "c236fbabdbe62c610237f60fb972e70e0d111a8bf35e83e11083cef724f41ad9"
     },
     {
       "path": "inference/events.js",
@@ -675,13 +675,13 @@
     },
     {
       "path": "inference/http-client.js",
-      "bytes": 6829,
-      "sha256": "9487ea410b0ee64af6e7ec762e14cd2634dd32aa056eba67a9428e38cb28c992"
+      "bytes": 6897,
+      "sha256": "8dd20c69506adfe90a87820aeca1e7ca33adb9cb5efef9ed58d978e13c81b4f9"
     },
     {
       "path": "inference/index.js",
-      "bytes": 26446,
-      "sha256": "c81b4811d7f2765004ebf5cdb6924ac98cf051fad20f03711ed6fca061a16526"
+      "bytes": 27290,
+      "sha256": "6086ae8aca7a7c211146979ce8954a7547a84977ff90193186f355fdb12e81ba"
     },
     {
       "path": "inference/protected.js",
