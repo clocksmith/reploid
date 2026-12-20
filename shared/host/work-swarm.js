@@ -887,6 +887,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, open
     getInviteUrl: () => options.getInviteUrl(),
     generate,
     hasProvider: (modelId, selection) => !!consumer?.hasAvailableProvider(modelId, selection),
+    hasNamedProvider: async (modelId, selection) => !!await consumer?.hasNamedProvider(modelId, selection),
     allowCandidateOffers: allowed => peerOffers?.allowReceiving(allowed),
     sendCandidate: (candidateId, recipient) => peerOffers.send(candidateId, recipient),
     retryCandidate: transferId => peerOffers.retry(transferId),

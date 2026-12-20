@@ -46,7 +46,7 @@ export function createTabInference({ swarm = null, partitions = null, models = [
   };
 
   /** What a conversation would have stored for this request. `route` is the one asked for, or the one already planned. */
-  async function requestFor({ pin, policy, route }) {
+  async function requestFor({ pin, policy, route }, signal = null) {
     if (localExecution && (route === 'local' || route === 'auto')) await held?.list();
     if (route === 'split-local-edges') throw unavailable('This tab has no split that keeps the prompt on your own devices.');
     let shape = route;
@@ -61,6 +61,9 @@ export function createTabInference({ swarm = null, partitions = null, models = [
     if (!model) throw unavailable(shape === 'split' ? 'No split of this model is ready.' : 'This tab does not know this model.');
     if (shape === 'local' && !onThisComputer(model)) throw unavailable('This computer does not hold this model.');
     if (shape === 'remote' && typeof swarm?.generate !== 'function') throw unavailable('No connected participant can execute this model.');
+    if (shape === 'remote' && policy.recipients.kind === 'named' && typeof swarm.hasNamedProvider === 'function'
+      && !await swarm.hasNamedProvider(model.id, { modelIdentity: model.identity, adapterIdentities: adapterIdentitiesOf(model),
+        recipientIds: policy.recipients.ids, signal })) throw unavailable('No named computer serves this model.');
     const here = shape === 'local';
     return { model, privacy: policy, permissions: { executionLocation: here ? 'local' : 'network', sharingScope: here ? 'local' : 'network' } };
   }
@@ -83,8 +86,8 @@ export function createTabInference({ swarm = null, partitions = null, models = [
       for (const model of split()) add(model, 'split', model.networkAvailability ?? model.availability);
       return [...rows.values()];
     },
-    async resolveRoute(asked, { context } = {}) {
-      const request = context?.request ?? await requestFor({ pin: asked.model, policy: asked.policy, route: asked.execution.route });
+    async resolveRoute(asked, { context, signal } = {}) {
+      const request = context?.request ?? await requestFor({ pin: asked.model, policy: asked.policy, route: asked.execution.route }, signal);
       return execution.resolveRoute(request, asked);
     },
     async execute({ plan, policy, request }, controls, context = {}) {

@@ -43,6 +43,7 @@ async function nodeParticipant(options) {
   whole = createWholeModelRequester({ mesh: f.requesterMesh, models: [{ ...model, generation: { maxTokens: 16 } }] });
   await vi.waitFor(() => expect(whole.getModels()).toHaveLength(1));
   return { f, participant: { executionClass: 'public-pool', getState: () => ({ models: whole.getModels() }),
+    hasNamedProvider: (modelId, selection) => f.requesterMesh.hasNamedProvider(modelId, selection),
     generate: (request, controls) => whole.generate(request, controls) } };
 }
 
@@ -149,6 +150,14 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
     await vi.waitFor(async () => expect((await listed())[0].routes).toEqual([{ route: 'remote', availability: 'ready' }]));
   });
 
+  it('plans for a named computer only while it may serve the model', async () => {
+    const { f, inference } = await boot(streaming(['one ', 'two']));
+    const plan = ids => inference.prepare({ model: pin, execution: execution({ kind: 'named', ids }) });
+    expect((await plan([f.identities[1].peerId])).route.participants).toEqual([f.identities[1].peerId]);
+    await expect(plan([f.identities[0].peerId])).rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+    expect(sent(f)).toHaveLength(0);
+  });
+
   it('applies the output limit of the plan at the provider', async () => {
     const provider = streaming(['one ', 'two']), { inference } = await boot(provider);
     const run = await start(inference, 'limited', { generation: { maxOutputTokens: 5 } });
@@ -233,11 +242,3 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
   });
 });
 
-// The other hosts look for a named computer, or wait for it, when the request runs; a page that only asks has only the computers it sees.
-it('a page that only asks plans for a named computer only when that computer serves the model', async () => {
-  const { f, inference } = await hosts['browser tab that only asks'](streaming(['one ', 'two']));
-  const plan = ids => inference.prepare({ model: pin, execution: execution({ kind: 'named', ids }) });
-  expect((await plan([f.identities[1].peerId])).route.participants).toEqual([f.identities[1].peerId]);
-  await expect(plan([f.identities[0].peerId])).rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
-  expect(sent(f)).toHaveLength(0);
-});

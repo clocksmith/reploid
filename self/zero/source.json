@@ -304,8 +304,8 @@
     },
     {
       "path": "vendor/reploid/inference/network.js",
-      "bytes": 9082,
-      "sha256": "b932d6aed3a625ff632e3077da450e010234f5abbc4f0af2e3c2ead1bfee8d2f"
+      "bytes": 8030,
+      "sha256": "64cbcf6b272494d0a39fe75316e0bbb615f981f6287dcfc3539afaabcfa59b54"
     },
     {
       "path": "vendor/reploid/inference/protection-evidence.js",
@@ -343,14 +343,19 @@
       "sha256": "f8ddc198a265afb227362c041c1cf55299881b16c235e9e707b069be786b6fbf"
     },
     {
+      "path": "vendor/reploid/mesh/named-provider.js",
+      "bytes": 1092,
+      "sha256": "60da64fa876df566e4e7546a2c9026a7e3b9ad075322cf6678a1fa6fdb8f3fab"
+    },
+    {
       "path": "vendor/reploid/mesh/operations.js",
       "bytes": 2879,
       "sha256": "c82baff3d322c903c6d4f2876d014337baa718c541058d963f6297aa9906a2c2"
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 106158,
-      "sha256": "2db0155c82a97ef90d147c89b13e7f3c2e0e91e7496e1d8f5b776b10fa38579c"
+      "bytes": 106804,
+      "sha256": "69c92e27a32e5821dfa1926d47f2bccaae7a73e6f423c2c244c6bae84166c167"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",

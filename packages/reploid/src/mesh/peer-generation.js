@@ -23,6 +23,7 @@ import { assertSettingsSupported, effectiveRequestDigest, isCanonicalGenerationS
   normalizeGenerationSettingsCapability } from './generation-settings.js';
 import { DIGEST_PATTERN, isDigest, isParticipantId } from '../contracts/identifiers.js';
 import { inferenceOffer, isOfferActive, operationRolesFromReceipt } from '../contracts/computer-records.js';
+import { findNamedProvider } from './named-provider.js';
 
 const digestValue = isDigest;
 
@@ -1590,6 +1591,12 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
       return peerIdentity.verify(peerId, signal);
     },
     refreshAdvertisement: () => { inbound.resume(); advertiseSelf(); return emitSwarmState(); },
+    /** Whether one of `recipientIds` serves the model (named-provider.js). */
+    async hasNamedProvider(modelId, { modelIdentity = null, adapterIdentities = [], recipientIds, signal = null, timeoutMs } = {}) {
+      if (closed || !peerIdentity) return false;
+      return !closed && await findNamedProvider({ candidates: compatibleProviders(modelId, true, modelIdentity, adapterIdentities).map(peer => peer.peerId),
+        recipientIds, getVerified: peerId => peerIdentity.getVerified(peerId), verify: (peerId, until) => peerIdentity.verify(peerId, until), signal, timeoutMs });
+    },
     hasAvailableProvider(modelId, { modelIdentity = null, peerId = null, recipientIds = null, adapterIdentities = [], includeBusy = true } = {}) {
       if (closed) return false;
       return compatibleProviders(modelId, includeBusy, modelIdentity, adapterIdentities).some(peer => {

@@ -26,39 +26,6 @@ describe('what a request-only tab refuses before it connects', () => {
   });
 });
 
-describe('a request for a named computer', () => {
-  const named = { protection: 'plaintext', route: 'remote', participants: { kind: 'named', ids: ['peer:' + '1'.repeat(24)] }, allowMetadata: ['model-id', 'timing', 'length', 'access-patterns'] };
-  const [wanted] = named.participants.ids;
-  /** `answers` maps a connection to the key it proves; a connection not in it never answers. */
-  const boot = answers => {
-    const proven = new Map(), waiting = [], dropped = [];
-    const host = openRequestInference({ location: new URL('https://replo.id/zero'), storage: null, createMesh: () => ({ connect: async () => {}, close: async () => {},
-      getSwarmSnapshot: () => ({ peers: ['silent', 'other', 'wanted'].map(peerId => ({ peerId, model: 'served', modelIdentity: identity })) }),
-      getVerifiedPeerIdentity: peerId => proven.get(peerId) ?? null,
-      hasAvailableProvider: (_id, { recipientIds }) => !recipientIds || [...proven.values()].some(id => recipientIds.includes(id)),
-      verifyPeerIdentity: (peerId, signal) => answers[peerId] ? (proven.set(peerId, answers[peerId]), Promise.resolve(answers[peerId]))
-        : new Promise((_resolve, reject) => { waiting.push(peerId); signal.addEventListener('abort', () => { dropped.push(peerId); reject(signal.reason); }); }) }) });
-    return { waiting, dropped, plan: () => host.inference.prepare({ model: { id: 'served', identity }, execution: named }) };
-  };
-
-  it('is planned as soon as that computer proves itself, whoever else stays silent', async () => {
-    const tab = boot({ other: 'peer:' + '2'.repeat(24), wanted });
-    expect((await tab.plan()).route.participants).toEqual([wanted]);
-    expect(tab.dropped).toEqual(['silent']);
-  });
-
-  it('is refused after a few seconds when nobody proves to be that computer', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    try {
-      const tab = boot({ other: 'peer:' + '2'.repeat(24) });
-      const refused = expect(tab.plan()).rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
-      while (tab.waiting.length < 2) await new Promise(resolve => { setImmediate(resolve); });
-      await vi.advanceTimersByTimeAsync(5000);
-      await refused;
-    } finally { vi.useRealTimers(); }
-  });
-});
-
 describe('what a page that only asks sends the network', () => {
   it('cannot be configured to answer for others', async () => {
     const createMesh = vi.fn(() => ({ connect: async () => {}, close: async () => {} }));

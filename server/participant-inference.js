@@ -40,6 +40,9 @@ export function createParticipantInference({ participant, maxRuns }) {
         catch (error) { throw error?.status === 403 ? unavailable(`${error.message}.`) : error; }
         if (policy.placement !== 'network-allowed' || policy.recipients.kind === 'none') throw unavailable('This server may not send this request to any computer.');
       }
+      if (!context?.route && policy.recipients.kind === 'named' && typeof participant.hasNamedProvider === 'function'
+        && !await participant.hasNamedProvider(route.id, { modelIdentity: route.identity, adapterIdentities: partitionAdapterIdentities(route),
+          recipientIds: policy.recipients.ids, signal })) throw unavailable('No named computer serves this model.');
       return policy.recipients.kind === 'named'
         ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge }
         : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge };

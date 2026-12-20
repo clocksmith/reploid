@@ -4123,7 +4123,7 @@
     {
       "path": "self/host/tab-inference.js",
       "owner": "self",
-      "sha256": "sha256:774a1bb8aa007aaceaf88218f7d9e7c33b97707c97718bfd7b218d405245285a",
+      "sha256": "sha256:630ca6d8fe6aad749753a29ad357abb93bcd163591fb19a158e969f651117ccf",
       "imports": [
         "../config/work-profile.json",
         "../vendor/reploid/inference/index.js",
@@ -4397,7 +4397,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:2033c067cdc6e6cf00623a6893b55992a3c14f71df42f994d1984be004b92e7a",
+      "sha256": "sha256:a6451781524fed0f6af5fbda8362edbde0a87909c3f36b17118263a5efcee4b8",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5443,13 +5443,13 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:cee06758019be931eae3f26ee6948bdd04ab81aa2f427aa33e49cbde06516dee",
+      "sha256": "sha256:f10764e67bd9670bb7bc6e8cd111f20da666258ff4a3b05460259f2902c698e0",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/AskRoute-ZDKFCVNM.js",
+      "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
       "owner": "ui",
-      "sha256": "sha256:ede2d393e70ef8bebd25d3aaa3b232891f76ec3f0c163a357b7488a8a1355855",
+      "sha256": "sha256:d0a5078a0830ba2353d5452abcfa5ed9a66485c2524ff5faf7ee0ec5aa4d21f2",
       "imports": []
     },
     {
@@ -5465,15 +5465,15 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-2ARCNUE7.js",
+      "path": "ui/react/chunks/chunk-2MS22XHN.js",
       "owner": "ui",
-      "sha256": "sha256:97e59bd28f888e34e911d956f50cb0c7974344bb50f3a6f0a03151dd52892fba",
+      "sha256": "sha256:07bda1808bb34fac81019858974cdbe52dac89340591f94f3c7d60d93ef8d915",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-2N37WHPJ.js",
+      "path": "ui/react/chunks/chunk-5L5HHQMV.js",
       "owner": "ui",
-      "sha256": "sha256:c2e34b7c80f1dfb68f1a6a25474465ec3d46723de8797d863002674ea20048c3",
+      "sha256": "sha256:aad15b983fcee45fdf0c5ef0fa93bba797d13837685b9043dbd2b0b5c5ef36c1",
       "imports": []
     },
     {
@@ -5483,15 +5483,15 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-6X2AHR6B.js",
-      "owner": "ui",
-      "sha256": "sha256:2f98a7420adaa84a069d69822e75d1d7da52fb88379eeb999a707fd047789ebc",
-      "imports": []
-    },
-    {
       "path": "ui/react/chunks/chunk-7ABIGOKM.js",
       "owner": "ui",
       "sha256": "sha256:3d56823de97cd71d6f72fe93f2a53c5f5c78f813c4670c411df21cb75594b1e4",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-7JXSQUSC.js",
+      "owner": "ui",
+      "sha256": "sha256:7983061174c4df66de7b42c7b0886192f574213cb676d12600d4d855fb830153",
       "imports": []
     },
     {
@@ -5501,39 +5501,27 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-BJQPPKX4.js",
-      "owner": "ui",
-      "sha256": "sha256:dd2da4a76ef47eaf7dd4f36f2f36668f2c145a5d6c71cfcd7c1048259e9d5d59",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-CEEVUMYC.js",
-      "owner": "ui",
-      "sha256": "sha256:78b41f2bcd1bfb6cfc5a26142060a0dda362bc2568b0111b5c4210120b6740e7",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-CFYXBXKZ.js",
-      "owner": "ui",
-      "sha256": "sha256:05532a17dff58bcb4adaa5d763e268eb2ddb44d7d57cab6818337e1427bd1801",
-      "imports": []
-    },
-    {
       "path": "ui/react/chunks/chunk-CM4MB3JH.js",
       "owner": "ui",
       "sha256": "sha256:4f1ceb5113da51e4f5cb26a4c04fb23f81e0fc1aabece4053d0872499b46d459",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-EY7E7D5D.js",
+      "path": "ui/react/chunks/chunk-EBPCGMIN.js",
       "owner": "ui",
-      "sha256": "sha256:e99132b6523211b4ba7e8dee40c81b0d62cd85521efc11745c02e8c9f4082e6d",
+      "sha256": "sha256:488d6554e30c97856f0a10c24f98d2c632f411a52632223934fd2c9e80e5388b",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-F4MZDIYK.js",
+      "path": "ui/react/chunks/chunk-EIYB4546.js",
       "owner": "ui",
-      "sha256": "sha256:d7052f0205729d59bdcdd83cae93b20f8961fbbd0cbe6c6109c66e39cb60b54e",
+      "sha256": "sha256:90f7caec78ca1f449098b74406bfbeba571b4214102e8ca7e98d77b7b701b61f",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-EY7E7D5D.js",
+      "owner": "ui",
+      "sha256": "sha256:e99132b6523211b4ba7e8dee40c81b0d62cd85521efc11745c02e8c9f4082e6d",
       "imports": []
     },
     {
@@ -5555,9 +5543,15 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-H5L2VKVN.js",
+      "path": "ui/react/chunks/chunk-HF6ZQTCT.js",
       "owner": "ui",
-      "sha256": "sha256:1b9ff39704fe02e841f2d75d727316d987076b246279088709ab51f23a633bcf",
+      "sha256": "sha256:a94370d1569aed01435d278ba3c5945d9d50d4777415a09ce0fa94ddedec5945",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-HGK7K4XA.js",
+      "owner": "ui",
+      "sha256": "sha256:287fc1e27e40f81ba85a45238b753774388dff1085c3d12580d7d8402433817f",
       "imports": []
     },
     {
@@ -5567,21 +5561,39 @@
       "imports": []
     },
     {
+      "path": "ui/react/chunks/chunk-IHPTYEQZ.js",
+      "owner": "ui",
+      "sha256": "sha256:d9ee5b23cc5ed77fe6ce3360b97393bd04b8c589208084f9f0b8dc3b5a4df46d",
+      "imports": []
+    },
+    {
       "path": "ui/react/chunks/chunk-IZLE4AEZ.js",
       "owner": "ui",
       "sha256": "sha256:0850b05c14d4fa8bec023f170444799cb5018a511406558492b3f00e7f7d1aef",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-LRWFY3YC.js",
+      "path": "ui/react/chunks/chunk-JZV3WUZS.js",
       "owner": "ui",
-      "sha256": "sha256:af159fd15212cff5250f54ca3fef95c870f04675994e53e1cb8d9477cff4fe29",
+      "sha256": "sha256:cec8b2d1de8c84030db83ab52ee13aeafb2bc9b05fb37ccdf725c21a9bad44aa",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-LWUFGFHX.js",
+      "path": "ui/react/chunks/chunk-LGHHAG5J.js",
       "owner": "ui",
-      "sha256": "sha256:6eea5b0468f31850553f46f1d55b9c9ab1fe96b79b8dd8a4eddd3fe846068131",
+      "sha256": "sha256:01ea9c6ac5ea3f480a898dcd2388a4758265b7f8a378cbd830fcb65edc5dfe44",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-MARDU7BI.js",
+      "owner": "ui",
+      "sha256": "sha256:da7e209d1b1bc778f694de769f3ab347ac52f75daedd95e9d7255be8a43bf66a",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-MCFT5HOG.js",
+      "owner": "ui",
+      "sha256": "sha256:0fb1ee6d4d57618e64e9a00a38c32af3ee3bded3f7c515daeeaf8b9c3e4ef81a",
       "imports": []
     },
     {
@@ -5597,24 +5609,6 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-NAEASGLU.js",
-      "owner": "ui",
-      "sha256": "sha256:f41bdd4dd1ff3d1bd92760f024c13c2af7779e1031f209006a18e908c9995d81",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-NBFKJVAI.js",
-      "owner": "ui",
-      "sha256": "sha256:ddd69ba15ee38086d1c3b95e87ca9dbd53d568a821a0206f31a03c357f812e45",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-NI2DAGCW.js",
-      "owner": "ui",
-      "sha256": "sha256:63468967ce2d27e804afdc71c24dda8f05552f3f4ea8ecabf5ae8cbecbdfc8a7",
-      "imports": []
-    },
-    {
       "path": "ui/react/chunks/chunk-PDGLHCWO.js",
       "owner": "ui",
       "sha256": "sha256:a86002c8d75666e3429320a720a60e3a199173d61abbbaa13dc2194e3e09db95",
@@ -5627,9 +5621,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-PNCU6JC2.js",
+      "path": "ui/react/chunks/chunk-PSJZUZTN.js",
       "owner": "ui",
-      "sha256": "sha256:ec18c48035950029383e04eb2a60050fe0239f54c3f2ec6fc2340296f79bf2cb",
+      "sha256": "sha256:3ed1a9daee6840d4b6ee0daf70a04647c5ed9740540efb241e41a868425f7541",
       "imports": []
     },
     {
@@ -5639,21 +5633,21 @@
       "imports": []
     },
     {
+      "path": "ui/react/chunks/chunk-QI7HMCGK.js",
+      "owner": "ui",
+      "sha256": "sha256:2149bb12a9f565b80d9cd083623e80ee19fd8975725e26aebddab8701b70a9f1",
+      "imports": []
+    },
+    {
       "path": "ui/react/chunks/chunk-QQ75GUHE.js",
       "owner": "ui",
       "sha256": "sha256:6f069e4a0786b8b27befe414063fe70851e2b59c8297898344e57abd0db72857",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/chunk-RY3VHTYH.js",
+      "path": "ui/react/chunks/chunk-SNBXHH62.js",
       "owner": "ui",
-      "sha256": "sha256:947f367fe85da776904061617d246e71fd86871125458892b29e761983507634",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-UBBXV5MN.js",
-      "owner": "ui",
-      "sha256": "sha256:971fcb608a9dac2445cc553ea5939ae0efbd18a5864d2c6e653354a7cac50f38",
+      "sha256": "sha256:c9243ed0f5e4e692460a21253cc99a3579e78755fb051a79a08c6a0f909539c3",
       "imports": []
     },
     {
@@ -5675,21 +5669,27 @@
       "imports": []
     },
     {
+      "path": "ui/react/chunks/chunk-VMQU4G4K.js",
+      "owner": "ui",
+      "sha256": "sha256:348e9a01114bbb715a401ecfbe58543a05f8d0c7905819a4bdeabbd09f9830cf",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-VXECD2HO.js",
+      "owner": "ui",
+      "sha256": "sha256:8fe4b2aebfcf679ca0c61c363826664bda213029b3bdee3e57a2c5ce182a7907",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-X4KDFWDI.js",
+      "owner": "ui",
+      "sha256": "sha256:54b639c30f5a7e81c5a4b07d08a48b834ac5e1e8004a8f21299c0eb43027367e",
+      "imports": []
+    },
+    {
       "path": "ui/react/chunks/chunk-XAF6HSTT.js",
       "owner": "ui",
       "sha256": "sha256:accf1fa09b4d8464f71bc982babfbab9b9ce5b274f9f45046e5f9db2829fbac2",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-YAPKGDRG.js",
-      "owner": "ui",
-      "sha256": "sha256:b7a05603a4ce62aed09d5ba362a76d02d44d79fef261aafff83359ca128504e9",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-YBTMFCP4.js",
-      "owner": "ui",
-      "sha256": "sha256:eac7b944e1e89ca808a3e3bcf3102046ba917e6455172e93c3ccb306358859fd",
       "imports": []
     },
     {
@@ -5711,9 +5711,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ComputeRoute-KCPDA63Z.js",
+      "path": "ui/react/chunks/ComputeRoute-DGMYLJ7N.js",
       "owner": "ui",
-      "sha256": "sha256:2a6d584979c7281d7cbccbbc7ad7827d06a4689fe5c1c26d3b2f0845ab511a94",
+      "sha256": "sha256:30b2559680bf9c36a3fd3c678e82160210c84f067eb8086ccfdacd5af33fb9dc",
       "imports": []
     },
     {
@@ -5723,9 +5723,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ExamplesRoute-SVWISFAS.js",
+      "path": "ui/react/chunks/ExamplesRoute-OGMUBPQW.js",
       "owner": "ui",
-      "sha256": "sha256:31e862cb3695dee131ddff76c2a6d09b2076b16a0067ea8e26c3ffa1dd39b41c",
+      "sha256": "sha256:d70d8d1b37f280fb8df11ccaf90de035edf974ce1294042059a3cb9d652a0be2",
       "imports": []
     },
     {
@@ -5735,27 +5735,27 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ImproveRoute-D5677HDU.js",
+      "path": "ui/react/chunks/ImproveRoute-WMCV7PQ6.js",
       "owner": "ui",
-      "sha256": "sha256:6228d76b3130925f08f5e6914f4c4c0820484706d766a35b51c075f7b46f5886",
+      "sha256": "sha256:a701fa7b71c1ed2fe7480d9ded62c160d66eeebb6cc8bd65fb00356f604f2396",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ModelsRoute-VGDZCMCP.js",
+      "path": "ui/react/chunks/ModelsRoute-7XRINJDU.js",
       "owner": "ui",
-      "sha256": "sha256:e4148442fc8486a176b59f836bb3852daf8eda03aeb12e62abbbf9c3a8ee30da",
+      "sha256": "sha256:3c15d4ad608bd085aabd79c168ade79b6776a7ebd65806a078c2d23eccfd34e1",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/OperatorRoute-HZ7BUNES.js",
+      "path": "ui/react/chunks/OperatorRoute-2TJJVOLP.js",
       "owner": "ui",
-      "sha256": "sha256:dd217dce155082f87d6a3487d98ac850135b93e79928d2e074b35c9394c8e437",
+      "sha256": "sha256:1ae32fc106848bfb0319a7ea2bdcffacafa0bf41774310151c92030bf5708779",
       "imports": []
     },
     {
-      "path": "ui/react/chunks/RecordsRoute-GV2NIYPZ.js",
+      "path": "ui/react/chunks/RecordsRoute-3N3KJTUY.js",
       "owner": "ui",
-      "sha256": "sha256:e553dcb2e2d7ea8e3c674937b66a8fb954d3d648df007fe1ff4ff62272bf5773",
+      "sha256": "sha256:6e1539cad552e216d2763f7ed260c1ffba8e02f6fd43fa4e49274639faff2e45",
       "imports": []
     },
     {
@@ -17609,7 +17609,7 @@
     {
       "path": "vendor/reploid/inference/network.js",
       "owner": "vendor",
-      "sha256": "sha256:b932d6aed3a625ff632e3077da450e010234f5abbc4f0af2e3c2ead1bfee8d2f",
+      "sha256": "sha256:64cbcf6b272494d0a39fe75316e0bbb615f981f6287dcfc3539afaabcfa59b54",
       "imports": [
         "../artifacts/identity.js",
         "../config/index.js",
@@ -17837,6 +17837,12 @@
       "path": "vendor/reploid/mesh/jobs/requester.js",
       "owner": "vendor",
       "sha256": "sha256:356d9418fb3c8e4cfc10e3a98d7bc69c753b72a19ff84bbd6e88a62686e2ea37",
+      "imports": []
+    },
+    {
+      "path": "vendor/reploid/mesh/named-provider.js",
+      "owner": "vendor",
+      "sha256": "sha256:60da64fa876df566e4e7546a2c9026a7e3b9ad075322cf6678a1fa6fdb8f3fab",
       "imports": []
     },
     {
@@ -18251,7 +18257,7 @@
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
       "owner": "vendor",
-      "sha256": "sha256:2db0155c82a97ef90d147c89b13e7f3c2e0e91e7496e1d8f5b776b10fa38579c",
+      "sha256": "sha256:69c92e27a32e5821dfa1926d47f2bccaae7a73e6f423c2c244c6bae84166c167",
       "imports": [
         "../artifacts/generation-terminal.js",
         "../artifacts/receipt.js",
@@ -18267,6 +18273,7 @@
         "./contribution.js",
         "./generation-recovery.js",
         "./generation-settings.js",
+        "./named-provider.js",
         "./operations.js",
         "./peer-identity.js",
         "./remote-generation-requests.js",
