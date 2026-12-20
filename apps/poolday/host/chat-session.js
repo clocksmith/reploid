@@ -371,7 +371,8 @@ export function createChatSession({
     const model = receipt.requested?.model, route = receipt.route;
     // Only the server itself may answer unasked; every other computer the receipt names was approved in this run.
     const others = route?.shape === 'local' ? [] : route?.participants;
-    assert(Array.isArray(others) && others.every(participant => approved.has(participant))
+    assert(Array.isArray(others) && (route.shape === 'local' ? route.participants?.length === 0 : others.length > 0)
+      && others.every(participant => approved.has(participant))
       && (route.shape !== 'local' || !expectedRecipient) && (!expectedRecipient || others.every(participant => participant === expectedRecipient)),
     'The server answered from a computer this conversation did not approve');
     const executor = route?.shape === 'remote' && route.participants?.length === 1

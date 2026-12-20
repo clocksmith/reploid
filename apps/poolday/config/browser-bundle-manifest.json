@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652600,
-      "sha256": "sha256:c7c9d595e6dd55efcfedf565dccbfb80664affdcc574f74ffbdec8ee148fa8db"
+      "sha256": "sha256:b36672f0d46b532bca09e216b660b5205de1a58c01045aa98ee5cf3d28b05710"
     },
     {
       "path": "config/module-registry.json",
@@ -1990,8 +1990,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 78542,
-      "sha256": "sha256:fc5c9c0cbb386c1d5eefb793de988e2e212e5436ae018526c462323b7a3ffebe"
+      "byteLength": 78632,
+      "sha256": "sha256:c4ac8579d54e25d047aef6247bbc887da6e30eb8ad4e7463477c46bf39520467"
     },
     {
       "path": "host/chat-view.js",
@@ -2606,7 +2606,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:324294cda4f0ba6b4d0cbd96da015d715d1c48e77a7b291318b0ce551a88955d"
+      "sha256": "sha256:da0491e42548994c15df6228b46156068665e50eb85f4a97fde0ce4a77125029"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2851,7 +2851,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:ebaaf0acaf3f5717476e3c4e464449b12565afd3dd7b62098c016a86b4ae83c5"
+      "sha256": "sha256:f37f2108127d923d4db6e81319f808c0b2471b5a0d371d2218fa9abde857ee0e"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4380,8 +4380,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 909769,
-      "sha256": "sha256:4d229fd4b895a1ed7bab0595cc5b9552d618d2b84d8bbcd5ba6ca318d35d297f"
+      "byteLength": 909831,
+      "sha256": "sha256:64309bd426bc1410b2b0d0adbb06318b20644f8a0244d444b966ad81be11ffbe"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:55efc0feb546a663d7a699614b21de5bbfd143dc2e215858361cd3b5c08c1189"
+  "bundleHash": "sha256:de61ac866fa9abf2c04516789b208e0be4476aa7c946d51fd6ef6048a7ef36d3"
 }

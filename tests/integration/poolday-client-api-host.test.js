@@ -110,6 +110,19 @@ it('refuses an answer from a computer the server never asked the page to approve
   expect(session.getState().threads[0].messages.at(-1)?.content).not.toBe('unasked');
 });
 
+it('refuses a remote answer whose receipt names no computer', async () => {
+  const { inference } = await serverInference(async () => answer('never'));
+  let planId;
+  const empty = { ...inference, prepare: async (...args) => { const plan = await inference.prepare(...args); planId = plan.id; return plan; },
+    run: async ({ requestId }) => ({ events: (async function* () {})(), cancel() {}, result: Promise.resolve({ requestId, attemptId: 'a', status: 'completed',
+      output: { text: 'nobody', stopReason: 'eos-token' }, usage: null, settlement: null,
+      executionReceipt: { status: 'completed', planId, requestId, requested: { model: { id: model.id, identity: model.identity, adapterIdentities: [] } },
+        route: { shape: 'remote', participants: [] } } }) }) };
+  const { session, thread } = await networkSession(empty);
+  const sent = await session.send(thread, 'Count to two.');
+  expect(sent.error).toMatch(/did not approve/);
+});
+
 it('a lost connection fails the answer once, with nothing left unhandled', async () => {
   const { inference } = await serverInference(async () => answer('never'));
   const unhandled = [];
