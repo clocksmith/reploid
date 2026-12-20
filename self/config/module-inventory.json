@@ -4413,7 +4413,7 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:a6451781524fed0f6af5fbda8362edbde0a87909c3f36b17118263a5efcee4b8",
+      "sha256": "sha256:0a2b23a248d241b4c1fd4dd56d851d7117d351c7af930c346c9256e4421177a0",
       "imports": [
         "../capabilities/communication/library-adapter.js",
         "../config/doppler-local-models.js",
@@ -5459,7 +5459,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:9bdce21d0fc68a620bf5434394525ddadf676df253235feb7f0572b84e41e214",
+      "sha256": "sha256:04d32d279e290e279d571473a64cef14162d876a37be0673d917d6aba4495a7d",
       "imports": []
     },
     {

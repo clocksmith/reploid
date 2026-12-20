@@ -831,7 +831,6 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, open
       return discovery ? discovery.discover(modelIdentity, { signal, adapterIdentities }) : false;
     },
     getIntroductions: () => consumerTransport?.getIntroductions?.() || null,
-    getPartitionState: () => partitionMesh?.getState() || null,
     /** This browser's readiness records as a CLI input document, or null without storage. */
     exportReadiness: () => readinessStore?.export() ?? null,
     /** The network (room) this swarm joins; remote permissions are bound to it. */

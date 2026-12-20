@@ -17,7 +17,7 @@
   "counts": {
     "apps/poolday": 358,
     "self": 476,
-    "shared": 1674,
+    "shared": 1675,
     "packages/reploid/src": 257
   },
   "pendingMoves": 0,
@@ -3200,6 +3200,12 @@
       "source": "apps/poolday/host/work-session.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/work-swarm.d.ts",
+      "source": "shared/host/work-swarm.d.ts",
+      "owner": "shared",
+      "basis": "Describes host/work-swarm.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/work-swarm.js",

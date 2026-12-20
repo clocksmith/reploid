@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652600,
-      "sha256": "sha256:e40e1fc0981fa4503f35a3f67e6b4200c8a89e052b0021e1e3b9a3b511cbab12"
+      "sha256": "sha256:0e6d727fcb373ae25d5974c935ce9611f4b4ca607b134b091d6e689b7e4b4dcb"
     },
     {
       "path": "config/module-registry.json",
@@ -2575,8 +2575,8 @@
     },
     {
       "path": "host/work-swarm.js",
-      "byteLength": 74534,
-      "sha256": "sha256:a6451781524fed0f6af5fbda8362edbde0a87909c3f36b17118263a5efcee4b8"
+      "byteLength": 74470,
+      "sha256": "sha256:0a2b23a248d241b4c1fd4dd56d851d7117d351c7af930c346c9256e4421177a0"
     },
     {
       "path": "host/work-task.js",
@@ -2606,7 +2606,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:f10e3c64b74eeaae986d31ca8895ebb49c91a994bace9ba1becf689d5a114af8"
+      "sha256": "sha256:f1acdce4157737074d98aa5926c634db72955b0a58f3c792a91a3c4fbed43f5b"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2851,7 +2851,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:f2e6ea91637a48ff52f7273724b11b7b547bb0d0f4e4d787577841539063ea66"
+      "sha256": "sha256:15e4f5214e4059497ac9d4e317f59623d926f8f14cc94f9fe8898c6ef4013f80"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4380,8 +4380,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 907334,
-      "sha256": "sha256:9bdce21d0fc68a620bf5434394525ddadf676df253235feb7f0572b84e41e214"
+      "byteLength": 907292,
+      "sha256": "sha256:04d32d279e290e279d571473a64cef14162d876a37be0673d917d6aba4495a7d"
     },
     {
       "path": "ui/react/chunks/AskRoute-SL3R5T25.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:5aa5d8c8590099b9f55d6e4496e368dab278090e4e19193ac409b9aceebf44e4"
+  "bundleHash": "sha256:da41949cd1ef5fd91bc0b853ffcbef8b1ff01457eb432b08d70d3ad2c350b782"
 }
