@@ -67,7 +67,8 @@ code includes:
 It is not a separate product. The site and public docs call the product Reploid.
 This is the one definition. Other documents that use the name mean this.
 
-**Zero** and **X** name the separate agent workspaces in `self/`.
+**Zero** and **X** are research workspace surfaces in `self/`. Zero is the base
+agent; X adds optional upgrades. See [architecture vocabulary](#architecture-vocabulary).
 
 ## 2. One request
 
@@ -129,6 +130,94 @@ Owners: [signed receipt primitives](../packages/reploid/src/artifacts/receipt.js
 Peer replication and independently replayed summaries remain proposed. The
 current [browser counters](../apps/poolday/host/contribution-history.js) summarize
 retained local records; they are not a mesh-wide audited total.
+
+## Architecture vocabulary
+
+A single thing can have several descriptions, but the descriptions answer
+different questions. Poolday is a product surface, browser tab is a form,
+`@reploid/core` is a package, and split inference is a capability. None of
+those names tells you what a particular caller is allowed to do.
+
+| Term | Use it for | Reploid example |
+| --- | --- | --- |
+| **Node** | A boundary of ownership with a contract and explicit dependencies. A node can share a process or repository with others; it is not necessarily deployed alone. | Doppler owns model computation. Reploid owns placement and execution lifecycle. Neither reaches into the other's private state. |
+| **Module** | A code unit with a defined interface and dependencies. A module can be internal, exported, or registered in a runtime. Its existence grants no permission. | `AgentLoop` is a module in the [runtime registry](../self/config/module-registry.json); it is not an app or a plugin. |
+| **Package** | A versioned distribution of modules with declared public entry points. A path that happens to resolve is not public API. | `@reploid/core` and `dopplerx` have package exports. The generated copy under `shared/vendor/` is not another owner. |
+| **Surface** | A way a person or client interacts with the system. A route or UI may be replaceable without changing the underlying behavior. | Poolday chat, `/zero`, `/x`, and `/browse` are surfaces. CLI and HTTP are entry points, not more forms of Reploid. |
+| **Feature** | Something a person can do or see. It may compose multiple capabilities and modules. A flag can control rollout but cannot authorize the work. | Show the reader a page, its sources, and its status. That can use fetch, extract, or an eligible search provider. |
+| **Capability** | Named behavior a host or engine can actually offer through a contract. A declared capability is not proof that a specific machine can deliver it now, and it is not permission to call it. | Whole-model generation, split execution, model storage, browsing, and local adapter training have different providers and prerequisites. |
+| **Grant** | Permission for a caller to perform an action within a defined scope. The owner of the resource checks it at the call. | Permission to read one tab or contact named peers is not permission to submit forms, use another tab, or disclose to any peer. |
+| **API / contract** | The callable operations, data, errors, lifecycle and guarantees that consumers may depend on. A protocol specifies the versioned messages and behavior across peers. | The [inference API](API.md#inference-api-reploidcoreinference) specifies the requester contract; WebRTC carries peer messages but does not define their meaning. |
+| **Port / adapter** | A port is the interface a consumer needs. An adapter translates that interface to one implementation. Only the adapter should know a provider's private conventions. | A host's engine adapter translates model operations to Doppler. Supplying an alternative implementation does not imply that implementation supports split execution. |
+| **Plugin** | A registered extension that contributes behavior through a host's extension points with a declared version, capabilities and lifecycle. It gets host-supplied ports, not implicit access to internals. | The [existing activity plugin](plugin-architecture.md) for model imitation supplies rules and a projection. Its engine currently accepts trusted bundled definitions; registration is not a sandbox. |
+| **Extension point** | An explicit place to add or substitute something under an owning contract. | A hook that registers a tool using a granted port. A new module reaching directly into the runtime to replace a private method is not an extension point. |
+| **Profile** | A named selection of modules, extensions and defaults. It is configuration, not a fork, a deployment or an entitlement. | The Zero base and the X selection at `spark` boot the same base. |
+| **Upgrade** | An opt-in addition or migration from one profile level to another, with a version, dependencies and a rollback story. It can install plugins, but is not itself a plugin or a grant. | X's `reflection`, `cognition`, `substrate`, and `full` levels select modules and exposed tools on top of `spark`. |
+| **Override** | An explicit replacement of a default value or existing implementation at a declared point, with known scope and precedence. It cannot change its own authority. | A per-request output limit capped by host policy or a Doppler pipeline override. X upgrades should not shadow or fork Zero modules. |
+| **Instance** | One running or saved workspace with its own state and authority. | A Zero or X instance has its own editable source and recovery history. A profile change cannot make it inherit Poolday's data, credentials or credits. |
+
+### Zero, X, and browsing
+
+**What exists.** [Zero](../self/zero/boot.js) boots the minimal agent capsule.
+[X at `spark`](../self/host/boot-x.js) boots that same capsule with an upgrade
+selector. Higher levels load the upgraded substrate and select modules through
+[Genesis levels](../self/config/genesis-levels.json) and tools through
+[upgrade tool surfaces](../self/config/lab-upgrades.js). The
+[extension contract](x/zero-extension.json) checks that X adds rather than
+forks or shadows Zero. This does not mean higher modes use an identical boot
+path today. The [node map](../INTENT.md#nodes) lists ownership surfaces; it
+doesn't require two unrelated agent engines. The map's separate-origin target
+and the [research firewall](../self/INTENT.md#invariants-that-must-survive-redesigns)
+still apply. A shared codebase is not a shared trust boundary.
+
+**Recommended architecture.** Keep Zero as the base agent runtime/profile
+and X as an opt-in profile assembled from upgrades. Make individual extensions
+plug in when they have a scoped lifecycle and ports. Zero could be embedded by
+a shell at a workspace extension point, but it hosts its own agent loop and
+editable state; it is not a plugin of today's deterministic research activity
+engine. Don't force either workspace through that engine to make the labels
+match. Enforce the instance boundary independently of the profile. Upgrading
+an instance should not grant external access, copy another workspace's private
+state, or waive Genesis rollback and audit protections.
+
+**Browsing is a capability; `/browse` is a surface.** The
+[`/browse` entry page](../self/browse.html) is a reading UI. The target is for
+authorized callers to use browsing through host ports whether that page is
+open or not. Keep fetching/reading, search, remote browser control, and
+mutating actions distinct in the API: one grant should not imply another.
+The [browser search implementation](../apps/poolday/host/browser-search.js)
+is one existing input to that design, not proof that every host offers the
+same browsing tools.
+
+### What is already connected, and what to make interchangeable next
+
+- **Keep the working inference seam.** Browser chat, the Node CLI, SDK
+  consumers and the optional HTTP text routes already share
+  [`@reploid/core/inference`](API.md#inference-api-reploidcoreinference).
+  Consumers are not starting from four cloned inference APIs. This does not
+  give them a shared API for all workspace state, browsing, or agent work.
+- **Finish the engine seam.** The browser tab and Node server already use
+  [browser](../shared/engine/doppler-browser.js) and
+  [Node](../server/engine/doppler.js) adapters for the
+  [engine contract](../packages/reploid/src/engine/index.d.ts). Doppler owns
+  numerical execution, artifacts, and model semantics. Reploid owns grants,
+  placement, lifecycle, and receipts. Replace private Doppler paths or frozen
+  URL exceptions with public entries or host-owned ports; avoid an adapter
+  that simply re-exports the engine's internal tree. A host reports missing
+  capabilities explicitly instead of falling back to a different route,
+  model, or reader set.
+- **Prove one Client API operation end to end before widening it.** Take a
+  conversation action such as start, stream, cancel and reconnect. Run the
+  same consumer behavior against both backends using small, explicit ports;
+  check the same events, error shapes, ownership and permissions. A
+  [Poolday session object](../apps/poolday/host/product-session.js) or an
+  OpenAI-shaped HTTP route is not the complete Client API.
+- **Compose surfaces over the same contracts.** Poolday owns the exchange UI;
+  Zero and X own research workspaces; `/browse` owns a reading view. Move
+  one consumer at a time without borrowing another surface's state. Prove
+  profile switching, missing grants, and rollback independently of route
+  URLs and origins. Keep the real cross-machine handoff gates separate from
+  the architecture and avoid requiring a physical phone.
 
 ## Terms used in code
 
