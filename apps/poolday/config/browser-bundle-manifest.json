@@ -1486,7 +1486,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 652562,
-      "sha256": "sha256:19ad5616f87e9d5b87e53bdbb744a4517ea9a51675436f8e8471176362106736"
+      "sha256": "sha256:87c289f71904ed1111d1d783ba3bcf405acd1325cbf4171cc8a28e0dfba1335b"
     },
     {
       "path": "config/module-registry.json",
@@ -2825,8 +2825,8 @@
     },
     {
       "path": "manifest.js",
-      "byteLength": 13801,
-      "sha256": "sha256:a5163446c1926e8fe309a5817555ed8992b578427a6bf5c541b9b4a94f8bc249"
+      "byteLength": 13301,
+      "sha256": "sha256:a85e24500bcb4deaf383529a6b4eeab5baef18cefed05b546aa0e55bd02a28e4"
     },
     {
       "path": "personas/config.json",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:bff6e652166c86d5b9197bb1f197d76334c007a452fe1dcc02332646f84ba598"
+  "bundleHash": "sha256:77ce4ab7af6cf224baab2557eb113f008588a395afd0272d8588c51223223c57"
 }

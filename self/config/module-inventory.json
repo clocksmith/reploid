@@ -4525,7 +4525,7 @@
     {
       "path": "self/manifest.js",
       "owner": "self",
-      "sha256": "sha256:a5163446c1926e8fe309a5817555ed8992b578427a6bf5c541b9b4a94f8bc249",
+      "sha256": "sha256:a85e24500bcb4deaf383529a6b4eeab5baef18cefed05b546aa0e55bd02a28e4",
       "imports": [
         "./boot-spec.js",
         "./config/tool-surfaces.js",

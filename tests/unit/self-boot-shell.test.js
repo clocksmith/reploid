@@ -151,6 +151,12 @@ describe('self-first boot shell', () => {
     expect(SELF_SOURCE_MIRRORS.every(({ webPath }) => !webPath.startsWith('/src/'))).toBe(true);
   });
 
+  it('mirrors no Poolday product file into the self view', async () => {
+    const { openBrowserTree } = await import('../../server/browser-tree.js');
+    const tree = await openBrowserTree();
+    expect(SELF_SOURCE_MIRRORS.filter(({ webPath }) => tree.owner(webPath.slice(1)) === 'apps/poolday')).toEqual([]);
+  });
+
   it('provides a root service worker wrapper', () => {
     const wrapper = readRepoFile('self/sw.js');
     expect(wrapper).toContain("importScripts(`/host/sw-module-loader.js${suffix}`);");
