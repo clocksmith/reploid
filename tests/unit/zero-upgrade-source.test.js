@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import manifest from '../../self/config/vfs-manifest.json' with { type: 'json' };
-import catalog from '../../shared/config/self-source-catalog.json' with { type: 'json' };
+import catalog from '../../self/config/self-source-catalog.json' with { type: 'json' };
 import { getCurrentReploidStorage } from '../../shared/instance.js';
 import { LAB_UPGRADE_STORAGE_KEY } from '../../self/config/lab-upgrades.js';
 import { pickBootSeedFiles } from '../../self/config/boot-seed.js';

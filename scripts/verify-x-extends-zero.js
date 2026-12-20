@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import { openBrowserTree } from '../server/browser-tree.js';
-import { getToolNamesForMode } from '../shared/config/tool-surfaces.js';
+import { getToolNamesForMode } from '../self/config/tool-surfaces.js';
 import { LAB_UPGRADE_LEVELS, LAB_UPGRADE_TOOL_SURFACE_IDS } from '../self/config/lab-upgrades.js';
 import { collectSelfSource } from './build-self-source.js';
 

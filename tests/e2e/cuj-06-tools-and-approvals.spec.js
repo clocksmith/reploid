@@ -4,7 +4,7 @@ import { checkAbsentModel, checkBlockedPages, checkHostedRoute, checkLocalAgent,
 import { readFile } from "node:fs/promises";
 import { readServedText, readServedHarnessFile } from "../helpers/served-browser-files.js";
 import { resolveServedFile } from "../../server/browser-roots.js";
-import { getToolNamesForMode } from "../../shared/config/tool-surfaces.js";
+import { getToolNamesForMode } from "../../self/config/tool-surfaces.js";
 import { LAB_UPGRADE_TOOL_SURFACE_IDS } from "../../self/config/lab-upgrades.js";
 import { LAB_ROUTE_CASES, awakenWithoutGoal, bootLegacyLabInstance, bootRouteWithServiceWorker, executeToolResult, readInstanceVfs, sanitizeInstanceId, selectLabUpgradeBeforeBoot } from "./reploid-lab-helpers.js";
 

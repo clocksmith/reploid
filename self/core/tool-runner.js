@@ -10,7 +10,7 @@ import { verifiedToolSource } from './create-tool.js';
 import { isProtectedBoundaryTarget, sha256, verifiedPromotedToolSource } from './promotion-policy.js';
 import { isSecurityEnabled } from './security-config.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../shared/instance.js';
-import { getToolNamesForMode } from '../../shared/config/tool-surfaces.js';
+import { getToolNamesForMode } from '../config/tool-surfaces.js';
 
 import { filterToolDepsForTool, normalizeToolCapabilities } from './tool-capabilities.js';
 export { filterToolDepsForMode, filterToolDepsForTool } from './tool-capabilities.js';

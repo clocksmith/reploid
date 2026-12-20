@@ -4,7 +4,7 @@
   "check": "scripts/verify-x-extends-zero.js",
   "extensionPoints": [
     "self/host/boot-x.js: boots Zero's capsule at spark with the Optional upgrades selector and delegates to kernel/boot.js only when an upgrade above spark or a pre-capsule legacy instance is present",
-    "self/config/lab-upgrades.js LAB_UPGRADE_TOOL_SURFACE_IDS: the tool surfaces each X upgrade level adds, passed to shared/config/tool-surfaces.js as surfaceIds",
+    "self/config/lab-upgrades.js LAB_UPGRADE_TOOL_SURFACE_IDS: the tool surfaces each X upgrade level adds, passed to self/config/tool-surfaces.js as surfaceIds",
     "self/config/genesis-levels.json: the modules each X upgrade level adds"
   ],
   "divergences": [

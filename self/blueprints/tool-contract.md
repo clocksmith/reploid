@@ -5,7 +5,7 @@
 The tabula-rasa runtime exposes a small primitive tool surface.
 
 The [Zero kernel prompt](../prompts/kernel.md#primitive-tools) owns the primitive tool table.
-The executable allowlist is [`shared/config/tool-surfaces.js`](../../shared/config/tool-surfaces.js), served at `/config/tool-surfaces.js`. Zero and X at the `spark` level expose only `CreateTool`; the Reploid surface and X at `reflection` or higher add the `promotion` surface (`Promote`).
+The executable allowlist is [`self/config/tool-surfaces.js`](../config/tool-surfaces.js), served at `/config/tool-surfaces.js`. Zero and X at the `spark` level expose only `CreateTool`; the Reploid surface and X at `reflection` or higher add the `promotion` surface (`Promote`).
 
 `CreateTool` has two behaviors, chosen by `isMinimalLabMode` in [`self/config/lab-upgrades.js`](../config/lab-upgrades.js) (Zero or X at the `spark` level):
 

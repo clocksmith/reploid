@@ -15,7 +15,6 @@ import {
 import {
   SEQUENCE_ALPHABETS, SEQUENCE_PUBLIC_SENSITIVITY, getMaxPublicSequenceLength, isSequenceWorkload, normalizeSequenceInput
 } from '../../../../shared/pool/sequence-workload.js';
-import { LAB_SURFACE_IDS, SURFACE_INTENTS } from '../../../../shared/config/surface-intents.js';
 import { POOLDAY_NAME, ROUTE_COPY, choosePooldayAskPlaceholderForLane } from '../../ui/pool-home/constants.js';
 import { isErrorResult } from '../../ui/pool-home/run-result-format.js';
 import { compactHash, safeJsonStringify } from '../../ui/pool-home/view-markup.js';
@@ -37,13 +36,18 @@ import {
 } from './run-result.js';
 import documentPolicy from '../../pool/document-search-policy.json' with { type: 'json' };
 
+const LAB_EXPERIMENTS = Object.freeze([
+  Object.freeze({ id: 'zero', label: 'Zero', href: '/zero' }),
+  Object.freeze({ id: 'x', label: 'X', href: '/x' })
+]);
+
 /** What the page shows above the task: its name, its promise and the experiments it links to. */
 export function examplesPageCopy() {
   return {
     name: POOLDAY_NAME,
     body: ROUTE_COPY.examples.body,
     recordsHref: `/records?room=${encodeURIComponent(getPeerRoomId())}`,
-    experiments: LAB_SURFACE_IDS.map(id => ({ id, label: SURFACE_INTENTS[id].label, href: SURFACE_INTENTS[id].route }))
+    experiments: LAB_EXPERIMENTS.map(entry => ({ ...entry }))
   };
 }
 

@@ -2,7 +2,7 @@
 
 **Classification:** Index & Meta Contract
 
-`Promote` ([`self/tools/Promote.js`](../tools/Promote.js)) is the model-visible request path for durable `/self` changes on every surface that exposes it: Reploid, and X at the `reflection` level or higher ([`shared/config/tool-surfaces.js`](../../shared/config/tool-surfaces.js)).
+`Promote` ([`self/tools/Promote.js`](../tools/Promote.js)) is the model-visible request path for durable `/self` changes on every surface that exposes it: Reploid, and X at the `reflection` level or higher ([`self/config/tool-surfaces.js`](../config/tool-surfaces.js)).
 
 One exception exists in code. In minimal Zero/X (`spark`), which has no `Promote`, `CreateTool` installs a verified, replayed new tool directly at `/self/tools/<Name>.js` without calling `Promote`. It refuses existing or protected targets ("requires promotion") and quarantines validator targets. See [`tool-contract.md`](tool-contract.md) and `activateZeroTool` in [`self/core/create-tool.js`](../core/create-tool.js).
 

@@ -1,7 +1,7 @@
 /** Explicit optional X extensions of the minimal Zero source image. */
 import activeSource from './self-source-manifest.json' with { type: 'json' };
 import { getCurrentReploidStorage } from '../../shared/instance.js';
-import { ZERO_TOOL_SURFACE_IDS } from '../../shared/config/tool-surfaces.js';
+import { ZERO_TOOL_SURFACE_IDS } from './tool-surfaces.js';
 import {
   getSelectedLabUpgradeLevel,
   LAB_UPGRADE_LEVELS,

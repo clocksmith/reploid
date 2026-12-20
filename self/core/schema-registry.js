@@ -6,7 +6,7 @@ import fileToolSchemas from '../config/file-tool-schemas.json' with { type: 'jso
  * Integrates with SchemaValidator for runtime type safety.
  */
 
-import { getToolNamesForMode } from '../../shared/config/tool-surfaces.js';
+import { getToolNamesForMode } from '../config/tool-surfaces.js';
 
 const SchemaRegistry = {
   metadata: {

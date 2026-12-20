@@ -117,7 +117,7 @@
       "implementationPaths": [
         "self/tools/CreateTool.js",
         "self/core/tool-runner.js",
-        "shared/config/tool-surfaces.js"
+        "self/config/tool-surfaces.js"
       ],
       "testPaths": [
         "tests/e2e/cuj-06-tools-and-approvals.spec.js",

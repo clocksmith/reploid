@@ -18,7 +18,7 @@ Serve replo.id: shared models first, independent conversations, and secondary de
 ## Contracts
 
 Inputs:
-- Surface selection from [surface intents](../../shared/config/surface-intents.js) and [shared browser code](../../shared/CATSCAN.md).
+- Shared contracts and browser code from [shared browser code](../../shared/CATSCAN.md).
 
 Outputs:
 - replo.id routes through [index.html](index.html) and the Poolday UI bundle ([bundle](ui/react/app.js)), built from [apps/poolday-ui](../poolday-ui/CATSCAN.md).

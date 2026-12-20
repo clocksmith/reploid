@@ -15,7 +15,7 @@
 
 **Prerequisites:** [0x000003](0x000003-core-utilities-and-error-handling.md) (Utils), [0x000011](0x000011-advanced-storage-backend-indexeddb.md) (VFS), [0x00004F](0x00004F-event-bus-infrastructure.md) (EventBus), [0x000040](0x000040-verification-manager.md) (VerificationManager)
 
-**Affected Artifacts:** `self/core/tool-runner.js`, `self/core/tool-capabilities.js`, `self/core/vfs-module-loader.js`, `shared/config/tool-surfaces.js`, `self/tools/*.js`
+**Affected Artifacts:** `self/core/tool-runner.js`, `self/core/tool-capabilities.js`, `self/core/vfs-module-loader.js`, `self/config/tool-surfaces.js`, `self/tools/*.js`
 
 ---
 
@@ -32,7 +32,7 @@
 `ToolRunner` has no built-in tools. Every tool is a VFS module (`tool-runner.js:62`):
 
 - `init()` / `refresh()` (`loadDynamicTools`) unloads previous dynamic tools and scans `/tools/` and `/self/tools/`. `/tools/` files are loaded only if their name is in the surface allowlist; every `/self/tools/` file is loaded and allowed. Test files (`.test.`, `.spec.`, `.integration.`) are skipped, and minimal lab modes skip `Promote`.
-- The allowlist is `getToolNamesForMode(mode, ...)` from `shared/config/tool-surfaces.js` plus names added with `allow(name)`. The Zero seed surface is `CreateTool` only.
+- The allowlist is `getToolNamesForMode(mode, ...)` from `self/config/tool-surfaces.js` plus names added with `allow(name)`. The Zero seed surface is `CreateTool` only.
 - A tool module exports a default function or `tool.call`, and optionally `tool.description`, `tool.inputSchema` and `tool.capabilities` / `tool.zeroCapabilities`. The schema is registered with `SchemaRegistry`. A module whose source contains `ToolRunner.run` is refused.
 - Modules are imported through `loadVfsModule` (`self/core/vfs-module-loader.js`) as Blob module URLs. The runner passes `expectedSha256` when it has one, so a pinned load fails on any byte change, but it does not pass `verify: true`; a tool is statically verified when it is created ([0x000015](0x000015-dynamic-tool-creation.md)), not again when it is loaded.
 - `loadPath(path)` accepts only installed `/self/tools/*.js` paths and rejects `..`.

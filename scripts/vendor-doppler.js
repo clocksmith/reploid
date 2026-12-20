@@ -1,8 +1,27 @@
 #!/usr/bin/env node
-import { readFileSync, existsSync, mkdirSync, copyFileSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { readFileSync, existsSync, mkdirSync, copyFileSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
+
+function walkDir(dir, rel = '') {
+  const out = [];
+  for (const entry of readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+    const name = rel ? `${rel}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...walkDir(dir, name));
+    else if (entry.isFile()) out.push(name);
+  }
+  return out;
+}
+
+function removeEmptyDirs(dir) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const child = path.join(dir, entry.name);
+    removeEmptyDirs(child);
+    if (readdirSync(child).length === 0) rmSync(child, { recursive: true, force: true });
+  }
+}
 
 const root = path.resolve(import.meta.dirname, '..');
 const browserAssets = JSON.parse(readFileSync(path.join(root, 'scripts/doppler-browser-assets.json')));
@@ -48,6 +67,33 @@ try {
     }
     rmSync(file);
   }
+  // Drop TypeScript declarations and Node-only CLI/tool files never loaded by browsers.
+  for (const rel of walkDir(staging)) {
+    if (rel.endsWith('.d.ts') || rel.startsWith('src/cli/') || rel.startsWith('tools/')) {
+      rmSync(path.join(staging, rel), { force: true });
+    }
+  }
+  // When vendoring a full package inside the repository, retain only the browser runtime
+  // closure plus required package metadata so unserved source files are not checked into git.
+  const hostingHelper = path.join(root, 'scripts/hosting-file-set.js');
+  const browserEntries = ['src/index.js', 'src/partitions.js', 'src/training-browser.js', 'src/tooling-exports.browser.js', 'src/tooling-exports/storage.js', 'src/tooling-exports/runtime.js'];
+  if (existsSync(hostingHelper) && browserEntries.every(e => existsSync(path.join(staging, e)))) {
+    const { collectModuleClosure } = await import(hostingHelper);
+    const files = walkDir(staging);
+    const seeds = new Set(browserEntries);
+    for (const name of files) {
+      if (name.startsWith('src/gpu/') && (name.endsWith('.wgsl') || name.endsWith('.js'))) seeds.add(name);
+      if (/^src\/config\/(runtime|platforms|kernels)\//.test(name) && name.endsWith('.json')) seeds.add(name);
+    }
+    const keep = await collectModuleClosure({ root: staging, entries: seeds, available: new Set(files) });
+    for (const meta of ['package.json', 'LICENSE', 'src/version.js', 'src/config/kernels/registry.json']) {
+      if (existsSync(path.join(staging, meta))) keep.add(meta);
+    }
+    for (const name of files) {
+      if (!keep.has(name)) rmSync(path.join(staging, name), { force: true });
+    }
+  }
+  removeEmptyDirs(staging);
   if (existsSync(target)) renameSync(target, backup);
   try { renameSync(staging, target); replaced = true; }
   catch (error) {

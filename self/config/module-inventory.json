@@ -3437,9 +3437,8 @@
     {
       "path": "self/host/decisions/examples.js",
       "owner": "self",
-      "sha256": "sha256:413fe58cc6c070dbac34bf86af1939fa046aea636954693ec316f4af967e7819",
+      "sha256": "sha256:5e7f31d26592bc0e9dcde2ff0bbdea4ae4457584515c65ae7af67590495a2b15",
       "imports": [
-        "../../config/surface-intents.js",
         "../../pool/document-search-policy.json",
         "../../pool/model-contract.js",
         "../../pool/peer-rendezvous.js",
@@ -5435,7 +5434,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a405e8de37e820727a66bdf0b0be838f78991f5020b083d4fd5e3c10302c419e",
+      "sha256": "sha256:353e938b3f57d58c2cd26732744e83287998847477172fb71c6b73bf166966f5",
       "imports": []
     },
     {
@@ -5727,9 +5726,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ExamplesRoute-7PZQHN43.js",
+      "path": "ui/react/chunks/ExamplesRoute-V3HAH67K.js",
       "owner": "ui",
-      "sha256": "sha256:e2492170312eb5ce308aa5ef21443cf73ebdaa62dab4ece3544c7a6f0942d3ef",
+      "sha256": "sha256:0abdf19e4bdb1a9696c0fa236ab5a0bfbf99c08b410cd1662922a96e48f09646",
       "imports": []
     },
     {
@@ -5869,230 +5868,6 @@
       "imports": []
     },
     {
-      "path": "vendor/doppler/0.2.14/src/capsule-runtime.js",
-      "owner": "vendor",
-      "sha256": "sha256:9f423a3fef653096c6407adec321b1d3fddc87e40385fe94e16316922d3ef2ae",
-      "imports": [
-        "./client/runtime/capsule-operation-stream.js",
-        "./client/runtime/composition-root.js",
-        "./client/runtime/fetch-capsule-artifact-store.js",
-        "./config/choice-scoring.js",
-        "./config/embedding-contract.js",
-        "./config/generation-contract.js",
-        "./config/target-sequence-scoring.js",
-        "./version.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/argument-contract.js",
-      "owner": "vendor",
-      "sha256": "sha256:4ae363f75348b43810ad5deb2b77bc7588c69ccd30418ad9174543563f54620b",
-      "imports": [
-        "../tooling/command-api.js",
-        "./cli-model-resolution.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/browser-report-output.js",
-      "owner": "vendor",
-      "sha256": "sha256:88edef36947d8ccffd43916254595718d2089e7fbfdd50820a3236b21a165650",
-      "imports": [
-        "../formats/plain-object.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/cli-model-resolution.js",
-      "owner": "vendor",
-      "sha256": "sha256:055b862dab18be1a09d6ffd3ee352256aea3463906c4ffc54e65c1d914565043",
-      "imports": [
-        "../storage/hf-resolve-url.js",
-        "../tooling/hf-registry/catalog-io.js",
-        "node:crypto",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/cli-output.js",
-      "owner": "vendor",
-      "sha256": "sha256:f5adb9eedb714a3169d1e37d7224feb3e286ebca3224f9f9819969d08adf8353",
-      "imports": [
-        "../client/inspection.js",
-        "../config/runtime.js",
-        "../tooling/command-envelope.js",
-        "node:fs/promises",
-        "node:path",
-        "node:util"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/commands/bundle.js",
-      "owner": "vendor",
-      "sha256": "sha256:ca093ac5987fc214c12be660929fb42edc12d0d1ef58b22762e2be967475598d",
-      "imports": [
-        "../../formats/plain-object.js",
-        "../../tooling/command-api.js",
-        "../../tooling/node-browser-command-runner.js",
-        "../../tooling/node-command-runner.js",
-        "../browser-report-output.js",
-        "../cli-model-resolution.js",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/doppler-cli.js",
-      "owner": "vendor",
-      "sha256": "sha256:d30354c4baf0da5a8279cb718302cd20da88973a932231822646412d642028c7",
-      "imports": [
-        "../formats/plain-object.js",
-        "../tooling/command-api.js",
-        "../tooling/program-bundle.js",
-        "./argument-contract.js",
-        "./cli-model-resolution.js",
-        "./cli-output.js",
-        "./commands/bundle.js",
-        "./output/manifest.js",
-        "./runtime-profiles.js",
-        "node:fs",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/doppler-quickstart.js",
-      "owner": "vendor",
-      "sha256": "sha256:b0d2091237c6673164cf2b750594c56eb7e98a9ff97363d0396fbb4e734415ae",
-      "imports": [
-        "../client/doppler-registry.js",
-        "../index.js",
-        "node:fs",
-        "node:fs/promises",
-        "node:path",
-        "node:process",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/doppler-serve.js",
-      "owner": "vendor",
-      "sha256": "sha256:561f057763f9866d4a6a35a9c8e8b8e698c43446f6f924cd5a776d063399bb51",
-      "imports": [
-        "../client/doppler-api.js",
-        "../client/doppler-registry.js",
-        "../index.js",
-        "./serve/prefix-cache.js",
-        "./serve/receipt.js",
-        "node:fs",
-        "node:http",
-        "node:path",
-        "node:process",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/output/manifest.js",
-      "owner": "vendor",
-      "sha256": "sha256:84572f0971a95a8297bee31b3c38615ad888c1d796cad5904adad185f355ccb0",
-      "imports": [
-        "../../formats/plain-object.js",
-        "../../tooling/command-api.js",
-        "../../tooling/command-envelope.js",
-        "../cli-model-resolution.js",
-        "../commands/bundle.js",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/runtime-profiles.js",
-      "owner": "vendor",
-      "sha256": "sha256:9826e774d1fad293f41f9d51cfbe1e66bcab5e62f2ee14a4af7331fe84e99137",
-      "imports": [
-        "../formats/plain-object.js",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/serve/prefix-cache.js",
-      "owner": "vendor",
-      "sha256": "sha256:ecf3945f5db785307dc9af0257332d13875386fe60b2dc4d66cfae78112bc96b",
-      "imports": [
-        "node:crypto"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/cli/serve/receipt.js",
-      "owner": "vendor",
-      "sha256": "sha256:68401a8fbc2d241bf8bf7dffef8fa42146480927360c2993979ead47a23209cc",
-      "imports": [
-        "../../index.js",
-        "node:crypto"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/capsule-host.browser.js",
-      "owner": "vendor",
-      "sha256": "sha256:37c4b08a30c1da4ea1b2195f7d8fded33413b8afaccc81f3f3e02a30ae96bbfb",
-      "imports": [
-        "../config/capsule/capsule-release-events.js",
-        "../config/capsule/capsule-v2.js",
-        "../config/capsule/capsule-v3.js",
-        "../config/capsule/capsule.js",
-        "../config/choice-scoring.js",
-        "../config/generation-contract.js",
-        "../config/target-sequence-scoring.js",
-        "./doppler-api.browser.js",
-        "./runtime/capsule-operation-stream.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/capsule-host.js",
-      "owner": "vendor",
-      "sha256": "sha256:388850dcc1a6694b20d46236529ad2c1936534a7e476eb2926c9d1b34280dd88",
-      "imports": [
-        "../config/capsule/capsule-release-events.js",
-        "../config/capsule/capsule-v2.js",
-        "../config/capsule/capsule-v3.js",
-        "../config/capsule/capsule.js",
-        "../config/choice-scoring.js",
-        "../config/generation-contract.js",
-        "../config/target-sequence-scoring.js",
-        "./doppler-api.js",
-        "./runtime/capsule-operation-stream.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/compat.browser.js",
-      "owner": "vendor",
-      "sha256": "sha256:0eccf89175e62d6b313deb60746c1e2156de2d3bc64b76673cf369d66bf6f111",
-      "imports": [
-        "../config/generation-contract.js",
-        "../version.js",
-        "./doppler-api.browser.js",
-        "./provider.js",
-        "./runtime/capsule-operation-stream.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/doppler-api.browser.js",
-      "owner": "vendor",
-      "sha256": "sha256:8b9c8e4f40dd33b194cf41e23272cc6bf2063310dc31350a14e59a8d58013cc4",
-      "imports": [
-        "./model-host/index.js",
-        "./runtime/capsule-acquisition.js",
-        "./runtime/fetch-capsule-artifact-store.js",
-        "./runtime/model-source.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/client/doppler-api.js",
       "owner": "vendor",
       "sha256": "sha256:dedd6ad8ba82cdfb0dc3470994cd10a409a4d06217230b6659f605133482c988",
@@ -6114,40 +5889,6 @@
         "../config/revocation-policy.js",
         "../storage/download-types.js",
         "../storage/hf-resolve-url.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/electron/index.js",
-      "owner": "vendor",
-      "sha256": "sha256:4714424b15c254a5f15572b01d3a28d61af2b7a116ddafd55a985f2aaa81c275",
-      "imports": [
-        "../../config/production-release-evidence.js",
-        "./ipc-contract.js",
-        "./release-state.js",
-        "./renderer-runtime.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/electron/ipc-contract.js",
-      "owner": "vendor",
-      "sha256": "sha256:51a9432cf99ec90306b8e396bcc08fd87e78fb6bca30d7c3d91fd46da83f76e8",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/electron/release-state.js",
-      "owner": "vendor",
-      "sha256": "sha256:28961ab493b872024ed525576499a97c76ead3b85f4d528aa97a6e0c8de85b62",
-      "imports": [
-        "../../config/production-release-evidence.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/electron/renderer-runtime.js",
-      "owner": "vendor",
-      "sha256": "sha256:ff4f4ad550ee0d43be4239e19bc1fa2f5830c8e2dfb92d68c7bb665a8a0a829f",
-      "imports": [
-        "../../config/target-plan.js",
-        "../../errors/doppler-error.js"
       ]
     },
     {
@@ -6264,26 +6005,6 @@
       "sha256": "sha256:ca5d6c3b9436dcba3ccceda180528bafd18e4b21bf28dc61c8ce5dd6a23a5404",
       "imports": [
         "../../formats/canonical-hash.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/model-host/source-loading.js",
-      "owner": "vendor",
-      "sha256": "sha256:8126f5ecb87b66f4dd01e418558ebab95b6818f52a7de74002b4f8b0282a3e15",
-      "imports": [
-        "../../config/schema/index.js",
-        "../../converter/core.js",
-        "../../converter/parsers/gguf.js",
-        "../../converter/parsers/transformer.js",
-        "../../debug/index.js",
-        "../../formats/array-buffer.js",
-        "../../formats/gguf/types.js",
-        "../../formats/safetensors/types.js",
-        "../../formats/tflite/types.js",
-        "../../storage/shard-manager.js",
-        "../../tooling/litert-package-runtime.js",
-        "../../tooling/source-artifact-adapter.js",
-        "../../tooling/source-runtime-bundle.js"
       ]
     },
     {
@@ -6531,30 +6252,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/client/runtime/model-manager.js",
-      "owner": "vendor",
-      "sha256": "sha256:a6604884da6afd04e4391e85baa7ab6db330c51050d9bbca5b5d2bf28b03c7eb",
-      "imports": [
-        "../../config/revocation-policy.js",
-        "../../config/runtime.js",
-        "../../config/schema/index.js",
-        "../../debug/index.js",
-        "../../formats/rdrr/index.js",
-        "../../gpu/device.js",
-        "../../gpu/kernel-runtime.js",
-        "../../inference/pipelines/text.js",
-        "../../memory/capability.js",
-        "../../memory/heap-manager.js",
-        "../../storage/downloader.js",
-        "../../storage/shard-manager.js",
-        "../../storage/source-artifact-store.js",
-        "../../tooling/distribution-shard-transport.js",
-        "../model-host/source-loading.js",
-        "./lora.js",
-        "./types.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/client/runtime/model-rerank.js",
       "owner": "vendor",
       "sha256": "sha256:52341e48dc88d5eca6a68fb3ed13b34b08ac2d6b36eb7ee52251b0604877e993",
@@ -6634,14 +6331,6 @@
       "sha256": "sha256:e443f49da6a30a5f5f48c7f7db85e5cfb9e9983994b221b1493f72b62d091ee9",
       "imports": [
         "../../storage/shard-manager.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/client/runtime/types.js",
-      "owner": "vendor",
-      "sha256": "sha256:e2a7d7cedbc10a21394e51d88511c2c96876da3c5b3500451a138b576c7a14b1",
-      "imports": [
-        "../../version.js"
       ]
     },
     {
@@ -7089,29 +6778,6 @@
         "./generic.json",
         "./nvidia-rtx30.json",
         "./nvidia-rtx40.json"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/config/production-release-evidence.js",
-      "owner": "vendor",
-      "sha256": "sha256:3dcb8cb56ecf191d8ad31421ac3b53960365c8defd03aadc0214c769668dc524",
-      "imports": [
-        "../formats/contract-validation.js",
-        "../formats/plain-object.js",
-        "../formats/sha256.js",
-        "../formats/stable-sort-object.js",
-        "./capsule/capsule-v2.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/config/production-release.js",
-      "owner": "vendor",
-      "sha256": "sha256:3f511a3c5c1e29555f683976d3f3dcaae8227b5ae65bc1f4d180966da8d05ff9",
-      "imports": [
-        "../formats/contract-validation.js",
-        "../formats/plain-object.js",
-        "../formats/sha256.js",
-        "../formats/stable-sort-object.js"
       ]
     },
     {
@@ -7816,25 +7482,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/converter/conversion-plan.js",
-      "owner": "vendor",
-      "sha256": "sha256:102d79ae160b01f829f3180f47584b2586f64905020c7f67f3da9acf4ab85cc5",
-      "imports": [
-        "../config/schema/index.js",
-        "../debug/index.js",
-        "../formats/clone-json.js",
-        "../formats/rdrr/index.js",
-        "../inference/pipelines/text/config.js",
-        "../rules/rule-registry.js",
-        "./core.js",
-        "./inkling2-loop-source.js",
-        "./linear-norm-gate.js",
-        "./model-naming.js",
-        "./quantization-info.js",
-        "./qwen4-exp-source.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/converter/core.js",
       "owner": "vendor",
       "sha256": "sha256:cf46a5ae21fa309cd40c318a1c38b07d9aff78131fa8e79454ca7a01f6f7b86c",
@@ -7853,51 +7500,6 @@
         "./retained-source-shards.js",
         "./tensor-transform.js",
         "./tokenizer-contract.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/forge-candidate-evaluation.js",
-      "owner": "vendor",
-      "sha256": "sha256:7033c1c3b9090d04348c3b23c6a76b47ae011e15ccf1c3feb470eac651b3a47b",
-      "imports": [
-        "../formats/canonical-hash.js",
-        "../formats/plain-object.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/forge-qualification.js",
-      "owner": "vendor",
-      "sha256": "sha256:9b7cdf047d4a1a62267e0726852fc151d47bb87332935d01074beb93952ea1a4",
-      "imports": [
-        "../config/choice-scoring-reference.js",
-        "../config/embedding-contract.js",
-        "../config/embedding-reference.js",
-        "../config/ordered-resident-qualification.js",
-        "../config/rerank-reference.js",
-        "../config/sequence-reference.js",
-        "../formats/plain-object.js",
-        "../formats/sorted-json.js",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/forge-stages.js",
-      "owner": "vendor",
-      "sha256": "sha256:32a1a878083189e45b9fdcb8a1ac7dbd36cb4d3c088ad67240d66e363e9d1d1c",
-      "imports": [
-        "../config/capsule/capsule-v2.js",
-        "../config/embedding-contract.js",
-        "../config/initial-execution-identity.js",
-        "../config/model-ir.js",
-        "../config/ordered-resident-qualification.js",
-        "../config/target-plan.js",
-        "../formats/plain-object.js",
-        "../formats/sha256.js",
-        "../formats/sorted-json.js",
-        "../inference/pipelines/text/execution/paired-execution.js",
-        "./forge-candidate-evaluation.js",
-        "./forge-qualification.js",
-        "node:path"
       ]
     },
     {
@@ -7930,15 +7532,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/converter/linear-norm-gate.js",
-      "owner": "vendor",
-      "sha256": "sha256:9e6bbdb69d969ad29758b4705a9f973923fdaa583f80a1f1117260649285cb7d",
-      "imports": [
-        "../config/schema/execution/execution-schedule.schema.js",
-        "../config/schema/manifest/manifest.schema.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/converter/manifest-builder.js",
       "owner": "vendor",
       "sha256": "sha256:1fff722017f454c1a47c4afd2458d40b76978749962a339978c7890709e7cebb",
@@ -7957,32 +7550,6 @@
       "path": "vendor/doppler/0.2.14/src/converter/model-naming.js",
       "owner": "vendor",
       "sha256": "sha256:d6ddd05c503d8d8a7b0d6f03f86ed3b00ce0eaac985b67a5ad7a757c37c6c7f4",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/parsers/diffusion.js",
-      "owner": "vendor",
-      "sha256": "sha256:983a5a2e1c4c6d4056d37b2c65b8a2f026f9aa9569191081ca88d94d8974db0c",
-      "imports": [
-        "../core.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/parsers/gguf.js",
-      "owner": "vendor",
-      "sha256": "sha256:177a610d2eaf961c1c4ccabdbcb5331828002e60603857fea5dcd8cc99fdd9b5",
-      "imports": [
-        "../../formats/gguf/qwen-source.js",
-        "../../formats/gguf/qwen4-exp-source.js",
-        "../../formats/gguf/tokenizer.js",
-        "../artifact-identity.js",
-        "../core.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/parsers/transformer.js",
-      "owner": "vendor",
-      "sha256": "sha256:ebb4910b1a87456fff4af3f5a96639d98472d959c081fd8af1a2b6e863e90ba1",
       "imports": []
     },
     {
@@ -8010,73 +7577,12 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/converter/qwen4-exp-source-execution.js",
-      "owner": "vendor",
-      "sha256": "sha256:cf4a8132fc4211e0aa71159e63f902fc217bf08830572e0de376322a2bd4e557",
-      "imports": [
-        "../config/conversion/qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32.json",
-        "../config/conversion/qwen3/qwen4exp-gguf-source-policy.json",
-        "../config/kernels/kernel-ref-digests.js",
-        "../config/kernels/registry.json",
-        "../config/schema/execution/execution-v1.schema.js",
-        "../config/supported-operations.js",
-        "../formats/clone-json.js",
-        "../formats/gguf/block-storage.js",
-        "../rules/rule-registry.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/qwen4-exp-source.js",
-      "owner": "vendor",
-      "sha256": "sha256:d1e7ff35190042c56f57bc498021b77f359466d6e713e039a9418d5b55020601",
-      "imports": [
-        "../formats/qwen4-exp-source-contracts.js",
-        "../formats/sha256.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/resident-qualification.js",
-      "owner": "vendor",
-      "sha256": "sha256:1f8a5f0100e96017eb6cba496255490896230155d9b98543057d046493a5b1b7",
-      "imports": [
-        "../config/layer-partition-plan.js",
-        "../config/ordered-resident-qualification.js",
-        "../formats/canonical-hash.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/converter/retained-source-shards.js",
       "owner": "vendor",
       "sha256": "sha256:ec6d0d4da68ff8db6780b2373a2773532b034f8bee436afada6189cd2068b2ff",
       "imports": [
         "../formats/rdrr/manifest.js"
       ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/rope-config.js",
-      "owner": "vendor",
-      "sha256": "sha256:1a963e737a64cf3bb18aa466e792c6789e71160d03bb678b9f61a289c9891022",
-      "imports": [
-        "../config/schema/index.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/source-rotary-frequencies.js",
-      "owner": "vendor",
-      "sha256": "sha256:79dbd0f8c31d2ec4e36fede92da5de236a8b4b121cdd44372cc0c490bcc94c70",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/source-tensor-rules.js",
-      "owner": "vendor",
-      "sha256": "sha256:95c69fd94cae50eefab285e58d92ba2e81d84cf6c5e5382879963ca37214942f",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/converter/source-tokenizer.js",
-      "owner": "vendor",
-      "sha256": "sha256:a5e1bda91a249b1cc657805521bf4176d9f71da36cf589b6846afce25c441401",
-      "imports": []
     },
     {
       "path": "vendor/doppler/0.2.14/src/converter/tensor-transform.js",
@@ -8309,33 +7815,6 @@
       "imports": []
     },
     {
-      "path": "vendor/doppler/0.2.14/src/experimental/bridge/extension-client.js",
-      "owner": "vendor",
-      "sha256": "sha256:142cabf50eb30d59f1d7cbf8ff6feb8ae972bdc98b6d8793dcbf4219f8dbdd76",
-      "imports": [
-        "../../config/schema/index.js",
-        "../../debug/index.js",
-        "./protocol.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/bridge/index.js",
-      "owner": "vendor",
-      "sha256": "sha256:379fb16d6a01fcf23be12680a35212e3984a8131a0c3bdf2f1141145d3bd7aaf",
-      "imports": [
-        "./extension-client.js",
-        "./protocol.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/bridge/protocol.js",
-      "owner": "vendor",
-      "sha256": "sha256:144b3ae473de7eed85b9b4052a8ff44d2e35bce98a82e8122960bcda6e335688",
-      "imports": [
-        "../../config/schema/index.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/experimental/distribution/p2p-control-plane.js",
       "owner": "vendor",
       "sha256": "sha256:aeb7f19ddec51a56d442a39b654606f3392ee2c96344b21bfbdaca8fd8703d0f",
@@ -8437,18 +7916,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/artifacts.js",
-      "owner": "vendor",
-      "sha256": "sha256:1ef8e1ad56a17074f47c9a840aa4aaa0c997519279d028cee22262425747d924",
-      "imports": [
-        "../../config/schema/training/distill-training.schema.js",
-        "../../config/schema/training/ul-training.schema.js",
-        "../../formats/sha256.js",
-        "../../formats/stable-sort-object.js",
-        "../../storage/runtime-env.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/experimental/training/attention-backward.js",
       "owner": "vendor",
       "sha256": "sha256:5cabccbdf38b2691c066899db2348f3b2d88c2cf6d880373fbfdeb25712cb0ab",
@@ -8457,16 +7924,6 @@
         "../../inference/kv-cache/types.js",
         "../../memory/buffer-pool.js",
         "./tensor-factory.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/attention-forward.js",
-      "owner": "vendor",
-      "sha256": "sha256:18ab3e970b6166013358589fcd0e59b8ef19c616a79ba4918da27be68fe08c3f",
-      "imports": [
-        "../../gpu/kernels/attention.js",
-        "./attention-backward.js",
-        "./autograd.js"
       ]
     },
     {
@@ -8486,26 +7943,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/checkpoint-watch.js",
-      "owner": "vendor",
-      "sha256": "sha256:74621b7136da09c3e541d39328655bc5f505b7da7ac0ffc71f19bf30c949bb0a",
-      "imports": [
-        "./operator-artifacts.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/checkpoint.js",
-      "owner": "vendor",
-      "sha256": "sha256:fd9079128c75359cbb5faa89c99f7834d997c74c5cf431f5074248850ee38def",
-      "imports": [
-        "../../formats/sha256.js",
-        "../../formats/stable-sort-object.js",
-        "../../storage/runtime-env.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/experimental/training/clip.js",
       "owner": "vendor",
       "sha256": "sha256:53011e7a10f677689361f896543741e14f7918249489a8df85c605b396d4e21c",
@@ -8517,201 +7954,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/dataloader.js",
-      "owner": "vendor",
-      "sha256": "sha256:ecb51ae2d2e7a9113a517603b7584ca7cee05e19c0893985ae1ca0f8aa528f7f",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/datasets/jsonl.js",
-      "owner": "vendor",
-      "sha256": "sha256:5bf7d06bcd1e5b59da2ab32aac2ca99fda2b0fa38859253cfc89249b7f4fcb81",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/datasets/text-pairs.js",
-      "owner": "vendor",
-      "sha256": "sha256:6c4c040062d15444a64026860eb1021cee3b7a48b817bafa01a8650aa90b4c96",
-      "imports": [
-        "./jsonl.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/artifacts.js",
-      "owner": "vendor",
-      "sha256": "sha256:f9ae267cbaaa40e5386a09efdd6e1ea4809e17140ca7b7737385f41c086eed99",
-      "imports": [
-        "../operator-artifacts.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/checkpoint-watch.js",
-      "owner": "vendor",
-      "sha256": "sha256:88e27383701f45b035dab9d476f50d5526aac7ea83b0cbbaf11de254e32cbe67",
-      "imports": [
-        "../checkpoint-watch.js",
-        "./eval.js",
-        "./scoreboard.js",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/dataset.js",
-      "owner": "vendor",
-      "sha256": "sha256:582af04b835cb2b623c286f4566cabe27d611e2551b1a795dd5d05e8e5f6b912",
-      "imports": [
-        "../../../formats/sha256.js",
-        "../../../formats/stable-sort-object.js",
-        "../datasets/jsonl.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/eval.js",
-      "owner": "vendor",
-      "sha256": "sha256:004d624c1950959436c61c3cbf7eb6bf76e900f59826cf87d9830111a563d44a",
-      "imports": [
-        "../../../config/backward-registry-loader.js",
-        "../../../inference/kv-cache/types.js",
-        "../../../memory/buffer-pool.js",
-        "../autograd.js",
-        "../checkpoint.js",
-        "../operator-eval.js",
-        "../runner.js",
-        "../suite.js",
-        "./artifacts.js",
-        "./dataset.js",
-        "./runtime.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/index.js",
-      "owner": "vendor",
-      "sha256": "sha256:dad088f655958dc09193aa87d4cb96597c09bcff9c788cd6b1c275b45d51b7dd",
-      "imports": [
-        "./artifacts.js",
-        "./checkpoint-watch.js",
-        "./dataset.js",
-        "./eval.js",
-        "./runtime.js",
-        "./scoreboard.js",
-        "./stage-a.js",
-        "./stage-b.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/runtime.js",
-      "owner": "vendor",
-      "sha256": "sha256:c2be29258aedad5e11b85bc7539ee7f76a91a3eb0600a6c516e860d28ab3c78f",
-      "imports": [
-        "../../../config/training-defaults.js",
-        "../../../formats/sha256.js",
-        "../../../formats/stable-sort-object.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/scoreboard.js",
-      "owner": "vendor",
-      "sha256": "sha256:85809c4322a27d2968c3175df0da767824781488108feec58aab18d6c9141804",
-      "imports": [
-        "../operator-scoreboard.js",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/stage-a.js",
-      "owner": "vendor",
-      "sha256": "sha256:b8b51e40e455b1afe9e24be59955191e1c3765d57cd0c349c274ef67f1038a08",
-      "imports": [
-        "../clip.js",
-        "../loss.js",
-        "../optimizer.js",
-        "../runner.js",
-        "../suite.js",
-        "./artifacts.js",
-        "./dataset.js",
-        "./eval.js",
-        "./runtime.js",
-        "./scoreboard.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/stage-b.js",
-      "owner": "vendor",
-      "sha256": "sha256:48d23319b588cf1e80968fa6091ba8ebea9c04ed403a5ee9defaa8c7be4f3cb8",
-      "imports": [
-        "./stage-a.js",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/student-fixture.js",
-      "owner": "vendor",
-      "sha256": "sha256:df6deede3b8dbcb5727907e00bd3be7c5bdb7b0b03184cb5617edcb62bfb0c2f",
-      "imports": [
-        "../../../config/training-defaults.js",
-        "../../../gpu/kernels/attention.js",
-        "../../../gpu/kernels/gather.js",
-        "../../../gpu/kernels/matmul.js",
-        "../../../gpu/kernels/residual.js",
-        "../../../gpu/kernels/rmsnorm.js",
-        "../../../gpu/kernels/rope.js",
-        "../../../gpu/kernels/scale.js",
-        "../../../gpu/kernels/silu.js",
-        "../../../gpu/tensor.js",
-        "../../../gpu/weight-buffer.js",
-        "../../../inference/pipelines/text/attention/dispatch-params.js",
-        "../../../inference/pipelines/text/embedding/embed.js",
-        "../autograd.js",
-        "./student-fixture/execution.js",
-        "./student-fixture/model.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/student-fixture/execution.js",
-      "owner": "vendor",
-      "sha256": "sha256:4bbe4b7f17aef2241a22b7a5ea73818e1e6e69e846b581d2b47a739b9dff4045",
-      "imports": [
-        "../../../../gpu/device.js",
-        "../../../../gpu/tensor.js",
-        "../../../../memory/buffer-pool.js",
-        "../../autograd.js",
-        "../../lora.js",
-        "../suite-data.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/student-fixture/model.js",
-      "owner": "vendor",
-      "sha256": "sha256:3be49d93f8125bb8b0e2148ccb6a469f274495a09129dfb9cb472d12651a5984",
-      "imports": [
-        "../../../../config/training-defaults.js",
-        "../../../../gpu/kernels/cast.js",
-        "../../../../gpu/kernels/matmul.js",
-        "../../../../gpu/tensor.js",
-        "../../../../gpu/weight-buffer.js",
-        "../../../../inference/pipelines/text/lora.js",
-        "../../../../memory/buffer-pool.js",
-        "../../autograd.js",
-        "../../tensor-release.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/distillation/suite-data.js",
-      "owner": "vendor",
-      "sha256": "sha256:72206a431ac9b97045ab610036cd77d936419c53ec2844f5be9b81dbeb576887",
-      "imports": []
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/experimental/training/export.js",
       "owner": "vendor",
       "sha256": "sha256:1c404520d3df31bf03dd2b83abb44ea6818e573f0945decab8b908539102884a",
@@ -8719,35 +7961,6 @@
         "../../inference/kv-cache/types.js",
         "../../memory/buffer-pool.js",
         "../adapters/adapter-manifest.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/lora-pipeline.js",
-      "owner": "vendor",
-      "sha256": "sha256:31a8f5c00504925fa5574903965c8d25e3697729a2cfa8f03853b1ea4752692f",
-      "imports": [
-        "../../config/legacy-enum-values.js",
-        "../../gpu/kernels/matmul.js",
-        "../../gpu/kernels/residual.js",
-        "../../memory/buffer-pool.js",
-        "./autograd.js",
-        "./checkpoint-watch.js",
-        "./checkpoint.js",
-        "./clip.js",
-        "./lora.js",
-        "./lora/checkpoint.js",
-        "./lora/execution.js",
-        "./lora/plan.js",
-        "./lora/recovery.js",
-        "./loss.js",
-        "./operator-agent-eval.js",
-        "./operator-artifacts.js",
-        "./operator-scoreboard.js",
-        "./optimizer.js",
-        "./report-ranking.js",
-        "./runner.js",
-        "node:fs/promises",
-        "node:path"
       ]
     },
     {
@@ -8769,76 +7982,6 @@
         "../../inference/kv-cache/types.js",
         "../../memory/buffer-pool.js",
         "./autograd.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/lora/checkpoint.js",
-      "owner": "vendor",
-      "sha256": "sha256:5ea46797d1226566a3bde77271e7ddb220418c4d6103acd2408e2062ce1c3eb6",
-      "imports": [
-        "../../../config/backward-registry-loader.js",
-        "../../../inference/kv-cache/types.js",
-        "../../../memory/buffer-pool.js",
-        "../../adapters/lora-loader.js",
-        "../autograd.js",
-        "../datasets/jsonl.js",
-        "../datasets/text-pairs.js",
-        "../export.js",
-        "../loss.js",
-        "../operator-artifacts.js",
-        "../operator-eval.js",
-        "../tensor-factory.js",
-        "../tensor-release.js",
-        "./plan.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/lora/execution.js",
-      "owner": "vendor",
-      "sha256": "sha256:6c6f6752047443ca6d393519b7707f5447409f0bb1cb90985ee5d2a19704860e",
-      "imports": [
-        "../../../formats/sha256.js",
-        "../../../inference/kv-cache/types.js",
-        "../../../memory/buffer-pool.js",
-        "../clip.js",
-        "../distillation/student-fixture.js",
-        "../loss.js",
-        "../operator-artifacts.js",
-        "../operator-scoreboard.js",
-        "../optimizer.js",
-        "../runner.js",
-        "../suite.js",
-        "../tensor-factory.js",
-        "./checkpoint.js",
-        "./plan.js",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/lora/plan.js",
-      "owner": "vendor",
-      "sha256": "sha256:ff6ef44eb6ec4b7f7dcaf5a85eafddba4a8224344fb4c7ad8837fd8ab0ef6756",
-      "imports": [
-        "../../../inference/pipelines/text/lora.js",
-        "../datasets/text-pairs.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/lora/recovery.js",
-      "owner": "vendor",
-      "sha256": "sha256:7b469c66e7bc82206d7f2190d6bea7ab149388c181b11e8c3963f78b4d329cec",
-      "imports": [
-        "../../../inference/pipelines/text/lora.js",
-        "../datasets/text-pairs.js",
-        "../operator-artifacts.js",
-        "../operator-scoreboard.js",
-        "./checkpoint.js",
-        "./plan.js",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
       ]
     },
     {
@@ -8907,108 +8050,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/objectives/distill_kd.js",
-      "owner": "vendor",
-      "sha256": "sha256:42d1d7fb96205e38ca5303adb3f8edd63266c2d81a83d80fefe1e38129f0d7bb",
-      "imports": [
-        "../../../inference/kv-cache/types.js",
-        "../../../memory/buffer-pool.js",
-        "../loss.js",
-        "../tensor-factory.js",
-        "./base.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/objectives/distill_triplet.js",
-      "owner": "vendor",
-      "sha256": "sha256:9f63d6f843e30f8634239d6e82a78f208ee678ffbce7c53e649bb18c88eca548",
-      "imports": [
-        "../../../inference/kv-cache/types.js",
-        "../../../memory/buffer-pool.js",
-        "../loss.js",
-        "../tensor-factory.js",
-        "./base.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/objectives/ul_stage1_joint.js",
-      "owner": "vendor",
-      "sha256": "sha256:1ed3693cd48081fbb30f2c9b38f47ceec3615b749e13efeeaa88ac6a0991f12c",
-      "imports": [
-        "../loss.js",
-        "../ul_dataset.js",
-        "./base.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/objectives/ul_stage2_base.js",
-      "owner": "vendor",
-      "sha256": "sha256:642d3e2b14313b5f6afe8a01f04bb0ed2edad95d3be859b08f47803d9234aca9",
-      "imports": [
-        "../loss.js",
-        "../tensor-factory.js",
-        "../tensor-release.js",
-        "./base.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/operator-agent-eval.js",
-      "owner": "vendor",
-      "sha256": "sha256:73f81e49593fab49fdf589802f521770a1c2ccfd8e18bee6a7419e0a4040c14b",
-      "imports": [
-        "../../config/legacy-enum-values.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/operator-artifacts.js",
-      "owner": "vendor",
-      "sha256": "sha256:6b3fb4d8d7ff667f4bb6bdf0c86b846876fab38870cea495e73941a3b66a35d8",
-      "imports": [
-        "../../formats/sha256.js",
-        "../../formats/stable-sort-object.js",
-        "./workloads.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/operator-command.js",
-      "owner": "vendor",
-      "sha256": "sha256:497c29ea2817cd03c172db5ab3c95b449578fa0e10789bd07bd24d4ce5620b9f",
-      "imports": [
-        "../../config/legacy-enum-values.js",
-        "../../formats/sha256.js",
-        "./distillation/artifacts.js",
-        "./distillation/index.js",
-        "./lora-pipeline.js",
-        "./operator-agent-eval.js",
-        "./report-ranking.js",
-        "./workloads.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/operator-eval.js",
-      "owner": "vendor",
-      "sha256": "sha256:4c9be26c867d5de2cfdd629278a61d026feab98679e3e6204af7f92ec5f0d717",
-      "imports": [
-        "../../config/legacy-enum-values.js",
-        "./datasets/jsonl.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/operator-scoreboard.js",
-      "owner": "vendor",
-      "sha256": "sha256:ea6d3f7a4750f26981349c3df0ddee8be9e932a3a7586b2a3574bda6df19df2d",
-      "imports": [
-        "./operator-artifacts.js",
-        "node:path"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/experimental/training/optimizer.js",
       "owner": "vendor",
       "sha256": "sha256:23c86c2d6a268c90b16e983a2525802d2d1503c5fd3a1f0d04bd1480cef333eb",
@@ -9024,117 +8065,6 @@
       "sha256": "sha256:b961481393c38f3b793f9043e8bab2f419ff8b6d66974e2c4b8e9e8e3d33d5f1",
       "imports": [
         "../../formats/plain-object.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/report-ranking.js",
-      "owner": "vendor",
-      "sha256": "sha256:c70bcaa558c758503ab282df2a1a0c2231d507608792b215ea4de6145f0223dd",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/runner.js",
-      "owner": "vendor",
-      "sha256": "sha256:54972b748d5e9d118b2fab44ccb1b3f3c77feb2b351084689c4eceb628c8a75b",
-      "imports": [
-        "../../config/schema/training/training-metrics.schema.js",
-        "../../debug/index.js",
-        "../../formats/sha256.js",
-        "../../formats/stable-sort-object.js",
-        "../../inference/kv-cache/types.js",
-        "../../memory/buffer-pool.js",
-        "../../storage/runtime-env.js",
-        "./artifacts.js",
-        "./checkpoint.js",
-        "./clip.js",
-        "./dataloader.js",
-        "./loss-scaling.js",
-        "./loss.js",
-        "./objectives/cross_entropy.js",
-        "./objectives/distill_kd.js",
-        "./objectives/distill_triplet.js",
-        "./objectives/ul_stage1_joint.js",
-        "./objectives/ul_stage2_base.js",
-        "./optimizer.js",
-        "./runner/evaluation.js",
-        "./runner/lifecycle.js",
-        "./trainer.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/runner/evaluation.js",
-      "owner": "vendor",
-      "sha256": "sha256:d723170eea56ac39bbdf97e13f5cace1098dad16bb433d9471f5a6fe0c42620d",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/runner/lifecycle.js",
-      "owner": "vendor",
-      "sha256": "sha256:e6bb96a5d570cead1f32c31fd3e40a16b8613d7682ef8bbb8ee13941fd12e1f8",
-      "imports": [
-        "../../../memory/buffer-pool.js",
-        "../parameter-groups.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/suite.js",
-      "owner": "vendor",
-      "sha256": "sha256:3c8f7d816653f8c79db33818e281ece812409676dbf19d8dab31e24a827dd5db",
-      "imports": [
-        "../../debug/stats.js",
-        "../../formats/sha256.js",
-        "../../gpu/device.js",
-        "../../inference/pipelines/text.js",
-        "./clip.js",
-        "./distillation/student-fixture.js",
-        "./distillation/suite-data.js",
-        "./export.js",
-        "./loss.js",
-        "./optimizer.js",
-        "./runner.js",
-        "./suite/execution.js",
-        "./suite/plan.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/suite/execution.js",
-      "owner": "vendor",
-      "sha256": "sha256:38e1c9a7390118e2f9c699f75515e788b349ee5c54841edc37c48ebee57b139b",
-      "imports": [
-        "../../../config/kernels/registry.js",
-        "../../../config/platforms/loader.js",
-        "../../../config/training-defaults.js",
-        "../../../formats/sha256.js",
-        "../../../gpu/device.js",
-        "../clip.js",
-        "../distillation/student-fixture.js",
-        "../distillation/suite-data.js",
-        "../loss.js",
-        "../optimizer.js",
-        "../runner.js",
-        "../trainer.js",
-        "./plan.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/suite/plan.js",
-      "owner": "vendor",
-      "sha256": "sha256:213bb97964a650922809635e0a5da53d7b0d32f81ae465c6c3c476988cbc40d5",
-      "imports": [
-        "../../../config/training-defaults.js",
-        "../../../formats/rdrr/index.js",
-        "../../../gpu/device.js",
-        "../../../gpu/kernels/matmul.js",
-        "../../../gpu/tensor.js",
-        "../../../inference/pipelines/text.js",
-        "../../../memory/buffer-pool.js",
-        "../../../storage/runtime-env.js",
-        "../../../storage/shard-manager.js",
-        "../../../tooling/test-harness.js",
-        "../autograd.js",
-        "../datasets/jsonl.js",
-        "../distillation/suite-data.js",
-        "../tensor-release.js"
       ]
     },
     {
@@ -9179,14 +8109,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/tensor-release.js",
-      "owner": "vendor",
-      "sha256": "sha256:567f560c734a5257672152aa911120fd8bec3393e3daced818fba8956e3e3b06",
-      "imports": [
-        "../../memory/buffer-pool.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/experimental/training/trainer.js",
       "owner": "vendor",
       "sha256": "sha256:d0fef82a79b8d80aef14f4b01e9b3d33a1051f0c886e1e7f74159ecbd3db2c6c",
@@ -9198,38 +8120,6 @@
         "./objectives/cross_entropy.js",
         "./parameter-groups.js",
         "./tensor-factory.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/ul_dataset.js",
-      "owner": "vendor",
-      "sha256": "sha256:250b7afd5c9603edd9ed9dd50f5afffa9b62f01acd04c0c9f40d174b6d1fc198",
-      "imports": [
-        "../../memory/buffer-pool.js",
-        "./tensor-factory.js",
-        "./ul_schedule.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/ul_schedule.js",
-      "owner": "vendor",
-      "sha256": "sha256:d652f0c05844686da887cc88fae6de48765c04e35769946b85b0a58e9dc24279",
-      "imports": [
-        "../../config/legacy-enum-values.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/experimental/training/workloads.js",
-      "owner": "vendor",
-      "sha256": "sha256:cb3b41ba278ef02f089b276cba08427f30e2e938220ac1ba59c81116512339ed",
-      "imports": [
-        "../../config/legacy-enum-values.js",
-        "../../config/schema/runtime/adapter.schema.js",
-        "../../config/schema/training/training.schema.js",
-        "../../formats/plain-object.js",
-        "../../formats/sha256.js",
-        "node:fs/promises",
-        "node:path"
       ]
     },
     {
@@ -9275,12 +8165,6 @@
       "imports": []
     },
     {
-      "path": "vendor/doppler/0.2.14/src/formats/flatbuffer-tables.js",
-      "owner": "vendor",
-      "sha256": "sha256:366dfd7680dcd3eb1cfb9bf386bd9130c59aa19c14eebfeb0c54eefa9821c7ce",
-      "imports": []
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/formats/float16.js",
       "owner": "vendor",
       "sha256": "sha256:b3faf423ee67d7ee592205cecbdeecaf1d028eb928a431d4eb1411b10c578c2d",
@@ -9301,58 +8185,9 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/formats/gguf/qwen-source.js",
-      "owner": "vendor",
-      "sha256": "sha256:afe74af44a26d0833190d01ec462d0411028b5dfa21889ffd814482558679d2b",
-      "imports": [
-        "./qwen-source.json",
-        "./qwen4-exp-source.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/gguf/qwen4-exp-source.js",
-      "owner": "vendor",
-      "sha256": "sha256:0af41ad89de4dd917b79eda7ed5337c4722634046125683885fcef311d0b6758",
-      "imports": [
-        "../qwen4-exp-source-contracts.js",
-        "../qwen4-exp-source-defaults.json"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/gguf/tokenizer.js",
-      "owner": "vendor",
-      "sha256": "sha256:7a975b7322c96c7aff3615f48654141df3c6a31654b231bd4b1276e912bd2e10",
-      "imports": [
-        "./tokenizer-pre.json"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/gguf/types.js",
-      "owner": "vendor",
-      "sha256": "sha256:f2695cc41bddc986b19d5fc2d5357e14c6870980e691b175d02349946608c252",
-      "imports": [
-        "../../config/schema/index.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/litert/types.js",
-      "owner": "vendor",
-      "sha256": "sha256:3d25550bff75947ce145ad6d10cb10cb821bb7f3e0a0f3a3041ac1cd40a6b1e0",
-      "imports": [
-        "../flatbuffer-tables.js",
-        "../paged-source-reader.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/formats/load-json.js",
       "owner": "vendor",
       "sha256": "sha256:71761a83b6d7a0e89962592f6d3181f9524eb6784bafb1879dcd4316b936ed5f",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/paged-source-reader.js",
-      "owner": "vendor",
-      "sha256": "sha256:63f38cd49d7f2f95bf1468cec0233cc84ed7be3b4faadc9bae26fddd2ea17ae9",
       "imports": []
     },
     {
@@ -9368,15 +8203,6 @@
       "imports": [
         "../config/schema/manifest/quantization.schema.js",
         "./float16.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/qwen4-exp-source-contracts.js",
-      "owner": "vendor",
-      "sha256": "sha256:5d1e6583887c572bf746df2064423b1b239a46fb48b141f2f4f70be2fd0e2e6a",
-      "imports": [
-        "../config/schema/execution/ngram-embedding.schema.js",
-        "./qwen4-exp-source-defaults.json"
       ]
     },
     {
@@ -9582,14 +8408,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/formats/safetensors/types.js",
-      "owner": "vendor",
-      "sha256": "sha256:daad95c04b4590008a00b6f366d158e71d1bbdfd1e5ecf47bf98e8a805c3013f",
-      "imports": [
-        "../../config/schema/index.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/formats/sha256.js",
       "owner": "vendor",
       "sha256": "sha256:affb628ccb76ccef69fec0602779a2f19509030b60197750ead7ef7f6475eabe",
@@ -9615,23 +8433,6 @@
       "owner": "vendor",
       "sha256": "sha256:2318fb1b8fd8930544459f330827ac71e14c06b14bc47c16dce7a7f9c14fd8d9",
       "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/formats/tflite/types.js",
-      "owner": "vendor",
-      "sha256": "sha256:ac133eda9113167cfe5b6f48c5c93181d82b1d86f539734045922e3f3c510584",
-      "imports": [
-        "../flatbuffer-tables.js",
-        "../paged-source-reader.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/generation/index.js",
-      "owner": "vendor",
-      "sha256": "sha256:04509b22ef0549348e48202b63b4bc363cc9f7fb4cabf6f5159c2aeb253782ad",
-      "imports": [
-        "../inference/pipelines/text.js"
-      ]
     },
     {
       "path": "vendor/doppler/0.2.14/src/gpu/bind-group-cache.js",
@@ -12038,14 +10839,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/inference/choice-calibration.js",
-      "owner": "vendor",
-      "sha256": "sha256:379ef0fa95c8358b20817e811f7caf0b0825964053b019ebd9936543b64be952",
-      "imports": [
-        "../config/choice-scoring.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/inference/choice-scoring.js",
       "owner": "vendor",
       "sha256": "sha256:f68e116de990fd31cbe8cbbb38d0f69827c80b8cf8e3e6f4594f4f1b0fab5fcb",
@@ -12301,23 +11094,6 @@
         "../../../gpu/kernels/matmul.js",
         "../../../gpu/tensor.js",
         "../../../memory/buffer-pool.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/inference/pipelines/structured/json-grammar-mask.js",
-      "owner": "vendor",
-      "sha256": "sha256:295b05770c858387510a67ba12f129ca3e32b0abea225e4462d41ab74befddb2",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/inference/pipelines/structured/json-head-pipeline.js",
-      "owner": "vendor",
-      "sha256": "sha256:d886f5d5cf2afcdc112557f02c8dd374a53ddc03c26245dd80dd4234f892e073",
-      "imports": [
-        "../../../config/legacy-enum-values.js",
-        "../factory.js",
-        "../registry.js",
-        "../text/pipeline.js"
       ]
     },
     {
@@ -15551,12 +14327,6 @@
       "imports": []
     },
     {
-      "path": "vendor/doppler/0.2.14/src/inference/runtime-model.js",
-      "owner": "vendor",
-      "sha256": "sha256:ad63e1154f3858c30f20797ba0bfe0bc473133d111c51f966c365c293a37bb7e",
-      "imports": []
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/inference/sampling-rng.js",
       "owner": "vendor",
       "sha256": "sha256:839b100456477419529c8ac3b8f3427602f8f2cc5ae01086b8bd45951d848242",
@@ -17000,21 +15770,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/tooling-exports.js",
-      "owner": "vendor",
-      "sha256": "sha256:ff6e0938e559f191b4ad5031ff2494723eca603cd6da80d800d8cb5134d080be",
-      "imports": [
-        "./tooling-exports.shared.js",
-        "./tooling/node-browser-command-runner.js",
-        "./tooling/node-command-runner.js",
-        "./tooling/production-release.js",
-        "./tooling/program-bundle-parity.js",
-        "./tooling/program-bundle.js",
-        "./tooling/rdrr-integrity-refresh.js",
-        "./tooling/source-intake.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/tooling-exports.shared.js",
       "owner": "vendor",
       "sha256": "sha256:40f8a655cc1a6a020cb9c76983b08d3ef56ea5d5b89889bb10199cf99c222e15",
@@ -17050,20 +15805,6 @@
       "imports": [
         "../gpu/device.js",
         "../gpu/kernels/shader-cache.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling-exports/evidence.js",
-      "owner": "vendor",
-      "sha256": "sha256:c0a5e705598926355c6042f0c2bf720175ec9a47c9bc4838bc79649281549539",
-      "imports": [
-        "../client/inspection.js",
-        "../tooling/boundary-evidence.js",
-        "../tooling/demo-receipts.js",
-        "../tooling/execution-cost-ledger.js",
-        "../tooling/precision-replay-math.js",
-        "../tooling/registered-variant-calibration-job.js",
-        "../tooling/registered-variant-calibration.js"
       ]
     },
     {
@@ -17104,16 +15845,6 @@
         "../storage/source-artifact-store.js",
         "../tooling/distribution-shard-transport.js",
         "../tooling/opfs-cache.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling-exports/structured.js",
-      "owner": "vendor",
-      "sha256": "sha256:740759e09148c6f4d10d7cc79e3558849c3fd6c2cd4093e6f0a6502a3aed885a",
-      "imports": [
-        "../inference/choice-calibration.js",
-        "../inference/pipelines/structured/json-grammar-mask.js",
-        "../inference/pipelines/structured/json-head-pipeline.js"
       ]
     },
     {
@@ -17447,17 +16178,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/tooling/capsule-v2.js",
-      "owner": "vendor",
-      "sha256": "sha256:fb0dbfad1c163591ddf707cc2ea20dafc70595ba43b9004719f7f523a52238d8",
-      "imports": [
-        "../config/capsule/capsule-v2.js",
-        "../formats/stable-sort-object.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/tooling/capsule.js",
       "owner": "vendor",
       "sha256": "sha256:c49e4c4ca396098f06979478234ec57ad9eaa6a63d495d180a0c030092293428",
@@ -17543,34 +16263,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/tooling/conversion-run-timing.js",
-      "owner": "vendor",
-      "sha256": "sha256:7c1572d672197b7932ff16df378113b25050917cb1874b57087181113ee03cfa",
-      "imports": [
-        "node:perf_hooks"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/demo-receipts.js",
-      "owner": "vendor",
-      "sha256": "sha256:525260c0c8363d77a59fb6e930d67d085a893d281438a2c7276e81173c9189b3",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/diagnose-runner.js",
-      "owner": "vendor",
-      "sha256": "sha256:924aefca657c1cb02e5dfc49115e359e620dfcdf054d73714f0e172f7f615a43",
-      "imports": [
-        "../formats/plain-object.js",
-        "../gpu/device.js",
-        "../inference/pipelines/text/observation/operator-events.js",
-        "../inference/pipelines/text/policy/drift-policy.js",
-        "./command-runtime-execution.js",
-        "./node-runtime-bridge.js",
-        "./node-webgpu.js"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/tooling/distribution-shard-transport.js",
       "owner": "vendor",
       "sha256": "sha256:a90fc723fd3818b51e5a2765560f29f24e84adfb7ba12cd6b000d18dfde7a441",
@@ -17585,115 +16277,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/tooling/hf-registry/catalog-io.js",
-      "owner": "vendor",
-      "sha256": "sha256:63c8e14e791805e43636ec957288eb6205ea173db68b9589aa42e4125adb15d7",
-      "imports": [
-        "../../formats/plain-object.js",
-        "node:fs",
-        "node:fs/promises",
-        "node:os",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/litert-package-runtime.js",
-      "owner": "vendor",
-      "sha256": "sha256:c558c232c003d8fb6fbb7b4a923a3d452e3ed0bba8f68ae37b3d635f5ec9c211",
-      "imports": [
-        "../formats/clone-json.js",
-        "../formats/litert/types.js",
-        "../formats/tflite/types.js",
-        "./litert/package.js",
-        "./source-package-profiles.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/litert/package.js",
-      "owner": "vendor",
-      "sha256": "sha256:508b3d0dddee66d3c6c4b72581dc55a1d7ed70869153345674b2bedde512964a",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/model-capsule-pieces.js",
-      "owner": "vendor",
-      "sha256": "sha256:39a474371cddb87f0d823ef19c7f66d26c451549d55a91a35992192818ba7427",
-      "imports": [
-        "../storage/shard-manager.js",
-        "../storage/verified-piece-reader.js",
-        "node:crypto",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/model-capsule-rig.js",
-      "owner": "vendor",
-      "sha256": "sha256:634f39956f29ec9df23264f87b282a495406f615dd4f0e11cb2fcc77174391d1",
-      "imports": [
-        "../config/ordered-resident-qualification.js",
-        "../config/target-plan.js",
-        "../converter/forge-stages.js",
-        "../converter/resident-qualification.js",
-        "../formats/stable-sort-object.js",
-        "./capsule-v2.js",
-        "./model-capsule-pieces.js",
-        "./program-bundle.js",
-        "./program-bundle/materialize.js",
-        "node:crypto",
-        "node:fs",
-        "node:fs/promises",
-        "node:path",
-        "node:process",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-browser-command-runner.js",
-      "owner": "vendor",
-      "sha256": "sha256:a1aaef98369cd0473685259735d952f95255a5a383b90346a65afc8f1436ed16",
-      "imports": [
-        "./node-browser/execution.js",
-        "./node-browser/transport.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-browser/execution.js",
-      "owner": "vendor",
-      "sha256": "sha256:b0c2cd36353891632dea80cc2ba4b10c616857190bca6d204d569d3a05a28458",
-      "imports": [
-        "../command-api.js",
-        "../command-envelope.js",
-        "./transport.js",
-        "node:fs"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-browser/static-server.js",
-      "owner": "vendor",
-      "sha256": "sha256:648c03db28668d08bc76a91e913c2f4549a10bd1e9ef01bb3f4ecdedb4efb058",
-      "imports": [
-        "node:events",
-        "node:fs",
-        "node:http",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-browser/transport.js",
-      "owner": "vendor",
-      "sha256": "sha256:444c1f8f6bff83b937fd064a82f7178d221f27a56f67ecde5d4d716acbfccabe",
-      "imports": [
-        "../command-envelope.js",
-        "./static-server.js",
-        "node:fs",
-        "node:os",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/tooling/node-capsule-artifact-store.js",
       "owner": "vendor",
       "sha256": "sha256:d7ea1dcbd8b28ce5721880c838cef5d7e7bd452de9807e74896c7e8bfc6f5da3",
@@ -17703,154 +16286,6 @@
         "node:fs/promises",
         "node:path",
         "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-command-execution.js",
-      "owner": "vendor",
-      "sha256": "sha256:c73ea346746bf7fa0eff01bb691720b381e811b0c0106d8482f5a74f0ad4f0c4",
-      "imports": [
-        "../formats/plain-object.js",
-        "./command-api.js",
-        "./command-envelope.js",
-        "./command-runtime-execution.js",
-        "./command-validation.js",
-        "./diagnose-runner.js",
-        "./node-converter.js",
-        "./node-file-fetch.js",
-        "./node-runtime-bridge.js",
-        "./node-webgpu.js",
-        "./production-release.js",
-        "./rdrr-integrity-refresh.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-command-runner.js",
-      "owner": "vendor",
-      "sha256": "sha256:33cecee820cdc97f21847b4e7739e8bbc18c92b2ffa989de64fca2086efc04f7",
-      "imports": [
-        "./command-api.js",
-        "./command-envelope.js",
-        "./command-validation.js",
-        "./node-command-execution.js",
-        "./program-bundle-parity.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-convert-worker-pool.js",
-      "owner": "vendor",
-      "sha256": "sha256:d2e8978688d1b79bcd76e3a358e48612b585d07cb68d0587629d25d873c1b9e9",
-      "imports": [
-        "node:worker_threads"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-convert-worker.js",
-      "owner": "vendor",
-      "sha256": "sha256:1d7ff5f0ff6bfa94b4c40296677889b8b4806cef8b97190af46412b7d2e134fb",
-      "imports": [
-        "../converter/core.js",
-        "node:worker_threads"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-converter-chunk-batches.js",
-      "owner": "vendor",
-      "sha256": "sha256:508a81bd4e0e3878f1e862f6f36f437fa8f3ec400910c265b95ae6ce64f65d1a",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-converter.js",
-      "owner": "vendor",
-      "sha256": "sha256:b8d154427419ecac2978c7a5134505375545a553d893ff7c73d3bd42c4e062c4",
-      "imports": [
-        "../converter/qwen4-exp-source.js",
-        "../converter/source-rotary-frequencies.js",
-        "../converter/source-tensor-rules.js",
-        "../converter/source-tokenizer.js",
-        "../debug/index.js",
-        "../formats/plain-object.js",
-        "../storage/reports.js",
-        "./conversion-run-timing.js",
-        "./node-convert-worker-pool.js",
-        "./node-converter/input.js",
-        "./node-converter/output.js",
-        "./node-file-fetch.js",
-        "./node-webgpu.js",
-        "./portable-source-path.js",
-        "./rdrr-integrity-refresh.js",
-        "node:fs/promises",
-        "node:os",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-converter/input.js",
-      "owner": "vendor",
-      "sha256": "sha256:b349c902a9e756400dd0534243b669d79a0f2eb12644def6dbb7fe271c3a5571",
-      "imports": [
-        "../../debug/index.js",
-        "../../formats/rdrr/classification.js",
-        "../../rules/rule-registry.js",
-        "../node-converter-chunk-batches.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-converter/output.js",
-      "owner": "vendor",
-      "sha256": "sha256:f34fac5f23acc0bb7c9e045d4f2851d59525b25f011df58bd8595fd4858e3ed4",
-      "imports": [
-        "../../config/schema/manifest/conversion-report.schema.js",
-        "../../config/schema/manifest/converter.schema.js",
-        "../../formats/plain-object.js",
-        "node:crypto",
-        "node:fs",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-file-fetch.js",
-      "owner": "vendor",
-      "sha256": "sha256:e72c680546e4004035b8b67e11be45cd303dbe01ae8bb8dd830b169150cb5fab",
-      "imports": [
-        "node:fs/promises"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-runtime-bridge.js",
-      "owner": "vendor",
-      "sha256": "sha256:8fe519f9dcba271bd4d4589ef7221a0632f434c18fee5dbd6ef4e7bc2c8368cf",
-      "imports": [
-        "../config/kernel-path-loader.js",
-        "./browser-harness/runtime-config.js",
-        "./node-file-fetch.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/node-source-runtime.js",
-      "owner": "vendor",
-      "sha256": "sha256:90d7c45b186873407010ee057c73e2d877af82ccf067ce8182b1785fc942981a",
-      "imports": [
-        "../config/runtime.js",
-        "../config/schema/index.js",
-        "../converter/core.js",
-        "../converter/parsers/gguf.js",
-        "../converter/parsers/transformer.js",
-        "../debug/index.js",
-        "../formats/array-buffer.js",
-        "../formats/gguf/types.js",
-        "../formats/tflite/types.js",
-        "../storage/quota.js",
-        "./litert-package-runtime.js",
-        "./source-artifact-adapter.js",
-        "./source-runtime-bundle.js",
-        "./source-runtime/node-loader.js",
-        "node:crypto",
-        "node:fs",
-        "node:fs/promises",
-        "node:os",
-        "node:path"
       ]
     },
     {
@@ -17868,192 +16303,6 @@
       "imports": [
         "../storage/download/resume-inspection.js",
         "../storage/model-cache.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/portable-source-path.js",
-      "owner": "vendor",
-      "sha256": "sha256:b7f24bdbaa6ed21b661d40b902b1b8e9cdf6705c9ca93ce217c6ca877495f0da",
-      "imports": [
-        "node:os",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/precision-replay-math.js",
-      "owner": "vendor",
-      "sha256": "sha256:93fef13027d93cce7cb8345746f9232c7cf4db9aa08ee932e4d8b14596376b0b",
-      "imports": [
-        "../inference/kv-cache/types.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/production-release.js",
-      "owner": "vendor",
-      "sha256": "sha256:c231e5b262cf85ddd034003f6eb92c99f21f3c1cc2b2e1d190ab97b374ef45c4",
-      "imports": [
-        "../config/capsule/capsule-v2.js",
-        "../config/production-release-evidence.js",
-        "../config/production-release.js",
-        "../config/target-plan.js",
-        "../formats/plain-object.js",
-        "../formats/stable-sort-object.js",
-        "./capsule-v2.js",
-        "./model-capsule-rig.js",
-        "node:child_process",
-        "node:fs/promises",
-        "node:path",
-        "node:util"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle-host.js",
-      "owner": "vendor",
-      "sha256": "sha256:d7abaa224ec64128fb195e238b5ce3b0fabfc00b46406e5d4a0195ff1a03da15",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle-parity.js",
-      "owner": "vendor",
-      "sha256": "sha256:61514771a8877684228fb25ab31f2f687c8c9918ede6f1095adecaef3531bf62",
-      "imports": [
-        "../config/schema/capsule/program-bundle.schema.js",
-        "../formats/sha256.js",
-        "../formats/stable-sort-object.js",
-        "./boundary-evidence.js",
-        "./node-command-execution.js",
-        "./node-webgpu.js",
-        "./program-bundle.js",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle.js",
-      "owner": "vendor",
-      "sha256": "sha256:28c14368e5a5edd0cfa0e6fa363535e0dc9af13b77627920cbea573738b21c78",
-      "imports": [
-        "../config/rerank-reference.js",
-        "../config/schema/capsule/program-bundle.schema.js",
-        "../config/schema/execution/execution-v1.schema.js",
-        "../formats/sha256.js",
-        "../storage/shard-manager.js",
-        "./program-bundle/materialize.js",
-        "./program-bundle/validation.js",
-        "./program-bundle/wgsl-closure.js",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/choice-scoring-reference.js",
-      "owner": "vendor",
-      "sha256": "sha256:d1329e7d415af17f70df5af68a1434352c2495a10ae627018517880e7da09a93",
-      "imports": [
-        "../../config/choice-scoring-reference.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/embedding-reference.js",
-      "owner": "vendor",
-      "sha256": "sha256:5b62a76e92ba94725ccdd3e883f832b807e934b063b6008d4def345d0cfa49b9",
-      "imports": [
-        "../../config/embedding-reference.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/materialize.js",
-      "owner": "vendor",
-      "sha256": "sha256:cacde1a59f29293995439b6aa273066376f3cea8d38315415e61b15b22eee628",
-      "imports": [
-        "../../config/schema/capsule/program-bundle.schema.js",
-        "../../formats/sha256.js",
-        "../../formats/stable-sort-object.js",
-        "./choice-scoring-reference.js",
-        "./embedding-reference.js",
-        "./rerank-reference.js",
-        "./sequence-reference.js",
-        "./validation.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/rerank-reference.js",
-      "owner": "vendor",
-      "sha256": "sha256:db136563287b90c0222614089c2b9295c4ed1ee3df17ece95c6f13b46d7a1e15",
-      "imports": [
-        "../../config/rerank-reference.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/sequence-reference.js",
-      "owner": "vendor",
-      "sha256": "sha256:f6e4e66f9a5a7db7df37f74639c241f25c7f8f9ebf397206bc519428fe8a760c",
-      "imports": [
-        "../../config/sequence-reference.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/validation.js",
-      "owner": "vendor",
-      "sha256": "sha256:038420e32f11af8270280095c698c97b2eb003345a9858c19fe2d099913331e6",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/program-bundle/wgsl-closure.js",
-      "owner": "vendor",
-      "sha256": "sha256:ecdfea09dd746c5add5d86e7a3b2fcef356b540ffed5ee823f0bf2264ffcdfad",
-      "imports": [
-        "../../config/wgsl-language-contract.js",
-        "../../formats/sha256.js",
-        "./materialize.js",
-        "./validation.js",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/provider-v1-contract.js",
-      "owner": "vendor",
-      "sha256": "sha256:5945be34a9cfcf010d2d8e7fa536f79eda6a44a096c80108c065f2374cd4a176",
-      "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/rdrr-integrity-refresh.js",
-      "owner": "vendor",
-      "sha256": "sha256:4b6d6502142690c5868a57a05d59d651127a6d69d18680637a3e9157c1fb4555",
-      "imports": [
-        "../formats/rdrr/integrity.js",
-        "../formats/rdrr/parsing.js",
-        "node:crypto",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/reference-verify.js",
-      "owner": "vendor",
-      "sha256": "sha256:031e172f06803ec1da4648d91b06cf9091bf66d3854e12b22798dcd69e4592fd",
-      "imports": [
-        "../config/runtime-merge.js",
-        "../formats/plain-object.js",
-        "./node-browser-command-runner.js",
-        "./node-command-runner.js",
-        "node:fs/promises",
-        "node:path",
-        "node:url"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/registered-variant-calibration-job.js",
-      "owner": "vendor",
-      "sha256": "sha256:6145248b77887d8e787f6dd41e4cc97b6640030bf31d7362ab5b2f4cc0d74a3d",
-      "imports": [
-        "../formats/canonical-hash.js",
-        "../formats/plain-object.js",
-        "./registered-variant-calibration.js",
-        "./runtime-optimization.js"
       ]
     },
     {
@@ -18124,91 +16373,6 @@
       ]
     },
     {
-      "path": "vendor/doppler/0.2.14/src/tooling/source-artifact-adapter.js",
-      "owner": "vendor",
-      "sha256": "sha256:66a2eb4f570686ca108997b1e090a0460410ffb39b9132182eb14b316aabba1b",
-      "imports": [
-        "../config/kernel-registry-contract.js",
-        "../converter/conversion-plan.js",
-        "../converter/model-naming.js",
-        "../converter/quantization-info.js",
-        "../debug/index.js",
-        "../formats/gguf/block-storage.js",
-        "../formats/rdrr/index.js",
-        "./source-runtime-bundle.js",
-        "./source-runtime-converter-config.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/source-intake.js",
-      "owner": "vendor",
-      "sha256": "sha256:419ea60646eda035600c759708905b9dd63c02e23f22fc30e37869d4fde348fb",
-      "imports": [
-        "../formats/canonical-hash.js",
-        "../formats/plain-object.js",
-        "../formats/safetensors/types.js",
-        "../formats/sha256.js",
-        "node:fs/promises",
-        "node:path"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/source-package-profiles.js",
-      "owner": "vendor",
-      "sha256": "sha256:3074d0755723be6e0f15475c664835fcefac8ff5332cc5719247ca4f9a72259f",
-      "imports": [
-        "../config/legacy-enum-values.js",
-        "../config/source-packages/litert/gemma-4-12b-it.json",
-        "../config/source-packages/litert/gemma-4-e2b-it.json",
-        "../config/source-packages/litert/gemma-4-e4b-it.json",
-        "../config/source-packages/registry.json",
-        "../formats/clone-json.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/source-runtime-bundle.js",
-      "owner": "vendor",
-      "sha256": "sha256:74c6e8fba856d50905df2387512b887014bcae190dc81f756e1944a0b24587ab",
-      "imports": [
-        "../converter/core.js",
-        "../converter/quantization-info.js",
-        "../converter/tokenizer-special-tokens.js",
-        "../formats/clone-json.js",
-        "../formats/encode-utf8.js",
-        "../formats/rdrr/index.js",
-        "../formats/rdrr/source-transform-contract.js",
-        "../formats/source-runtime.js",
-        "../inference/runtime-model.js",
-        "../storage/shard-manager.js",
-        "../storage/source-storage-context.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/source-runtime-converter-config.js",
-      "owner": "vendor",
-      "sha256": "sha256:84312d5a7a7e6e0fe0722b731a780da3e5a5fdc61c0b9eb59d5b460e022e5bc5",
-      "imports": [
-        "../config/conversion/qwen3/qwen-3-8-flash-next-text-q4k-ehf16-af32.json",
-        "../config/schema/index.js",
-        "../converter/linear-norm-gate.js",
-        "../converter/qwen4-exp-source-execution.js",
-        "../converter/rope-config.js",
-        "../formats/clone-json.js",
-        "../formats/qwen4-exp-source-contracts.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/tooling/source-runtime/node-loader.js",
-      "owner": "vendor",
-      "sha256": "sha256:580ac44cc1eb13333af175aae6a36d2e5581d95eea1bac1897a940fc354ba32b",
-      "imports": [
-        "../../formats/safetensors/types.js",
-        "node:crypto",
-        "node:fs",
-        "node:fs/promises"
-      ]
-    },
-    {
       "path": "vendor/doppler/0.2.14/src/tooling/test-harness.js",
       "owner": "vendor",
       "sha256": "sha256:db30d5c03a7ec236a4fb87684774f7ac8db79d74fe643b14e38bb4453d1272b9",
@@ -18236,31 +16400,6 @@
         "./experimental/training/native-qwen-lora.js",
         "./experimental/training/optimizer.js",
         "./experimental/training/trainer.js"
-      ]
-    },
-    {
-      "path": "vendor/doppler/0.2.14/src/training.js",
-      "owner": "vendor",
-      "sha256": "sha256:47cf61e4d073f0be267c225c072a52f69245a7d57a6317f4ed32f1b7699d9c4d",
-      "imports": [
-        "./config/legacy-enum-values.js",
-        "./experimental/adapters/lora-loader.js",
-        "./experimental/training/attention-backward.js",
-        "./experimental/training/attention-forward.js",
-        "./experimental/training/autograd.js",
-        "./experimental/training/checkpoint.js",
-        "./experimental/training/clip.js",
-        "./experimental/training/dataloader.js",
-        "./experimental/training/export.js",
-        "./experimental/training/lora-pipeline.js",
-        "./experimental/training/lora.js",
-        "./experimental/training/loss-scaling.js",
-        "./experimental/training/loss.js",
-        "./experimental/training/native-qwen-lora.js",
-        "./experimental/training/optimizer.js",
-        "./experimental/training/runner.js",
-        "./experimental/training/trainer.js",
-        "./experimental/training/workloads.js"
       ]
     },
     {
@@ -18539,15 +16678,6 @@
       "owner": "vendor",
       "sha256": "sha256:c72b4e884ff9807df9edeb7bc1836ed0f0f8f755ab8d18757b2f9c0ff8a595cb",
       "imports": []
-    },
-    {
-      "path": "vendor/doppler/0.2.14/tools/convert-safetensors-node.js",
-      "owner": "vendor",
-      "sha256": "sha256:8787b1863bb825fca332774e1efc0c270fdffd5a7fc0f386989995b7778eab3e",
-      "imports": [
-        "../src/tooling/node-command-runner.js",
-        "node:fs/promises"
-      ]
     },
     {
       "path": "vendor/reploid/adapters/browser.js",

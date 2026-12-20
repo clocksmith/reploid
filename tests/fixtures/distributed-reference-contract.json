@@ -18,7 +18,8 @@
     "sha256": "a056956131e6944de2ba1d7f13b48327bc9e2c7fc55b55c57f1fc95fcca00046",
     "scope": "Declared-main implementation regression; independent source qualification remains a separate failed gate",
     "review": "https://github.com/clocksmith/doppler/blob/c4217f75/artifacts/source-model-reference-20261011/reference-correction-review.json",
-    "status": "inactive-runtime-capture-not-an-independent-reference"
+    "status": "inactive-runtime-capture-not-an-independent-reference",
+    "retiredBlob": true
   },
   "independent": {
     "kind": "independent-f64",

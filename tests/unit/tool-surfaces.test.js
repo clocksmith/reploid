@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getToolNamesForMode,
   ZERO_SEED_TOOLS
-} from '../../shared/config/tool-surfaces.js';
+} from '../../self/config/tool-surfaces.js';
 import { getLabToolSurfaceIds, LAB_UPGRADE_LEVELS } from '../../self/config/lab-upgrades.js';
 
 const xTools = (level, options = {}) => getToolNamesForMode('x', { ...options, surfaceIds: getLabToolSurfaceIds('x', level) });

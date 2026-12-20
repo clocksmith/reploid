@@ -33,7 +33,7 @@ Returned by the factory at `self/core/schema-registry.js:523`.
 
 | Export | Source | Behavior |
 | --- | --- | --- |
-| `init()` | `:508` | Registers built-in schemas for the tools named by `getToolNamesForMode(mode)` (`shared/config/tool-surfaces.js`), then loads persisted non-built-in schemas. |
+| `init()` | `:508` | Registers built-in schemas for the tools named by `getToolNamesForMode(mode)` (`self/config/tool-surfaces.js`), then loads persisted non-built-in schemas. |
 | `registerToolSchema(name, schema, { builtin })` | `:199` | Synchronous. Stores the schema; persists when not built-in. |
 | `unregisterToolSchema(name)` | `:208` | Refuses built-in entries (returns `false`); otherwise deletes and persists. |
 | `getToolSchema(name)` | `:216` | Schema or `null`. |

@@ -42,7 +42,7 @@
       "surface": "/zero",
       "status": "supported",
       "evidencePaths": [
-        "shared/config/surface-intents.js",
+        "self/config/surface-intents.js",
         "tests/unit/surface-intents.test.js",
         "tests/e2e/cuj-08-self-improvement.spec.js",
         "docs/status/zero-critical-user-journeys.json"
@@ -55,7 +55,7 @@
       "surface": "/x",
       "status": "supported",
       "evidencePaths": [
-        "shared/config/surface-intents.js",
+        "self/config/surface-intents.js",
         "tests/unit/surface-intents.test.js",
         "tests/e2e/cuj-08-self-improvement.spec.js",
         "docs/status/x-critical-user-journeys.json"

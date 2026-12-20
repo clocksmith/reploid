@@ -12,7 +12,7 @@ The browser is the ecosystem: same-origin VFS, OPFS, Service Worker module loadi
 
 ## Surface Intent Source
 
-Zero and X route intent lives in [`shared/config/surface-intents.js`](../../shared/config/surface-intents.js) (served at `/config/surface-intents.js`). This contract defines shared RGR runtime semantics; route purpose, boot profile, tool surface, required modules, and Zero/X extension shape should stay anchored to that executable config.
+Zero and X route intent lives in [`self/config/surface-intents.js`](../config/surface-intents.js) (served at `/config/surface-intents.js`). This contract defines shared RGR runtime semantics; route purpose, boot profile, tool surface, required modules, and Zero/X extension shape should stay anchored to that executable config.
 
 ## Operating States
 

@@ -19,19 +19,11 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | Owner | Files |
 | --- | ---: |
 | apps/poolday | 416 |
-| self | 474 |
-| shared | 2664 |
-| total | 3554 |
+| self | 479 |
+| shared | 1857 |
+| total | 2752 |
 
 Every file lives in its owner's root.
-
-## Boundary conflicts
-
-- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> ui/toast.js (self)
-- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> styles/zero.css (self)
-- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> ui/zero/index.js (self)
-- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> styles/proto/index.css (self)
-- ui/react/chunks/ExamplesRoute-7PZQHN43.js (apps/poolday) -> ui/proto/index.js (self)
 
 ## Package mirrors
 
@@ -40,8 +32,8 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | Served tree | Files | Owner |
 | --- | ---: | --- |
 | `vendor/blake3-wasm/` | 1 | shared |
-| `vendor/doppler/` | 2129 | shared |
-| `vendor/reploid/` | 421 | shared |
+| `vendor/doppler/` | 1496 | shared |
+| `vendor/reploid/` | 252 | shared |
 
 ## Files
 
@@ -323,7 +315,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/genesis-template.json` | `self/config/genesis-template.json` | self | Substrate module registry, Genesis levels and Zero configuration. |
 | `config/hosted-api.js` | `shared/config/hosted-api.js` | shared | Reached from product and substrate entries. |
 | `config/hosted-api.json` | `shared/config/hosted-api.json` | shared | Reached from Node servers and browser entries. |
-| `config/immutability.js` | `shared/config/immutability.js` | shared | Reached from product and substrate entries. |
+| `config/immutability.js` | `self/config/immutability.js` | self | Reached only from substrate entries. |
 | `config/lab-upgrade-levels.js` | `self/config/lab-upgrade-levels.js` | self | Reached only from substrate entries. |
 | `config/lab-upgrades.js` | `self/config/lab-upgrades.js` | self | Reached only from substrate entries. |
 | `config/lora-adapters/doppler-wgsl-qwen35-9b-v12-external20-seed11.json` | `self/config/lora-adapters/doppler-wgsl-qwen35-9b-v12-external20-seed11.json` | self | Adapter manifests the substrate neural compiler reads from /config/lora-adapters. |
@@ -358,13 +350,13 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `config/reploid-library.json` | `shared/config/reploid-library.json` | shared | Reached from Node servers and browser entries. |
 | `config/requester-weights.json` | `apps/poolday/config/requester-weights.json` | apps/poolday | Reached only from product entries. |
 | `config/route-boot.js` | `self/config/route-boot.js` | self | Reached only from substrate entries. |
-| `config/self-source-catalog.json` | `shared/config/self-source-catalog.json` | shared | Reached from product and substrate entries. |
+| `config/self-source-catalog.json` | `self/config/self-source-catalog.json` | self | Reached only from substrate entries. |
 | `config/self-source-manifest.json` | `self/config/self-source-manifest.json` | self | Reached only from substrate entries. |
 | `config/service-worker.js` | `self/config/service-worker.js` | self | Reached only from substrate entries. |
-| `config/surface-intents.js` | `shared/config/surface-intents.js` | shared | Reached from product and substrate entries. |
-| `config/surface-resources.js` | `shared/config/surface-resources.js` | shared | Reached from product and substrate entries. |
+| `config/surface-intents.js` | `self/config/surface-intents.js` | self | Reached only from substrate entries. |
+| `config/surface-resources.js` | `self/config/surface-resources.js` | self | Reached only from substrate entries. |
 | `config/swarm-bootstrap.json` | `shared/config/swarm-bootstrap.json` | shared | Reached from Node servers and browser entries. |
-| `config/tool-surfaces.js` | `shared/config/tool-surfaces.js` | shared | Reached from product and substrate entries. |
+| `config/tool-surfaces.js` | `self/config/tool-surfaces.js` | self | Reached only from substrate entries. |
 | `config/vfs-manifest.json` | `self/config/vfs-manifest.json` | self | Reached only from substrate entries. |
 | `config/vfs-policy.js` | `self/config/vfs-policy.js` | self | Reached only from substrate entries. |
 | `config/web-settings.d.ts` | `apps/poolday/config/web-settings.d.ts` | apps/poolday | Describes config/web-settings.js. Reached only from product entries. |
@@ -967,7 +959,7 @@ Listed by tree; every file in each tree is shared. The JSON lists each file.
 | `ui/react/app.js` | `apps/poolday/ui/react/app.js` | apps/poolday | Reached only from product entries. |
 | `ui/react/chunks/AskRoute-RA3ETUFF.js` | `apps/poolday/ui/react/chunks/AskRoute-RA3ETUFF.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ComputeRoute-ZYBRPKRA.js` | `apps/poolday/ui/react/chunks/ComputeRoute-ZYBRPKRA.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ExamplesRoute-7PZQHN43.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-7PZQHN43.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ExamplesRoute-V3HAH67K.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-V3HAH67K.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ExperimentsRoute-K7C2KRBK.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-K7C2KRBK.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ImproveRoute-TFHCAZEF.js` | `apps/poolday/ui/react/chunks/ImproveRoute-TFHCAZEF.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ModelsRoute-IOYBCWAD.js` | `apps/poolday/ui/react/chunks/ModelsRoute-IOYBCWAD.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |

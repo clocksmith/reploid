@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import { browserModuleReferences } from '../server/browser-module-references.js';
-import { SURFACE_INTENTS } from '../shared/config/surface-intents.js';
+import { SURFACE_INTENTS } from '../self/config/surface-intents.js';
 import { serverLibraryCopyAllowed, serverLibraryImportAllowed, SERVER_LIBRARY_BOUNDARY, SERVER_LIBRARY_COPY } from './server-library-imports.js';
 import { createDeepImportCounter, findDeepImportViolations, publishedEntries, readDeepImportRecord } from './deep-library-imports.js';
 import { BROWSER_ROOTS, resolveServedFile, servedPathOf } from '../server/browser-roots.js';
@@ -266,7 +266,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
     for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
       const name = path.join(relative, entry.name), file = path.join(directory, entry.name);
       if (entry.isDirectory()) checkDelivery(file, name);
-      else if (/\.(js|json|ts)$/.test(entry.name)) {
+      else if (/\.(js|json)$/.test(entry.name)) {
         const delivery = path.join(deliveryRoot, name);
         if (!fs.existsSync(delivery) || !fs.readFileSync(file).equals(fs.readFileSync(delivery))) {
           violations.push({ source: posix(path.relative(repoRoot, delivery)), reason: 'generated delivery differs from canonical source' });
@@ -281,7 +281,7 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
       const name = path.join(relative, entry.name), file = path.join(directory, entry.name);
       if (entry.isDirectory()) checkOrphans(file, name);
       else if (/\.(js|json|ts)$/.test(entry.name) && name !== 'package-assets.json'
-        && !fs.existsSync(path.join(sourceRoot, name))) {
+        && (!/\.(js|json)$/.test(entry.name) || !fs.existsSync(path.join(sourceRoot, name)))) {
         violations.push({ source: posix(path.relative(repoRoot, file)), reason: 'generated delivery has no canonical source' });
       }
     }

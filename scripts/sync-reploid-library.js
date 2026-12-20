@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const assetName = /\.(?:js|json|ts)$/;
+const assetName = /\.(?:js|json)$/;
 
 export async function syncReploidLibrary({ root = repoRoot, check = false } = {}) {
   const packageRoot = path.join(root, 'packages/reploid');
@@ -62,6 +62,22 @@ export async function syncReploidLibrary({ root = repoRoot, check = false } = {}
         + 'Run npm run sync:library; inspect unexpected files before removing them.');
     }
   } else {
+    async function prune(relative = '') {
+      let entries;
+      try { entries = await readdir(path.join(outputRoot, relative), { withFileTypes: true }); }
+      catch (error) { if (error.code === 'ENOENT') return; throw error; }
+      for (const entry of entries) {
+        const name = path.join(relative, entry.name);
+        if (entry.isDirectory()) {
+          await prune(name);
+          const remaining = await readdir(path.join(outputRoot, name));
+          if (remaining.length === 0) await rm(path.join(outputRoot, name), { recursive: true, force: true });
+        } else if (!assets.has(name)) {
+          await rm(path.join(outputRoot, name), { force: true });
+        }
+      }
+    }
+    await prune();
     for (const [name, bytes] of assets) {
       const target = path.join(outputRoot, name);
       await mkdir(path.dirname(target), { recursive: true });

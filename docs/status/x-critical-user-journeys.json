@@ -63,7 +63,7 @@
         "self/ui/boot-wizard/state.js",
         "self/host/start-app.js",
         "self/lab/profiles.js",
-        "shared/config/surface-intents.js"
+        "self/config/surface-intents.js"
       ],
       "testPaths": [
         "tests/e2e/cuj-08-self-improvement.spec.js",

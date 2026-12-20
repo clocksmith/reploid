@@ -4,7 +4,7 @@
 
 import { cloneSelfBootSpec } from './boot-spec.js';
 import { BOUNDARY_SOURCE_PATHS, OPFS_ARTIFACT_ROOTS, WRITABLE_VFS_ROOTS } from './config/vfs-policy.js';
-import { getVisibleToolsByMode } from '../shared/config/tool-surfaces.js';
+import { getVisibleToolsByMode } from './config/tool-surfaces.js';
 import { getDefaultReploidEnvironment } from './environment.js';
 import { buildIdentityDocument } from '../shared/identity.js';
 import { getCurrentReploidInstanceId } from '../shared/instance.js';

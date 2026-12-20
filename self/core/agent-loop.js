@@ -6,7 +6,7 @@ import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
 import { getCurrentReploidStorage } from '../../shared/instance.js';
 import * as Policies from './agent-loop-policies.js';
 import { buildAgentInitialContext } from './agent-context.js';
-import { requireSurfaceIntent, authorizeSurfaceOperation } from '../../shared/config/surface-intents.js';
+import { requireSurfaceIntent, authorizeSurfaceOperation } from '../config/surface-intents.js';
 import profile from '../../shared/config/reploid-library.json' with { type: 'json' };
 import { buildRunReplayBundle, readImportedRunReplaySummary } from './run-replay-bundle.js';
 
