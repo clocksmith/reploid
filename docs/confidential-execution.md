@@ -203,6 +203,21 @@ receipt's delivery `timeline` is the one exception in kind, not format: its
 `at` values are milliseconds from the first frame, a duration rather than a
 time.
 
+### listModels
+
+`listModels()` names the models this host can ask for now. It takes no prompt and
+sends none, and a listed model can be gone by the time it is asked.
+
+```json
+{ "advisory": true, "checkedAt": "2026-12-20T17:30:00.000Z",
+  "models": [{ "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16", "identity": "sha256:cdda…", "adapterIdentities": [],
+               "routes": [{ "route": "remote", "availability": "ready" }] }] }
+```
+
+`id`, `identity` and `adapterIdentities` are the `model` that `prepare` takes.
+`availability` is `ready` or `busy`; a model nobody can answer with is not listed.
+Hosts list whole models on other computers today, not split or local ones.
+
 ### listCapabilities
 
 `listCapabilities({ model?, constraints? })` takes no prompt and sends none.
@@ -414,7 +429,7 @@ of them: after a reload or a restart, or for an unknown id, the refusal is
 `createInferenceClient({ baseUrl, token })` is this API on a Node server that
 serves the text API ([`inference-api.js`](../server/inference-api.js)). The
 server reads the prompt, as it does for the other JSON routes. Under
-`/v1/reploid/inference/` it answers `POST` to `capabilities`, `prepare`, `run`,
+`/v1/reploid/inference/` it answers `POST` to `models`, `capabilities`, `prepare`, `run`,
 `attach`, `approve` and `cancel`, with the codes below and their usual HTTP
 status. `run` and `attach` stream server-sent events.
 

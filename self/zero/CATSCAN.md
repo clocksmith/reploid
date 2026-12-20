@@ -31,6 +31,8 @@ Outputs: a preserved VFS, conversation and reproducible source image.
   change (`upgradedFrom`, a console line and the boot status). A capsule its instance changed is never upgraded.
 - Configuration and exports never contain credentials or private run state.
 - Missing verification, changed bytes or rejected activation cannot install tools.
+- Model turns ([mesh.js](mesh.js)) reach the network only through the [client API](../../packages/reploid/src/inference/CATSCAN.md).
+  [request-inference.js](request-inference.js) is this page's request-only host of it; a Node server can take its place.
 - Capsules receive only scoped host ports; source hashes prove integrity, not trust.
 - Count host, provider and verification dependencies separately from assembly code.
 

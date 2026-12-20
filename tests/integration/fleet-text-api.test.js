@@ -344,6 +344,7 @@ it('runs the client API over HTTP on service credits: the plan states the cap, a
   const accounts = () => credits.snapshot().accounts.map(row => ({ balance: row.balance, held: row.held }));
   try {
     const client = createInferenceClient({ baseUrl: api.url, token });
+    expect((await client.listModels()).models).toEqual([{ id: model.id, identity: model.identity, adapterIdentities: [], routes: [{ route: 'remote', availability: 'ready' }] }]);
     const start = async requestId => {
       const plan = await client.prepare({ model: { id: model.id, identity: model.identity }, execution: extension([keys[1].peerId]).execution });
       expect(plan.maxCharge).toEqual({ kind: 'capped', maximum: 16, unit: 'noncash-service-credit' });

@@ -1,6 +1,7 @@
 /**
  * `@reploid/core/inference`: the one requester-side inference API for the browser, the CLI and the SDK.
  *
+ *   const { models } = await inference.listModels();                                     // what can be asked now; advisory
  *   const { capabilities } = await inference.listCapabilities({ model, constraints });   // advisory, takes no prompt
  *   const plan = await inference.prepare({ model, generation, execution }, { signal });  // takes no prompt, places no charge
  *   const run = await inference.run({ planId: plan.id, requestId, input: { messages } }, { signal });
@@ -12,6 +13,7 @@
  * The host supplies two ports. `resolveRoute` describes the route a request would take, without sending
  * anything. `execute(job, controls)` runs it through the existing peer binding and must call
  * `controls.requestApproval(preview)` with the execution binding before any remote disclosure.
+ * `listModels({ signal, context })` names the models it can serve now, for a host that can tell.
  * `requesterDevices({ signal, context })` lists the device identities bound to this requester; a split with
  * `edges: 'requester-devices'` is refused unless both edge stages are among them.
  */
@@ -22,7 +24,7 @@ import { eventChannel } from './events.js';
 import { PROTECTION_GATE_REASONS } from './protections.js';
 import { PROTECTIONS, PROTECTION_ROUTES, EDGES_BACKEND, EXECUTION_METADATA, EXECUTION_ERROR_CODES } from '../chat/execution-policy.js';
 import {
-  executionError, freezeDeep, validatePrepareRequest, validateRunRequest, validateAttachRequest, describeRoute, validateModelPin, isoTime, ISO_TIME, chargeWithin,
+  executionError, freezeDeep, validatePrepareRequest, validateRunRequest, validateAttachRequest, describeRoute, describeServedModels, validateModelPin, isoTime, ISO_TIME, chargeWithin,
   routeDisclosure, assertDisclosureComplete, routeKindOf, assertLeakageAllowed, assertRouteWithinRequirements, admitRoute, admitLocalRoute,
   readExecutorResult, executionReceipt, deliveryTimeline
 } from './contract.js';
@@ -50,7 +52,7 @@ const errorRecord = error => ({ code: typeof error?.code === 'string' ? error.co
  * `attested` is always refused. `latencyEstimate({ protection, model, route })` may return a measured estimate
  * ({ milliseconds, measuredAt, source }) for listCapabilities; with none, no latency is shown.
  */
-export function createInference({ resolveRoute, execute, now = Date.now, planTtlMs = DEFAULT_PLAN_TTL_MS,
+export function createInference({ resolveRoute, execute, listModels: servedModels = null, now = Date.now, planTtlMs = DEFAULT_PLAN_TTL_MS,
   randomId = () => globalThis.crypto.randomUUID(), protectedExecution = null, unreviewedProtectedExecution = false,
   secretSharedExecution = null, unreviewedSecretSharedExecution = false, requesterDevices = null, latencyEstimate = null, maxRuns = MAX_RUNS }) {
   if (typeof resolveRoute !== 'function' || typeof execute !== 'function') throw new Error('Inference requires resolveRoute and execute ports');
@@ -99,6 +101,15 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
     const disclosure = assertDisclosureComplete(resolved.disclosure ?? routeDisclosure(resolved.route, request.execution));
     assertLeakageAllowed(disclosure, request.execution.allowMetadata);
     return { ...resolved, disclosure };
+  }
+
+  /** The models this host can serve now, by exact pin, and over which routes. Takes no prompt, sends none. Never permission to send. */
+  async function listModels({ signal, context } = {}) {
+    signal?.throwIfAborted();
+    if (typeof servedModels !== 'function') throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'This host does not list its models.');
+    const models = describeServedModels(await servedModels({ signal, context }));
+    signal?.throwIfAborted();
+    return freezeDeep({ advisory: true, checkedAt: isoTime(now()), models });
   }
 
   /**
@@ -393,5 +404,5 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
       routeExtensions: { homomorphic: plan.route.protected } });
   }
 
-  return Object.freeze({ listCapabilities, prepare, run, attach });
+  return Object.freeze({ listModels, listCapabilities, prepare, run, attach });
 }

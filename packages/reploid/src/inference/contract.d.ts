@@ -34,6 +34,14 @@ export type RouteSelection = 'all' | 'one-of' | 'any-eligible';
 export declare const ROUTE_SHAPES: readonly RouteShape[];
 export declare const ROUTE_SELECTIONS: readonly RouteSelection[];
 
+export type ModelAvailability = 'ready' | 'busy';
+export declare const MODEL_AVAILABILITY: readonly ModelAvailability[];
+/** A model a host can serve now: its exact pin, and each route that can answer. */
+export interface ServedModel {
+  id: string; identity: string; adapterIdentities?: string[];
+  routes: { route: 'local' | 'remote' | 'split'; availability: ModelAvailability }[];
+}
+export declare function describeServedModels(rows: readonly ServedModel[]): Required<ServedModel>[];
 export interface ModelPin { id: string; identity: string; adapterIdentities?: string[] }
 export interface PrepareRequest { model: ModelPin; generation?: { maxOutputTokens?: number }; execution: ExecutionRequirements }
 export interface RunRequest { planId: string; requestId: string; input: { messages: Array<{ role: string; content: string; [key: string]: unknown }> } }

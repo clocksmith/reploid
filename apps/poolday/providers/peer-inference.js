@@ -49,7 +49,16 @@ export function createPeerInference({ swarm, models = () => [] }) {
   const named = pin => models().find(model => model.provider === 'doppler' && !model.partition && model.id === pin.id && model.identity === pin.identity
     && JSON.stringify(adapterIdentitiesOf(model)) === JSON.stringify(pin.adapterIdentities));
   const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
+  const availabilityOf = model => {
+    const selection = { modelIdentity: model.identity, adapterIdentities: adapterIdentitiesOf(model) };
+    if (!swarm?.hasProvider?.(model.id, selection)) return null;
+    return swarm.hasProvider(model.id, { ...selection, includeBusy: false }) ? 'ready' : 'busy';
+  };
   const inference = createInference({
+    listModels: () => models().filter(model => model.provider === 'doppler' && !model.partition).flatMap(model => {
+      const availability = availabilityOf(model);
+      return availability ? [{ id: model.id, identity: model.identity, adapterIdentities: adapterIdentitiesOf(model), routes: [{ route: 'remote', availability }] }] : [];
+    }),
     // Describes the route the swarm will bind, without sending anything.
     resolveRoute({ policy, model }, { context } = {}) {
       if (policy.placement !== 'network-allowed' || policy.recipients.kind === 'none') throw unavailable('Peer inference needs network placement.');

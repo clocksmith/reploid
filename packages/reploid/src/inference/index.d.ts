@@ -1,5 +1,5 @@
 import type { ExecutionPolicy, Protection, ExecutionRequirements, ExecutionErrorCode, ExecutionRouteValue, Participants } from '../chat/execution-policy.js';
-import type { ExecutionPlan, PrepareRequest, RunRequest, RouteCandidate, InferenceEvent, InferenceResult, AdmittedRoute, ValidatedPrepareRequest, ModelPin, InferenceRoute } from './contract.js';
+import type { ExecutionPlan, PrepareRequest, RunRequest, RouteCandidate, InferenceEvent, InferenceResult, AdmittedRoute, ValidatedPrepareRequest, ModelPin, InferenceRoute, ServedModel } from './contract.js';
 export * from './contract.js';
 export * from './protections.js';
 export { createInferenceClient, INFERENCE_HTTP_PATH } from './http-client.js';
@@ -23,6 +23,8 @@ export interface InferenceControls {
 export interface InferencePorts {
   resolveRoute(request: ValidatedPrepareRequest, options: { signal?: AbortSignal; context?: unknown }): RouteCandidate | Promise<RouteCandidate>;
   execute(job: InferenceJob, controls: InferenceControls, context?: unknown): Promise<unknown>;
+  /** The models this host can serve now. Without it `listModels` is refused. */
+  listModels?: ((options: { signal?: AbortSignal; context?: unknown }) => ServedModel[] | Promise<ServedModel[]>) | null;
   now?: () => number; planTtlMs?: number; randomId?: () => string;
   /** How many runs `attach` can reach, 256 by default. Ended runs are dropped first. */
   maxRuns?: number;
@@ -49,6 +51,8 @@ export interface ProtectionCapability {
   protection: Protection; status: CapabilityStatus; reason: string; code: ExecutionErrorCode | null; checked: string[]; checkedAt: string;
   routes: RouteCapability[];
 }
+/** Advisory only, like Capabilities: a listed model can be gone by the time it is asked. */
+export interface ServedModels { advisory: true; checkedAt: string; models: Required<ServedModel>[] }
 /** Advisory only: never permission to send. prepare and run check everything again. */
 export interface Capabilities { advisory: true; checkedAt: string; capabilities: ProtectionCapability[] }
 export interface InferenceRun {
@@ -57,6 +61,7 @@ export interface InferenceRun {
   events: AsyncIterable<InferenceEvent>; result: Promise<InferenceResult>; cancel(reason?: unknown): void;
 }
 export interface Inference {
+  listModels(options?: { signal?: AbortSignal; context?: unknown }): Promise<ServedModels>;
   listCapabilities(input?: { model?: ModelPin; constraints?: CapabilityConstraints }, options?: { signal?: AbortSignal; context?: unknown }): Promise<Capabilities>;
   prepare(request: PrepareRequest, options?: { signal?: AbortSignal; context?: unknown }): Promise<ExecutionPlan>;
   run(request: RunRequest, options?: { signal?: AbortSignal; approve?: ((preview: unknown, route: AdmittedRoute) => boolean | Promise<boolean>) | null; context?: unknown }): Promise<InferenceRun>;

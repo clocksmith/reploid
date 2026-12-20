@@ -3,11 +3,13 @@ import { createInference, executionError, FREE } from '../shared/vendor/reploid/
 
 const sameAdapters = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+const servedByAnother = model => !model.partition && !model.canonical && ['ready', 'busy'].includes(model.availability);
+
 const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
 
 /** The whole model a pin names, if another computer serves it now. */
-export const servedWholeModel = (participant, pin) => (participant.getState().models || []).find(candidate => !candidate.partition && !candidate.canonical
-  && candidate.id === pin.id && candidate.identity === pin.identity && ['ready', 'busy'].includes(candidate.availability)
+export const servedWholeModel = (participant, pin) => (participant.getState().models || []).find(candidate => servedByAnother(candidate)
+  && candidate.id === pin.id && candidate.identity === pin.identity
   && sameAdapters(partitionAdapterIdentities(candidate), pin.adapterIdentities)) ?? null;
 
 /**
@@ -21,6 +23,9 @@ export function createParticipantInference({ participant, maxRuns }) {
   const limitOf = generation => generation.maxOutputTokens === null ? {}
     : { settings: normalizeGenerationSettings({ maxOutputTokens: generation.maxOutputTokens }) };
   return createInference({ ...(maxRuns === undefined ? {} : { maxRuns }),
+    // What resolveRoute can plan without a route from the caller: whole models on other computers.
+    listModels: () => (participant.getState().models || []).filter(servedByAnother).map(model => ({ id: model.id, identity: model.identity,
+      adapterIdentities: partitionAdapterIdentities(model), routes: [{ route: 'remote', availability: model.availability }] })),
     async resolveRoute({ model, policy, generation }, { signal, context } = {}) {
       const route = context?.route ?? servedWholeModel(participant, model);
       const request = route && { model: structuredClone(route), ...limitOf(generation) }, controls = { ...context?.controls, signal };

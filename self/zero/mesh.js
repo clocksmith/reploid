@@ -1,17 +1,15 @@
-/** Request-only Reploid mesh client: it asks other computers for answers and never contributes this one. */
-import { createPeerGenerationMesh } from '../../shared/vendor/reploid/mesh/peer-generation.js';
-import { createSwarmTransport } from '../../shared/vendor/reploid/transport/room.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
-import { resolveSwarmJoin, resolveSwarmSignalingUrl } from '../../shared/capabilities/communication/swarm-join-policy.js';
-import { getCurrentReploidStorage } from '../../shared/instance.js';
-import policy from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
-import library from '../../shared/config/reploid-library.json' with { type: 'json' };
+/**
+ * Zero's and X's turn on the Reploid network: pick the best model served now, ask for a whole answer, and continue one
+ * that was cut off. It reaches the network only through the client API of the host it is given.
+ */
+import { openRequestInference, NETWORK_OFF } from './request-inference.js';
 
 // Peers appear one by one: the best model is awaited briefly before another is taken.
 const FIND_MS = 45_000, PREFER_MS = 4_000, POLL_MS = 250;
 const MAX_PARTS = 6, TAIL = 40;
+// What the answering computer necessarily learns besides the text itself.
+const EXECUTION = Object.freeze({ protection: 'plaintext', route: 'remote', participants: { kind: 'open' },
+  allowMetadata: ['model-id', 'timing', 'length', 'access-patterns'] });
 const continueFrom = tail => `Your reply was cut off after these exact characters: ${tail}
 First repeat those characters exactly, then write the rest. Output nothing else.`;
 
@@ -22,119 +20,78 @@ export function joinAnswer(content, next) {
   return content + next.slice(at + tail.length);
 }
 
-function createEvents() {
-  const handlers = new Map();
-  return {
-    emit(event, detail) { for (const handler of [...(handlers.get(event) || [])]) handler(detail); },
-    on(event, handler) {
-      if (!handlers.has(event)) handlers.set(event, new Set());
-      handlers.get(event).add(handler);
-      return () => handlers.get(event).delete(handler);
-    }
-  };
-}
-
 const pause = (ms, signal) => new Promise((resolve, reject) => {
   const abort = () => { clearTimeout(timer); reject(signal.reason); };
   const timer = setTimeout(() => { signal?.removeEventListener('abort', abort); resolve(); }, ms);
   signal?.addEventListener('abort', abort, { once: true });
 });
 
-export function createZeroMesh({ location = globalThis.location, storage = getCurrentReploidStorage(), createMesh = createPeerGenerationMesh,
-  createTransport = createSwarmTransport, findMs = FIND_MS, preferMs = PREFER_MS, onStatus = null } = {}) {
-  const requests = new Map();
-  const logger = { debug() {}, info() {}, warn() {}, error() {} };
-  const utils = { logger, generateId: prefix => `${prefix}_${crypto.randomUUID()}` };
-  let opening = null, mesh = null, closed = false;
-  let status = { phase: 'idle', model: null, detail: 'Reploid network' };
+/** `openHost(hostOptions)` returns `{ inference, connect?, close? }`; by default this page's own request-only connection. */
+export function createZeroMesh({ openHost = openRequestInference, findMs = FIND_MS, preferMs = PREFER_MS, onStatus = null, ...hostOptions } = {}) {
+  const host = openHost(hostOptions), { inference } = host;
+  let status = { phase: 'idle', model: null, detail: 'Reploid network' }, connected = false;
   const report = patch => {
     status = { ...status, ...patch };
     try { onStatus?.({ ...status }); } catch { /* status observation cannot affect execution */ }
   };
 
-  async function open() {
-    const join = resolveSwarmJoin({ location, storage, policy });
-    if (!join.autoConnect) {
-      report({ phase: 'opted-out', model: null, detail: 'Reploid mesh is turned off in this browser' });
-      throw new Error('The Reploid mesh is turned off in this browser');
+  async function connect() {
+    if (!connected) report({ phase: 'connecting', detail: 'Connecting to Reploid network' });
+    try { await host.connect?.(); }
+    catch (error) {
+      if (error.code === NETWORK_OFF) report({ phase: 'opted-out', model: null, detail: 'Reploid mesh is turned off in this browser' });
+      throw error;
     }
-    report({ phase: 'connecting', detail: 'Connecting to Reploid network' });
-    const config = resolveConfig({ profile: library.profile, overrides: {
-      mesh: { enabled: true, executeJobs: false, maxInboundJobs: 1, roomId: join.roomId },
-      webrtc: { signalingUrl: resolveSwarmSignalingUrl({ location, policy, join }), broadcastRoomId: join.roomId, transportOrder: ['webrtc'] } } });
-    // A signing identity that lives only as long as this page.
-    const identity = { ...await createSigningIdentity({ algorithm: 'ECDSA' }), contribution: {} }, eventBus = createEvents();
-    mesh = createMesh({ config, ports: {
-      instanceId: `zero:${crypto.randomUUID()}`, modelConfig: null, utils, eventBus, events: createEvents(),
-      getExecutionState: () => ({ phase: 'idle', modelIdentity: null }),
-      identity: { ensure: async () => identity, save: async () => {}, sync: async () => {},
-        rotate: async () => { throw new Error('A page identity does not rotate'); } },
-      admitsBeforeDisclosure: true,
-      // Nothing inbound is ever admitted or executed; only a request this page is making may be sent.
-      authorize: async request => request.action === 'mesh.connect'
-        || request.action === 'mesh.dispatch' && requests.get(request.requestContext?.id)?.aborted === false,
-      generate: async () => { throw new Error('Zero does not answer for others'); },
-      createTransport: () => createTransport({ config, Utils: utils, EventBus: eventBus,
-        getSessionId: () => identity.peerId, getRoomCredentials: () => ({ roomId: join.roomId, token: join.token }) })
-    } });
-    if (closed) { await mesh.close(); throw new Error('Zero mesh is closed'); }
-    await mesh.connect();
+    connected = true;
     report({ phase: 'discovering', detail: 'Finding a ready computer' });
-    return mesh;
   }
 
-  const connect = () => (opening ||= open().catch(async error => {
-    opening = null;
-    const failed = mesh;
-    mesh = null;
-    await failed?.close().catch(() => {});
-    throw error;
-  }));
+  /** The first of `models` that another computer serves now. The best one is awaited briefly before another is taken. */
+  async function find(models, signal) {
+    for (const from = Date.now(), until = from + findMs; ;) {
+      signal?.throwIfAborted();
+      const { models: listed } = await inference.listModels({ signal });
+      const model = (Date.now() - from < preferMs ? models.slice(0, 1) : models).find(({ id, identity }) => listed.some(row => row.id === id
+        && row.identity === identity && !row.adapterIdentities.length && row.routes.some(({ route }) => route === 'remote')));
+      if (model) return model;
+      if (Date.now() >= until) {
+        report({ phase: 'unavailable', model: null, detail: 'No ready computer on the Reploid network' });
+        throw new Error('No computer on the Reploid mesh is ready. Nothing was sent. Try again.');
+      }
+      await pause(POLL_MS, signal);
+    }
+  }
+
+  async function ask({ id, identity }, messages, signal) {
+    const plan = await inference.prepare({ model: { id, identity }, execution: EXECUTION }, { signal });
+    const run = await inference.run({ planId: plan.id, requestId: crypto.randomUUID(), input: { messages } }, { signal });
+    const result = await run.result;
+    signal?.throwIfAborted();
+    if (result.status !== 'completed') throw Object.assign(new Error(result.error.message), { code: result.error.code });
+    return result.output;
+  }
 
   return Object.freeze({
     getStatus: () => ({ ...status }),
     /** One whole request to one computer serving one of `models` (each with its own fitted messages), best first. */
     async generate({ models, signal }) {
       signal?.throwIfAborted();
-      const active = await connect();
-      report({ phase: 'discovering', detail: 'Finding a ready computer' });
-      let model;
-      for (const from = Date.now(), until = from + findMs; ;) {
-        signal?.throwIfAborted();
-        model = (Date.now() - from < preferMs ? models.slice(0, 1) : models).find(row => active.hasAvailableProvider(row.id, { modelIdentity: row.identity }));
-        if (model) break;
-        if (Date.now() >= until) {
-          report({ phase: 'unavailable', model: null, detail: 'No ready computer on the Reploid network' });
-          throw new Error('No computer on the Reploid mesh is ready. Nothing was sent. Try again.');
-        }
-        await pause(POLL_MS, signal);
-      }
+      await connect();
+      const model = await find(models, signal);
       report({ phase: 'answering', model: model.id, detail: `Answering with ${model.id}` });
-      const id = crypto.randomUUID(), control = signal ?? new AbortController().signal;
-      requests.set(id, control);
-      try {
-        let content = '';
-        // A host limits one answer's length. The same model continues its own cut-off answer, a fixed number of times.
-        for (let part = 0; part < MAX_PARTS; part++) {
-          const messages = part ? [...model.messages, { role: 'assistant', content }, { role: 'user', content: continueFrom(content.slice(-TAIL)) }] : model.messages;
-          const result = await active.generate(messages, null, { signal: control, modelId: model.id, modelIdentity: model.identity, adapterIdentities: [],
-            privacy: createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }), requestContext: { id, contextId: null } });
-          control.throwIfAborted();
-          if (result?.model !== model.id || result.modelIdentity !== model.identity || result.adapterIdentities?.length
-            || typeof result.content !== 'string') throw new Error('The mesh answered with a different model');
-          content = part ? joinAnswer(content, result.content) : result.content;
-          if (result.completion?.stopReason !== 'max-tokens') {
-            report({ phase: 'ready', model: model.id, detail: `Answered by ${model.id}` });
-            return { content, model: model.id };
-          }
+      let content = '';
+      // A host limits one answer's length. The same model continues its own cut-off answer, a fixed number of times.
+      for (let part = 0; part < MAX_PARTS; part++) {
+        const messages = part ? [...model.messages, { role: 'assistant', content }, { role: 'user', content: continueFrom(content.slice(-TAIL)) }] : model.messages;
+        const output = await ask(model, messages, signal);
+        content = part ? joinAnswer(content, output.text) : output.text;
+        if (output.stopReason !== 'max-tokens') {
+          report({ phase: 'ready', model: model.id, detail: `Answered by ${model.id}` });
+          return { content, model: model.id };
         }
-        throw new Error('The answer was too long for the mesh. Ask for something smaller.');
-      } finally { requests.delete(id); }
+      }
+      throw new Error('The answer was too long for the mesh. Ask for something smaller.');
     },
-    async close() {
-      closed = true;
-      await opening?.catch(() => {});
-      await mesh?.close();
-    }
+    close: async () => { await host.close?.(); }
   });
 }

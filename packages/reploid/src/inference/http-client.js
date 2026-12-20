@@ -1,5 +1,5 @@
 /**
- * The inference API of a Node server, over HTTP: the same listCapabilities, prepare, run and attach as createInference,
+ * The inference API of a Node server, over HTTP: the same listModels, listCapabilities, prepare, run and attach as createInference,
  * with the same events, results and refusal codes (server/inference-api.js answers it).
  *
  * Losing the HTTP connection does not cancel a run. The client rejoins it at the event after the last one it read. When it
@@ -118,6 +118,7 @@ export function createInferenceClient({ baseUrl, token = null, fetch = (...args)
   }
 
   return Object.freeze({
+    listModels: options => call('models', {}, options),
     listCapabilities: (input = {}, options) => call('capabilities', input, options),
     prepare: (input, options) => call('prepare', input, options),
     run,

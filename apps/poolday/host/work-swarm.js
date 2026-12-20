@@ -884,7 +884,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, evol
     autoConnectEnabled: () => !closed && !paused && automaticAllowed,
     getInviteUrl: () => options.getInviteUrl(),
     generate,
-    hasProvider: modelId => !!consumer?.hasAvailableProvider(modelId),
+    hasProvider: (modelId, selection) => !!consumer?.hasAvailableProvider(modelId, selection),
     allowCandidateOffers: allowed => peerOffers?.allowReceiving(allowed),
     sendCandidate: (candidateId, recipient) => peerOffers.send(candidateId, recipient),
     retryCandidate: transferId => peerOffers.retry(transferId),

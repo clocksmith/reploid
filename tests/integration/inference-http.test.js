@@ -123,6 +123,12 @@ it('refuses callers without a credential, operations the operator denies, and ma
   expect(await (await start(client(), 'after')).result).toMatchObject({ status: 'completed' });
 });
 
+it('lists models only to a caller the operator lets list them', async () => {
+  const { client, post } = await boot({ authorize: async ({ action }) => action !== 'models.list' });
+  await expect(client().listModels()).rejects.toMatchObject({ status: 403 });
+  expect((await post('models', { model: 'anything' })).status).toBe(400);
+});
+
 it('plans only for computers the operator allows', async () => {
   const planned = async (recipients, participants) => {
     const { client, seen } = await boot({ recipients });

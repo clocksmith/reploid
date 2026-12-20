@@ -16,7 +16,7 @@ Directory.
 
 ## Contracts
 Inputs: a model pin, generation limits and per-protection requirements (protection, route, participants, metadata); then a plan id, idempotency key and messages.
-Outputs: advisory `listCapabilities`; plans `{ id, expiresAt, protection, routeKind, route, maxCharge, disclosure }`; events; results with a receipt.
+Outputs: advisory `listModels` and `listCapabilities`; plans `{ id, expiresAt, protection, routeKind, route, maxCharge, disclosure }`; events; results with a receipt.
 Display names: [`protections.js`](protections.js).
 Specification: [protection and route](../../../../docs/confidential-execution.md).
 

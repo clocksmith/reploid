@@ -161,8 +161,8 @@ describe('boot seed manifest', () => {
     expect(xBootFiles).toContain('self/image/export.js');
     expect(xBootFiles).toContain('config/self-source-manifest.json');
     expect(xBootFiles.some(file => file.startsWith('pool/'))).toBe(false);
-    // Zero can ask the mesh for an answer (zero/mesh.js, request-only). The seed carries exactly the mesh
-    // modules that client imports.
+    // Zero can ask the mesh for an answer through this page's request-only host. The seed carries exactly the mesh
+    // modules that host imports.
     const files = ['self/zero/mesh.js'];
     for (const file of files) {
       const directory = path.posix.dirname(file);
@@ -174,6 +174,11 @@ describe('boot seed manifest', () => {
     }
     const meshFiles = files.filter(file => file.startsWith('shared/vendor/reploid/mesh/')).map(file => file.slice('shared/'.length));
     expect(meshFiles).toContain('vendor/reploid/mesh/peer-generation.js');
+    // Each module of that path is in the seed under the very path its importer asks for. `self/host/` files are not.
+    const served = files.filter(file => file.startsWith('self/zero/') || file.startsWith('shared/vendor/')).map(file => file.slice(file.indexOf('/') + 1));
+    expect(served).toContain('zero/request-inference.js');
+    expect(served.filter(file => !xBootFiles.includes(file))).toEqual([]);
+    expect(files.filter(file => file.startsWith('self/host/'))).toEqual([]);
     expect(xBootFiles.filter(file => file.startsWith('vendor/reploid/mesh/')).sort()).toEqual(meshFiles.sort());
     expect(zeroBootFiles).not.toContain('tools/DeleteFile.js');
     expect(zeroBootFiles).not.toContain('tools/CopyFile.js');

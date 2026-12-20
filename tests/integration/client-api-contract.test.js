@@ -1,13 +1,15 @@
 // @vitest-environment node
 /**
- * One client API, two hosts, three ways in. Every case below is written once and runs unchanged against the browser tab's
- * peer route (apps/poolday/providers/peer-inference.js over the tab's own swarm), the Node server's participant
+ * One client API, every way in. Each case below is written once and runs unchanged against a browser tab's peer route
+ * (apps/poolday/providers/peer-inference.js over the tab's own swarm), a tab that only asks, as Zero and X do
+ * (self/zero/request-inference.js over its own mesh), the Node server's participant
  * (server/participant-inference.js over its own requester) and that same server over HTTP (server/inference-api.js through
  * createInferenceClient). All answer through the real peer mesh; the link between the two computers and the text
  * generator are the test's.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPeerInference } from '../../apps/poolday/providers/peer-inference.js';
+import { openRequestInference } from '../../self/zero/request-inference.js';
 import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
 import http from 'node:http';
 import { createParticipantInference } from '../../server/participant-inference.js';
@@ -62,6 +64,16 @@ const hosts = {
     } });
     await vi.waitFor(() => expect(swarm.getState().consumer?.peers?.some(peer => peer.readiness === 'ready')).toBe(true));
     return { f, inference: createPeerInference({ swarm, models: () => [model] }).inference };
+  },
+  async 'browser tab that only asks'(options) {
+    let host;
+    const f = await createRecoveryMesh(cleanup, { ports: limits, ...options, async openRequester(createTransport) {
+      host = openRequestInference({ location: new URL('https://replo.id/zero'), storage: null, createTransport, meshConfig: { roomId: 'recovery', requestAckTimeoutMs: ACK_MS } });
+      cleanup.push(() => host.close());
+      await host.connect();
+    } });
+    await vi.waitFor(async () => expect((await host.inference.listModels()).models).toHaveLength(1));
+    return { f, inference: host.inference };
   },
   async 'Node server'(options) {
     const { f, participant } = await nodeParticipant(options);
@@ -120,6 +132,22 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
     expect(events.at(-1).result).toEqual(result);
     expect(result).toMatchObject({ requestId: 'stream', status: 'completed', output: { text: 'one two three', finishReason: 'stop' },
       usage: { inputTokens: 7, outputTokens: 3 } });
+  });
+
+  it('lists the models another computer serves, as pins the caller can prepare', async () => {
+    const gate = deferred(), { inference } = await boot(streaming(['one ', 'two'], gate.promise));
+    const listed = async () => (await inference.listModels()).models;
+    expect(await inference.listModels()).toMatchObject({ advisory: true, checkedAt: expect.any(String) });
+    expect(await listed()).toEqual([{ ...pin, adapterIdentities: [], routes: [{ route: 'remote', availability: 'ready' }] }]);
+    const [{ routes, ...first }] = await listed();
+    expect(routes).toHaveLength(1);
+    const plan = await inference.prepare({ model: first, execution: execution() });
+    const run = await inference.run({ planId: plan.id, requestId: 'listed', input: { messages } });
+    await collect(run.events, event => event.type === 'output.delta');
+    await vi.waitFor(async () => expect((await listed())[0].routes).toEqual([{ route: 'remote', availability: 'busy' }]));
+    gate.resolve();
+    expect(await run.result).toMatchObject({ status: 'completed' });
+    await vi.waitFor(async () => expect((await listed())[0].routes).toEqual([{ route: 'remote', availability: 'ready' }]));
   });
 
   it('applies the output limit of the plan at the provider', async () => {

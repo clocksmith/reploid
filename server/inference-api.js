@@ -2,8 +2,8 @@
  * @reploid/core/inference over HTTP, for a page or program on another origin or machine. createInferenceClient
  * (packages/reploid/src/inference/http-client.js) is its other half; together they behave as the API does in-process.
  *
- * Fixed POST routes under INFERENCE_HTTP_PATH, so no request id appears in a URL: capabilities, prepare, run, attach,
- * approve and cancel. `run` and `attach` answer with server-sent events; a closed connection ends that reading, not the run.
+ * Fixed POST routes under INFERENCE_HTTP_PATH, so no request id appears in a URL: models, capabilities, prepare, run,
+ * attach, approve and cancel. `run` and `attach` answer with server-sent events; a closed connection ends that reading, not the run.
  * Every caller has its own plans and runs: another caller's id is answered exactly as an unknown one.
  */
 import { randomUUID } from 'node:crypto';
@@ -16,7 +16,7 @@ import { canonicalPartitionJson } from '../shared/vendor/reploid/execution/index
 import { executionError, INFERENCE_HTTP_PATH, validateRunRequest } from '../shared/vendor/reploid/inference/index.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 
-const OPERATIONS = Object.freeze(['capabilities', 'prepare', 'run', 'attach', 'approve', 'cancel']);
+const OPERATIONS = Object.freeze(['models', 'capabilities', 'prepare', 'run', 'attach', 'approve', 'cancel']);
 export const INFERENCE_API_PATHS = Object.freeze(OPERATIONS.map(name => `${INFERENCE_HTTP_PATH}/${name}`));
 const MAX_CALLERS = 64, MAX_RUNS_PER_CALLER = 32, MAX_OPEN_REQUESTS = 64, HEARTBEAT_MS = 15000;
 const HTTP_CODES = { 400: 'invalid_request', 401: 'unauthorized', 403: 'permission_denied', 404: 'not_found', 405: 'method_not_allowed',
@@ -25,7 +25,7 @@ const HTTP_CODES = { 400: 'invalid_request', 401: 'unauthorized', 403: 'permissi
 /** Exactly `keys`, so a misspelled field is refused instead of ignored. */
 function fields(body, keys) {
   if (!object(body) || Object.keys(body).some(key => !keys.includes(key))) {
-    throw executionError('EXECUTION_REQUEST_INVALID', `The body takes ${keys.join(', ')}`);
+    throw executionError('EXECUTION_REQUEST_INVALID', keys.length ? `The body takes ${keys.join(', ')}` : 'The body takes no fields');
   }
   return body;
 }
@@ -207,6 +207,11 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     if (await authorize({ action: 'models.list', principal: caller.principal, signal }) !== true) throw fail(403, 'Model listing denied');
   };
   const operations = {
+    async models(caller, body, res, signal) {
+      fields(body, []);
+      await listing(caller, signal);
+      json(res, 200, await caller.inference.listModels({ signal, context: { controls: { principal: caller.principal } } }));
+    },
     async capabilities(caller, body, res, signal) {
       await listing(caller, signal);
       json(res, 200, await caller.inference.listCapabilities(body, { signal, context: { controls: { principal: caller.principal } } }));
