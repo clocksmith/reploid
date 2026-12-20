@@ -558,7 +558,8 @@ describe('trap verification v2: secret fresh traps from a pinned oracle', () => 
     const [{ request }] = s.oracle.issued;
     expect(Object.keys(request).sort()).toEqual(['circuit', 'count', 'generate', 'promptLength', 'requesterKey', 'requesterNonce', 'schema']);
     expect(request).toMatchObject({ promptLength: 3, generate: 4, count: 3 });
-    expect(JSON.stringify(request)).not.toMatch(/bdf|\[1,3,5\]/);
+    // The nonce and key are random text that can contain any three characters by chance.
+    expect(JSON.stringify({ ...request, requesterNonce: null, requesterKey: null })).not.toMatch(/bdf|\[1,3,5\]/);
     const traps = result.executionReceipt.evidence.integrity.checks.find(item => item.claim === 'known-answer-traps');
     expect(traps.method).toMatch(/secret-fresh-traps/);
     expect(traps.value).toMatchObject({ source: 'oracle', passed: 12 });
