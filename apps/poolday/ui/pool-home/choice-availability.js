@@ -8,7 +8,7 @@ import { answerPreferenceAvailable, resolveWebSetting, webSearchAvailable } from
 import { DEFAULT_ROUTE_PREFERENCE, ROUTE_PREFERENCES } from '../../host/route-preference.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, storedHere } from '../../host/decisions/model-state.js';
-import { PROTECTION_DISPLAY, ROUTE_DISPLAY, PARTICIPANTS_DISPLAY, gatedCapabilities } from '../../../../shared/vendor/reploid/inference/index.js';
+import { PROTECTION_DISPLAY, ROUTE_DISPLAY, PARTICIPANTS_DISPLAY, gatedCapabilities } from '../../../../packages/reploid/src/inference/index.js';
 
 const LOCKED = 'This conversation’s requirements are fixed.';
 

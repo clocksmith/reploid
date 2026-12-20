@@ -1,5 +1,5 @@
 import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js';
-import { OUTPUT_LIMIT_STOP_REASONS } from '../../../../shared/vendor/reploid/chat/index.js';
+import { OUTPUT_LIMIT_STOP_REASONS } from '../../../../packages/reploid/src/chat/index.js';
 
 const outputLimit = 'Reached the output limit. The answer may be incomplete.';
 const peerTimeout = 'The computer timed out.';

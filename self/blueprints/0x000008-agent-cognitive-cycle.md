@@ -20,7 +20,7 @@
 ### 1. Where the loop lives
 
 - `self/core/agent-loop.js` is the X/Zero module registered as `AgentLoop`. It wraps the shared loop and adds the X/Zero ports: run-trace recording (`createRunTraceRecorder` from `self/infrastructure/telemetry-timeline.js`), surface authorization of every tool call (`authorizeSurfaceOperation` from `self/config/surface-intents.js`), per-attempt configuration from state and storage (`resolveAttemptConfig`), the prompt builder `buildAgentInitialContext` (`self/core/agent-context.js`) and the policies in `self/core/agent-loop-policies.js` ([0x0000A3](0x0000A3-core-agent-loop-policies.md)).
-- The loop itself is `packages/reploid/src/agent/lab-strategy.js`, served to the browser through `shared/vendor/reploid/agent/legacy-loop.js`. It composes `lab-strategy-cycle.js` (context preparation), `lab-strategy-generation.js` (model calls and parsing), `lab-strategy-tools.js` (tool batches), `lab-strategy-function-gemma.js` and `lab-strategy-provider-recovery.js`, and runs each attempt through the execution engine in `engine.js`.
+- The loop itself is `packages/reploid/src/agent/lab-strategy.js`, served to the browser at `/vendor/reploid/agent/lab-strategy.js`. It composes `lab-strategy-cycle.js` (context preparation), `lab-strategy-generation.js` (model calls and parsing), `lab-strategy-tools.js` (tool batches), `lab-strategy-function-gemma.js` and `lab-strategy-provider-recovery.js`, and runs each attempt through the execution engine in `engine.js`.
 
 There is no `agent-cycle.js` and no finite-state machine with approval states. The Sentinel state machine of the former [0x000050](0x000050-sentinel-fsm.md) was never built.
 

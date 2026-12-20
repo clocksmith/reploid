@@ -58,9 +58,9 @@ describe('layer verification', () => {
   it('counts each owner\'s imports of unpublished library modules once per file and module', () => {
     const counter = createDeepImportCounter(['src/mesh/index.js']);
     for (const [source, target] of [
-      ['server/a.js', 'shared/vendor/reploid/mesh/peer-generation.js'], ['server/a.js', 'shared/vendor/reploid/mesh/peer-generation.js'],
-      ['server/b.js', 'shared/vendor/reploid/mesh/peer-generation.js'], ['apps/poolday/host/a.js', 'shared/vendor/reploid/settlement/index.js'],
-      ['self/zero/a.js', 'shared/vendor/reploid/mesh/index.js'], ['shared/vendor/reploid/mesh/index.js', 'shared/vendor/reploid/mesh/peer-generation.js'],
+      ['server/a.js', 'packages/reploid/src/mesh/peer-generation.js'], ['server/a.js', 'packages/reploid/src/mesh/peer-generation.js'],
+      ['server/b.js', 'packages/reploid/src/mesh/peer-generation.js'], ['apps/poolday/host/a.js', 'packages/reploid/src/settlement/index.js'],
+      ['self/zero/a.js', 'packages/reploid/src/mesh/index.js'], ['packages/reploid/src/mesh/index.js', 'packages/reploid/src/mesh/peer-generation.js'],
       ['packages/reploid/src/mesh/index.js', 'packages/reploid/src/mesh/peer-generation.js'], ['shared/a.js', 'shared/b.js']
     ]) counter.add(source, target);
     expect(counter.counts()).toEqual({ server: 2, 'apps/poolday': 1, self: 0, shared: 0 });
@@ -126,9 +126,9 @@ describe('layer verification', () => {
     expect(violations).toEqual([]);
   });
 
-  it.each(['../shared/vendor/reploid/chat/index.js', '../shared/vendor/reploid/mesh/index.js',
-    '../shared/vendor/reploid/contracts/partition.js', '../shared/vendor/reploid/artifacts/signatures.js',
-    '../shared/vendor/reploid/chat/execution-policy.js'])(
+  it.each(['../packages/reploid/src/chat/index.js', '../packages/reploid/src/mesh/index.js',
+    '../packages/reploid/src/contracts/partition.js', '../packages/reploid/src/artifacts/signatures.js',
+    '../packages/reploid/src/chat/execution-policy.js'])(
     'allows the hosted library contract %s', target => {
       expect(findLayerViolations({ repoRoot, sourcePath: path.join(repoRoot, 'server/entry.js'),
         source: `export * from '${target}';` })).toEqual([]);
@@ -144,9 +144,8 @@ describe('layer verification', () => {
   it.each([
     ['packages/reploid/src/chat/probe.js', '../mesh/partitions/partition-contract.js'],
     ['server/entry.js', '../self/tools/Promote.js'],
-    ['server/entry.js', '../shared/vendor/reploid/chat/workspace.js'],
-    ['server/entry.js', '../shared/vendor/reploid/mesh/partitions/partition-route-execution.js'],
-    ['server/entry.js', '../packages/reploid/src/chat/index.js'],
+    ['server/entry.js', '../packages/reploid/src/chat/workspace.js'],
+    ['server/entry.js', '../packages/reploid/src/mesh/partitions/partition-route-execution.js'],
     ['server/entry.js', '../apps/poolday/ui/pool-home/work.js'],
     ['packages/reploid/src/agent/turn.js', '../../../../self/config/models.js'],
     ['packages/reploid/src/agent/turn.js', 'firebase-admin'],
@@ -158,7 +157,7 @@ describe('layer verification', () => {
     ['apps/poolday/pool/pack-operation.js', '../../../shared/vendor/engine-doppler/stream.js'],
     ['packages/reploid/src/transport/peer.js', '../chat/index.js'],
     ['apps/poolday/host/chat-session.js', '../providers/work-network-provider.js'],
-    ['shared/host/chat-execution.js', '../vendor/reploid/chat/scheduler.js'],
+    ['shared/host/chat-execution.js', '../../packages/reploid/src/chat/scheduler.js'],
     ['apps/poolday/host/chat-session.js', '../../../shared/host/chat-execution.js'],
     ['apps/poolday/host/chat-view.js', '../../../shared/host/tab-inference.js'],
     ['shared/host/model-providers.js', '../infrastructure/doppler-runtime-service.js'],

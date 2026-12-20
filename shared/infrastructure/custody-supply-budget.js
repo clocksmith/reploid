@@ -1,5 +1,5 @@
 /** One cumulative allowance per browser origin; IndexedDB serializes competing tabs. */
-import { custodyBudgetError, releaseCustodyBudget, reserveCustodyBudget } from '../vendor/reploid/artifacts/custody/runtime.js';
+import { custodyBudgetError, releaseCustodyBudget, reserveCustodyBudget } from '../../packages/reploid/src/artifacts/custody/runtime.js';
 
 export async function openBrowserSupplyBudget({ maxBytes, allowInitialize, purpose = 'supply', existingOnly = false,
   name = purpose === 'supply' ? 'reploid-custody-budget-v1' : 'reploid-custody-acquisition-budget-v1', indexedDB = globalThis.indexedDB }) {

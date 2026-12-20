@@ -25,7 +25,7 @@
 | --- | --- |
 | `self/core/tool-runner.js` | `ToolRunner` DI module (`genesis: { introduced: 'capsule' }`) for the Zero, X and legacy substrate boots. This blueprint describes it. |
 | `self/tool-runner.js` | `createSelfToolRunner(options)` for the awakened Reploid self: wraps the shared minimal runner with `loadVfsModule` and `resolveSelfAuthorization` (`self/tool-authorization.js`), which by default allows only `ReadFile` and `WriteFile`. |
-| `packages/reploid/src/agent/tool-runner.js` | `createToolRunner(options)`, the minimal library runner (vendored at `shared/vendor/reploid/agent/tool-runner.js`): built-in tools plus `LoadModule`, an explicit `authorize` callback that must return `true` for every call, and `executeTool`, `loadModule`, `listToolNames`, `close`. |
+| `packages/reploid/src/agent/tool-runner.js` | `createToolRunner(options)`, the minimal library runner (served at `/vendor/reploid/agent/tool-runner.js`): built-in tools plus `LoadModule`, an explicit `authorize` callback that must return `true` for every call, and `executeTool`, `loadModule`, `listToolNames`, `close`. |
 
 ### 2. All tools are dynamic
 

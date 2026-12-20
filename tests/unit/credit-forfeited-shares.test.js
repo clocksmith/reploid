@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
-import { canonicalize } from '../../shared/vendor/reploid/artifacts/canonical-json.js';
+import { canonicalize } from '../../packages/reploid/src/artifacts/canonical-json.js';
 import { openFleetCredits } from '../../server/fleet/credits.js';
 import {
   accountSettlement, creditSettlementDeltas, settledCreditUnits, PROVIDER_RELIEF_TERMS, SETTLEMENT_RULES, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V1,

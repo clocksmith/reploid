@@ -3,7 +3,7 @@ import { projectComputers } from '../../apps/poolday/host/decisions/computers.js
 import { parseOffer } from '../../packages/reploid/src/contracts/computer-records.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 
 const ports = vi.hoisted(() => ({ ensure: vi.fn(), createTransport: vi.fn() }));
 vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
@@ -11,7 +11,7 @@ vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorI
 }) }));
 vi.mock('../../shared/identity.js', () => ({ ensureIdentityBundle: ports.ensure,
   saveIdentityBundle: vi.fn(), rotateIdentityBundle: vi.fn() }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', () => ({
+vi.mock('../../packages/reploid/src/transport/index.js', () => ({
   createSwarmTransport: (...args) => Object.assign({ getConnectedPeers: () => [] }, ports.createTransport(...args)), createToolOfferChannel: vi.fn(),
   TOOL_OFFER_MESSAGE: 'offer', TOOL_OFFER_ACK: 'ack'
 }));

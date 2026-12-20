@@ -3,8 +3,8 @@
  * credit unless the ledger holds a matching reservation, and the signed outcome goes back to the ledger.
  * `credits` is the provider's signed client (fleet-service-client.js).
  */
-import { hashJson, canonicalize } from '../vendor/reploid/artifacts/index.js';
-import { partitionAdapterIdentities, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings } from '../vendor/reploid/execution/index.js';
+import { hashJson, canonicalize } from '../../packages/reploid/src/artifacts/index.js';
+import { partitionAdapterIdentities, effectiveRequestDigest, isCanonicalGenerationSettings, normalizeGenerationSettings } from '../../packages/reploid/src/execution/index.js';
 
 const assert = (condition, message) => { if (!condition) throw Error(message); };
 const same = (a, b) => canonicalize(a) === canonicalize(b);

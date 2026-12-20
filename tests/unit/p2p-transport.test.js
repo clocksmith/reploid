@@ -14,7 +14,7 @@ import {
   P2P_PAYLOAD_TYPES,
   createP2PPayload
 } from '../../apps/poolday/pool/p2p-payload.js';
-import { SIGNAL_TYPES } from '../../shared/vendor/reploid/transport/index.js';
+import { SIGNAL_TYPES } from '../../packages/reploid/src/transport/index.js';
 
 describe('pool p2p transport helpers', () => {
   it('resolves validated runtime STUN and TURN configuration', () => {

@@ -1,7 +1,7 @@
 /** Bounded requester-owned history over the existing browser storage owner. */
-import { openCanonicalWorkspaceHistory } from '../../../shared/vendor/reploid/chat/index.js';
-import { verifyPartitionStageCommit } from '../../../shared/vendor/reploid/mesh/index.js';
-import { createIndexedDbStore } from '../../../shared/vendor/reploid/adapters/browser.js';
+import { openCanonicalWorkspaceHistory } from '../../../packages/reploid/src/chat/index.js';
+import { verifyPartitionStageCommit } from '../../../packages/reploid/src/mesh/index.js';
+import { createIndexedDbStore } from '../../../packages/reploid/src/adapters/browser.js';
 
 const CANONICAL_VALIDATORS = ['validateResidentAttemptIdentity', 'canonicalGenerationIdentity',
   'validateExecutionPublication', 'validateAdmissionPublication'];

@@ -7,12 +7,12 @@ const model = vi.hoisted(() => ({ id: 'ordered', identity: 'sha256:' + 'a'.repea
 vi.mock('../../shared/config/doppler-local-models.js', async original => ({ ...await original(), LOCAL_DOPPLER_MODELS:[model] }));
 vi.mock('../../shared/identity.js', () => ({ ensureIdentityBundle: async () => ports.identity, saveIdentityBundle() {}, rotateIdentityBundle() {} }));
 const meshFactory = ({ports: input}) => ({ async connect() { await input.identity.ensure({}); input.createTransport(); }, async close() {}, getSwarmSnapshot: () => ({peers:[]}) });
-vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/mesh/index.js', async original => ({ ...await original(),
   createPeerGenerationMesh: (...args) => meshFactory(...args),
   createAutomaticPartitions: options => { ports.options = options; return ports.automatic; }, createPartitionNetwork(options) { ports.networkOptions = options; return ports.networkOwner; }
 }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(), createSwarmTransport: () => ports.transport }));
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(), createSwarmTransport: () => ports.transport }));
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { getOrderedParticipation } from '../../apps/poolday/host/product-context.js';
 import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };

@@ -5,12 +5,10 @@ under `AGENTS.md`; full suites are not a prerequisite for ordinary commits.
 
 ## Generated library delivery
 
-`packages/reploid/src/` owns the browser library; `shared/vendor/reploid/`
-is its served delivery, not a second implementation. Edit the source and run
-`npm run sync:library`. `npm run verify:library` checks every generated asset
-and package manifest without writing, and rejects missing, changed or unexpected
-files. Inspect unexpected files before removing them; the sync command does not
-delete files. CI checks this boundary before rebuilding browser delivery. Run
+`packages/reploid/src/` is the browser library, served at `/vendor/reploid/` from that source
+(`server/browser-roots.js`). Only the engine package has a generated copy, `shared/vendor/engine-doppler/`,
+because a page resolves no package names. Edit the source and run `npm run sync:library`;
+`npm run verify:library` checks the copy without writing and rejects missing, changed or unexpected files. Run
 `node --test tests/scripts/sync-reploid-library.test.js` when changing the sync tool.
 
 The application/native delivery version comes from the root package; the

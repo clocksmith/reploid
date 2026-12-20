@@ -4,8 +4,8 @@ import { retainedModelSource } from './model-acquisition.js';
 import { announceModelCacheChange } from './work-model-cache.js';
 import { resolvePartitionArtifactSource } from './work-partition-artifact-source.js';
 /** Host grants and pinned catalog composition for the library's signed artifact custody. */
-import { createCustodyExchange, createSharedFileInventory, pieceFile, pinnedModelPieces } from '../vendor/reploid/artifacts/custody/runtime.js';
-import { createCustodyKeyCertifier } from '../vendor/reploid/artifacts/index.js';
+import { createCustodyExchange, createSharedFileInventory, pieceFile, pinnedModelPieces } from '../../packages/reploid/src/artifacts/custody/runtime.js';
+import { createCustodyKeyCertifier } from '../../packages/reploid/src/artifacts/index.js';
 import { createPeerPackSupplier, createPeerPackArtifactStore } from '../pool/peer-pack-custody.js';
 import { createPeerPackDataChannel } from '../pool/peer-pack-data-channel.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../pool/inference-receipt.js';

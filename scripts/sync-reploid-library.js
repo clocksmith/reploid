@@ -7,32 +7,24 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const assetName = /\.(?:js|json)$/;
 
-/** The packages the browser tree serves a copy of: the library, and each package that runs an engine for it. */
-const LIBRARY = Object.freeze({ source: 'packages/reploid', output: 'shared/vendor/reploid' });
-export const SERVED_PACKAGES = Object.freeze([LIBRARY,
-  Object.freeze({ source: 'packages/engine-doppler', output: 'shared/vendor/engine-doppler' })]);
+/** The library is served from its source (server/browser-roots.js). An engine package imports it by name, so the tree serves a copy. */
+const LIBRARY = 'packages/reploid', ENGINE = 'packages/engine-doppler', OUTPUT = 'shared/vendor/engine-doppler';
 
-/** A page resolves no package names, so a served copy names the library's entry by its path in the served library copy. */
-export function serveLibraryImports(source, { file, output, library }) {
+/** A page resolves no package names, so the served copy names the library's entry by its path in the library's source. */
+export function serveLibraryImports(source, { file, library }) {
   return source.replace(/(\bfrom\s*|\bimport\s*\(?\s*)(['"])(@reploid\/core(?:\/[^'"\n]+)?)\2/g, (match, lead, quote, name) => {
     const entry = library.exports['.' + name.slice(library.name.length)], target = typeof entry === 'string' ? entry : entry?.import;
     if (!target) throw new Error(`${file} imports ${name}, which the library does not publish`);
-    const relative = path.posix.relative(path.posix.dirname(path.posix.join(output, file)), path.posix.join(LIBRARY.output, target.replace(/^\.\/src\//, '')));
+    const relative = path.posix.relative(path.posix.dirname(path.posix.join(OUTPUT, file)), path.posix.join(LIBRARY, target));
     return lead + quote + relative + quote;
   });
 }
 
 export async function syncReploidLibrary({ root = repoRoot, check = false } = {}) {
-  const library = JSON.parse(await readFile(path.join(root, LIBRARY.source, 'package.json'), 'utf8'));
-  let count = 0;
-  for (const served of SERVED_PACKAGES) count += await syncPackage({ root, check, library, ...served });
-  return count;
-}
-
-async function syncPackage({ root, check, library, source, output }) {
-  const packageRoot = path.join(root, source);
+  const library = JSON.parse(await readFile(path.join(root, LIBRARY, 'package.json'), 'utf8'));
+  const packageRoot = path.join(root, ENGINE);
   const sourceRoot = path.join(packageRoot, 'src');
-  const outputRoot = path.join(root, output);
+  const outputRoot = path.join(root, OUTPUT);
   const manifest = JSON.parse(await readFile(path.join(packageRoot, 'package.json'), 'utf8'));
   const assets = new Map();
   const records = [];
@@ -45,7 +37,7 @@ async function syncPackage({ root, check, library, source, output }) {
       if (!entry.isFile() || !assetName.test(entry.name)) continue;
       const file = name.split(path.sep).join('/');
       let bytes = await readFile(path.join(sourceRoot, name));
-      if (source !== LIBRARY.source && name.endsWith('.js')) bytes = Buffer.from(serveLibraryImports(bytes.toString('utf8'), { file, output, library }));
+      if (name.endsWith('.js')) bytes = Buffer.from(serveLibraryImports(bytes.toString('utf8'), { file, library }));
       assets.set(name, bytes);
       records.push({ path: file, bytes: bytes.length,
         sha256: createHash('sha256').update(bytes).digest('hex') });

@@ -7,7 +7,7 @@ import UtilsModule from '../../core/utils.js';
 import EventBusModule from '../../infrastructure/event-bus.js';
 import WebRTCSwarmModule from '../../capabilities/communication/webrtc-swarm.js';
 import { openSwarm } from '../helpers/open-swarm.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const { value: config } = resolveConfig();

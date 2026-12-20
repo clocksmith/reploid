@@ -1,4 +1,4 @@
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { expect, it } from 'vitest';
 import { ANSWER_CHOICE_STORAGE_KEY, findAnswerChoice, readAnswerChoice, writeAnswerChoice } from '../../apps/poolday/ui/pool-home/answer-choice.js';
 import { memoryStorage } from '../helpers/memory-storage.js';

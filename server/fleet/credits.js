@@ -2,8 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { constants } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { canonicalize } from '../../shared/vendor/reploid/artifacts/index.js';
-import { canonicalRouteAttemptBinding, MESH_OPERATIONS } from '../../shared/vendor/reploid/execution/index.js';
+import { canonicalize } from '../../packages/reploid/src/artifacts/index.js';
+import { canonicalRouteAttemptBinding, MESH_OPERATIONS } from '../../packages/reploid/src/execution/index.js';
 import { assert, creditPolicy, creditRefusal, digest, enrollComputer, enrollComputers, enrollmentKey, fleetCreditQuote, integer, same, text,
   withCreditPolicyDefaults } from './contract.js';
 import { checkPaidPublication, checkFeeCommitment, publicFee, feeForModel, verifyFeeConsent } from './adapter-fee.js';
@@ -11,7 +11,7 @@ import { createCreditRecovery } from './credit-recovery.js';
 import { forfeitRules, verifyCreditEvidence } from './credit-evidence.js';
 import { accountSettlement, settledCreditUnits, FORFEIT_REASON, SETTLEMENT_RULES, SETTLEMENT_RULES_INTERIM, SETTLEMENT_RULES_V1, SETTLEMENT_RULES_V2,
   UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3 } from './credit-shares.js';
-import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../shared/vendor/reploid/settlement/index.js';
+import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../packages/reploid/src/settlement/index.js';
 
 /** Balances are kept per owner account: every computer and key an owner enrolled spends and earns one balance. */
 export const FLEET_ACCOUNT_UNIT = 'owner/v1';

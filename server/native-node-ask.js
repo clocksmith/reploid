@@ -1,12 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclosure } from '../shared/host/partition-release.js';
 import { compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, PROTECTIONS,
-  PROTECTION_ROUTES, partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
-import { describeDisclosure } from '../shared/vendor/reploid/inference/index.js';
+  PROTECTION_ROUTES, partitionAdapterIdentities } from '../packages/reploid/src/execution/index.js';
+import { describeDisclosure } from '../packages/reploid/src/inference/index.js';
 import { createParticipantInference } from './participant-inference.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import chatModels from '../shared/config/chat-models.json' with { type: 'json' };
-import { sendIntentArtifact, sendIntentPermits, sendIntentRefusal, validateSendIntent } from '../shared/vendor/reploid/chat/index.js';
+import { sendIntentArtifact, sendIntentPermits, sendIntentRefusal, validateSendIntent } from '../packages/reploid/src/chat/index.js';
 
 /** `--send-intent`: a reploid.send-intent/1 record as JSON, read by the shared validator. */
 export function parseAskSendIntent(text) {

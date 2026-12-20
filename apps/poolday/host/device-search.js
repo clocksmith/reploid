@@ -15,7 +15,7 @@
  *
  * The same module serves the search extension (browser-search.js) as a second route: there `access` is the
  * extension's search and page reads, and `searchProvider` and `accessServer` name the extension's search service. */
-import { PAGE_FETCH_POLICY, RETRIEVAL_ACCESS_LOST, extractDocumentText, selectPassage, sha256Text } from '../../../shared/vendor/reploid/retrieval/index.js';
+import { PAGE_FETCH_POLICY, RETRIEVAL_ACCESS_LOST, extractDocumentText, selectPassage, sha256Text } from '../../../packages/reploid/src/retrieval/index.js';
 import { createProviderWebAccess } from './web-access.js';
 
 /** The search service a per-answer permission for this route names, with the chosen server's host. */

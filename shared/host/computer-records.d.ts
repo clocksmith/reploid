@@ -1,1 +1,1 @@
-export * from '../vendor/reploid/contracts/computer-records.js';
+export * from '../../packages/reploid/src/contracts/computer-records.js';

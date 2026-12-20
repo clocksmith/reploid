@@ -1,4 +1,4 @@
-import { createWebRTCSwarm } from '../../../shared/vendor/reploid/transport/index.js';
+import { createWebRTCSwarm } from '../../../packages/reploid/src/transport/index.js';
 import { createLegacyNetworkOptions } from '../../../shared/capabilities/communication/library-adapter.js';
 
 export default {

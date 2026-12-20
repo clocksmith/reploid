@@ -41,7 +41,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createSigningIdentity } from '../../../packages/reploid/src/artifacts/identity.js';
 import { OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, createAttemptEvidenceSigner } from '../../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import { signAsParticipant } from '../../../shared/vendor/reploid/artifacts/participant-proofs.js';
+import { signAsParticipant } from '../../../packages/reploid/src/artifacts/participant-proofs.js';
 import { FLEET_SERVICE_REQUEST_SCHEMA } from '../../../server/fleet/contract.js';
 import { openFleetCredits } from '../../../server/fleet/credits.js';
 import { SETTLEMENT_RULES, UNFINISHED_ANSWER_TERMS_V3 } from '../../../server/fleet/credit-shares.js';

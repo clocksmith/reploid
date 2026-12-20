@@ -1,1 +1,1 @@
-export * from '../../../shared/vendor/reploid/contracts/pool/peer-pack-custody.js';
+export * from '../../packages/reploid/src/contracts/pool/peer-pack-custody.js';

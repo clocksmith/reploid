@@ -8,17 +8,17 @@ import { afterEach, expect, it, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { MESH_OPERATION_CANCEL, MESH_OPERATION_REQUEST, MESH_OPERATION_GRANT_SCHEMA, createMeshOperationEnvelope }
-  from '../../shared/vendor/reploid/mesh/operation-envelope.js';
+  from '../../packages/reploid/src/mesh/operation-envelope.js';
 
 const PROVIDER = 'peer:' + 'c'.repeat(24);
 const sent = vi.hoisted(() => []);
-vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(),
   createSwarmTransport: () => ({ onMessage() {}, offMessage() {}, getConnectedPeers: () => [{ id: 'provider-transport' }],
     getPeerBinding: peer => peer === 'provider-transport' ? { local: 'cert-local', remote: 'cert-remote' } : null,
     sendToPeer: (peer, type, payload) => { sent.push({ peer, type, payload: structuredClone(payload) }); return true; }, disconnect() {} }) }));
-vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/mesh/index.js', async original => ({ ...await original(),
   createPeerGenerationMesh: ({ ports: input }) => ({ connect: async () => { input.createTransport(); }, close: async () => {}, refreshAdvertisement() {},
     getSwarmSnapshot: () => ({ peers: [] }), verifyPeerIdentity: async peer => peer === 'provider-transport' ? PROVIDER : null,
     getVerifiedPeerIdentity: peer => peer === 'provider-transport' ? PROVIDER : null }),

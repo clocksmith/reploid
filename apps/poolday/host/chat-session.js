@@ -11,9 +11,9 @@ import { availablePartitionRoute } from '../../../shared/host/partition-release.
  * fair device scheduling, and truthful execution placement.
  */
 import { createChatWorkspace, createRemotePermission, createSearchPermission, remotePermissionCovers, remotePermissionNeed,
-  searchPermissionWording, validPermissionWording, validateRemotePermission, executionRequirementsFor, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/chat/index.js';
+  searchPermissionWording, validPermissionWording, validateRemotePermission, executionRequirementsFor, EXECUTION_ERROR_CODES } from '../../../packages/reploid/src/chat/index.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
-import { ROUTE_ENVELOPE_POLICY } from '../../../shared/vendor/reploid/mesh/partitions/partition-route-envelope.js';
+import { ROUTE_ENVELOPE_POLICY } from '../../../packages/reploid/src/mesh/partitions/partition-route-envelope.js';
 import { reviewModelDownloadSize } from './model-download-size.js';
 import { createModelAcquisition } from '../../../shared/host/model-acquisition.js';
 import { announceModelCacheChange } from '../../../shared/host/work-model-cache.js';
@@ -34,7 +34,7 @@ import { conversationPin } from './decisions/attempt-computer.js';
 import { createSendIntentStore } from './send-intents.js';
 import { renderToolTurn, toolTransportFor } from './tool-transport.js';
 // The shared tool declaration this host registers for search.
-import { WEB_SEARCH_TOOL, webSearchQuery } from '../../../shared/vendor/reploid/retrieval/index.js';
+import { WEB_SEARCH_TOOL, webSearchQuery } from '../../../packages/reploid/src/retrieval/index.js';
 
 /** The thread's requirements with the route its model and execution location stand for. */
 const withRoute = (requirements, request) => requirements.route === 'local' ? requirements

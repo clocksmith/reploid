@@ -4,7 +4,7 @@
  * (apps/poolday-ui/src/features/chat/domain/conversation.ts) and checks it against this declaration where it
  * adapts the controller (features/chat/infrastructure/conversation.ts), so the two cannot drift apart unnoticed.
  */
-import type { Protection, RouteKind } from '../../../../shared/vendor/reploid/chat/execution-policy.js';
+import type { Protection, RouteKind } from '../../../../packages/reploid/src/chat/execution-policy.js';
 
 /** The session's discovery reading: still searching, the bounded search ended, the connection broke, or paused. */
 export type DiscoveryPhase = 'searching' | 'observed' | 'interrupted' | 'paused';

@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DEEP_IMPORT_OWNERS = Object.freeze(['server', 'apps/poolday', 'self', 'shared']);
-const SCHEMA = 'reploid.deep-library-imports/v1', RECORD = 'scripts/deep-library-imports.json', MIRROR = 'shared/vendor/reploid/';
+const SCHEMA = 'reploid.deep-library-imports/v1', RECORD = 'scripts/deep-library-imports.json', LIBRARY = 'packages/reploid/src/';
 
 /** A counter over one scan: `add(sourceFile, targetFile)` with repository-relative paths, then `counts()`. */
 export function createDeepImportCounter(entries) {
@@ -18,7 +18,7 @@ export function createDeepImportCounter(entries) {
   return {
     add(source, target) {
       const owner = DEEP_IMPORT_OWNERS.find(root => source.startsWith(root + '/'));
-      if (!owner || source.startsWith(MIRROR) || !target.startsWith(MIRROR) || published.has('src/' + target.slice(MIRROR.length))) return;
+      if (!owner || !target.startsWith(LIBRARY) || published.has('src/' + target.slice(LIBRARY.length))) return;
       found.get(owner).add(`${source} -> ${target}`);
     },
     counts: () => Object.fromEntries([...found].map(([owner, edges]) => [owner, edges.size]))

@@ -9,7 +9,7 @@
  * `name` is the label the pick was shown under. A pick can be read back before its model is listed (a private pool
  * loads after the page; a split route comes and goes), and the page then still names it, as unavailable. */
 import { isStoredAnswerChoice, WEB_SETTINGS } from '../../config/web-settings.js';
-import { validateExecutionPolicy } from '../../../../shared/vendor/reploid/execution/index.js';
+import { validateExecutionPolicy } from '../../../../packages/reploid/src/execution/index.js';
 import { modelKey } from '../../host/decisions/model-state.js';
 
 export const ANSWER_CHOICE_STORAGE_KEY = WEB_SETTINGS.answerChoice.storageKey;

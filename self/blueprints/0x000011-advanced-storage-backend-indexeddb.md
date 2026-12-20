@@ -21,7 +21,7 @@
 
 ### 1. Layers
 
-There is no `storage-indexeddb.js` and no localStorage backend. The `VFS` DI module (`self/core/vfs.js`, `genesis: { introduced: 'tabula' }`, dependencies `Utils`, optional `EventBus`) composes two library functions, imported from the vendored copy `shared/vendor/reploid/adapters/browser.js`:
+There is no `storage-indexeddb.js` and no localStorage backend. The `VFS` DI module (`self/core/vfs.js`, `genesis: { introduced: 'tabula' }`, dependencies `Utils`, optional `EventBus`) composes two library functions, imported from `packages/reploid/src/adapters/browser.js`:
 
 - `createIndexedDbStore({ databaseName, storeName, version, keyPath, openTimeoutMs })` (`packages/reploid/src/adapters/browser.js`): a key-value store port (`init`, `get`, `set`, `delete`, `keys`, `close`) over one object store. All four options are required; open fails after `openTimeoutMs`, and a `versionchange` closes the connection.
 - `createVfs({ store, ownsStore, now, emit })` (`packages/reploid/src/artifacts/store.js`): the file API over any store port. `createMemoryStore()` provides the same port in memory for tests.

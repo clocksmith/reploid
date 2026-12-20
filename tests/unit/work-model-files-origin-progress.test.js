@@ -10,7 +10,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const { extraModels, openAllowance } = vi.hoisted(() => ({extraModels: [], openAllowance: vi.fn()}));
 vi.mock('../../shared/config/doppler-local-models.js', async original => ({ ...await original(), LOCAL_DOPPLER_MODELS: extraModels }));
-vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: () => ({
+vi.mock('../../packages/reploid/src/artifacts/custody/exchange.js', () => ({ createCustodyExchange: () => ({
   offer() {}, stopSupply() {}, announce() {}, announceDemand() {}, close() {}, has: () => false, getState: () => ({sharing: false, offers: []})
 }) }));
 vi.mock('../../shared/infrastructure/pack-transfer-storage.js', () => ({

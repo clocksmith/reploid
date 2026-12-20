@@ -27,7 +27,7 @@ vi.mock('dopplerx', () => ({ openCapsule() {
 } }));
 vi.mock('dopplerx/host', () => ({ openCapsule: ports.openCapsule }));
 // Browser and native hosts load the library through its one served mirror.
-vi.mock('../../shared/vendor/reploid/mesh/index.js', async importOriginal => ({
+vi.mock('../../packages/reploid/src/mesh/index.js', async importOriginal => ({
   ...await importOriginal(), createResidentPartition: ports.resident,
 }));
 import { loadWorkPartition as loadBrowserPartition } from '../../shared/host/work-partitions.js';

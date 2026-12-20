@@ -21,7 +21,7 @@ import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 
 const tabLink = vi.hoisted(() => ({ create: null }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(),
   createSwarmTransport: () => tabLink.create() }));
 
 const cleanup = [];

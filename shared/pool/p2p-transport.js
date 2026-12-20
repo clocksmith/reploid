@@ -1,7 +1,7 @@
-import { createP2PTransport as createLibraryTransport, descriptionToPayload, candidateToPayload, defaultSerialize, defaultDeserialize } from '../vendor/reploid/transport/index.js';
-import { resolveConfig } from '../vendor/reploid/config/index.js';
+import { createP2PTransport as createLibraryTransport, descriptionToPayload, candidateToPayload, defaultSerialize, defaultDeserialize } from '../../packages/reploid/src/transport/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 
-export { P2P_TRANSPORT_STATES } from '../vendor/reploid/transport/index.js';
+export { P2P_TRANSPORT_STATES } from '../../packages/reploid/src/transport/index.js';
 export const DEFAULT_RTC_CONFIG = Object.freeze({
   iceServers: Object.freeze([
     Object.freeze({ urls: 'stun:stun.l.google.com:19302' }),

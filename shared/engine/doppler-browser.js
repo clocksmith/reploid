@@ -1,6 +1,6 @@
 /** The browser tab's Doppler adapter: each capability of the engine interface, from the Doppler files this site serves. */
 import { createReploidDopplerRuntimeService } from '../infrastructure/doppler-runtime-service.js';
-import { defineEngine } from '../vendor/reploid/engine/index.js';
+import { defineEngine } from '../../packages/reploid/src/engine/index.js';
 import { loadDopplerInternal, loadDopplerPartitions, loadDopplerStorage, loadDopplerTraining, loadPinnedDopplerModule,
   openModelDirectory, readModelSizes, usesPinnedFiles } from './doppler-loader.js';
 

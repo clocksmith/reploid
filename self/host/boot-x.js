@@ -9,7 +9,7 @@ import { bootZero, connectZeroWorker } from '../zero/boot.js';
 
 async function searchExtensions(ports) {
   if (!ports) return [];
-  const { createWebSearchTool } = await import('../../shared/vendor/reploid/retrieval/search-tool.js');
+  const { createWebSearchTool } = await import('../../packages/reploid/src/retrieval/search-tool.js');
   return [createWebSearchTool(ports)];
 }
 

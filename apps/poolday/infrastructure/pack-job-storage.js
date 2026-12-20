@@ -1,1 +1,1 @@
-export { openPackJobJournal } from '../../../shared/vendor/reploid/artifacts/job-journal.js';
+export { openPackJobJournal } from '../../../packages/reploid/src/artifacts/job-journal.js';

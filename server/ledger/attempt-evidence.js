@@ -13,9 +13,9 @@
  * Signatures establish who asserted what, not honest or correct computation.
  */
 
-import { canonicalRouteAttemptBinding } from '../../shared/vendor/reploid/execution/index.js';
+import { canonicalRouteAttemptBinding } from '../../packages/reploid/src/execution/index.js';
 import { ACKNOWLEDGMENT_OVERDUE, ATTEMPT_EVIDENCE_SCHEMA, checkAttemptEvidenceBundle, verifyOutputAcknowledgment,
-  verifyStageReceipt } from '../../shared/vendor/reploid/settlement/index.js';
+  verifyStageReceipt } from '../../packages/reploid/src/settlement/index.js';
 import { routeHashOf } from './attempt-outcomes.js';
 import { EVIDENCE_RULES_ID, cloneJson, evaluateFormula, fail, hashCanonical, isIsoTime, sha256Hex, toMs } from './domain.js';
 

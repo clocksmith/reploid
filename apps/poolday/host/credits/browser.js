@@ -15,7 +15,7 @@
  * When the service offers Community Access and the account's available
  * credits cannot cover a quote, the answer asks for Community Access instead.
  */
-import { createSigningIdentity } from '../../../../shared/vendor/reploid/artifacts/index.js';
+import { createSigningIdentity } from '../../../../packages/reploid/src/artifacts/index.js';
 import { createEarningAttempts } from '../earning/attempts.js';
 import { EARNING_CLIENT_SCHEMA, createEarningClient, createWebStorageEarningStorage } from '../../../../shared/host/earning/client.js';
 import { createSupabaseSignIn } from '../supabase-sign-in.js';

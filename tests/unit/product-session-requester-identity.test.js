@@ -22,7 +22,7 @@ const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [] })
 const releases = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 vi.mock('../../shared/identity.js', async original => ({ ...await original(), ensureIdentityBundle: async () => ports.identity }));
-vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/mesh/index.js', async original => ({ ...await original(),
   createPeerGenerationMesh: ({ ports: input }) => {
     let identity = null;
     return { async connect() { identity = await input.identity.ensure({}); input.createTransport(); }, async close() {},
@@ -31,7 +31,7 @@ vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...awa
   // work-swarm.js passes its authenticated consumer identity; the fixture owner was built with that identity.
   createAutomaticPartitions: options => { ports.bound.push(options.identity.peerId); return ports.partitions; }
 }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(),
   createSwarmTransport: () => ({ disconnect() {}, onMessage() {}, offMessage() {}, sendToPeer() {}, getPeerId: () => 'transport-requester', getConnectedPeers: () => [] }) }));
 vi.mock('../../shared/host/work-model-files.js', async original => ({ ...await original(),
   createWorkModelFiles: () => ({ async attach() {}, async close() {}, announce() {}, getState: () => ({ sharing: false, preparing: false }) }) }));
@@ -39,7 +39,7 @@ vi.mock('../../apps/poolday/host/work-peer-offers.js', () => ({ createWorkPeerOf
   acquire: async () => 'transport-requester', attach: async () => {}, close() {}, getState: () => null }) }));
 import { createProductSession } from '../../apps/poolday/host/product-session.js';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 
 const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 const DISCLOSURE_MISMATCH = 'Verified, policy-bound execution recipients are required';

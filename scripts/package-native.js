@@ -48,7 +48,7 @@ export function nativePackageManifest(application, { publishable = false } = {})
 // silently shipping the model.
 export async function collectNativeFiles(sourceRoot, { omitModels = [] } = {}) {
   const available = new Set();
-  for (const directory of ['server', 'packages/reploid/src', ...BROWSER_ROOTS]) {
+  for (const directory of ['server', ...BROWSER_ROOTS]) {
     const absolute = path.join(sourceRoot, directory);
     if (!existsSync(absolute)) continue;
     for (const file of await walkFiles(absolute)) available.add(`${directory}/${file}`);

@@ -2,7 +2,7 @@
  * What a native host takes as its ledger's word on a reservation: the coordinator's signed settlement statement
  * (settlement-statement.js), verified when it arrives and each time it is read back from the host's disk.
  */
-import { normalizeParticipantPublicKey } from '../../shared/vendor/reploid/artifacts/index.js';
+import { normalizeParticipantPublicKey } from '../../packages/reploid/src/artifacts/index.js';
 import { readPublicCoordinatorKey } from './coordinator-key.js';
 import { verifySettlementStatement } from './settlement-statement.js';
 import { SETTLEMENT_TERMS_SCHEMA, termsDigest, verifySettlementTerms } from './settlement-terms.js';

@@ -1,1 +1,1 @@
-export { canonicalize, canonicalizeWith } from '../vendor/reploid/artifacts/index.js';
+export { canonicalize, canonicalizeWith } from '../../packages/reploid/src/artifacts/index.js';

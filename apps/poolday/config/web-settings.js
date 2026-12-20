@@ -4,7 +4,7 @@ import remote from './chat-remote-permission.json' with { type: 'json' };
 import files from '../../../shared/config/chat-files.json' with { type: 'json' };
 import computers from './computer-preferences.json' with { type: 'json' };
 import { NETWORK_CHOICES, readNetworkChoice } from '../../../shared/host/network-choices.js';
-import { validateExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
+import { validateExecutionPolicy } from '../../../packages/reploid/src/execution/index.js';
 
 const advanced = 'settings.advanced';
 const contribution = 'computers.contribution';

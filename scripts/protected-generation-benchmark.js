@@ -10,7 +10,7 @@ import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { createInference } from '../shared/vendor/reploid/inference/index.js';
+import { createInference } from '../packages/reploid/src/inference/index.js';
 import { openDopplerKeyHolder } from '../server/protected-route/doppler-key-holder.js';
 import { startDopplerEvaluator } from '../server/protected-route/doppler-evaluator.js';
 import { compileDopplerProgram, resolveDopplerProtected, runDopplerTool } from '../server/protected-route/doppler-tooling.js';

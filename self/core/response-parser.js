@@ -1,1 +1,1 @@
-export { default } from '../../shared/vendor/reploid/agent/response-parser.js';
+export { default } from '../../packages/reploid/src/agent/response-parser.js';

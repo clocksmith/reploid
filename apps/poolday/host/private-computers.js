@@ -1,8 +1,8 @@
 /** A paired native host owns the private room, keys, placement and credit ledger.
  * Browser history remains here. Pairing is explicit and limited to this tab. */
-import { requestExecutionPolicy, assertAvailableExecutionPolicy, bindExecutionRoute, executionError } from '../../../shared/vendor/reploid/chat/index.js';
-import { abortable } from '../../../shared/vendor/reploid/cancellation.js';
-import { verifyReceipt, hashJson, sha256Hex } from '../../../shared/vendor/reploid/artifacts/index.js';
+import { requestExecutionPolicy, assertAvailableExecutionPolicy, bindExecutionRoute, executionError } from '../../../packages/reploid/src/chat/index.js';
+import { abortable } from '../../../packages/reploid/src/cancellation.js';
+import { verifyReceipt, hashJson, sha256Hex } from '../../../packages/reploid/src/artifacts/index.js';
 
 const KEY = 'reploid.private-computers:v2';
 const ROUTE_PROTOCOL = 'reploid.paired-route/v3';

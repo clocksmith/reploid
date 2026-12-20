@@ -1,8 +1,8 @@
 /** Search/extraction through one disclosed contributor, pinned for the complete retrieval.
  * `service` is one service id or several in order of preference: the first one a contributor offers is used, and
  * the provider's name, identity and disclosure all follow that one service. */
-import policy from '../../../shared/vendor/reploid/mesh/web-access-policy.json' with { type: 'json' };
-import { contributorSearchPath } from '../../../shared/vendor/reploid/retrieval/index.js';
+import policy from '../../../packages/reploid/src/mesh/web-access-policy.json' with { type: 'json' };
+import { contributorSearchPath } from '../../../packages/reploid/src/retrieval/index.js';
 
 export function createContributorSearch({ network, service = 'google-browser' }) {
   const services = [service].flat();

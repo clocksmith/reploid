@@ -7,12 +7,12 @@ import { engine } from './engine/index.js';
 import { createNativeResidentProvider } from './native-resident-provider.js';
 import { openNativeModelSource } from './native-model-source.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
-import { createModelAdapterResolver, selectPreparedAdapters } from '../shared/vendor/reploid/adapters/model-adapter.js';
+import { createModelAdapterResolver, selectPreparedAdapters } from '../packages/reploid/src/adapters/model-adapter.js';
 import profile from '../shared/config/work-profile.json' with { type: 'json' };
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
-import { GENERATION_SETTINGS_CAPABILITY, assertSettingsSupported, normalizeGenerationSettings } from '../shared/vendor/reploid/execution/index.js';
+import { GENERATION_SETTINGS_CAPABILITY, assertSettingsSupported, normalizeGenerationSettings } from '../packages/reploid/src/execution/index.js';
 import { hasToolMessages, modelToolCallFormat } from '../shared/infrastructure/tool-call-constraint.js';
-import { isDigest } from '../shared/vendor/reploid/contracts/computer-records.js';
+import { isDigest } from '../packages/reploid/src/contracts/computer-records.js';
 
 /** What this provider applies itself: the caller's output limit reaches the sampler options. */
 export const NATIVE_WHOLE_MODEL_SETTINGS = Object.freeze({ ...GENERATION_SETTINGS_CAPABILITY, maxOutputTokens: true });

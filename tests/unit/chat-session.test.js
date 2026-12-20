@@ -2,7 +2,7 @@
 import { selectAvailableChatModel, servesPublicAnswers } from '../../apps/poolday/host/chat-view.js';
 import { describe, it, expect, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
-import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute, createChatScheduler } from '../../shared/vendor/reploid/chat/index.js';
+import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute, createChatScheduler } from '../../packages/reploid/src/chat/index.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 const networkPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });

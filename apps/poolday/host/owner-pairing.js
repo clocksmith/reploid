@@ -4,7 +4,7 @@ import {
   ownerParticipantId,
   requestOwnerPairing,
   sendConnectionEcho
-} from '../../../shared/vendor/reploid/transport/index.js';
+} from '../../../packages/reploid/src/transport/index.js';
 import { describeCircleHost } from './circle-invites.js';
 import { findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
 

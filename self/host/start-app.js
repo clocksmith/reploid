@@ -9,7 +9,7 @@ import { SELF_BOOT_SPEC, toSourceWebPath } from '../boot-spec.js';
 import { getRuntimeUiSpecByMode } from '../lab/profiles.js';
 import { buildDefaultLocalDopplerModelConfig } from '../../shared/config/doppler-local-models.js';
 import { buildDefaultReploidNetworkModelConfig } from '../providers/reploid-mesh.js';
-import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
+import { createWebSearchTool } from '../../packages/reploid/src/retrieval/search-tool.js';
 import { getCurrentReploidInstanceLabel, getCurrentReploidPeerQuery, getCurrentReploidStorage as getReploidStorage, getSurfaceIdFromUrl } from '../../shared/instance.js';
 
 let sharedBootModulesPromise = null;

@@ -1,8 +1,8 @@
 import { ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, acceptanceV2SigningPayload, sha256Hex, hashJson, createSigningKeyPair,
   exportPublicKey, exportPrivateKey, importPublicKey, importPrivateKey, importSigningKeyPair, domainSeparatedPayload,
-  signCanonical, verifyCanonicalSignature } from '../vendor/reploid/artifacts/index.js';
+  signCanonical, verifyCanonicalSignature } from '../../packages/reploid/src/artifacts/index.js';
 export { compactAgreementForAcceptance, ACCEPTANCE_V2, ACCEPTANCE_V2_DOMAIN, canonicalAcceptanceAgreement,
-  canonicalAcceptanceTerms, acceptanceV2SigningPayload } from '../vendor/reploid/artifacts/index.js';
+  canonicalAcceptanceTerms, acceptanceV2SigningPayload } from '../../packages/reploid/src/artifacts/index.js';
 /**
  * @fileoverview Canonical receipt helpers for Reploid browser inference pool.
  */

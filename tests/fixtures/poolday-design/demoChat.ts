@@ -28,7 +28,7 @@ const CATALOG: ReadonlyArray<Model> = [
     availability: 'unavailable', networkAvailability: 'unavailable', providerIds: [], reachableProviderIds: [] },
 ];
 
-// The policy a thread sent to contributors stores (shared/vendor/reploid/chat/execution-policy.js, open plaintext).
+// The policy a thread sent to contributors stores (packages/reploid/src/chat/execution-policy.js, open plaintext).
 const OPEN_POLICY = {
   schema: 'reploid.execution-policy/v2', placement: 'network-allowed', recipients: { kind: 'open', ids: [] }, computation: 'plaintext', collusion: 'none',
   leakage: ['model-id', 'timing', 'length', 'access-patterns', 'plaintext'], protocol: null, attestation: null, keyContext: null,

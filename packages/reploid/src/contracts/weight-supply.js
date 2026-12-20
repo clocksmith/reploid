@@ -2,8 +2,8 @@
  * @fileoverview The canonical records of the empty-cache Contribute journey (weight supply): what the mesh wants
  * (demand), what this computer is offered to hold (offer), what its owner approved (approval), every change Reploid
  * made inside that approval (replacement), every completed piece transfer (transfer) and what the device reports
- * (report). One owner per concept: the library, the browser host and the native hosts import this file (vendored
- * to shared/vendor/reploid) and never restate it. Pure: no clock, crypto or I/O; ids and signatures are computed by
+ * (report). One owner per concept: the library, the browser host and the native hosts import this file
+ * and never restate it. Pure: no clock, crypto or I/O; ids and signatures are computed by
  * callers (artifacts/custody/weight-supply.js) and only checked for shape here.
  *
  * Policy numbers (what "in demand" and "too few copies" mean, offer bounds, expiries) live in one file,

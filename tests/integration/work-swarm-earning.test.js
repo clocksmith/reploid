@@ -10,14 +10,14 @@ import path from 'node:path';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 import { hashJson } from '../../packages/reploid/src/artifacts/signatures.js';
 import { createSigningIdentity, importSigningKey, encodeBytes, getIdentitySignAlgorithm, toBase64Url } from '../../packages/reploid/src/artifacts/identity.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { SELF_SERVE_MODEL, browserAccountCaller, createTestRootIdentity, startSelfServeServer } from '../helpers/self-serve-fleet.js';
 
 const ports = vi.hoisted(() => ({ transports: [], contributor: null }));
 vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
   ensure: async () => structuredClone(ports.contributor), save() {}, close: async () => {}
 }) }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', async importOriginal => ({
+vi.mock('../../packages/reploid/src/transport/index.js', async importOriginal => ({
   ...await importOriginal(),
   createSwarmTransport: options => {
     const handlers = new Map(), transport = { options, handlers, ads: [], sent: [], disconnected: false,

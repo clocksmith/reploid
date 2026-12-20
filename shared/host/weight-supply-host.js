@@ -16,7 +16,7 @@
  * records) is written to `records` after every change and restored by `start`: the library re-verifies the approval
  * and every held piece against the pinned piece index and the stored bytes, and drops what fails or expired.
  */
-import { createWeightSupply } from '../vendor/reploid/artifacts/custody/runtime.js';
+import { createWeightSupply } from '../../packages/reploid/src/artifacts/custody/runtime.js';
 import { weightSupplyOffer } from './computer-records.js';
 
 const RECORDS_DATABASE = 'reploid-weight-supply-v1';
@@ -30,7 +30,7 @@ export function createMemoryWeightSupplyRecords() {
 
 /** Saved weight-supply state in IndexedDB, beside the chat history's database, one entry per computer. */
 export async function openWeightSupplyRecords({ indexedDB = globalThis.indexedDB, openTimeoutMs = 5000 } = {}) {
-  const { createIndexedDbStore } = await import('../vendor/reploid/adapters/browser.js');
+  const { createIndexedDbStore } = await import('../../packages/reploid/src/adapters/browser.js');
   const store = createIndexedDbStore({ databaseName: RECORDS_DATABASE, storeName: 'state', version: 1, openTimeoutMs, indexedDB });
   await store.init();
   return { read: computerId => store.get(`state:${computerId}`), write: (computerId, state) => store.set(`state:${computerId}`, state),

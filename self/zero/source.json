@@ -39,8 +39,8 @@
     },
     {
       "path": "config/vfs-policy.js",
-      "bytes": 7080,
-      "sha256": "ed1a7b7b674c6efe3353985e130b10b99d773af210cf22db8bdff71199eb78ab"
+      "bytes": 7079,
+      "sha256": "b311f71da5af57fef74e8640fb39b9b801f0349ea5567b1979dc6172da59f01d"
     },
     {
       "path": "core/create-tool.js",
@@ -279,8 +279,8 @@
     },
     {
       "path": "vendor/reploid/contracts/computer-records.js",
-      "bytes": 21438,
-      "sha256": "89242fc068a079c5a4e2a8278534f40af5ff57f358e268cea0d2b929849752f3"
+      "bytes": 21373,
+      "sha256": "1247c4745c26c985986f4fafdbbd98808fc0de0ea9c8caffea5182e0579d8ac5"
     },
     {
       "path": "vendor/reploid/contracts/error.js",

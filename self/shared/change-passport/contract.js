@@ -1,4 +1,4 @@
-import { verifyEventSignature } from '../../../shared/vendor/reploid/artifacts/event-signature.js';
+import { verifyEventSignature } from '../../../packages/reploid/src/artifacts/event-signature.js';
 /**
  * @fileoverview Canonical Change Passport event ledger and deterministic projection.
  */

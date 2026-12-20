@@ -9,7 +9,7 @@
  * Cost per notification grows with the active thread's new output, not with how many threads exist: the thread
  * list projects a few fields per thread, and each message keeps its projection until its own record changes.
  */
-import { canRecoverSynthesis, createExecutionPolicy } from '../../../../shared/vendor/reploid/chat/index.js';
+import { canRecoverSynthesis, createExecutionPolicy } from '../../../../packages/reploid/src/chat/index.js';
 import { WEB_SETTINGS } from '../../config/web-settings.js';
 import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';

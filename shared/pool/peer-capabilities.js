@@ -1,7 +1,7 @@
 /** Capability observations and assignment policy. No discovery, execution or model-family rules. */
-import { validateExecutionPolicy, assertAvailableExecutionPolicy, validateExecutionOffers } from '../vendor/reploid/execution/index.js';
+import { validateExecutionPolicy, assertAvailableExecutionPolicy, validateExecutionOffers } from '../../packages/reploid/src/execution/index.js';
 import { freezeOperationPolicy as snapshot } from './pack-operation-policy.js';
-import { resolvePlacementBeliefPolicy } from '../vendor/reploid/mesh/index.js';
+import { resolvePlacementBeliefPolicy } from '../../packages/reploid/src/mesh/index.js';
 const assert = (ok, message) => { if (!ok) throw new Error(`Peer capabilities: ${message}`); };
 const integer = value => Number.isSafeInteger(value) && value >= 0;
 const digest = value => typeof value === 'string' && /^sha256:[0-9a-f]{64}$/.test(value);

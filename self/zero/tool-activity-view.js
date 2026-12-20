@@ -1,4 +1,4 @@
-import { toolActivitySummary } from '../../shared/vendor/reploid/agent/tools.js';
+import { toolActivitySummary } from '../../packages/reploid/src/agent/tools.js';
 
 /** Native disclosure keeps focus and expansion on the same element while the row updates. */
 export function createToolActivityView(container) {

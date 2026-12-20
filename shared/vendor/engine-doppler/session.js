@@ -1,4 +1,4 @@
-import { computeManifestShardSetHash, hashJson } from '../reploid/artifacts/index.js';
+import { computeManifestShardSetHash, hashJson } from '../../../packages/reploid/src/artifacts/index.js';
 
 // The one place application adapters call Doppler's public session surface:
 // module loading, runtime exports, identity, generation, embedding, sequence

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { contributorBlock, describeAnswerChoice, locationForModel, modelForLocation } from '../../apps/poolday/ui/pool-home/conversation-model-picker.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 
 // The owner's "Answer on" report: a stored model, a shared one, a downloadable one and an unavailable one.
 const model = (id, extra = {}) => ({ id, name: id, identity: 'sha256:' + id, availability: 'unavailable', networkAvailability: 'unavailable', providerIds: [], ...extra });

@@ -12,7 +12,7 @@ import { selectAvailableChatModel } from '../../apps/poolday/host/chat-view.js';
 import profile from '../../shared/config/work-profile.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
 import { computerName, participantLabel } from '../../apps/poolday/ui/pool-home/computer-labels.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/index.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/index.js';
 
 const cleanups = [];
 afterEach(async () => { vi.useRealTimers(); for (const cleanup of cleanups.splice(0).reverse()) await cleanup(); });

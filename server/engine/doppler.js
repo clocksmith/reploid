@@ -1,7 +1,7 @@
 /** The Node server's Doppler adapter: with doppler-gpu-needs.js, the only server code that loads dopplerx. */
 import { createRequire } from 'node:module';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
-import { defineEngine } from '../../shared/vendor/reploid/engine/index.js';
+import { defineEngine } from '../../packages/reploid/src/engine/index.js';
 
 export const dopplerEngine = defineEngine({
   name: 'dopplerx',

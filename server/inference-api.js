@@ -12,8 +12,8 @@ import { createParticipantInference, servedWholeModel } from './participant-infe
 import { readBody, requesterAdmissionOf } from './text-requester.js';
 import { EXECUTION_ERROR_STATUS } from './text-request-options.js';
 import { fail, object, freeze } from './text-request-values.js';
-import { canonicalPartitionJson } from '../shared/vendor/reploid/execution/index.js';
-import { executionError, INFERENCE_HTTP_PATH, validateRunRequest } from '../shared/vendor/reploid/inference/index.js';
+import { canonicalPartitionJson } from '../packages/reploid/src/execution/index.js';
+import { executionError, INFERENCE_HTTP_PATH, validateRunRequest } from '../packages/reploid/src/inference/index.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 
 const OPERATIONS = Object.freeze(['models', 'capabilities', 'prepare', 'run', 'attach', 'approve', 'cancel']);

@@ -1,5 +1,5 @@
-import { openPluginSession } from '../../../shared/vendor/reploid/plugins/index.js';
-import { validateExecutionPolicy, createExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
+import { openPluginSession } from '../../../packages/reploid/src/plugins/index.js';
+import { validateExecutionPolicy, createExecutionPolicy } from '../../../packages/reploid/src/execution/index.js';
 import { askNetwork } from '../providers/network-answer.js';
 import { offerAvailability, offersOfPeer } from '../../../shared/host/computer-records.js';
 import { modelImitationPlugin } from '../plugins/model-imitation/plugin.js';

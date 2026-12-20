@@ -15,7 +15,7 @@ import {
   isBoundarySourcePath,
   isImmutableVfsPath
 } from '../../self/config/vfs-policy.js';
-import { createMemoryStore, createVfs } from '../../shared/vendor/reploid/adapters/browser.js';
+import { createMemoryStore, createVfs } from '../../packages/reploid/src/adapters/browser.js';
 import { filterToolDepsForTool } from '../../self/core/tool-capabilities.js';
 import { isProtectedBoundaryTarget } from '../../self/core/promotion-policy.js';
 import { SELF_PROTECTED_PATHS } from '../../self/manifest.js';

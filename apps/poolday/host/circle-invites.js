@@ -1,4 +1,4 @@
-import { ownerPairingRoomId } from '../../../shared/vendor/reploid/transport/index.js';
+import { ownerPairingRoomId } from '../../../packages/reploid/src/transport/index.js';
 import { promptDisclosure } from './decisions/prompt-disclosure.js';
 // Browser entry points for host invitations and the guest's admitted HTTP turn.
 export { sendCircleChat } from './circle-http-client.js';

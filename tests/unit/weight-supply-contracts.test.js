@@ -2,14 +2,14 @@
 /**
  * One weight-supply contract, every surface: the same fixtures run through the published library
  * (packages/reploid/src/contracts/weight-supply.js) and the vendored copy the browser host and native hosts import
- * (shared/vendor/reploid/contracts/weight-supply.js), so a stale copy or a restated record fails here. A host that
+ * (packages/reploid/src/contracts/weight-supply.js), so a stale copy or a restated record fails here. A host that
  * starts reading these records imports the vendored copy and joins this list. Fixtures: tests/fixtures/contracts/weight-supply.json,
  * produced by one in-process private-room run (offer, signed approval, served and consumed transfers, report).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as library from '../../packages/reploid/src/contracts/weight-supply.js';
-import * as vendored from '../../shared/vendor/reploid/contracts/weight-supply.js';
+import * as vendored from '../../packages/reploid/src/contracts/weight-supply.js';
 import { verifyWeightSupplyApproval } from '../../packages/reploid/src/artifacts/custody/weight-supply.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/contracts/weight-supply.json', import.meta.url), 'utf8'));

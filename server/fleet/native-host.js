@@ -10,9 +10,9 @@ import { createInterface } from 'node:readline';
 import { engine } from '../engine/index.js';
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute,
   sameExecutionBinding, EXECUTION_BACKENDS, MESH_OPERATION_SETTLEMENT_RECORDS_SCHEMA, partitionAdapterIdentities,
-  meshOperationOffer } from '../../shared/vendor/reploid/execution/index.js';
-import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
-import { signGenerationTerminal, hashJson } from '../../shared/vendor/reploid/artifacts/index.js';
+  meshOperationOffer } from '../../packages/reploid/src/execution/index.js';
+import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../packages/reploid/src/inference/index.js';
+import { signGenerationTerminal, hashJson } from '../../packages/reploid/src/artifacts/index.js';
 import { createNativeParticipant, createNativeRtcAdapter, createNativeGpuHost, readNativeRoomTokenFile } from '../native-participant.js';
 import { openNativeOwnerControls } from '../native-owner/controls.js';
 import custodyPolicy from '../../shared/config/chat-files.json' with { type: 'json' };
@@ -35,7 +35,7 @@ import { computerFromLedgerRow, isComputer } from '../computer-records.js';
 export { createFairLaneScheduler } from './fair-lane-scheduler.js';
 import { assert, digest, fleetCreditQuote, text, same } from './contract.js';
 import { openComputerIdentity, readOwnFile } from './computer-identity.js';
-import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/settlement/index.js';
+import { createAttemptEvidenceSigner } from '../../packages/reploid/src/settlement/index.js';
 
 export { openComputerIdentity, readOwnFile };
 

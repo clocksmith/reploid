@@ -1,1 +1,1 @@
-export * from '../../../shared/vendor/reploid/contracts/pool/peer-adapter-execution.js';
+export * from '../../../packages/reploid/src/contracts/pool/peer-adapter-execution.js';

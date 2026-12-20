@@ -53,9 +53,8 @@ Simulatte is untouched.
 
 ## Asset and loader contract
 
-npm run sync:library copies package source into shared/vendor/reploid and records
-byte hashes. That generated copy preserves relative package paths. It is not a
-hand-maintained fork. Importing the package does not register a service worker or
+The application serves the package source itself at /vendor/reploid/, so there is no
+copy to keep in step. Importing the package does not register a service worker or
 take ownership of an embedding application's root.
 
 VFS module loading is a host port with explicit path authorization. The existing

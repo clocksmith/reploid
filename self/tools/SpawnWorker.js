@@ -1,4 +1,4 @@
-import { withTimeoutAndRetry, TimeoutError, RetryExhaustedError } from '../../shared/vendor/reploid/agent/tools.js';
+import { withTimeoutAndRetry, TimeoutError, RetryExhaustedError } from '../../packages/reploid/src/agent/tools.js';
 /**
  * @fileoverview SpawnWorker - Spawn an isolated worker agent
  * Part of the Brains + Muscles architecture

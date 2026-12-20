@@ -23,7 +23,7 @@ Signed peer-control transport for the product is [0x0000A2](0x0000A2-pool-peer-t
 
 - `self/capabilities/communication/webrtc-swarm.js` registers `WebRTCSwarm` (genesis level `full`, async, dependencies `Utils`, `EventBus`). Its factory is `createWebRTCSwarm(createLegacyNetworkOptions(deps))`.
 - `shared/capabilities/communication/library-adapter.js` (`createLegacyNetworkOptions`) resolves the room from the URL and storage (`resolveSwarmJoin`), the signaling URL, the RTC configuration (relay credentials fetched at negotiation, falling back to direct-only candidates and publishing `reploid:relay-state` when they are unavailable) and the invite URL.
-- `packages/reploid/src/transport/swarm.js` is the transport. The browser loads it through `shared/vendor/reploid/transport/`.
+- `packages/reploid/src/transport/swarm.js` is the transport. The browser loads it at `/vendor/reploid/transport/`.
 
 ### 2. Transport
 

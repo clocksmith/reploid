@@ -2,7 +2,7 @@
  * @fileoverview Private governed adapter registry and verified local byte cache.
  */
 
-import { fetchAdapterFile } from '../vendor/reploid/adapters/resident.js';
+import { fetchAdapterFile } from '../../packages/reploid/src/adapters/resident.js';
 import { sha256Hex } from './inference-receipt.js';
 import {
   adapterRequirementFromPublication,

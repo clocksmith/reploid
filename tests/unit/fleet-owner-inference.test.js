@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { PassThrough } from 'node:stream';
 import { EventEmitter } from 'node:events';
 import { createOwnerInference, runFleetNativeCommands } from '../../server/fleet/native-host.js';
-import { bindExecutionRoute, plaintextExecutionRoute } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { bindExecutionRoute, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 
 // A controlled native host: the inference contract and the owner command, not physical inference or peer delivery.
 const model = { id: 'qwen-test', identity: 'sha256:' + 'a'.repeat(64) };

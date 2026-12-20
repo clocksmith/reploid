@@ -1,1 +1,1 @@
-export { canonicalizeReceiptPayload, countersignReceipt, createReceiptDraft, getReceiptPayload, signReceiptDraft, verifyReceipt, receipt as default } from '../shared/vendor/reploid/adapters/browser.js';
+export { canonicalizeReceiptPayload, countersignReceipt, createReceiptDraft, getReceiptPayload, signReceiptDraft, verifyReceipt, receipt as default } from '../packages/reploid/src/adapters/browser.js';

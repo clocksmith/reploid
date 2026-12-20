@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createEnrolledRtcConfigProvider } from '../../shared/pool/enrolled-rtc-config.js';
 import { verifyEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 
 it('uses the existing device key, coalesces credential reads, and renews without Firebase', async () => {
   const identity = await createSigningIdentity({ algorithm: 'ECDSA' });

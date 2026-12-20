@@ -1,5 +1,5 @@
 import { computerLabel } from './computer-labels.js';
-import { publicProviderHardware } from '../../../../shared/vendor/reploid/mesh/provider-hardware.js';
+import { publicProviderHardware } from '../../../../packages/reploid/src/mesh/provider-hardware.js';
 const measured = value => Number.isFinite(value) && value >= 0;
 const sum = (steps, key) => steps?.length && steps.every(step => measured(step[key])) ? steps.reduce((n, step) => n + step[key], 0) : null;
 const terminal = new Set(['completed', 'failed', 'cancelled', 'interrupted']);

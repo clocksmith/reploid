@@ -7,6 +7,8 @@
  *   apps/poolday/  the Poolday product: may load apps/poolday, shared and the
  *                  documented substrate entry points below
  *
+ * Each may also load the library (packages/reploid/src), whose own rules verify-layers.js checks.
+ *
  * A reference is a module specifier (static, dynamic or re-export, relative or
  * origin-relative), a new URL(..., import.meta.url) asset, or a script or
  * stylesheet an HTML document loads. Relative specifiers resolve between source
@@ -17,11 +19,13 @@ import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserModuleReferences } from '../server/browser-module-references.js';
-import { openBrowserTree, rootOf } from '../server/browser-tree.js';
+import { openBrowserTree, rootOf, servedPathOf } from '../server/browser-tree.js';
+import { LIBRARY_ROOT } from '../server/browser-roots.js';
 
 /** Substrate modules the product may load: index.html boots /zero and the other substrate routes through them. */
 export const SELF_ENTRY_POINTS = Object.freeze(['zero/boot.js', 'host/boot-x.js', 'kernel/boot.js']);
-const ALLOWED = Object.freeze({ self: ['self', 'shared'], shared: ['shared'], 'apps/poolday': ['apps/poolday', 'shared'] });
+const ALLOWED = Object.freeze({ self: ['self', 'shared', LIBRARY_ROOT], shared: ['shared', LIBRARY_ROOT],
+  'apps/poolday': ['apps/poolday', 'shared', LIBRARY_ROOT] });
 const posix = path.posix;
 const stripSuffix = value => value.replace(/[?#].*$/, '');
 
@@ -70,7 +74,7 @@ export async function findBoundaryViolations({ repoRoot } = {}) {
       } else {
         const resolved = posix.normalize(posix.join(posix.dirname(source), bare));
         targetOwner = rootOf(resolved);
-        target = targetOwner ? resolved.slice(targetOwner.length + 1) : null;
+        target = servedPathOf(resolved);
         if (!targetOwner || tree.source(target) !== resolved) {
           violations.push({ source, reference: value, reason: 'relative reference leaves the browser tree or names no source file' });
           continue;

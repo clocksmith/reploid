@@ -1,4 +1,4 @@
-import { withTimeout, TimeoutError } from '../../shared/vendor/reploid/agent/tools.js';
+import { withTimeout, TimeoutError } from '../../packages/reploid/src/agent/tools.js';
 /**
  * @fileoverview Git - git version control operations in VFS
  */

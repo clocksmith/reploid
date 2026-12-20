@@ -12,7 +12,7 @@ Owns HTTP, discovery, relay, composition and durable services. Ledger owns servi
 This directory.
 
 ## Contracts
-Inputs: [proxy.js](proxy.js), [signaling](reploid-signaling.js), [admission](public-inference-guard.js), library public entries and [declared wire/host contracts](../scripts/server-library-imports.json) from `shared/vendor/reploid`, shared browser contracts and Poolday host/pool/config adapters. Product presentation/substrate execution are forbidden.
+Inputs: [proxy.js](proxy.js), [signaling](reploid-signaling.js), [admission](public-inference-guard.js), library public entries and [declared wire/host contracts](../scripts/server-library-imports.json) from `packages/reploid/src`, shared browser contracts and Poolday host/pool/config adapters. Product presentation/substrate execution are forbidden.
 Outputs: bounded responses, accounting and delivery records.
 
 ## Invariants

@@ -1,7 +1,7 @@
 import { it, expect, vi } from 'vitest';
 import { createResearchPlugins } from '../../apps/poolday/host/research-plugins.js';
 import { createTabInference } from '../../shared/host/tab-inference.js';
-import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
 
 const SMALL = 'sha256:' + 'a'.repeat(64), LARGE = 'sha256:' + 'b'.repeat(64);
 const models = [{ id: 'small', name: 'Small', identity: SMALL, provider: 'doppler' }, { id: 'large', name: 'Large', identity: LARGE, provider: 'doppler' }];

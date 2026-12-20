@@ -206,7 +206,7 @@ closes its IndexedDB store while preserving its surface/instance database name
 and inline `path` key. Mutation results and change events follow transaction
 commit, so an aborted write cannot announce a committed file change.
 The application's Verification Worker recognizes direct IndexedDB access only
-for the exact generated owners `/vendor/reploid/adapters/browser.js` and
+for the exact owners `/vendor/reploid/adapters/browser.js` and
 `/vendor/reploid/artifacts/job-journal.js`.
 This does not grant that file other storage permissions or privilege to adjacent
 vendor files, tools or applications. Source verification is separate from
@@ -253,10 +253,8 @@ Dynamic tool loading requires an explicit host loader and path authorization;
 it does not take over the embedding site's root or register its service worker.
 No generated-candidate worker is supplied or represented as a security boundary.
 
-The application consumes a generated, byte-preserving copy of this package's source
-in shared/vendor/reploid (written by scripts/sync-reploid-library.js) through
-public entry modules. Run npm run sync:library from the repository root after
-package edits. The copy is not a second implementation. Temporary application
+The application imports this source directly and serves it at /vendor/reploid/
+(server/browser-roots.js). Temporary application
 adapters retain instance-storage translation, seed prompts and existing profiles.
 
 ## Acceptance before publication

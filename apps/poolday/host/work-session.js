@@ -3,10 +3,10 @@
  * objective grants, network placement, local records and per-thread lifetime.
  * Whole-request compatibility execution does not imply signed Pack admission.
  */
-import { assertAvailableExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, compileExecutionRequirements } from '../../../shared/vendor/reploid/execution/index.js';
-import { createReploid } from '../../../shared/vendor/reploid/agent/index.js';
-import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
-import protocol from '../../../shared/vendor/reploid/agent/protocol.json' with { type: 'json' };
+import { assertAvailableExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, compileExecutionRequirements } from '../../../packages/reploid/src/execution/index.js';
+import { createReploid } from '../../../packages/reploid/src/agent/index.js';
+import { resolveConfig } from '../../../packages/reploid/src/config/index.js';
+import protocol from '../../../packages/reploid/src/agent/protocol.json' with { type: 'json' };
 import policy from '../../../shared/config/work-profile.json' with { type: 'json' };
 import { LOCAL_DOPPLER_MODELS, DOPPLER_BROWSER_RUNTIME_VERSION } from '../../../shared/config/doppler-local-models.js';
 import { engine } from '../../../shared/engine/browser.js';

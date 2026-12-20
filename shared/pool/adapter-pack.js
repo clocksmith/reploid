@@ -2,7 +2,7 @@
  * @fileoverview Immutable governed-adapter identity used by Poolday.
  */
 
-import { hashJson, sha256Hex } from '../vendor/reploid/artifacts/index.js';
+import { hashJson, sha256Hex } from '../../packages/reploid/src/artifacts/index.js';
 import { validateArtifactOrigin } from './artifact-origin.js';
 
 export const ADAPTER_PACK_SCHEMA = 'reploid.pool.adapter-pack/v2';

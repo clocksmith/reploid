@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { creditCapText, createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';

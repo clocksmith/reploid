@@ -1,4 +1,4 @@
-import { computeManifestShardSetHash, hashJson, sha256Hex } from '../vendor/reploid/artifacts/index.js';
+import { computeManifestShardSetHash, hashJson, sha256Hex } from '../../packages/reploid/src/artifacts/index.js';
 /**
  * @fileoverview Model artifact URL and manifest validation helpers.
  */

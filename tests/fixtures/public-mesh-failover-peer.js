@@ -1,10 +1,10 @@
 /** Real public WebRTC and signed generation. Scripted workstation by default, with an opt-in local Doppler resident. */
 import { createWorkSwarm } from '../../shared/host/work-swarm.js';
-import { createPeerGenerationMesh } from '../../shared/vendor/reploid/mesh/peer-generation.js';
-import { createWebRTCSwarm } from '../../shared/vendor/reploid/transport/swarm.js';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
+import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import bootstrap from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import EventBus from '../../shared/infrastructure/event-bus.js';

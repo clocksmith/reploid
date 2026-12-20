@@ -2,7 +2,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 import policy from './policy.json';
 import { verifyEnrolledRelayProof } from '../../shared/pool/enrolled-relay-proof.js';
 import { verifyPublicRelayProof } from '../../shared/pool/public-relay-proof.js';
-import { isParticipantId } from '../../shared/vendor/reploid/artifacts/index.js';
+import { isParticipantId } from '../../packages/reploid/src/artifacts/index.js';
 
 // Public signing keys only. No Firebase administrator credential leaves Google.
 const firebaseKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));

@@ -10,8 +10,8 @@
 import answerBudget from '../../../../shared/config/chat-execution-policy.json' with { type: 'json' };
 import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js';
 import { catalogContextLimit } from './context-budget.js';
-import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../shared/vendor/reploid/chat/index.js';
-import { toolActivitySummary } from '../../../../shared/vendor/reploid/agent/tools.js';
+import { canRetryAttempt, canRetryLongAnswer, isRetryableAttemptStatus } from '../../../../packages/reploid/src/chat/index.js';
+import { toolActivitySummary } from '../../../../packages/reploid/src/agent/tools.js';
 import { answerPrivacy, answerReaders, answerReceiptLines } from '../../ui/pool-home/privacy-controls.js';
 import { computerLabel, computerName } from '../../ui/pool-home/computer-labels.js';
 import { serviceCreditOutcomeText } from '../../ui/pool-home/service-credit-text.js';

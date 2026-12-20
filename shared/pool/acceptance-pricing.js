@@ -2,7 +2,7 @@
  * @fileoverview The price of one requester acceptance, for the requester that signs it and the coordinator that checks
  * it (server/pool/services/acceptance.js). Pure: each side loads the records and hashes the payload itself.
  */
-import { compactAgreementForAcceptance, canonicalAcceptanceAgreement } from '../vendor/reploid/artifacts/index.js';
+import { compactAgreementForAcceptance, canonicalAcceptanceAgreement } from '../../packages/reploid/src/artifacts/index.js';
 
 export function calculateReceiptPoints(receiptRecord, { multiplier = 1 } = {}) {
   const receipt = receiptRecord?.receipt || {};

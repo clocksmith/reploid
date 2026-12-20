@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadLoRAFromManifest } from 'dopplerx/training';
 import engine from '../../shared/config/doppler-package.json' with { type: 'json' };
-import { createModelAdapterResolver } from '../../shared/vendor/reploid/adapters/resident.js';
+import { createModelAdapterResolver } from '../../packages/reploid/src/adapters/resident.js';
 import { prepareStudy, checkFitBindings } from '../../scripts/inkling-adapter-study.js';
 import { loadLocalFit, restoreLocalFit } from '../../scripts/inkling-local-fit.js';
 import { makeWeightFactory, sha } from '../../scripts/inkling-projected-weights.js';

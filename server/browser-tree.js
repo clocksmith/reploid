@@ -3,7 +3,8 @@
  *
  * Each root holds its files at their served path: self/core/vfs.js and
  * apps/poolday/ui/pool-home/index.js are served at /core/vfs.js and
- * /ui/pool-home/index.js. A served path has exactly one source. Module
+ * /ui/pool-home/index.js. The library is served under its mount: packages/reploid/src/mesh/index.js
+ * at /vendor/reploid/mesh/index.js. A served path has exactly one source. Module
  * specifiers in source are ordinary relative paths between source files, so
  * Node, bundlers and editors resolve them directly. Serving rewrites only the
  * specifiers that cross roots into their served-relative form; every other byte
@@ -12,7 +13,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { browserModuleReferences } from './browser-module-references.js';
-import { BROWSER_ROOTS, REPOSITORY_ROOT, rootOf } from './browser-roots.js';
+import { BROWSER_ROOTS, REPOSITORY_ROOT, mountOf, rootOf, servedPathOf, servesFile, sourceIn } from './browser-roots.js';
 
 export { BROWSER_ROOTS, REPOSITORY_ROOT, rootOf, servedPathOf, resolveServedFile } from './browser-roots.js';
 
@@ -57,9 +58,9 @@ export function toServedModuleSource(code, sourcePath, roots = BROWSER_ROOTS) {
   const source = toPosix(sourcePath);
   const ownRoot = rootOf(source, roots);
   if (!ownRoot) throw new Error(`Not a browser source path: ${sourcePath}`);
-  const served = source.slice(ownRoot.length + 1);
+  const served = servedPathOf(source, roots);
   // A specifier must climb above the file's own root to reach another one.
-  if (!code.includes('../'.repeat(served.split('/').length))) return code;
+  if (!code.includes('../'.repeat(source.slice(ownRoot.length + 1).split('/').length))) return code;
   let output = '', cursor = 0;
   const references = browserModuleReferences(code).filter(reference => reference.value && /^\.\.?\//.test(reference.value))
     .sort((a, b) => a.start - b.start);
@@ -68,7 +69,7 @@ export function toServedModuleSource(code, sourcePath, roots = BROWSER_ROOTS) {
     const target = posix.normalize(posix.join(posix.dirname(source), reference.value.slice(0, reference.value.length - suffix.length)));
     const targetRoot = rootOf(target, roots);
     if (!targetRoot || targetRoot === ownRoot) continue;
-    output += code.slice(cursor, reference.start) + relativeUrl(served, target.slice(targetRoot.length + 1)) + suffix;
+    output += code.slice(cursor, reference.start) + relativeUrl(served, servedPathOf(target, roots)) + suffix;
     cursor = reference.end;
   }
   return cursor ? output + code.slice(cursor) : code;
@@ -81,9 +82,10 @@ export async function openBrowserTree({ repoRoot = REPOSITORY_ROOT, roots = BROW
   const sources = new Map();
   for (const root of roots) {
     for (const name of await walk(path.join(repoRoot, root))) {
-      const source = `${root}/${name}`;
-      if (sources.has(name)) throw new Error(`Served path ${name} has two sources: ${sources.get(name)} and ${source}`);
-      sources.set(name, source);
+      if (!servesFile(root, name)) continue;
+      const served = mountOf(root) + name, source = `${root}/${name}`;
+      if (sources.has(served)) throw new Error(`Served path ${served} has two sources: ${sources.get(served)} and ${source}`);
+      sources.set(served, source);
     }
   }
   const files = [...sources.keys()].sort();
@@ -128,8 +130,11 @@ export function serveBrowserTree({ repoRoot = REPOSITORY_ROOT, roots = BROWSER_R
   const cache = new Map();
   const locate = async served => {
     for (const root of roots) {
-      const absolute = path.join(repoRoot, root, served);
-      try { return { root, absolute, stat: await fs.stat(absolute) }; } catch { /* Try the next root. */ }
+      // A directory request names no file, so a mounted root answers only for the files it serves.
+      const source = mountOf(root) ? sourceIn(root, served) : posix.join(root, served);
+      if (!source) continue;
+      const absolute = path.join(repoRoot, source);
+      try { return { source, absolute, stat: await fs.stat(absolute) }; } catch { /* Try the next root. */ }
     }
     return null;
   };
@@ -153,7 +158,7 @@ export function serveBrowserTree({ repoRoot = REPOSITORY_ROOT, roots = BROWSER_R
       return res.redirect(301, `${req.originalUrl.split('?')[0]}/${query}`);
     }
     if (!found?.stat.isFile()) return next();
-    const { root, absolute, stat } = found;
+    const { source, absolute, stat } = found;
     if (!isModuleSource(served)) {
       setHeaders?.(res, absolute);
       return res.sendFile(absolute, error => { if (error && !res.headersSent) next(error.status === 404 ? undefined : error); });
@@ -162,7 +167,7 @@ export function serveBrowserTree({ repoRoot = REPOSITORY_ROOT, roots = BROWSER_R
     let body = cache.get(absolute)?.key === key ? cache.get(absolute).body : null;
     if (!body) {
       const code = await fs.readFile(absolute, 'utf8');
-      body = Buffer.from(toServedModuleSource(code, `${root}/${served}`, roots), 'utf8');
+      body = Buffer.from(toServedModuleSource(code, source, roots), 'utf8');
       cache.set(absolute, { key, body });
     }
     res.type('text/javascript');

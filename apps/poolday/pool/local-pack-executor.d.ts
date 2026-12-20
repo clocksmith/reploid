@@ -1,1 +1,1 @@
-export * from '../../../shared/vendor/reploid/contracts/pool/local-pack-executor.js';
+export * from '../../../packages/reploid/src/contracts/pool/local-pack-executor.js';

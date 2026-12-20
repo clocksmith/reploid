@@ -1,5 +1,5 @@
 /** Browser host composes runtime construction and origin-wide storage leases. */
-import { createResidentExecution } from '../vendor/reploid/adapters/resident.js';
+import { createResidentExecution } from '../../packages/reploid/src/adapters/resident.js';
 import { openWorkProvider } from './work-provider.js';
 import answerBudget from '../config/chat-execution-policy.json' with { type: 'json' };
 import { retainModelStorage } from '../infrastructure/model-storage-lock.js';

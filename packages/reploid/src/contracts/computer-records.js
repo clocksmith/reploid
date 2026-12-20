@@ -1,8 +1,7 @@
 /**
  * @fileoverview The canonical records for computers, their offers and the roles in an operation. One owner per
  * concept: this module defines each record, validates it and reads the older wire forms into it; the browser, the
- * native hosts and the HTTP services import it (through shared/vendor/reploid on the served and server side) and
- * never restate it. Pure: no dependencies beyond identifiers.js, no clock unless one is passed.
+ * native hosts and the HTTP services import it and never restate it. Pure: no dependencies beyond identifiers.js, no clock unless one is passed.
  *
  * Model (docs/open-mesh-architecture.md): consumer and provider are roles in one operation, never kinds of account
  * or computer. A computer has two independent offers, weight supply (serves verified model files and pieces; never

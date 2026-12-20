@@ -1,5 +1,5 @@
 /** Expand independent execution paths while retaining one authoritative capacity observation per provider. */
-import { createExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, eligibleExecutionOffers } from '../../../shared/vendor/reploid/execution/index.js';
+import { createExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, eligibleExecutionOffers } from '../../../packages/reploid/src/execution/index.js';
 import { hashJson } from '../../../shared/pool/inference-receipt.js';
 
 export async function assessExecutionOffers(providerRows, providers, requirements) {

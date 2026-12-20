@@ -1,7 +1,7 @@
 // The headless conversation workspace (apps/poolday/host/decisions/conversation-controller.js) on the host's real
 // chat session, with discovery and capacity supplied by a fixture, as the first-visitor journeys drive it.
 import { describe, it, expect, vi } from 'vitest';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { memoryStorage } from '../helpers/memory-storage.js';

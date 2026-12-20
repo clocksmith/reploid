@@ -5,7 +5,7 @@
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { parseSearchJson } from '../../../shared/infrastructure/search-response.js';
 import { createMcpClient } from './mcp-client.js';
-import { disclosureOrigin } from '../../../shared/vendor/reploid/retrieval/index.js';
+import { disclosureOrigin } from '../../../packages/reploid/src/retrieval/index.js';
 
 import { isSearchUrl, WEB_SETTINGS } from '../config/web-settings.js';
 

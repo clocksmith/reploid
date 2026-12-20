@@ -1,7 +1,7 @@
 /** Helper agents use the same execution engine, with read-only inputs and no delegation or adoption authority. */
-import { createReploid } from '../../../shared/vendor/reploid/agent/index.js';
-import { resolveConfig } from '../../../shared/vendor/reploid/config/index.js';
-import protocol from '../../../shared/vendor/reploid/agent/protocol.json' with { type: 'json' };
+import { createReploid } from '../../../packages/reploid/src/agent/index.js';
+import { resolveConfig } from '../../../packages/reploid/src/config/index.js';
+import protocol from '../../../packages/reploid/src/agent/protocol.json' with { type: 'json' };
 import settings from '../config/work-evolution.json' with { type: 'json' };
 
 export async function runWorkHelper({ goal, inputs, provider, signal, onChange }) {

@@ -1,1 +1,1 @@
-export * from '../../../shared/vendor/reploid/contracts/pool/peer-planning.js';
+export * from '../../../packages/reploid/src/contracts/pool/peer-planning.js';

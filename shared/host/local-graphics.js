@@ -1,5 +1,5 @@
 // An adapter check cannot measure free GPU memory or prove that a particular model will load.
-import { untilAborted } from '../vendor/reploid/cancellation.js';
+import { untilAborted } from '../../packages/reploid/src/cancellation.js';
 
 const checking = Object.freeze({ status: 'checking', message: 'Checking whether this browser can run models…' });
 const available = Object.freeze({ status: 'available', message: 'Graphics support is available. Each model still needs enough memory to run.' });

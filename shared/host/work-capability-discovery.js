@@ -1,4 +1,4 @@
-import { untilAborted } from '../vendor/reploid/cancellation.js';
+import { untilAborted } from '../../packages/reploid/src/cancellation.js';
 
 // One exact catalog lookup per background tick. No prompt, adapter selection, or disclosure grant enters the directory.
 const scanIntervalMs = 5000;

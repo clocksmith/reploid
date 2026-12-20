@@ -1,4 +1,4 @@
-import { canonicalize, participantIdFor, normalizeParticipantPublicKey } from '../../shared/vendor/reploid/artifacts/index.js';
+import { canonicalize, participantIdFor, normalizeParticipantPublicKey } from '../../packages/reploid/src/artifacts/index.js';
 import { isDigest } from '../computer-records.js';
 
 /** The canonical computer, offer and operation-role records this service writes and its clients read. */

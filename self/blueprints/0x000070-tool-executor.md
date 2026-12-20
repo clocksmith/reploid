@@ -53,7 +53,7 @@ Returned by the factory (`tool-executor.js:273-281`). There is no `getStats`, no
 | `retryDelayMs` | 100 | Linear backoff: `retryDelayMs * (attempt + 1)` (`:161-163`) |
 | `allowedTools`, `workerId`, `iteration`, `trace`, `signal`, `invoke` | `'*'`, `null`, `0`, `null` | Passed through to ToolRunner and to events |
 
-Retry is allowed only when `isRetryableToolError` (`shared/vendor/reploid/agent/tool-retry.js`) returns true. Missing files, invalid arguments, path traversal, unknown or unpermitted tools, policy violations, user rejections and timeouts are not retried. A non-retryable error stops at the first attempt (`:164-167`).
+Retry is allowed only when `isRetryableToolError` (`packages/reploid/src/agent/tool-retry.js`) returns true. Missing files, invalid arguments, path traversal, unknown or unpermitted tools, policy violations, user rejections and timeouts are not retried. A non-retryable error stops at the first attempt (`:164-167`).
 
 Results are stringified (`JSON.stringify(value, null, 2)` for non-strings); an undefined result becomes `(Tool returned no output)` (`:107-111`).
 

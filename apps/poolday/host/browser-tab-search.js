@@ -3,7 +3,7 @@
  * opt-in in Settings -> Advanced (`enabled: true`), and requires each answer's per-answer search permission. */
 import { createBrowserWebAccess } from './web-access.js';
 import { BROWSER_TAB_SEARCH_COPY, BROWSER_TAB_SEARCH_PROVIDER } from '../config/browser-search-copy.js';
-import { htmlFragmentText, sha256Text } from '../../../shared/vendor/reploid/retrieval/index.js';
+import { htmlFragmentText, sha256Text } from '../../../packages/reploid/src/retrieval/index.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 
 export { BROWSER_TAB_SEARCH_PROVIDER };

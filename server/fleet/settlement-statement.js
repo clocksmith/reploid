@@ -14,12 +14,12 @@
  * `settlementStatement` operation of service.js) when it was started with a coordinator key;
  * `scripts/settlement/failure-cases.js` signs it from a real ledger's state with a test key.
  */
-import { isSignedTime } from '../../shared/vendor/reploid/settlement/index.js';
-import { isCanonicalParticipantProof, normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../shared/vendor/reploid/artifacts/index.js';
+import { isSignedTime } from '../../packages/reploid/src/settlement/index.js';
+import { isCanonicalParticipantProof, normalizeParticipantPublicKey, participantIdFor, verifyParticipantSignature } from '../../packages/reploid/src/artifacts/index.js';
 import { SETTLEMENT_RULE_SETS, UNFINISHED_TERMS_OF_RULES } from './credit-shares.js';
 import { SETTLEMENT_TERMS_SCHEMA, policyDigest, termsDigest, verifySettlementTerms } from './settlement-terms.js';
 import { replaySettlement } from './settlement-replay.js';
-import { DIGEST_PATTERN } from '../../shared/vendor/reploid/contracts/computer-records.js';
+import { DIGEST_PATTERN } from '../../packages/reploid/src/contracts/computer-records.js';
 
 export const SETTLEMENT_STATEMENT_SCHEMA = 'reploid.settlement-statement/v1';
 

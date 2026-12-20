@@ -20,7 +20,7 @@
  *   { ok, method, detail }
  */
 
-import { canonicalRouteAttemptBinding, sameRouteAttemptIdentity } from '../../shared/vendor/reploid/execution/index.js';
+import { canonicalRouteAttemptBinding, sameRouteAttemptIdentity } from '../../packages/reploid/src/execution/index.js';
 import { toMs } from '../ledger/domain.js';
 
 export const PROBE_RECEIPT_SCHEMA = 'reploid.readiness-probe-receipt/v1';

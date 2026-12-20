@@ -1,5 +1,5 @@
 import { it, expect, vi } from 'vitest';
-import { createModelAdapterResolver } from '../../shared/vendor/reploid/adapters/resident.js';
+import { createModelAdapterResolver } from '../../packages/reploid/src/adapters/resident.js';
 
 const signal = () => new AbortController().signal;
 async function fixture(acquire) {

@@ -198,7 +198,7 @@ export async function runPrompts({ spec, prompts, adapterId, arm, modelDirectory
   const gpu = createNativeGpuHost(() => import('webgpu'));
   const { adapter, baseModel } = localCatalog ?? await catalogAdapter(adapterId);
   const [{ createNativeWholeModel }, { createModelAdapterResolver }, { createReploidDopplerRuntimeService }] = await Promise.all([
-    import('../server/native-whole-model.js'), import('../shared/vendor/reploid/adapters/resident.js'), import('../shared/infrastructure/doppler-runtime-service.js')]);
+    import('../server/native-whole-model.js'), import('../packages/reploid/src/adapters/resident.js'), import('../shared/infrastructure/doppler-runtime-service.js')]);
   const doppler = engine ? await import(new URL('src/index.js', engine)) : await import('dopplerx/compat');
   const pin = JSON.parse(await readFile(new URL('../shared/config/doppler-package.json', import.meta.url)));
   if (doppler.DOPPLER_VERSION !== pin.version) throw Error('Evaluation engine differs from the shipped pin');

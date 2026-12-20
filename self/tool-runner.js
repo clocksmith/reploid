@@ -1,4 +1,4 @@
-import { createToolRunner } from '../shared/vendor/reploid/agent/tool-runner.js';
+import { createToolRunner } from '../packages/reploid/src/agent/tool-runner.js';
 import { loadVfsModule } from './core/vfs-module-loader.js';
 import { resolveSelfAuthorization } from './tool-authorization.js';
 

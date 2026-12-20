@@ -1,1 +1,1 @@
-export * from '../../../shared/vendor/reploid/contracts/infrastructure/pack-job-storage.js';
+export * from '../../../packages/reploid/src/contracts/infrastructure/pack-job-storage.js';

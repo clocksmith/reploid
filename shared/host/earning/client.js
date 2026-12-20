@@ -11,8 +11,8 @@
  * service reconciles it to its one effect. Nothing here decides prices,
  * outcomes or rewards, and conversation text never travels.
  */
-import { createDeviceRegistrationProof, createSessionBinding } from '../../vendor/reploid/artifacts/index.js';
-import { createAttemptEvidenceSigner } from '../../vendor/reploid/settlement/index.js';
+import { createDeviceRegistrationProof, createSessionBinding } from '../../../packages/reploid/src/artifacts/index.js';
+import { createAttemptEvidenceSigner } from '../../../packages/reploid/src/settlement/index.js';
 
 export const EARNING_CLIENT_SCHEMA = 'reploid.earning-client/v1';
 const OUTBOX = 'outbox';

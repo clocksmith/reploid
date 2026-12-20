@@ -20,7 +20,7 @@ vi.mock('../../shared/config/doppler-local-models.js', async original => ({
 }));
 vi.mock('dopplerx/partitions', () => ({ createVerifiedPieceStorage: ports.createStorage }));
 vi.mock('dopplerx/tooling/storage', () => ({ computeHash: ports.computeHash }));
-vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: ports.exchange }));
+vi.mock('../../packages/reploid/src/artifacts/custody/exchange.js', () => ({ createCustodyExchange: ports.exchange }));
 vi.mock('../../shared/infrastructure/pack-transfer-storage.js', () => ({ openPeerPackFileCheckpoints: async () => ({ close: async () => {} }) }));
 import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');

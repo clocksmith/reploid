@@ -13,7 +13,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// shared/vendor/reploid/artifacts/vendor/ed25519.js
+// packages/reploid/src/artifacts/vendor/ed25519.js
 var ed25519_exports = {};
 __export(ed25519_exports, {
   verifyEd25519: () => hr
@@ -672,7 +672,7 @@ function In(t2) {
 }
 var nt, ce, Fe, X, wt, _t, N, St, ae, Rt, Dt, st, it, dt, ht, le, de, he, xe, pe, be, ge, $e, Pe, $, P, Zt, me, jt, Gt, Vt, pt, Ft, M, C, ct, ve, Ie, Te, Je, Le, tn, He, Y, on, It, Qt, $t, Ve, Tt, J, q, Jt, an, Ht, pn, F, Xe, ur, bn, gn, at, mt, te, tt, wn, Bn, z, ee, En, _n, Sn, An, Ye, vn, ne, K, hr;
 var init_ed25519 = __esm({
-  "shared/vendor/reploid/artifacts/vendor/ed25519.js"() {
+  "packages/reploid/src/artifacts/vendor/ed25519.js"() {
     nt = typeof globalThis == "object" && "crypto" in globalThis ? globalThis.crypto : void 0;
     ce = typeof Uint8Array.from([]).toHex == "function" && typeof Uint8Array.fromHex == "function";
     Fe = Array.from({ length: 256 }, (t2, e) => e.toString(16).padStart(2, "0"));
@@ -1004,7 +1004,7 @@ var init_ed25519 = __esm({
   }
 });
 
-// shared/vendor/reploid/artifacts/binary.js
+// packages/reploid/src/artifacts/binary.js
 function bytesToBase64(value) {
   const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
   if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
@@ -1027,7 +1027,7 @@ function fromBase64Url(value) {
   return base64ToBytes(text.padEnd(Math.ceil(text.length / 4) * 4, "="));
 }
 
-// shared/vendor/reploid/artifacts/canonical-json.js
+// packages/reploid/src/artifacts/canonical-json.js
 function canonicalizeWith(compare, { undefinedValues = "reject" } = {}) {
   if (!["reject", "json"].includes(undefinedValues)) throw new TypeError("Unknown canonical JSON undefined policy");
   const active = /* @__PURE__ */ new Set();
@@ -1063,7 +1063,7 @@ function canonicalizeWith(compare, { undefinedValues = "reject" } = {}) {
 }
 var canonicalize = canonicalizeWith();
 
-// shared/vendor/reploid/hashing.js
+// packages/reploid/src/hashing.js
 var textEncoder = new TextEncoder();
 var bytesToHex = (bytes) => Array.from(bytes).map((byte) => byte.toString(16).padStart(2, "0")).join("");
 async function sha256Bytes(value, cryptoApi = globalThis.crypto) {
@@ -1075,10 +1075,10 @@ async function sha256HexUnprefixed(value, cryptoApi = globalThis.crypto) {
   return bytesToHex(new Uint8Array(await sha256Bytes(value, cryptoApi)));
 }
 
-// shared/vendor/reploid/artifacts/signatures.js
+// packages/reploid/src/artifacts/signatures.js
 var textEncoder2 = new TextEncoder();
 
-// shared/vendor/reploid/artifacts/identity.js
+// packages/reploid/src/artifacts/identity.js
 var encoder = new TextEncoder();
 var getCryptoApi = (cryptoApi) => {
   const api = cryptoApi || globalThis.crypto;
@@ -1160,7 +1160,7 @@ function encodeBytes(value) {
   return encoder.encode(String(value || ""));
 }
 
-// shared/vendor/reploid/artifacts/event-signature.js
+// packages/reploid/src/artifacts/event-signature.js
 async function verifyEventSignature(event, cryptoApi = globalThis.crypto) {
   if (!event?.signature?.publicJwk || !event?.signature?.value) return false;
   try {

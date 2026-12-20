@@ -1,7 +1,7 @@
-import { isDigest } from '../../../../shared/vendor/reploid/contracts/computer-records.js';
+import { isDigest } from '../../../../packages/reploid/src/contracts/computer-records.js';
 import { modelReleaseMismatch } from '../../../../shared/config/model-release.js';
 import { preparationStatus } from './model-preparation.js';
-import { publicPreparationProgress } from '../../../../shared/vendor/reploid/mesh/preparation-progress.js';
+import { publicPreparationProgress } from '../../../../packages/reploid/src/mesh/preparation-progress.js';
 
 /** Only what this browser's connection statistics established; anything else stays unlabelled. */
 const connectionPath = connection => ['relayed', 'direct'].includes(connection?.path) ? connection.path : null;

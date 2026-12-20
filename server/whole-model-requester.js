@@ -1,6 +1,6 @@
 import { assertAvailableExecutionPolicy, requestExecutionPolicy, canonicalPartitionJson, partitionAdapterIdentities,
   TEXT_GENERATION_CAPABILITY, generationRequest, tokenUsage, assertSettingsSupported, normalizeGenerationSettings,
-  unionGenerationSettingsCapabilities } from '../shared/vendor/reploid/execution/index.js';
+  unionGenerationSettingsCapabilities } from '../packages/reploid/src/execution/index.js';
 /** Native requester projection over the same whole-model mesh used by the browser.
  * Completion counts are provider reports, not independently validated billing evidence.
  * `controls.onUsage`, when given, receives the provider's input token count before any text if the

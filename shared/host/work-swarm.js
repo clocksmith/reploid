@@ -2,17 +2,17 @@ import { createContributorReleaseCheck } from '../config/model-release.js';
 import { storageEventAffectsKey } from '../instance.js';
 /** Explicit compatibility text swarm, separate from admitted signed Pack operations. */
 import { createContributorIdentity } from './contributor-identity.js';
-import { operationObserverEvidence } from '../vendor/reploid/mesh/jobs/index.js';
-import { createPeerGenerationMesh, createAutomaticPartitions, createWebAccessNetwork } from '../vendor/reploid/mesh/index.js';
+import { operationObserverEvidence } from '../../packages/reploid/src/mesh/jobs/index.js';
+import { createPeerGenerationMesh, createAutomaticPartitions, createWebAccessNetwork } from '../../packages/reploid/src/mesh/index.js';
 import {
   bootstrapIntroductions,
   createSwarmTransport,
   createRoomIntroductionAdmission,
   ownerPairingRoomId,
   ownerPairingRoomMarker
-} from '../vendor/reploid/transport/index.js';
+} from '../../packages/reploid/src/transport/index.js';
 import swarmBootstrap from '../config/swarm-bootstrap.json' with { type: 'json' };
-import { resolveConfig } from '../vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createEnrolledRtcConfigProvider } from '../pool/enrolled-rtc-config.js';
 import { createLegacyNetworkOptions } from '../capabilities/communication/library-adapter.js';
 import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '../identity.js';
@@ -23,17 +23,17 @@ import profile from '../config/work-profile.json' with { type: 'json' };
 import { engine } from '../engine/browser.js';
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
 import { openGovernedChatAdapters } from './governed-chat-adapters.js';
-import { createModelAdapterResolver as createWorkAdapterResolver, selectModelAdapters as selectWorkAdapters } from '../vendor/reploid/adapters/resident.js';
+import { createModelAdapterResolver as createWorkAdapterResolver, selectModelAdapters as selectWorkAdapters } from '../../packages/reploid/src/adapters/resident.js';
 import { releasedPartitionCatalog } from './partition-release.js';
 import { createWorkCapabilityDiscovery, localCapabilitySelectors } from './work-capability-discovery.js';
-import { GENERATION_SETTINGS_CAPABILITY } from '../vendor/reploid/execution/index.js';
+import { GENERATION_SETTINGS_CAPABILITY } from '../../packages/reploid/src/execution/index.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
 import { createWorkModelFiles, getFileContributionLimits } from './work-model-files.js';
 import { loadWorkPartition } from './work-partitions.js';
-import { createAttemptEvidenceSigner } from '../vendor/reploid/settlement/index.js';
+import { createAttemptEvidenceSigner } from '../../packages/reploid/src/settlement/index.js';
 import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from './work-partition-plan.js';
 import { createWorkPartitionNetworks } from './work-partition-networks.js';
-import { createReadinessRecorder, createReadinessRecordStore } from '../vendor/reploid/measurement/index.js';
+import { createReadinessRecorder, createReadinessRecordStore } from '../../packages/reploid/src/measurement/index.js';
 import partitionPolicy from '../config/partition-policy.json' with { type: 'json' };
 import { createContributionHistory } from './contribution-history.js';
 import { connectionAssistance as assistanceRecord, inferenceOffer, isConnectionId, isDigest, offersOfPeer, weightSupplyOffer } from './computer-records.js';

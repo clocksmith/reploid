@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import { browserModuleReferences } from '../server/browser-module-references.js';
 import { openBrowserTree, servedPathOf, rootOf, BROWSER_ROOTS } from '../server/browser-tree.js';
+import { LIBRARY_ROOT } from '../server/browser-roots.js';
 import { SELF_ENTRY_POINTS } from './verify-browser-boundaries.js';
 import { reactEntryInputs } from './build-product-entry.js';
 
@@ -86,7 +87,7 @@ const RULES = Object.freeze([
 /** The browser tab host's one entry. Every file it reaches is shared, so it can load no app. */
 const TAB_HOST_ENTRY = 'host/browser-tab.js';
 
-const OWNERS = Object.freeze(['apps/poolday', 'self', 'shared']);
+const OWNERS = Object.freeze(['apps/poolday', 'self', 'shared', LIBRARY_ROOT]);
 
 function jsReferences(code) {
   const relative = new Set(), absolute = new Set();
@@ -227,7 +228,8 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
     let owner, basis;
     const subject = /\.d\.ts$|\.provenance\.json$|-LICENSE\.txt$/.test(served) && has(declarationSibling(served)) ? declarationSibling(served) : served;
     const inProduct = product.has(subject), inSubstrate = substrate.has(subject);
-    if (served.startsWith('vendor/')) { owner = 'shared'; basis = RULES[0].reason; }
+    if (rootOf(tree.source(served)) === LIBRARY_ROOT) { owner = LIBRARY_ROOT; basis = 'The library, served from its source.'; }
+    else if (served.startsWith('vendor/')) { owner = 'shared'; basis = RULES[0].reason; }
     else if (served.startsWith('engine/')) { owner = 'shared'; basis = 'Engine adapter: its own node (INTENT.md), whichever surface loads it.'; }
     else if (tabHost.has(subject)) { owner = 'shared'; basis = 'Browser tab host: its own node (INTENT.md), whichever surface loads it.'; }
     else if (native.has(subject) && (inProduct || inSubstrate)) { owner = 'shared'; basis = 'Reached from Node servers and browser entries.'; }
@@ -270,7 +272,7 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
   for (const [from, targets] of edges) {
     for (const to of targets) {
       const a = ownerOf.get(from), b = ownerOf.get(to);
-      if (a === b || from.startsWith('vendor/')) continue;
+      if (a === b || b === LIBRARY_ROOT || from.startsWith('vendor/')) continue;
       if (a === 'shared' || (a === 'self' && b === 'apps/poolday')
         || (a === 'apps/poolday' && b === 'self' && !SELF_ENTRY_POINTS.includes(to))) violations.push(`${from} (${a}) -> ${to} (${b})`);
     }
@@ -283,8 +285,8 @@ export async function buildOwnershipInventory({ repoRoot = ROOT, why = false } =
     counts: Object.fromEntries(OWNERS.map(owner => [owner, entries.filter(entry => entry.owner === owner).length])),
     pendingMoves: entries.filter(entry => location(entry) !== entry.owner).length,
     violations,
-    packageMirrors: { prefix: 'vendor/', owner: 'shared', basis: RULES[0].reason },
-    // Package mirror files share one basis, stated once above.
+    packages: { prefix: 'vendor/', basis: `${RULES[0].reason} The library is served from ${LIBRARY_ROOT}.` },
+    // Files under vendor/ share one basis, stated once above.
     files: entries.map(entry => (entry.served.startsWith('vendor/') ? { served: entry.served, source: entry.source, owner: entry.owner } : entry))
   };
 }
@@ -313,10 +315,12 @@ function renderMarkdown(inventory) {
     '# Browser ownership inventory', '',
     'Every file in the served browser tree has one owner. The served URL of a file never',
     'depends on its owner: `server/browser-tree.js` composes `self/`, `shared/` and',
-    '`apps/poolday/`, each holding files at their served paths, into one URL namespace.', '',
+    '`apps/poolday/`, each holding files at their served paths, and `packages/reploid/src/`, served at',
+    '`/vendor/reploid/`, into one URL namespace.', '',
     '- **apps/poolday**: the Poolday product: replo.id routes, its runtime, host composition and interface.',
     '- **self**: the agent/VFS substrate: Zero, X, kernel, tools and core.',
-    '- **shared**: files both load. Shared files reference only shared files.', '',
+    '- **shared**: files both load. Shared files reference only shared files and the library.',
+    '- **packages/reploid/src**: the library, which each may load.', '',
     'Ownership follows references: imports, HTML and CSS references, and absolute served URLs in code',
     'and JSON. A file reached from the product entries and the substrate entries is shared. Product',
     `traversal stops at the documented substrate entry point${inventory.selfEntryPoints.length > 1 ? 's' : ''} (${inventory.selfEntryPoints.map(name => `\`${name}\``).join(', ')}).`,
@@ -333,11 +337,11 @@ function renderMarkdown(inventory) {
   const summary = new Map();
   for (const entry of inventory.files.filter(item => item.served.startsWith('vendor/'))) {
     const tree = entry.served.split('/').slice(0, 2).join('/') + '/';
-    summary.set(tree, (summary.get(tree) || 0) + 1);
+    summary.set(tree, { count: (summary.get(tree)?.count || 0) + 1, owner: entry.owner });
   }
-  lines.push('## Package mirrors', '', 'Listed by tree; every file in each tree is shared. The JSON lists each file.', '',
+  lines.push('## Packages', '', 'Listed by tree; every file in a tree has the same owner. The JSON lists each file.', '',
     '| Served tree | Files | Owner |', '| --- | ---: | --- |',
-    ...[...summary].map(([tree, count]) => `| \`${tree}\` | ${count} | shared |`), '');
+    ...[...summary].map(([tree, { count, owner }]) => `| \`${tree}\` | ${count} | ${owner} |`), '');
   lines.push('## Files', '', '| Served path | Source | Owner | Basis |', '| --- | --- | --- | --- |');
   for (const entry of inventory.files.filter(item => !item.served.startsWith('vendor/'))) {
     lines.push(`| \`${entry.served}\` | \`${entry.source}\` | ${entry.owner} | ${entry.basis} |`);

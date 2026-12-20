@@ -3,12 +3,12 @@
  * the page, sends the requests this page makes, and never answers for others. Zero and X use it through
  * `@reploid/core/inference`, so another host of that API (a Node server's createInferenceClient) can take its place.
  */
-import { createPeerGenerationMesh } from '../../shared/vendor/reploid/mesh/peer-generation.js';
-import { createSwarmTransport } from '../../shared/vendor/reploid/transport/room.js';
-import { normalizeGenerationSettings } from '../../shared/vendor/reploid/mesh/generation-settings.js';
-import { createInference, executionError } from '../../shared/vendor/reploid/inference/index.js';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
+import { createSwarmTransport } from '../../packages/reploid/src/transport/room.js';
+import { normalizeGenerationSettings } from '../../packages/reploid/src/mesh/generation-settings.js';
+import { createInference, executionError } from '../../packages/reploid/src/inference/index.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { resolveSwarmJoin, resolveSwarmSignalingUrl } from '../../shared/capabilities/communication/swarm-join-policy.js';
 import { getCurrentReploidStorage } from '../../shared/instance.js';
 import policy from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };

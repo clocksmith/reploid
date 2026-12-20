@@ -1,4 +1,4 @@
-import { fromBase64Url, toBase64Url } from '../shared/vendor/reploid/artifacts/binary.js';
+import { fromBase64Url, toBase64Url } from '../packages/reploid/src/artifacts/binary.js';
 /**
  * @fileoverview Browser-native sealed secret helpers for access-code based unsealing.
  */

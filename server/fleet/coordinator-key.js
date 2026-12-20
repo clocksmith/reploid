@@ -15,8 +15,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createSigningIdentity, createPeerIdFromPublicJwk, normalizeParticipantPublicKey, participantIdFor } from '../../shared/vendor/reploid/artifacts/index.js';
-import { createAttemptEvidenceSigner } from '../../shared/vendor/reploid/settlement/index.js';
+import { createSigningIdentity, createPeerIdFromPublicJwk, normalizeParticipantPublicKey, participantIdFor } from '../../packages/reploid/src/artifacts/index.js';
+import { createAttemptEvidenceSigner } from '../../packages/reploid/src/settlement/index.js';
 import { readOwnFile } from './computer-identity.js';
 import { assert } from './contract.js';
 

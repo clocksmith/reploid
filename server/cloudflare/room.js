@@ -1,9 +1,9 @@
 /* global WebSocketPair */
 import { DurableObject } from 'cloudflare:workers';
-import meshLimits from '../../shared/vendor/reploid/transport/public-mesh-policy.json';
-import { publicNeighborSample } from '../../shared/vendor/reploid/transport/public-neighbors.js';
+import meshLimits from '../../packages/reploid/src/transport/public-mesh-policy.json';
+import { publicNeighborSample } from '../../packages/reploid/src/transport/public-neighbors.js';
 import bootstrap from '../../shared/config/swarm-bootstrap.json';
-import { sha256Bytes as digest } from '../../shared/vendor/reploid/artifacts/index.js';
+import { sha256Bytes as digest } from '../../packages/reploid/src/artifacts/index.js';
 import {
   DISCOVERY_RELAY_ERROR, NEGOTIATION_FIELDS, allowsSwarmOrigin, boundIdentityError, discoveryJoinError,
   discoveryNamespace, forwardedNegotiation, frameError, joinIdentityError, negotiationError, parseFrame

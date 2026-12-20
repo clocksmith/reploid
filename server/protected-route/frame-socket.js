@@ -4,7 +4,7 @@
  * header announces its blob sizes, which `inspect` decides before any blob byte is buffered.
  */
 import net from 'node:net';
-import { createFrameDecoder, encodeProtectedFrame, inspectProtectedHeader } from '../../shared/vendor/reploid/mesh/protected-generation.js';
+import { createFrameDecoder, encodeProtectedFrame, inspectProtectedHeader } from '../../packages/reploid/src/mesh/protected-generation.js';
 
 const closedError = message => Object.assign(new Error(message), { code: 'PROTECTED_SESSION_CLOSED' });
 

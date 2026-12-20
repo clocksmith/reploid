@@ -8,7 +8,7 @@ import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/hos
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
 import { modelVariantLabel } from '../../apps/poolday/ui/components/model-select.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createDetailsServices } from '../../apps/poolday-ui/src/features/details/infrastructure/hostDetails';
 
 const openPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });

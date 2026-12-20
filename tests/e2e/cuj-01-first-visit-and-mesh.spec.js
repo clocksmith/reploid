@@ -273,7 +273,7 @@ test('a Poolday requester automatically reacquires a signed introduction after l
   app.get('/', (_req, res) => res.send('<!doctype html><title>Poolday bootstrap test</title>'));
   app.get('/shared/config/swarm-bootstrap.json', (_req, res) => res.json({ ...policy, introductionRoutes: routes,
     signalingUrl: 'ws://127.0.0.1:1/swarm', rtcConfigUrl: 'http://127.0.0.1:1/rtc-config' }));
-  app.use('/shared/vendor/reploid', express.static('packages/reploid/src'));
+  app.use('/packages/reploid/src', express.static('packages/reploid/src'));
   app.use('/vendor/doppler', express.static('shared/vendor/doppler'));
   for (const root of ['shared', 'apps/poolday', 'tests/fixtures']) app.use('/' + root, express.static(root));
   const host = app.listen(0, '127.0.0.1');

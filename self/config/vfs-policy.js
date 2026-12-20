@@ -13,7 +13,7 @@ export const CREATE_TOOL_EVIDENCE_SCHEMA = 'reploid.zero.createToolEvidence.v3';
 const ACTIVATION_EVIDENCE_PATH_PATTERN = /^\/artifacts\/[^/]+-evidence\.json$/;
 
 /**
- * The key the VFS store files a path under (shared/vendor/reploid/artifacts/store.js):
+ * The key the VFS store files a path under (packages/reploid/src/artifacts/store.js):
  * trimmed, "\" read as "/", one leading "/". Checks must judge this key, not the raw
  * string, or "/artifacts/promotions\x.json" passes them and lands in /artifacts/promotions.
  */

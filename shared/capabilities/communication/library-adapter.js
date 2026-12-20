@@ -1,11 +1,11 @@
-import { resolveConfig } from '../../vendor/reploid/config/index.js';
+import { resolveConfig } from '../../../packages/reploid/src/config/index.js';
 import profile from '../../config/reploid-library.json' with { type: 'json' };
 import { getCurrentReploidStorage } from '../../instance.js';
 import policy from '../../config/swarm-bootstrap.json' with { type: 'json' };
 import { resolveSwarmJoin, resolveSwarmSignalingUrl } from './swarm-join-policy.js';
 import { resolveRtcConfig } from '../../pool/p2p-transport.js';
-import { createWebSocketIntroductionRoute } from '../../vendor/reploid/transport/index.js';
-import { isParticipantId } from '../../vendor/reploid/contracts/computer-records.js';
+import { createWebSocketIntroductionRoute } from '../../../packages/reploid/src/transport/index.js';
+import { isParticipantId } from '../../../packages/reploid/src/contracts/computer-records.js';
 import { getPoolRtcConfig } from '../../pool/rtc-config.js';
 
 let relayUnavailable = null;

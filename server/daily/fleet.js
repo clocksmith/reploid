@@ -3,10 +3,10 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createInference, EXECUTION_ERROR_CODES } from '../../shared/vendor/reploid/inference/index.js';
+import { createInference, EXECUTION_ERROR_CODES } from '../../packages/reploid/src/inference/index.js';
 import { EXECUTION_BACKENDS, partitionAdapterIdentities, assertSettingsSupported, effectiveRequestDigest,
-  normalizeGenerationSettings, createMeshOperationEnvelope, MESH_OPERATION_GRANT_SCHEMA } from '../../shared/vendor/reploid/execution/index.js';
-import { canonicalize, verifyReceipt, matchesWholeModelReceipt } from '../../shared/vendor/reploid/artifacts/index.js';
+  normalizeGenerationSettings, createMeshOperationEnvelope, MESH_OPERATION_GRANT_SCHEMA } from '../../packages/reploid/src/execution/index.js';
+import { canonicalize, verifyReceipt, matchesWholeModelReceipt } from '../../packages/reploid/src/artifacts/index.js';
 import { hasReversePromptTemplate } from '../../shared/infrastructure/reverse-prompt-profile.js';
 import { PROFILE } from './rules.js';
 

@@ -4,7 +4,7 @@ import { canonicalTextRequest, parseTextChatCompletion, stripDescriptiveKeywords
 import { createTextRequester } from './text-requester.js';
 import { fail, object, freeze } from './text-request-values.js';
 import { EXECUTION_ERROR_STATUS, creditRefusalFields } from './text-request-options.js';
-import partitionFailures from '../shared/vendor/reploid/transport/partition-errors.json' with { type: 'json' };
+import partitionFailures from '../packages/reploid/src/transport/partition-errors.json' with { type: 'json' };
 
 const MAX_TOOL_USE_ID = 128, INPUT_FRAGMENT = 96;
 

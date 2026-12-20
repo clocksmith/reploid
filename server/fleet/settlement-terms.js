@@ -8,4 +8,4 @@ export {
   UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3, WHOLE_MODEL_TERMS_MODE,
   acceptSettlementTerms, policyDigest, signSettlementStop, signSettlementTerms, signSettlementTermsFor, signStageFault, signStageFaultRecord,
   termsDigest, verifySettlementAcceptance, verifySettlementFault, verifySettlementStop, verifySettlementTerms
-} from '../../shared/vendor/reploid/settlement/index.js';
+} from '../../packages/reploid/src/settlement/index.js';

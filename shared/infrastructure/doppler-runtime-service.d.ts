@@ -1,1 +1,1 @@
-export * from '../vendor/reploid/contracts/infrastructure/doppler-runtime-service.js';
+export * from '../../packages/reploid/src/contracts/infrastructure/doppler-runtime-service.js';

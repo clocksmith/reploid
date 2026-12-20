@@ -287,7 +287,7 @@ reploid/
 │   ├── blueprints/             # Maintained architectural decisions
 │   │   └── canonical-inventory.md # Generated sitemap; counts derive from source
 │   │
-├── packages/reploid/src/       # Reploid library source; served as the shared/vendor/reploid mirror
+├── packages/reploid/src/       # Reploid library source; served at /vendor/reploid/
 ├── packages/poolday-ui/        # @reploid/poolday-ui, the Poolday design system components
 ├── packages/change-passport/   # @reploid/change-passport, typed Change Passport client
 ├── packages/poolday-forecast/  # @reploid/poolday-forecast, forecast contracts over Poolday signed records

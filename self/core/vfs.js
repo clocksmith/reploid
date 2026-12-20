@@ -1,4 +1,4 @@
-import { createIndexedDbStore, createVfs } from '../../shared/vendor/reploid/adapters/browser.js';
+import { createIndexedDbStore, createVfs } from '../../packages/reploid/src/adapters/browser.js';
 import { getScopedReploidVfsDbName } from '../../shared/instance.js';
 import profile from '../../shared/config/reploid-library.json' with { type: 'json' };
 

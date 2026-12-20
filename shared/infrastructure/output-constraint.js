@@ -33,7 +33,7 @@
  */
 import { qwenCallBody, qwenStringStep, validateQwenParameters } from './qwen-tool-grammar.js';
 import { QWEN_TOOL_FORMAT } from './qwen-tool-format.js';
-import { sha256Hex } from '../vendor/reploid/hashing.js';
+import { sha256Hex } from '../../packages/reploid/src/hashing.js';
 
 export const OUTPUT_CONSTRAINT_SCHEMA = 'reploid.output-constraint/v1';
 export const TOOL_CALL_OPEN = '<tool_call>';

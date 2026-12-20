@@ -27,9 +27,9 @@ import { initZeroBootHome } from '../../self/ui/zero-home/index.js';
 import { LAB_UPGRADE_LEVELS, LAB_UPGRADE_STORAGE_KEY } from '../../self/config/lab-upgrades.js';
 import { getCurrentReploidSessionStorage, getCurrentReploidStorage } from '../../shared/instance.js';
 import { mapReadinessState } from '../../self/ui/rd-components.js';
-import { createExecutionEngine } from '../../shared/vendor/reploid/agent/engine.js';
-import { createToolRegistry, runToolTurns } from '../../shared/vendor/reploid/agent/tool-exchange.js';
-import { createWebSearchTool } from '../../shared/vendor/reploid/retrieval/search-tool.js';
+import { createExecutionEngine } from '../../packages/reploid/src/agent/engine.js';
+import { createToolRegistry, runToolTurns } from '../../packages/reploid/src/agent/tool-exchange.js';
+import { createWebSearchTool } from '../../packages/reploid/src/retrieval/search-tool.js';
 import { analyzeZeroModule, resolveXRouteEntries } from '../../scripts/verify-x-extends-zero.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');

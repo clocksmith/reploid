@@ -1,4 +1,4 @@
-export { compactAgreementForAcceptance } from '../../../shared/vendor/reploid/artifacts/index.js';
+export { compactAgreementForAcceptance } from '../../../packages/reploid/src/artifacts/index.js';
 /**
  * @fileoverview Requester-acceptance summary construction for verified Pool receipts.
  */

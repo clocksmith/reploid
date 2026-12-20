@@ -4,13 +4,13 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { summarizeCapacityUtilization } from '../../packages/reploid/src/measurement/index.js';
 import { loadUtilizationInput } from '../../scripts/capacity-utilization.js';
 
 const ports = vi.hoisted(() => ({ ensure: vi.fn(), createTransport: vi.fn() }));
 vi.mock('../../shared/identity.js', () => ({ ensureIdentityBundle: ports.ensure, saveIdentityBundle: vi.fn(), rotateIdentityBundle: vi.fn() }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', () => ({
+vi.mock('../../packages/reploid/src/transport/index.js', () => ({
   createSwarmTransport: ports.createTransport, createToolOfferChannel: vi.fn(), TOOL_OFFER_MESSAGE: 'offer', TOOL_OFFER_ACK: 'ack'
 }));
 import { createWorkSwarm, READINESS_RECORDS_KEY } from '../../shared/host/work-swarm.js';

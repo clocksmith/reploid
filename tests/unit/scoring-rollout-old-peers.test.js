@@ -14,20 +14,20 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/identity.js';
-import { MESH_OPERATION_GRANT_SCHEMA, createMeshOperationEnvelope, meshOperationOffer } from '../../shared/vendor/reploid/mesh/operation-envelope.js';
-import { TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, requestTargetScore } from '../../shared/vendor/reploid/mesh/target-scoring.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
+import { MESH_OPERATION_GRANT_SCHEMA, createMeshOperationEnvelope, meshOperationOffer } from '../../packages/reploid/src/mesh/operation-envelope.js';
+import { TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, requestTargetScore } from '../../packages/reploid/src/mesh/target-scoring.js';
 import { createFleetRequester } from '../../server/fleet/requester.js';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const transcript = JSON.parse(await fs.readFile(path.join(repo, 'tests/fixtures/scoring-rollout/old-peer-transcript-91dd22456.json'), 'utf8'));
 const wire = vi.hoisted(() => ({ handlers: new Map(), sent: [], deliver: null }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(),
   createSwarmTransport: () => ({ onMessage: (type, handler) => wire.handlers.set(type, handler), offMessage() {},
     getConnectedPeers: () => [{ id: 'requester-transport' }], getPeerBinding: () => ({ local: 'cert-local', remote: 'cert-remote' }),
     sendToPeer: (peer, type, payload) => { wire.sent.push({ peer, type, payload: structuredClone(payload) }); wire.deliver?.(type, structuredClone(payload)); return true; },
     disconnect() {} }) }));
-vi.mock('../../shared/vendor/reploid/mesh/index.js', async original => ({ ...await original(),
+vi.mock('../../packages/reploid/src/mesh/index.js', async original => ({ ...await original(),
   createPeerGenerationMesh: ({ ports: input }) => ({ connect: async () => { input.createTransport(); }, close: async () => {}, refreshAdvertisement() {},
     getSwarmSnapshot: () => ({ peers: [] }), verifyPeerIdentity: async () => 'peer:' + 'd'.repeat(24), getVerifiedPeerIdentity: () => 'peer:' + 'd'.repeat(24) }),
   createAutomaticPartitions: () => ({ getState: () => ({ phase: 'idle', models: [] }), contribute: async () => {}, stop: async () => {}, close: async () => {} })

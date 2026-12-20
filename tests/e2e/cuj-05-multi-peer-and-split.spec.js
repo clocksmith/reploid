@@ -124,7 +124,7 @@ test.beforeAll(async () => {
     if (!verifiedWeights?.files.includes(request.params.name)) return response.sendStatus(404);
     return response.sendFile(path.resolve(modelDirectory, request.params.name));
   });
-  app.use('/shared/vendor/reploid', express.static('packages/reploid/src'));
+  app.use('/packages/reploid/src', express.static('packages/reploid/src'));
   for (const root of ['shared', 'apps/poolday']) app.use('/' + root, express.static(root));
   await new Promise((resolve, reject) => {
     server = app.listen(fixturePort, '127.0.0.1', resolve);

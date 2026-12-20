@@ -3,8 +3,8 @@
  * the tab's client API (shared/host/tab-inference.js), like a conversation: prepare a route, then run it. It never falls
  * back to this computer.
  */
-import { executionError, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/inference/index.js';
-import { executionRequirementsFor } from '../../../shared/vendor/reploid/execution/index.js';
+import { executionError, EXECUTION_ERROR_CODES } from '../../../packages/reploid/src/inference/index.js';
+import { executionRequirementsFor } from '../../../packages/reploid/src/execution/index.js';
 
 const refuse = message => { throw executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`); };
 

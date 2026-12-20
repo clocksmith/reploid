@@ -5,7 +5,7 @@
  * (network-answer.js) with its refusals and execution receipt. Local steps on this computer's Doppler runtime and
  * peer execution use separate paths below.
  */
-import { validateExecutionPolicy, assertAvailableExecutionPolicy, executionRequirementsFor } from '../../../shared/vendor/reploid/execution/index.js';
+import { validateExecutionPolicy, assertAvailableExecutionPolicy, executionRequirementsFor } from '../../../packages/reploid/src/execution/index.js';
 import { retainModelStorage } from '../../../shared/infrastructure/model-storage-lock.js';
 import { openWorkProvider } from '../../../shared/providers/work-provider.js';
 import { askNetwork } from './network-answer.js';

@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describe, expect, it } from 'vitest';
 
+import { servedPathOf } from '../../server/browser-roots.js';
 import { getRouteBootSpec } from '../../self/boot-spec.js';
 import {
   BOOT_SEED_PROFILES,
@@ -172,10 +173,10 @@ describe('boot seed manifest', () => {
         if (!files.includes(target)) files.push(target);
       }
     }
-    const meshFiles = files.filter(file => file.startsWith('shared/vendor/reploid/mesh/')).map(file => file.slice('shared/'.length));
+    const meshFiles = files.filter(file => file.startsWith('packages/reploid/src/mesh/')).map(file => servedPathOf(file));
     expect(meshFiles).toContain('vendor/reploid/mesh/peer-generation.js');
     // Each module of that path is in the seed under the very path its importer asks for. `self/host/` files are not.
-    const served = files.filter(file => file.startsWith('self/zero/') || file.startsWith('shared/vendor/')).map(file => file.slice(file.indexOf('/') + 1));
+    const served = files.filter(file => file.startsWith('self/zero/') || file.startsWith('packages/reploid/src/')).map(file => servedPathOf(file));
     expect(served).toContain('zero/request-inference.js');
     expect(served.filter(file => !xBootFiles.includes(file))).toEqual([]);
     expect(files.filter(file => file.startsWith('self/host/'))).toEqual([]);

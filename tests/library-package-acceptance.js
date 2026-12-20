@@ -13,7 +13,8 @@ import { chromium } from '@playwright/test';
 import dopplerFixture from './library-doppler-fixture.json' with { type: 'json' };
 import { portablePath, redactHomeText } from '../scripts/evidence-paths.js';
 import { readServedHarnessFile } from './helpers/served-browser-files.js';
-import { resolveServedFile } from '../server/browser-roots.js';
+import { LIBRARY_ROOT, resolveServedFile } from '../server/browser-roots.js';
+import { openBrowserTree } from '../server/browser-tree.js';
 
 const execute = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -93,14 +94,13 @@ try {
     const installedRoot = path.join(consumer, 'node_modules/@reploid/core');
     const entries = Object.entries(manifest.exports).filter(([, target]) => typeof target === 'object');
     const names = entries.map(([key]) => key === '.' ? '@reploid/core' : '@reploid/core/' + key.slice(2));
-    await check('published-assets-and-application-copy', async () => {
-      const assets = JSON.parse(await readFile(path.join(root, 'shared/vendor/reploid/package-assets.json'), 'utf8'));
-      assert.deepEqual(assets.exports, manifest.exports);
-      for (const file of assets.files) {
-        const installed = await readFile(path.join(installedRoot, 'src', file.path));
-        const application = await readFile(path.join(root, 'shared/vendor/reploid', file.path));
-        assert.equal(createHash('sha256').update(installed).digest('hex'), file.sha256, file.path);
-        assert.deepEqual(application, installed, file.path);
+    await check('published-assets-and-served-source', async () => {
+      // The application serves the library from its source; the installed package holds the same bytes.
+      const { files, source } = await openBrowserTree({ repoRoot: root, roots: [LIBRARY_ROOT] });
+      assert.ok(files.length > 100);
+      for (const served of files) {
+        const name = source(served).slice(LIBRARY_ROOT.length + 1);
+        assert.deepEqual(await readFile(path.join(root, source(served))), await readFile(path.join(installedRoot, 'src', name)), name);
       }
       for (const target of Object.values(manifest.exports)) {
         for (const asset of typeof target === 'string' ? [target] : Object.values(target)) {
@@ -108,7 +108,7 @@ try {
         }
       }
       await access(path.join(installedRoot, 'LICENSE'));
-      return { matchedAssets: assets.files.length, publicEntries: names };
+      return { matchedAssets: files.length, publicEntries: names };
     });
     await check('migrated-adapters-use-public-entries', async () => {
       const publicFiles = new Set(entries.map(([, target]) => target.import.replace(/^\.\/src\//, '')));

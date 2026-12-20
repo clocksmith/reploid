@@ -11,7 +11,7 @@ import { startFleetBrowserBridge } from '../../server/fleet/browser-bridge.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';
 import { openComputerIdentity, openFleetNativeHost } from '../../server/fleet/native-host.js';
 import { createNativeWholeModel } from '../../server/native-whole-model.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/index.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/index.js';
 import { GENERATION_CONTRACT } from '../../shared/config/doppler-generation-contract.js';
 import { startStandaloneSignalingServer } from '../../server/reploid-signaling.js';
 import { createAdapterPublicationFixture } from '../fixtures/adapter-publication.js';

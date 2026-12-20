@@ -1,5 +1,5 @@
 import { readSearchJson } from '../../../shared/infrastructure/search-response.js';
-import { BRAVE_SEARCH_ORIGIN, SEARCH_DISCLOSURE_PROTOCOL, disclosureOrigin, serverSearchPath } from '../../../shared/vendor/reploid/retrieval/index.js';
+import { BRAVE_SEARCH_ORIGIN, SEARCH_DISCLOSURE_PROTOCOL, disclosureOrigin, serverSearchPath } from '../../../packages/reploid/src/retrieval/index.js';
 /** Search-backed answers through Reploid's server search route (server/search). The server holds the search
  * service's key and fetches cited pages; this port only sends the query and asks for passages. Its route is
  * Brave only, because the approved per-answer permission names Brave: the server refuses the query rather than

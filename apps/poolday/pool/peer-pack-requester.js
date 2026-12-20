@@ -7,7 +7,7 @@ import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes,
   createPackPeerJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage } from './peer-pack-job.js';
-import { createPackRequesterFactory } from '../../../shared/vendor/reploid/mesh/jobs/requester.js';
+import { createPackRequesterFactory } from '../../../packages/reploid/src/mesh/jobs/requester.js';
 
 // Host-owned policy and operation contracts; behavior lives in the package.
 export const { createPackPeerRequester } = createPackRequesterFactory({ assessPeerOperation, validateOperationReference, PACK_JOB_POLICY, resolvePackJobPolicy, PEER_MESSAGE_TYPES, createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashEvidence: hashDopplerEvidence, engineService: DopplerRuntimeService, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, createPackPeerJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage });

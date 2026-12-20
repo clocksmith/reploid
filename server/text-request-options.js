@@ -1,7 +1,7 @@
 import { fail, object, freeze } from './text-request-values.js';
-import { compileExecutionRequirements, requesterEdges, EXECUTION_BACKENDS } from '../shared/vendor/reploid/execution/index.js';
+import { compileExecutionRequirements, requesterEdges, EXECUTION_BACKENDS } from '../packages/reploid/src/execution/index.js';
 import { SERVICE_CREDIT_REFUSAL_STATUS } from './fleet/contract.js';
-import { sendIntentArtifact, sendIntentRefusal, validateSendIntent } from '../shared/vendor/reploid/chat/index.js';
+import { sendIntentArtifact, sendIntentRefusal, validateSendIntent } from '../packages/reploid/src/chat/index.js';
 
 /** HTTP status for each stable inference refusal code. The body's error.code is the code in lower case. */
 export const EXECUTION_ERROR_STATUS = Object.freeze({

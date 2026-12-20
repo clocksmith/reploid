@@ -22,8 +22,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { createSigningIdentity } from '../../shared/vendor/reploid/artifacts/index.js';
-import { createProtectedAdvertisement, serveProtectedEvaluatorSession, createProtectedJournal } from '../../shared/vendor/reploid/mesh/protected-generation.js';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/index.js';
+import { createProtectedAdvertisement, serveProtectedEvaluatorSession, createProtectedJournal } from '../../packages/reploid/src/mesh/protected-generation.js';
 import { listenFrameSocket } from './frame-socket.js';
 import { createDopplerEvaluatorEngine, startDopplerEvaluator, DOPPLER_ENGINE_MISBEHAVIOUR } from './doppler-evaluator.js';
 

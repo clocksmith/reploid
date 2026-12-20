@@ -229,7 +229,7 @@ const SHARED_UI_PATH_PREFIXES = [
   'apps/poolday/styles/',
   'packages/poolday-ui/',
   'apps/poolday-ui/src/app/',
-  'shared/vendor/reploid/chat/',
+  'packages/reploid/src/chat/',
   'server/',
 ];
 const SHARED_UI_EXACT_PATHS = new Set([

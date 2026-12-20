@@ -1,6 +1,6 @@
 /** Which advertised computers can serve a catalog model now. Pure: it reads records and connection state, and holds no
  * runtime, storage or interface. A Node server and the Poolday page project with this one file. */
-import { offerAvailability, offersOfPeer } from '../vendor/reploid/contracts/computer-records.js';
+import { offerAvailability, offersOfPeer } from '../../packages/reploid/src/contracts/computer-records.js';
 const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/;
 /** Statuses of a computer that answers now: ready, or busy and taking requests. */
 export const SERVING_STATUSES = Object.freeze(['ready', 'busy']);

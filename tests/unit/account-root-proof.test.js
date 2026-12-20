@@ -15,7 +15,7 @@ import {
   verifyAccountSessionProof,
   verifyComputerGrant
 } from '../../shared/pool/account-root-proof.js';
-import { createSigningIdentity, fromBase64Url, toBase64Url } from '../../shared/vendor/reploid/artifacts/identity.js';
+import { createSigningIdentity, fromBase64Url, toBase64Url } from '../../packages/reploid/src/artifacts/identity.js';
 
 const originalLocalStorage = globalThis.localStorage;
 const originalIndexedDb = globalThis.indexedDB;

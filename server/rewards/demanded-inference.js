@@ -11,7 +11,7 @@
  * reservation earns nothing until operational review resolves it.
  */
 
-import { canonicalRouteAttemptBinding, sameRouteAttemptIdentity, summarizePartitionExecution } from '../../shared/vendor/reploid/execution/index.js';
+import { canonicalRouteAttemptBinding, sameRouteAttemptIdentity, summarizePartitionExecution } from '../../packages/reploid/src/execution/index.js';
 import { hashCanonical, isNonEmptyString, toMs } from '../ledger/domain.js';
 import { checkCounterparty } from './counterparty.js';
 import { CATEGORY_TERMS, acceptedQuoteBacks, claimWindowClosed, computeReward, settledAsCompleted } from './domain.js';

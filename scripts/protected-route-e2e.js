@@ -31,7 +31,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { createInference } from '../shared/vendor/reploid/inference/index.js';
+import { createInference } from '../packages/reploid/src/inference/index.js';
 import { createNodeProtectedExecution } from '../server/protected-route/requester-host.js';
 import { describeDopplerEngine, dopplerReference } from '../server/protected-route/doppler-tooling.js';
 

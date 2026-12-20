@@ -1,6 +1,6 @@
-import { freezeJson, requireResolvedConfig, snapshotJson } from '../reploid/config/index.js';
+import { freezeJson, requireResolvedConfig, snapshotJson } from '../../../packages/reploid/src/config/index.js';
 import { assertSessionCompletion, assertSessionIdentity, createV1Verifier } from './stream.js';
-import { abortable } from '../reploid/cancellation.js';
+import { abortable } from '../../../packages/reploid/src/cancellation.js';
 import choiceDefinition from './choice-scoring.json' with { type: 'json' };
 import { createDopplerStreamAccumulator, dopplerOperationEvents } from './session.js';
 

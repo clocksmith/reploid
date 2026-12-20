@@ -1,5 +1,5 @@
-import { createExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, EXECUTION_BACKENDS } from '../../../../shared/vendor/reploid/execution/index.js';
-import { protectionLabel } from '../../../../shared/vendor/reploid/inference/index.js';
+import { createExecutionPolicy, validateExecutionPolicy, executionRequirementsFor, EXECUTION_BACKENDS } from '../../../../packages/reploid/src/execution/index.js';
+import { protectionLabel } from '../../../../packages/reploid/src/inference/index.js';
 import { computerLabel } from './computer-labels.js';
 import { executionRouteFor } from '../../host/execution-route.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';

@@ -1,9 +1,9 @@
 /** Host composition of explicit manifest or signed Capsule residents and verified pieces. */
 import { createResidentPartition, createPartitionStageCommitAuthority,
-  createPartitionPreparationOwner, createSignedResidentFactory, residentPreparationProgress } from '../vendor/reploid/mesh/index.js';
+  createPartitionPreparationOwner, createSignedResidentFactory, residentPreparationProgress } from '../../packages/reploid/src/mesh/index.js';
 import { engine } from '../engine/browser.js';
 import { resolvePartitionGeneration } from '../config/partition-generation.js';
-import { createModelAdapterResolver as createWorkAdapterResolver } from '../vendor/reploid/adapters/resident.js';
+import { createModelAdapterResolver as createWorkAdapterResolver } from '../../packages/reploid/src/adapters/resident.js';
 import policy from '../config/partition-policy.json' with { type: 'json' };
 import { openPackReleaseCheckpoints } from '../infrastructure/pack-release-storage.js';
 import { prepareLocalPackRelease } from '../pool/pack-release-policy.js';

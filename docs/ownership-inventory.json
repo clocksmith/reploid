@@ -3,7 +3,8 @@
   "roots": [
     "self",
     "shared",
-    "apps/poolday"
+    "apps/poolday",
+    "packages/reploid/src"
   ],
   "productEntries": [
     "index.html",
@@ -21,14 +22,14 @@
   "counts": {
     "apps/poolday": 362,
     "self": 480,
-    "shared": 1931
+    "shared": 1674,
+    "packages/reploid/src": 255
   },
   "pendingMoves": 0,
   "violations": [],
-  "packageMirrors": {
+  "packages": {
     "prefix": "vendor/",
-    "owner": "shared",
-    "basis": "Generated or integrity-verified package mirror delivered to every surface."
+    "basis": "Generated or integrity-verified package mirror delivered to every surface. The library is served from packages/reploid/src."
   },
   "files": [
     {
@@ -5600,158 +5601,110 @@
       "basis": "Reached only from product entries."
     },
     {
-      "served": "ui/react/chunks/AskRoute-UZ6YFJ2Q.js",
-      "source": "apps/poolday/ui/react/chunks/AskRoute-UZ6YFJ2Q.js",
+      "served": "ui/react/chunks/AskRoute-3VNN5DBR.js",
+      "source": "apps/poolday/ui/react/chunks/AskRoute-3VNN5DBR.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ComputeRoute-MBDMFYPK.js",
-      "source": "apps/poolday/ui/react/chunks/ComputeRoute-MBDMFYPK.js",
+      "served": "ui/react/chunks/ComputeRoute-PD3XMMQ5.js",
+      "source": "apps/poolday/ui/react/chunks/ComputeRoute-PD3XMMQ5.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExamplesRoute-WG5O6UEY.js",
-      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-WG5O6UEY.js",
+      "served": "ui/react/chunks/ExamplesRoute-MSOUSB3N.js",
+      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-MSOUSB3N.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExperimentsRoute-2UNNAFCV.js",
-      "source": "apps/poolday/ui/react/chunks/ExperimentsRoute-2UNNAFCV.js",
+      "served": "ui/react/chunks/ExperimentsRoute-MSPN6N6W.js",
+      "source": "apps/poolday/ui/react/chunks/ExperimentsRoute-MSPN6N6W.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ImproveRoute-DDA43EXZ.js",
-      "source": "apps/poolday/ui/react/chunks/ImproveRoute-DDA43EXZ.js",
+      "served": "ui/react/chunks/ImproveRoute-ZZNI6DYB.js",
+      "source": "apps/poolday/ui/react/chunks/ImproveRoute-ZZNI6DYB.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ModelsRoute-NBHD3WTG.js",
-      "source": "apps/poolday/ui/react/chunks/ModelsRoute-NBHD3WTG.js",
+      "served": "ui/react/chunks/ModelsRoute-EWJECA5O.js",
+      "source": "apps/poolday/ui/react/chunks/ModelsRoute-EWJECA5O.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/OperatorRoute-MGVRA4RC.js",
-      "source": "apps/poolday/ui/react/chunks/OperatorRoute-MGVRA4RC.js",
+      "served": "ui/react/chunks/OperatorRoute-D6IPPZEF.js",
+      "source": "apps/poolday/ui/react/chunks/OperatorRoute-D6IPPZEF.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/RecordsRoute-UVBPJGRS.js",
-      "source": "apps/poolday/ui/react/chunks/RecordsRoute-UVBPJGRS.js",
+      "served": "ui/react/chunks/RecordsRoute-IU7EOPHK.js",
+      "source": "apps/poolday/ui/react/chunks/RecordsRoute-IU7EOPHK.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/browser-FAT5EQBH.js",
-      "source": "apps/poolday/ui/react/chunks/browser-FAT5EQBH.js",
+      "served": "ui/react/chunks/browser-5RCICM27.js",
+      "source": "apps/poolday/ui/react/chunks/browser-5RCICM27.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-3KNX5YVJ.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-3KNX5YVJ.js",
+      "served": "ui/react/chunks/chunk-26B3PS6V.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-26B3PS6V.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-4GFE7XIJ.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-4GFE7XIJ.js",
+      "served": "ui/react/chunks/chunk-3XQHTLES.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-3XQHTLES.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-4IUHOY47.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-4IUHOY47.js",
+      "served": "ui/react/chunks/chunk-6M7HGHFC.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-6M7HGHFC.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-4MWNWCHT.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-4MWNWCHT.js",
+      "served": "ui/react/chunks/chunk-6NRH5TZH.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-6NRH5TZH.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-6BKMWE4G.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-6BKMWE4G.js",
+      "served": "ui/react/chunks/chunk-7ABIGOKM.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-7ABIGOKM.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-6HGU6ZCD.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-6HGU6ZCD.js",
+      "served": "ui/react/chunks/chunk-7RBPTIFN.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-7RBPTIFN.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-6MTFVFZG.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-6MTFVFZG.js",
+      "served": "ui/react/chunks/chunk-AW7QKYTP.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-AW7QKYTP.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-6PA575ET.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-6PA575ET.js",
+      "served": "ui/react/chunks/chunk-B333ZWXG.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-B333ZWXG.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-76N37R6U.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-76N37R6U.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-BNRZ3RYI.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-BNRZ3RYI.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-BVRGZVMH.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-BVRGZVMH.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-BYPPCBMQ.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-BYPPCBMQ.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-DDNLRHZX.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-DDNLRHZX.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-DT5U75GN.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-DT5U75GN.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-E44U3AG2.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-E44U3AG2.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-EAQLZ24U.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-EAQLZ24U.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-EV5B6OSY.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-EV5B6OSY.js",
+      "served": "ui/react/chunks/chunk-CM4MB3JH.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-CM4MB3JH.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5762,14 +5715,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-FK3VU5P2.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-FK3VU5P2.js",
+      "served": "ui/react/chunks/chunk-FH7Z6NH3.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-FH7Z6NH3.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-FK5YBKVL.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-FK5YBKVL.js",
+      "served": "ui/react/chunks/chunk-FK3VU5P2.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-FK3VU5P2.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5780,38 +5733,68 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-GZOK6WV5.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-GZOK6WV5.js",
+      "served": "ui/react/chunks/chunk-HAJJDELD.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-HAJJDELD.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-HQMWKVBV.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-HQMWKVBV.js",
+      "served": "ui/react/chunks/chunk-HOM53MWA.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-HOM53MWA.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-JDFSOHSM.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-JDFSOHSM.js",
+      "served": "ui/react/chunks/chunk-HPLSSNVA.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-HPLSSNVA.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-KVKDHZXO.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-KVKDHZXO.js",
+      "served": "ui/react/chunks/chunk-IGWMLWLX.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-IGWMLWLX.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-L56E3A6Q.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-L56E3A6Q.js",
+      "served": "ui/react/chunks/chunk-IZLE4AEZ.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-IZLE4AEZ.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-LIIB4RWF.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-LIIB4RWF.js",
+      "served": "ui/react/chunks/chunk-JFEMYV3P.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-JFEMYV3P.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-LMNNG3ZU.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-LMNNG3ZU.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-LV2IWOV6.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-LV2IWOV6.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-MITG3QPL.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-MITG3QPL.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-MRFU4UTF.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-MRFU4UTF.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-N4MPBNZK.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-N4MPBNZK.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5822,8 +5805,32 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
+      "served": "ui/react/chunks/chunk-PDGLHCWO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-PDGLHCWO.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-PEADGRFK.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-PEADGRFK.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
       "served": "ui/react/chunks/chunk-PGIG5DP2.js",
       "source": "apps/poolday/ui/react/chunks/chunk-PGIG5DP2.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-PTYC57TW.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-PTYC57TW.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-Q2Z3JM3M.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-Q2Z3JM3M.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5834,32 +5841,32 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-QY7JEML5.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-QY7JEML5.js",
+      "served": "ui/react/chunks/chunk-RONG2JHO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-RONG2JHO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-SMQ4AVEZ.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-SMQ4AVEZ.js",
+      "served": "ui/react/chunks/chunk-SVGH5EYF.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-SVGH5EYF.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-TH5LD4GD.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-TH5LD4GD.js",
+      "served": "ui/react/chunks/chunk-TPZTOTAN.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-TPZTOTAN.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-URZZRS7Q.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-URZZRS7Q.js",
+      "served": "ui/react/chunks/chunk-UCBGEF6D.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-UCBGEF6D.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-V4VRWFAB.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-V4VRWFAB.js",
+      "served": "ui/react/chunks/chunk-V3KRTFWD.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-V3KRTFWD.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5870,14 +5877,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-VD4DLNYA.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-VD4DLNYA.js",
+      "served": "ui/react/chunks/chunk-VEHOSVC2.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-VEHOSVC2.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-VFXNYYKL.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-VFXNYYKL.js",
+      "served": "ui/react/chunks/chunk-X6BPBOZ5.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-X6BPBOZ5.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5888,38 +5895,32 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-XNPAWHL4.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-XNPAWHL4.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-YPIOMZWN.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-YPIOMZWN.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
       "served": "ui/react/chunks/chunk-YYSF5FBX.js",
       "source": "apps/poolday/ui/react/chunks/chunk-YYSF5FBX.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-ZBPBODG3.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-ZBPBODG3.js",
+      "served": "ui/react/chunks/chunk-ZSN7HLUH.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-ZSN7HLUH.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ed25519-RYYV3HM4.js",
-      "source": "apps/poolday/ui/react/chunks/ed25519-RYYV3HM4.js",
+      "served": "ui/react/chunks/chunk-ZV3ACNTO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-ZV3ACNTO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/verified-inkling-cache-EYNQRC3F.js",
-      "source": "apps/poolday/ui/react/chunks/verified-inkling-cache-EYNQRC3F.js",
+      "served": "ui/react/chunks/ed25519-ZNRE2PBZ.js",
+      "source": "apps/poolday/ui/react/chunks/ed25519-ZNRE2PBZ.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/verified-inkling-cache-7PEJ7LZR.js",
+      "source": "apps/poolday/ui/react/chunks/verified-inkling-cache-7PEJ7LZR.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -13494,1288 +13495,1278 @@
     },
     {
       "served": "vendor/reploid/adapters/browser.js",
-      "source": "shared/vendor/reploid/adapters/browser.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/adapters/browser.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/adapters/device-lane.js",
-      "source": "shared/vendor/reploid/adapters/device-lane.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/adapters/device-lane.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/adapters/model-adapter.js",
-      "source": "shared/vendor/reploid/adapters/model-adapter.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/adapters/model-adapter.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/adapters/resident-execution.js",
-      "source": "shared/vendor/reploid/adapters/resident-execution.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/adapters/resident-execution.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/adapters/resident.js",
-      "source": "shared/vendor/reploid/adapters/resident.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/adapters/resident.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/belief-planner.js",
-      "source": "shared/vendor/reploid/agent/belief-planner.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/belief-planner.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/complete-tool-loop.js",
-      "source": "shared/vendor/reploid/agent/complete-tool-loop.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/complete-tool-loop.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/cycle-artifacts.js",
-      "source": "shared/vendor/reploid/agent/cycle-artifacts.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/cycle-artifacts.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/diagnostic-strategy.js",
-      "source": "shared/vendor/reploid/agent/diagnostic-strategy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/diagnostic-strategy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/engine.js",
-      "source": "shared/vendor/reploid/agent/engine.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/engine.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/index.js",
-      "source": "shared/vendor/reploid/agent/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy-cycle.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy-cycle.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy-cycle.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy-function-gemma.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy-function-gemma.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy-function-gemma.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy-generation.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy-generation.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy-generation.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy-provider-recovery.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy-provider-recovery.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy-provider-recovery.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy-tool-results.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy-tool-results.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy-tool-results.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy-tools.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy-tools.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy-tools.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lab-strategy.js",
-      "source": "shared/vendor/reploid/agent/lab-strategy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lab-strategy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/legacy-loop.js",
-      "source": "shared/vendor/reploid/agent/legacy-loop.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/legacy-loop.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/lifecycle.js",
-      "source": "shared/vendor/reploid/agent/lifecycle.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/lifecycle.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/protocol.json",
-      "source": "shared/vendor/reploid/agent/protocol.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/protocol.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/provider-recovery.js",
-      "source": "shared/vendor/reploid/agent/provider-recovery.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/provider-recovery.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/response-parser.js",
-      "source": "shared/vendor/reploid/agent/response-parser.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/response-parser.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/runtime.js",
-      "source": "shared/vendor/reploid/agent/runtime.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/runtime.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/task-archive.js",
-      "source": "shared/vendor/reploid/agent/task-archive.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/task-archive.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/task-protocol.js",
-      "source": "shared/vendor/reploid/agent/task-protocol.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/task-protocol.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/task-strategy.js",
-      "source": "shared/vendor/reploid/agent/task-strategy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/task-strategy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/task-tools.js",
-      "source": "shared/vendor/reploid/agent/task-tools.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/task-tools.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-activity.js",
-      "source": "shared/vendor/reploid/agent/tool-activity.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-activity.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-dispatch.js",
-      "source": "shared/vendor/reploid/agent/tool-dispatch.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-dispatch.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-exchange.js",
-      "source": "shared/vendor/reploid/agent/tool-exchange.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-exchange.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-execution.js",
-      "source": "shared/vendor/reploid/agent/tool-execution.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-execution.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-operation-retry.js",
-      "source": "shared/vendor/reploid/agent/tool-operation-retry.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-operation-retry.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-retry.js",
-      "source": "shared/vendor/reploid/agent/tool-retry.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-retry.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tool-runner.js",
-      "source": "shared/vendor/reploid/agent/tool-runner.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tool-runner.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/agent/tools.js",
-      "source": "shared/vendor/reploid/agent/tools.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/agent/tools.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/acceptance.js",
-      "source": "shared/vendor/reploid/artifacts/acceptance.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/acceptance.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/binary.js",
-      "source": "shared/vendor/reploid/artifacts/binary.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/binary.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/canonical-json.js",
-      "source": "shared/vendor/reploid/artifacts/canonical-json.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/canonical-json.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/checkpoint.js",
-      "source": "shared/vendor/reploid/artifacts/checkpoint.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/checkpoint.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody-certificate.js",
-      "source": "shared/vendor/reploid/artifacts/custody-certificate.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody-certificate.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/exchange.js",
-      "source": "shared/vendor/reploid/artifacts/custody/exchange.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/exchange.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/piece-acquisition.js",
-      "source": "shared/vendor/reploid/artifacts/custody/piece-acquisition.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/piece-acquisition.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/runtime.js",
-      "source": "shared/vendor/reploid/artifacts/custody/runtime.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/runtime.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/shared-inventory.js",
-      "source": "shared/vendor/reploid/artifacts/custody/shared-inventory.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/shared-inventory.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/supplier-summary.js",
-      "source": "shared/vendor/reploid/artifacts/custody/supplier-summary.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/supplier-summary.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/supply-budget.js",
-      "source": "shared/vendor/reploid/artifacts/custody/supply-budget.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/supply-budget.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/custody/weight-supply.js",
-      "source": "shared/vendor/reploid/artifacts/custody/weight-supply.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/custody/weight-supply.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/delivery-attestation.js",
-      "source": "shared/vendor/reploid/artifacts/delivery-attestation.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/delivery-attestation.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/event-signature.js",
-      "source": "shared/vendor/reploid/artifacts/event-signature.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/event-signature.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/generation-terminal.js",
-      "source": "shared/vendor/reploid/artifacts/generation-terminal.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/generation-terminal.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/identity.js",
-      "source": "shared/vendor/reploid/artifacts/identity.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/identity.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/independent-unit-journal.js",
-      "source": "shared/vendor/reploid/artifacts/independent-unit-journal.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/independent-unit-journal.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/index.js",
-      "source": "shared/vendor/reploid/artifacts/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/job-journal.js",
-      "source": "shared/vendor/reploid/artifacts/job-journal.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/job-journal.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/manifest-identity.js",
-      "source": "shared/vendor/reploid/artifacts/manifest-identity.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/manifest-identity.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/participant-proofs.js",
-      "source": "shared/vendor/reploid/artifacts/participant-proofs.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/participant-proofs.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/receipt.js",
-      "source": "shared/vendor/reploid/artifacts/receipt.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/receipt.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/signatures.js",
-      "source": "shared/vendor/reploid/artifacts/signatures.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/signatures.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/store.js",
-      "source": "shared/vendor/reploid/artifacts/store.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/store.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/vendor/ed25519.js",
-      "source": "shared/vendor/reploid/artifacts/vendor/ed25519.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/vendor/ed25519.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/artifacts/whole-model-receipt.js",
-      "source": "shared/vendor/reploid/artifacts/whole-model-receipt.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/artifacts/whole-model-receipt.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/cancellation.js",
-      "source": "shared/vendor/reploid/cancellation.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/cancellation.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/execution-offers.js",
-      "source": "shared/vendor/reploid/chat/execution-offers.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/execution-offers.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/execution-policy.js",
-      "source": "shared/vendor/reploid/chat/execution-policy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/execution-policy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/index.js",
-      "source": "shared/vendor/reploid/chat/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/policy.json",
-      "source": "shared/vendor/reploid/chat/policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/preauthorized-failover.js",
-      "source": "shared/vendor/reploid/chat/preauthorized-failover.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/preauthorized-failover.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/publication-policy.json",
-      "source": "shared/vendor/reploid/chat/publication-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/publication-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/remote-permission.js",
-      "source": "shared/vendor/reploid/chat/remote-permission.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/remote-permission.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/retry-policy.js",
-      "source": "shared/vendor/reploid/chat/retry-policy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/retry-policy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/scheduler.js",
-      "source": "shared/vendor/reploid/chat/scheduler.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/scheduler.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/search-answer.js",
-      "source": "shared/vendor/reploid/chat/search-answer.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/search-answer.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/search-permission.js",
-      "source": "shared/vendor/reploid/chat/search-permission.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/search-permission.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/search-permission.json",
-      "source": "shared/vendor/reploid/chat/search-permission.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/search-permission.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/send-intent.js",
-      "source": "shared/vendor/reploid/chat/send-intent.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/send-intent.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/supply-provenance.js",
-      "source": "shared/vendor/reploid/chat/supply-provenance.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/supply-provenance.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/synthesis-recovery.js",
-      "source": "shared/vendor/reploid/chat/synthesis-recovery.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/synthesis-recovery.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/thread-grants.js",
-      "source": "shared/vendor/reploid/chat/thread-grants.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/thread-grants.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/workspace-history.js",
-      "source": "shared/vendor/reploid/chat/workspace-history.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/workspace-history.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/workspace-publication.js",
-      "source": "shared/vendor/reploid/chat/workspace-publication.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/workspace-publication.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/chat/workspace.js",
-      "source": "shared/vendor/reploid/chat/workspace.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/chat/workspace.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/defaults.json",
-      "source": "shared/vendor/reploid/config/defaults.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/defaults.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/index.js",
-      "source": "shared/vendor/reploid/config/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/profiles/local.json",
-      "source": "shared/vendor/reploid/config/profiles/local.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/profiles/local.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/request-overrides.json",
-      "source": "shared/vendor/reploid/config/request-overrides.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/request-overrides.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/schema.json",
-      "source": "shared/vendor/reploid/config/schema.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/schema.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/transport-defaults.json",
-      "source": "shared/vendor/reploid/config/transport-defaults.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/transport-defaults.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/config/validate-schema.js",
-      "source": "shared/vendor/reploid/config/validate-schema.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/config/validate-schema.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/attempt-report.js",
-      "source": "shared/vendor/reploid/contracts/attempt-report.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/attempt-report.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/computer-records.js",
-      "source": "shared/vendor/reploid/contracts/computer-records.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/computer-records.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/doppler-partitions.provenance.json",
-      "source": "shared/vendor/reploid/contracts/doppler-partitions.provenance.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/doppler-partitions.provenance.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/error.js",
-      "source": "shared/vendor/reploid/contracts/error.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/error.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/identifiers.js",
-      "source": "shared/vendor/reploid/contracts/identifiers.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/identifiers.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/partition-activity.js",
-      "source": "shared/vendor/reploid/contracts/partition-activity.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/partition-activity.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/partition-disclosure.js",
-      "source": "shared/vendor/reploid/contracts/partition-disclosure.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/partition-disclosure.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/partition-publication.js",
-      "source": "shared/vendor/reploid/contracts/partition-publication.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/partition-publication.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/partition.js",
-      "source": "shared/vendor/reploid/contracts/partition.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/partition.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/route-cost-policy.js",
-      "source": "shared/vendor/reploid/contracts/route-cost-policy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/route-cost-policy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/weight-supply-policy.json",
-      "source": "shared/vendor/reploid/contracts/weight-supply-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/weight-supply-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/contracts/weight-supply.js",
-      "source": "shared/vendor/reploid/contracts/weight-supply.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/contracts/weight-supply.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/engine/index.js",
-      "source": "shared/vendor/reploid/engine/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/engine/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/execution/index.js",
-      "source": "shared/vendor/reploid/execution/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/execution/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/hashing.js",
-      "source": "shared/vendor/reploid/hashing.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/hashing.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/improvement/code-evolution.js",
-      "source": "shared/vendor/reploid/improvement/code-evolution.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/improvement/code-evolution.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/improvement/episodes.js",
-      "source": "shared/vendor/reploid/improvement/episodes.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/improvement/episodes.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/improvement/index.js",
-      "source": "shared/vendor/reploid/improvement/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/improvement/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/improvement/tool-objective.js",
-      "source": "shared/vendor/reploid/improvement/tool-objective.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/improvement/tool-objective.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/index.js",
-      "source": "shared/vendor/reploid/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/contract.js",
-      "source": "shared/vendor/reploid/inference/contract.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/contract.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/events.js",
-      "source": "shared/vendor/reploid/inference/events.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/events.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/http-client.js",
-      "source": "shared/vendor/reploid/inference/http-client.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/http-client.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/index.js",
-      "source": "shared/vendor/reploid/inference/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/protected.js",
-      "source": "shared/vendor/reploid/inference/protected.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/protected.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/protection-evidence.js",
-      "source": "shared/vendor/reploid/inference/protection-evidence.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/protection-evidence.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/protections.js",
-      "source": "shared/vendor/reploid/inference/protections.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/protections.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/inference/secret-shared.js",
-      "source": "shared/vendor/reploid/inference/secret-shared.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/inference/secret-shared.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/measurement/capacity-utilization.js",
-      "source": "shared/vendor/reploid/measurement/capacity-utilization.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/measurement/capacity-utilization.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/measurement/index.js",
-      "source": "shared/vendor/reploid/measurement/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/measurement/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/measurement/readiness-records.js",
-      "source": "shared/vendor/reploid/measurement/readiness-records.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/measurement/readiness-records.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/computer-identity.js",
-      "source": "shared/vendor/reploid/mesh/computer-identity.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/computer-identity.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/computer-identity.policy.json",
-      "source": "shared/vendor/reploid/mesh/computer-identity.policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/computer-identity.policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/contribution.js",
-      "source": "shared/vendor/reploid/mesh/contribution.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/contribution.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/generation-context-cache.js",
-      "source": "shared/vendor/reploid/mesh/generation-context-cache.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/generation-context-cache.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/generation-recovery.js",
-      "source": "shared/vendor/reploid/mesh/generation-recovery.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/generation-recovery.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/generation-settings.js",
-      "source": "shared/vendor/reploid/mesh/generation-settings.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/generation-settings.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/gpu-signature-shader.js",
-      "source": "shared/vendor/reploid/mesh/gpu-signature-shader.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/gpu-signature-shader.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/gpu-signature.js",
-      "source": "shared/vendor/reploid/mesh/gpu-signature.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/gpu-signature.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/gpu-signature.policy.json",
-      "source": "shared/vendor/reploid/mesh/gpu-signature.policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/gpu-signature.policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/index.js",
-      "source": "shared/vendor/reploid/mesh/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/contracts.js",
-      "source": "shared/vendor/reploid/mesh/jobs/contracts.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/contracts.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/episode.js",
-      "source": "shared/vendor/reploid/mesh/jobs/episode.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/episode.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/independent-units.js",
-      "source": "shared/vendor/reploid/mesh/jobs/independent-units.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/independent-units.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/index.js",
-      "source": "shared/vendor/reploid/mesh/jobs/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/operation-privacy.js",
-      "source": "shared/vendor/reploid/mesh/jobs/operation-privacy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/operation-privacy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/provider.js",
-      "source": "shared/vendor/reploid/mesh/jobs/provider.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/provider.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/jobs/requester.js",
-      "source": "shared/vendor/reploid/mesh/jobs/requester.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/jobs/requester.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/operation-envelope.js",
-      "source": "shared/vendor/reploid/mesh/operation-envelope.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/operation-envelope.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/automatic-ordered-partitions.js",
-      "source": "shared/vendor/reploid/mesh/partitions/automatic-ordered-partitions.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/automatic-ordered-partitions.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/automatic-partitions.js",
-      "source": "shared/vendor/reploid/mesh/partitions/automatic-partitions.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/automatic-partitions.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-attempt-evidence.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-attempt-evidence.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-attempt-evidence.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-attempt-queue-policy.json",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-attempt-queue-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-attempt-queue-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-attempt-queue.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-attempt-queue.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-attempt-queue.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-canonical-contract.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-canonical-contract.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-canonical-contract.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-canonical-execution.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-canonical-execution.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-canonical-execution.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-chat-canonical.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-chat-canonical.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-chat-canonical.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-chat.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-chat.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-chat.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-contract.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-contract.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-contract.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-device-admission.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-device-admission.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-device-admission.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-discovery.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-discovery.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-discovery.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-entry-publication.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-entry-publication.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-entry-publication.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-entry.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-entry.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-entry.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-generation-request.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-generation-request.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-generation-request.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-grants.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-grants.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-grants.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-link.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-link.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-link.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-network.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-network.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-network.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-ordered-chat.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-ordered-chat.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-ordered-chat.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-ordered-peer.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-ordered-peer.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-ordered-peer.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-ordered-publication.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-ordered-publication.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-ordered-publication.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-peer.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-peer.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-peer.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-placement.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-placement.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-placement.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-preparation-progress.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-preparation-progress.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-preparation-progress.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-receiver-policy.json",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-receiver-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-receiver-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-reservations.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-reservations.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-reservations.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-route-envelope-policy.json",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-route-envelope-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-route-envelope-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-route-envelope.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-route-envelope.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-route-envelope.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-route-execution.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-route-execution.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-route-execution.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-route-network.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-route-network.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-route-network.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-route-ranking.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-route-ranking.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-route-ranking.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-runner.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-runner.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-runner.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-stage-assignment.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-stage-assignment.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-stage-assignment.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-stage-commit.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-stage-commit.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-stage-commit.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-step-receiver.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-step-receiver.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-step-receiver.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/partition-summary.js",
-      "source": "shared/vendor/reploid/mesh/partitions/partition-summary.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/partition-summary.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/preparation-owner.js",
-      "source": "shared/vendor/reploid/mesh/partitions/preparation-owner.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/preparation-owner.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/resident-error-codes.json",
-      "source": "shared/vendor/reploid/mesh/partitions/resident-error-codes.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/resident-error-codes.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/resident-partition.js",
-      "source": "shared/vendor/reploid/mesh/partitions/resident-partition.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/resident-partition.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/resident-route.js",
-      "source": "shared/vendor/reploid/mesh/partitions/resident-route.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/resident-route.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/partitions/signed-resident-factory.js",
-      "source": "shared/vendor/reploid/mesh/partitions/signed-resident-factory.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/partitions/signed-resident-factory.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/peer-generation.js",
-      "source": "shared/vendor/reploid/mesh/peer-generation.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/peer-generation.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/peer-identity.js",
-      "source": "shared/vendor/reploid/mesh/peer-identity.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/peer-identity.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/placement-beliefs.js",
-      "source": "shared/vendor/reploid/mesh/placement-beliefs.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/placement-beliefs.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/preparation-progress.js",
-      "source": "shared/vendor/reploid/mesh/preparation-progress.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/preparation-progress.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/protected-generation.js",
-      "source": "shared/vendor/reploid/mesh/protected-generation.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/protected-generation.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/provider-hardware.js",
-      "source": "shared/vendor/reploid/mesh/provider-hardware.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/provider-hardware.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/remote-generation-requests.js",
-      "source": "shared/vendor/reploid/mesh/remote-generation-requests.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/remote-generation-requests.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/request-delivery.js",
-      "source": "shared/vendor/reploid/mesh/request-delivery.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/request-delivery.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/settlement-terms.js",
-      "source": "shared/vendor/reploid/mesh/settlement-terms.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/settlement-terms.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/swarm-coordination.js",
-      "source": "shared/vendor/reploid/mesh/swarm-coordination.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/swarm-coordination.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/target-scoring.js",
-      "source": "shared/vendor/reploid/mesh/target-scoring.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/target-scoring.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/web-access-network.js",
-      "source": "shared/vendor/reploid/mesh/web-access-network.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/web-access-network.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/web-access-policy.json",
-      "source": "shared/vendor/reploid/mesh/web-access-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/web-access-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/whole-model/acceptance.js",
-      "source": "shared/vendor/reploid/mesh/whole-model/acceptance.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/whole-model/acceptance.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/whole-model/advertisement.js",
-      "source": "shared/vendor/reploid/mesh/whole-model/advertisement.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/whole-model/advertisement.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/whole-model/bindings.js",
-      "source": "shared/vendor/reploid/mesh/whole-model/bindings.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/whole-model/bindings.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/mesh/whole-model/queue.js",
-      "source": "shared/vendor/reploid/mesh/whole-model/queue.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/mesh/whole-model/queue.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/observation.js",
-      "source": "shared/vendor/reploid/observation.js",
-      "owner": "shared"
-    },
-    {
-      "served": "vendor/reploid/package-assets.json",
-      "source": "shared/vendor/reploid/package-assets.json",
-      "owner": "shared"
-    },
-    {
-      "served": "vendor/reploid/package.json",
-      "source": "shared/vendor/reploid/package.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/observation.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/plugins/index.js",
-      "source": "shared/vendor/reploid/plugins/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/plugins/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/plugins/session.js",
-      "source": "shared/vendor/reploid/plugins/session.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/plugins/session.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/citations.js",
-      "source": "shared/vendor/reploid/retrieval/citations.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/citations.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/claim-support.js",
-      "source": "shared/vendor/reploid/retrieval/claim-support.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/claim-support.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/costs.js",
-      "source": "shared/vendor/reploid/retrieval/costs.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/costs.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/disclosure-path.js",
-      "source": "shared/vendor/reploid/retrieval/disclosure-path.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/disclosure-path.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/disclosure-ports.js",
-      "source": "shared/vendor/reploid/retrieval/disclosure-ports.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/disclosure-ports.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/fixed-provider.js",
-      "source": "shared/vendor/reploid/retrieval/fixed-provider.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/fixed-provider.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/index.js",
-      "source": "shared/vendor/reploid/retrieval/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/lexical-support.js",
-      "source": "shared/vendor/reploid/retrieval/lexical-support.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/lexical-support.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/model-reviewer.js",
-      "source": "shared/vendor/reploid/retrieval/model-reviewer.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/model-reviewer.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/page-fetch.json",
-      "source": "shared/vendor/reploid/retrieval/page-fetch.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/page-fetch.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/page-text.js",
-      "source": "shared/vendor/reploid/retrieval/page-text.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/page-text.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/passage.js",
-      "source": "shared/vendor/reploid/retrieval/passage.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/passage.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/policy.json",
-      "source": "shared/vendor/reploid/retrieval/policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/retrieval.js",
-      "source": "shared/vendor/reploid/retrieval/retrieval.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/retrieval.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/review-queue.js",
-      "source": "shared/vendor/reploid/retrieval/review-queue.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/review-queue.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/search-tool.js",
-      "source": "shared/vendor/reploid/retrieval/search-tool.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/search-tool.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/sources.js",
-      "source": "shared/vendor/reploid/retrieval/sources.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/sources.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/support-review.js",
-      "source": "shared/vendor/reploid/retrieval/support-review.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/support-review.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/retrieval/text.js",
-      "source": "shared/vendor/reploid/retrieval/text.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/retrieval/text.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/rules/contribution.rules.json",
-      "source": "shared/vendor/reploid/rules/contribution.rules.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/rules/contribution.rules.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/rules/routing.rules.json",
-      "source": "shared/vendor/reploid/rules/routing.rules.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/rules/routing.rules.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/settlement/charge.js",
-      "source": "shared/vendor/reploid/settlement/charge.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/settlement/charge.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/settlement/index.js",
-      "source": "shared/vendor/reploid/settlement/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/settlement/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/settlement/records.js",
-      "source": "shared/vendor/reploid/settlement/records.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/settlement/records.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/settlement/terms.js",
-      "source": "shared/vendor/reploid/settlement/terms.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/settlement/terms.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/training/index.js",
-      "source": "shared/vendor/reploid/training/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/training/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/training/network.js",
-      "source": "shared/vendor/reploid/training/network.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/training/network.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/training/session.js",
-      "source": "shared/vendor/reploid/training/session.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/training/session.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/assignment.js",
-      "source": "shared/vendor/reploid/transport/assignment.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/assignment.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/bounded-channel-writer.js",
-      "source": "shared/vendor/reploid/transport/bounded-channel-writer.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/bounded-channel-writer.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/capability-directory-policy.json",
-      "source": "shared/vendor/reploid/transport/capability-directory-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/capability-directory-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/capability-directory-wire.js",
-      "source": "shared/vendor/reploid/transport/capability-directory-wire.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/capability-directory-wire.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/capability-directory.js",
-      "source": "shared/vendor/reploid/transport/capability-directory.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/capability-directory.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/capability-leases.js",
-      "source": "shared/vendor/reploid/transport/capability-leases.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/capability-leases.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/circle-join.js",
-      "source": "shared/vendor/reploid/transport/circle-join.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/circle-join.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/connection-diagnostic.js",
-      "source": "shared/vendor/reploid/transport/connection-diagnostic.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/connection-diagnostic.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/connection-path.js",
-      "source": "shared/vendor/reploid/transport/connection-path.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/connection-path.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/index.js",
-      "source": "shared/vendor/reploid/transport/index.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/index.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/introduction-admission.js",
-      "source": "shared/vendor/reploid/transport/introduction-admission.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/introduction-admission.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/introduction-bootstrap.js",
-      "source": "shared/vendor/reploid/transport/introduction-bootstrap.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/introduction-bootstrap.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/introduction-policy.json",
-      "source": "shared/vendor/reploid/transport/introduction-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/introduction-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/introduction-records.js",
-      "source": "shared/vendor/reploid/transport/introduction-records.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/introduction-records.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/introductions.js",
-      "source": "shared/vendor/reploid/transport/introductions.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/introductions.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/message-types.js",
-      "source": "shared/vendor/reploid/transport/message-types.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/message-types.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/owner-pairing.js",
-      "source": "shared/vendor/reploid/transport/owner-pairing.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/owner-pairing.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/partition-data-channel.js",
-      "source": "shared/vendor/reploid/transport/partition-data-channel.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/partition-data-channel.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/partition-errors.json",
-      "source": "shared/vendor/reploid/transport/partition-errors.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/partition-errors.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/public-mesh-policy.json",
-      "source": "shared/vendor/reploid/transport/public-mesh-policy.json",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/public-mesh-policy.json",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/public-neighbors.js",
-      "source": "shared/vendor/reploid/transport/public-neighbors.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/public-neighbors.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/public-peer-dials.js",
-      "source": "shared/vendor/reploid/transport/public-peer-dials.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/public-peer-dials.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/retry-policy.js",
-      "source": "shared/vendor/reploid/transport/retry-policy.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/retry-policy.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/room.js",
-      "source": "shared/vendor/reploid/transport/room.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/room.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/sdp-fingerprint.js",
-      "source": "shared/vendor/reploid/transport/sdp-fingerprint.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/sdp-fingerprint.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/signaling.js",
-      "source": "shared/vendor/reploid/transport/signaling.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/signaling.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/swarm.js",
-      "source": "shared/vendor/reploid/transport/swarm.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/swarm.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "vendor/reploid/transport/tool-offer-channel.js",
-      "source": "shared/vendor/reploid/transport/tool-offer-channel.js",
-      "owner": "shared"
+      "source": "packages/reploid/src/transport/tool-offer-channel.js",
+      "owner": "packages/reploid/src"
     },
     {
       "served": "web-reader/app.js",

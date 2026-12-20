@@ -11,7 +11,7 @@ import {
 import {
   createSigningKeyPair,
   exportPublicKey,
-} from '../../shared/vendor/reploid/artifacts/signatures.js';
+} from '../../packages/reploid/src/artifacts/signatures.js';
 
 const HEX_A = `sha256:${'a'.repeat(64)}`;
 const HEX_B = `sha256:${'b'.repeat(64)}`;

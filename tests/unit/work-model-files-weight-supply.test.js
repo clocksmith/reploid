@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
 const ports = vi.hoisted(() => ({ exchange: vi.fn(), budget: null }));
-vi.mock('../../shared/vendor/reploid/artifacts/custody/exchange.js', () => ({ createCustodyExchange: ports.exchange }));
+vi.mock('../../packages/reploid/src/artifacts/custody/exchange.js', () => ({ createCustodyExchange: ports.exchange }));
 vi.mock('../../shared/infrastructure/pack-transfer-storage.js', () => ({
   openPeerPackFileCheckpoints: async () => ({ close() {}, getStats: async () => ({ storedBytes: 0 }), deleteChunk: async () => {} }) }));
 vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({

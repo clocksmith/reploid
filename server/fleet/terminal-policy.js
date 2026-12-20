@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { constants } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { canonicalize } from '../../shared/vendor/reploid/artifacts/index.js';
+import { canonicalize } from '../../packages/reploid/src/artifacts/index.js';
 import { assert, creditPolicy, same, text, withCreditPolicyDefaults } from './contract.js';
 
 export async function acceptFleetTerminalPolicy({ file, previousVersion, policy: supplied, requestIds, now = Date.now }) {

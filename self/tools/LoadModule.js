@@ -1,4 +1,4 @@
-import { withTimeoutAndRetry, TimeoutError, RetryExhaustedError } from '../../shared/vendor/reploid/agent/tools.js';
+import { withTimeoutAndRetry, TimeoutError, RetryExhaustedError } from '../../packages/reploid/src/agent/tools.js';
 /**
  * @fileoverview LoadModule - Hot-reload a module from VFS
  */

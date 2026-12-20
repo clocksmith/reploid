@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { parse } from 'acorn';
 import { browserModuleReferences } from '../server/browser-module-references.js';
 import { SURFACE_INTENTS } from '../self/config/surface-intents.js';
-import { serverLibraryCopyAllowed, serverLibraryImportAllowed, SERVER_LIBRARY_BOUNDARY, SERVER_LIBRARY_COPY } from './server-library-imports.js';
+import { serverLibraryImportAllowed, SERVER_LIBRARY_BOUNDARY } from './server-library-imports.js';
 import { createDeepImportCounter, findDeepImportViolations, publishedEntries, readDeepImportRecord } from './deep-library-imports.js';
-import { BROWSER_ROOTS, resolveServedFile, servedPathOf } from '../server/browser-roots.js';
+import { BROWSER_ROOTS, LIBRARY_ROOT, resolveServedFile, servedPathOf } from '../server/browser-roots.js';
 import enginePackage from '../packages/engine-doppler/package.json' with { type: 'json' };
 
 const ENGINE_PACKAGE = 'packages/engine-doppler/src', ENGINE_COPY = 'self/vendor/engine-doppler/';
@@ -54,12 +54,12 @@ const resolveEdge = (root, file, specifier) => {
 };
 /**
  * Layers are named by browser path: a file in any browser source root is classified
- * as self/<served path>, wherever its root, so owners keep their layer rules.
+ * as self/<served path>, wherever its root, so owners keep their layer rules. The library keeps its own path.
  */
 export const toLayerPath = value => {
   const normalized = posix(value).replace(/^\.\//, '');
   const served = servedPathOf(normalized);
-  return served === null || normalized.startsWith('self/') ? normalized : `self/${served}`;
+  return served === null || normalized.startsWith('self/') || normalized.startsWith(LIBRARY_ROOT + '/') ? normalized : `self/${served}`;
 };
 export function findLayerViolations({ repoRoot, sourcePath, source, edges = moduleEdges(source) }) {
   const relative = toLayerPath(path.relative(repoRoot, sourcePath)), sourceLayer = classifyLayer(relative);
@@ -74,7 +74,6 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
     if (sourceLayer === 'server' && resolved) {
       const physical = posix(path.relative(repoRoot, resolved));
       if (!serverLibraryImportAllowed(physical)) reason = SERVER_LIBRARY_BOUNDARY;
-      if (!serverLibraryCopyAllowed(physical)) reason = SERVER_LIBRARY_COPY;
       if (physical.startsWith('self/') && !physical.startsWith('self/shared/')) {
         reason = 'hosted services consume substrate contracts only through self/shared';
       }
@@ -126,11 +125,11 @@ export function findLayerViolations({ repoRoot, sourcePath, source, edges = modu
       reason = 'an app runs requests through the tab host\'s client API (shared/host/tab-inference.js), not its executor';
     }
     if (['self/host/chat-view.js', 'self/host/readonly-view.js', 'self/host/model-providers.js'].includes(relative)
-      && !['self/host/computer-records.js', 'self/host/model-providers.js', 'self/vendor/reploid/contracts/computer-records.js'].includes(target)) {
+      && !['self/host/computer-records.js', 'self/host/model-providers.js', 'packages/reploid/src/contracts/computer-records.js'].includes(target)) {
       reason = 'conversation projections must remain independent of runtime owners';
     }
-    if (/^self\/host\/chat-[^/]+\.js$/.test(relative) && target.startsWith('self/vendor/reploid/chat/')
-      && target !== 'self/vendor/reploid/chat/index.js') reason = 'chat hosts must use the public chat entry';
+    if (/^self\/host\/chat-[^/]+\.js$/.test(relative) && target.startsWith('packages/reploid/src/chat/')
+      && target !== 'packages/reploid/src/chat/index.js') reason = 'chat hosts must use the public chat entry';
     return reason ? [{ source: relative, sourceLayer, specifier, target, targetLayer, reason }] : [];
   });
 }
@@ -233,12 +232,12 @@ export function countRepositoryDeepImports(repoRoot, sources = null) {
   return counter.counts();
 }
 
-export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery = true } = {}) {
+export function verifyRepositoryLayers(repoRoot) {
   const violations = [], graph = new Map(), sources = [];
   const exceptionsFile = path.join(repoRoot, 'scripts/architecture-exceptions.json');
   const exceptions = fs.existsSync(exceptionsFile) ? JSON.parse(fs.readFileSync(exceptionsFile, 'utf8')) : { loaders: [], cycles: [] };
   violations.push(...validateArchitectureExceptions(exceptions, repoRoot));
-  for (const sourceRoot of ['packages/reploid/src', ENGINE_PACKAGE, ...BROWSER_ROOTS, 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
+  for (const sourceRoot of [ENGINE_PACKAGE, ...BROWSER_ROOTS, 'server']) for (const file of filesUnder(path.join(repoRoot, sourceRoot))) {
     const relative = toLayerPath(path.relative(repoRoot, file));
     // Inspect canonical inputs, not minified copies of their loader expressions. The React
     // entries (ui/react/*.js) are built from apps/poolday-ui, whose sources
@@ -274,33 +273,6 @@ export function verifyRepositoryLayers(repoRoot, { checkDelivery: verifyDelivery
       violations.push({ source: cycle[0], reason: 'dependency cycle', cycle });
     }
   }
-  const sourceRoot = path.join(repoRoot, 'packages/reploid/src'), deliveryRoot = path.join(repoRoot, 'shared/vendor/reploid');
-  const checkDelivery = (directory, relative = '') => {
-    if (!fs.existsSync(directory)) return;
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const name = path.join(relative, entry.name), file = path.join(directory, entry.name);
-      if (entry.isDirectory()) checkDelivery(file, name);
-      else if (/\.(js|json)$/.test(entry.name)) {
-        const delivery = path.join(deliveryRoot, name);
-        if (!fs.existsSync(delivery) || !fs.readFileSync(file).equals(fs.readFileSync(delivery))) {
-          violations.push({ source: posix(path.relative(repoRoot, delivery)), reason: 'generated delivery differs from canonical source' });
-        }
-      }
-    }
-  };
-  if (verifyDelivery) checkDelivery(sourceRoot);
-  const checkOrphans = (directory, relative = '') => {
-    if (!fs.existsSync(directory)) return;
-    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
-      const name = path.join(relative, entry.name), file = path.join(directory, entry.name);
-      if (entry.isDirectory()) checkOrphans(file, name);
-      else if (/\.(js|json|ts)$/.test(entry.name) && !['package-assets.json', 'package.json'].includes(name)
-        && (!/\.(js|json)$/.test(entry.name) || !fs.existsSync(path.join(sourceRoot, name)))) {
-        violations.push({ source: posix(path.relative(repoRoot, file)), reason: 'generated delivery has no canonical source' });
-      }
-    }
-  };
-  if (verifyDelivery) checkOrphans(deliveryRoot);
   return violations;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

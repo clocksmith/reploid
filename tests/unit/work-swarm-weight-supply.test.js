@@ -9,14 +9,14 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { parseOffer } from '../../packages/reploid/src/contracts/computer-records.js';
 import { pieceFile, pinnedModelPieces } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { createSharedFileInventory } from '../../packages/reploid/src/artifacts/custody/shared-inventory.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { ROOM_POLICY, createRoom, sha256Hex, syntheticModel } from '../fixtures/weight-supply-room.js';
 
 const ports = vi.hoisted(() => ({ ensure: vi.fn(), createTransport: vi.fn() }));
 vi.mock('../../shared/host/contributor-identity.js', () => ({ createContributorIdentity: () => ({
   ensure: (...args) => ports.ensure(...args), save: vi.fn(), close: vi.fn(async () => {}) }) }));
 vi.mock('../../shared/identity.js', () => ({ ensureIdentityBundle: (...args) => ports.ensure(...args), saveIdentityBundle: vi.fn(), rotateIdentityBundle: vi.fn() }));
-vi.mock('../../shared/vendor/reploid/transport/index.js', () => ({
+vi.mock('../../packages/reploid/src/transport/index.js', () => ({
   createSwarmTransport: (...args) => Object.assign({ getConnectedPeers: () => [] }, ports.createTransport(...args)), createToolOfferChannel: vi.fn(),
   TOOL_OFFER_MESSAGE: 'offer', TOOL_OFFER_ACK: 'ack' }));
 import { createWorkSwarm } from '../../shared/host/work-swarm.js';

@@ -1,4 +1,4 @@
-import { createExecutionPolicy } from '../../shared/vendor/reploid/execution/index.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/execution/index.js';
 import http from 'node:http';
 import https from 'node:https';
 import { createTextApi } from '../text-api.js';

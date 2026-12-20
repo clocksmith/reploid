@@ -3,12 +3,12 @@
 import { afterEach, expect, it } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { openConversation } from '../fixtures/conversation-view.js';
-import { createExecutionPolicy } from '../../shared/vendor/reploid/chat/execution-policy.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { describeCircleHost } from '../../apps/poolday/host/circle-invites.js';
 import { formatHostDisclosure } from '../../server/circles/admission.js';
 import { presetDisclosure } from '../../apps/poolday/ui/pool-home/privacy-controls.js';
 import { ownDevicesChoice, protectionChoices, routeChoices } from '../../apps/poolday/ui/pool-home/choice-availability.js';
-import { SPLIT_DISPLAY, splitReadersLine } from '../../shared/vendor/reploid/inference/protections.js';
+import { SPLIT_DISPLAY, splitReadersLine } from '../../packages/reploid/src/inference/protections.js';
 import { DISCLOSURE_WORDING, promptDisclosure, promptExposure } from '../../apps/poolday/host/decisions/prompt-disclosure.js';
 import { routeAlternatives } from '../../apps/poolday/ui/pool-home/route-alternatives.js';
 import { describeAnswerChoice } from '../../apps/poolday/ui/pool-home/conversation-model-picker.js';

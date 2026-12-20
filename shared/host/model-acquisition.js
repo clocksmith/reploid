@@ -2,7 +2,7 @@
 import { engine } from '../engine/browser.js';
 // Imports and adapter discovery cannot be cancelled by their native APIs. Stop
 // awaiting them on cancellation; neither operation starts a model transfer.
-import { untilAborted } from '../vendor/reploid/cancellation.js';
+import { untilAborted } from '../../packages/reploid/src/cancellation.js';
 import { formatByteSize } from './byte-size.js';
 import { createLocalGraphicsCheck } from './local-graphics.js';
 import files from '../config/chat-files.json' with { type: 'json' };

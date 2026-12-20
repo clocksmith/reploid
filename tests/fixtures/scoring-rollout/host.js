@@ -104,7 +104,7 @@ console.log(JSON.stringify({ ready: true, root, gitFile: commit, participantId: 
 
 const model = config.models[config.initialModel ?? 0].model;
 // The settings a Daily turn pins, normalized by this checkout as openDailyFleet does (without the reverse prompt of the real model).
-const { normalizeGenerationSettings } = await import(at('shared/vendor/reploid/mesh/generation-settings.js'));
+const { normalizeGenerationSettings } = await import(at('packages/reploid/src/mesh/generation-settings.js'));
 const pinsFor = providerId => ({ modelId: model.id, modelIdentity: model.identity, providerId, settings: normalizeGenerationSettings({ maxOutputTokens: 16 }) });
 const routeTo = providerId => host.textParticipant.getState().models?.find(row => !row.partition && row.id === model.id && row.identity === model.identity
   && ['ready', 'busy'].includes(row.availability) && Object.values(row.verifiedProviderIdentities ?? {}).includes(providerId));
@@ -135,7 +135,7 @@ const commands = {
     } catch (error) { return { completed: false, ms: Date.now() - startedAt, error: errorOf(error) }; }
   },
   async operation({ operation, payload, providerId }) {
-    const { createMeshOperationEnvelope, MESH_OPERATION_GRANT_SCHEMA } = await import(at('shared/vendor/reploid/mesh/operation-envelope.js'));
+    const { createMeshOperationEnvelope, MESH_OPERATION_GRANT_SCHEMA } = await import(at('packages/reploid/src/mesh/operation-envelope.js'));
     const envelope = await createMeshOperationEnvelope({ requestId: randomUUID(), operation, modelId: model.id, manifestDigest: model.identity,
       execution: { protection: 'plaintext', route: 'remote', participants: { kind: 'named', ids: [providerId] } }, maxCostUnits: 1, payload,
       recipientGrant: { schema: MESH_OPERATION_GRANT_SCHEMA, recipient: providerId, grantedAt: Date.now(), revokedAt: null } });

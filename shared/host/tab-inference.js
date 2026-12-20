@@ -7,7 +7,7 @@
  * `contextId`, which keeps its turns together on one computer, and its observers. The executor's own answer and error come
  * back on that context as `raw` and `failure`; the result and receipt are the API's.
  */
-import { createInference, executionError } from '../vendor/reploid/inference/index.js';
+import { createInference, executionError } from '../../packages/reploid/src/inference/index.js';
 import { createChatExecution } from './chat-execution.js';
 import { currentPartitionRoute } from './partition-release.js';
 import profile from '../config/work-profile.json' with { type: 'json' };

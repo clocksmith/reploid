@@ -1,8 +1,8 @@
-import { ImprovementEpisodeLedger } from '../../shared/vendor/reploid/improvement/index.js';
+import { ImprovementEpisodeLedger } from '../../packages/reploid/src/improvement/index.js';
 import { ensureIdentityBundle } from '../../shared/identity.js';
 import { getCurrentReploidInstanceId } from '../../shared/instance.js';
 
-export * from '../../shared/vendor/reploid/improvement/index.js';
+export * from '../../packages/reploid/src/improvement/index.js';
 export default {
   ...ImprovementEpisodeLedger,
   factory: deps => ImprovementEpisodeLedger.factory({

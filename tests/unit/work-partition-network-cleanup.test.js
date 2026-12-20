@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 const source = vi.hoisted(() => ({ create: vi.fn() }));
-vi.mock('../../shared/vendor/reploid/mesh/index.js', () => ({ createPartitionNetwork: source.create }));
+vi.mock('../../packages/reploid/src/mesh/index.js', () => ({ createPartitionNetwork: source.create }));
 import { createWorkPartitionNetworks } from '../../shared/host/work-partition-networks.js';
 it('retains failed endpoint owners for explicit host-close retry while settling independent networks', async () => {
   const failed = { close: vi.fn().mockRejectedValueOnce(Error('unknown retirement')).mockResolvedValue() };

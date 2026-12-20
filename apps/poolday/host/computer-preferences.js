@@ -1,8 +1,8 @@
-import { identifyComputer, captureGpuSignature, compareGpuSignatures } from '../../../shared/vendor/reploid/mesh/index.js';
+import { identifyComputer, captureGpuSignature, compareGpuSignatures } from '../../../packages/reploid/src/mesh/index.js';
 import policy from '../config/computer-preferences.json' with { type: 'json' };
 import { WEB_SETTINGS } from '../config/web-settings.js';
 import { storageEventAffectsKey } from '../../../shared/instance.js';
-import { isParticipantId } from '../../../shared/vendor/reploid/contracts/computer-records.js';
+import { isParticipantId } from '../../../packages/reploid/src/contracts/computer-records.js';
 
 const clone = value => structuredClone(value);
 const participant = value => isParticipantId(value);

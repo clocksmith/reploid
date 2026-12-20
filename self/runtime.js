@@ -2,8 +2,8 @@
  * Application composition for the public Reploid browser library.
  * Seed content, selected credentials, route storage and UI remain application-owned.
  */
-import { createReploid } from '../shared/vendor/reploid/agent/index.js';
-import { resolveConfig } from '../shared/vendor/reploid/config/index.js';
+import { createReploid } from '../packages/reploid/src/agent/index.js';
+import { resolveConfig } from '../packages/reploid/src/config/index.js';
 import profile from '../shared/config/reploid-library.json' with { type: 'json' };
 import Utils from '../shared/core/utils.js';
 import ResponseParser from './core/response-parser.js';

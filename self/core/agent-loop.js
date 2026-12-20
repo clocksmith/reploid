@@ -1,8 +1,8 @@
-import { createToolActivityProjection } from '../../shared/vendor/reploid/agent/tools.js';
+import { createToolActivityProjection } from '../../packages/reploid/src/agent/tools.js';
 import { resolveRuntimeMode } from './runtime-mode.js';
 import { createRunTraceRecorder } from '../infrastructure/telemetry-timeline.js';
-import AgentLoop from '../../shared/vendor/reploid/agent/legacy-loop.js';
-import { resolveConfig } from '../../shared/vendor/reploid/config/index.js';
+import AgentLoop from '../../packages/reploid/src/agent/legacy-loop.js';
+import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { getCurrentReploidStorage } from '../../shared/instance.js';
 import * as Policies from './agent-loop-policies.js';
 import { buildAgentInitialContext } from './agent-context.js';

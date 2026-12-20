@@ -1,5 +1,5 @@
 import policy from '../config/partition-releases.json' with { type: 'json' };
-import { canonicalPartitionJson, partitionAdapterIdentities } from '../vendor/reploid/execution/index.js';
+import { canonicalPartitionJson, partitionAdapterIdentities } from '../../packages/reploid/src/execution/index.js';
 import { selectPartitionPlan } from './work-partition-plan.js';
 
 /** Owner-reviewed public releases, never peer-advertised qualification. An approval

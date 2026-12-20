@@ -1,9 +1,9 @@
 /** Run one identified request on this computer, on one peer or across a split. It owns only the scheduler it creates. */
 import { requestExecutionPolicy, assertAvailableExecutionPolicy, plaintextExecutionRoute, bindExecutionRoute, sameExecutionBinding, executionError,
-  createChatScheduler, CHAT_SCHEDULER_POLICY, remoteDisclosureKind } from '../vendor/reploid/chat/index.js';
-import { createModelAdapterResolver } from '../vendor/reploid/adapters/resident.js';
-import { normalizeGenerationSettings, GENERATION_SETTINGS_SCHEMA } from '../vendor/reploid/execution/index.js';
-import { publicProviderHardware } from '../vendor/reploid/mesh/index.js';
+  createChatScheduler, CHAT_SCHEDULER_POLICY, remoteDisclosureKind } from '../../packages/reploid/src/chat/index.js';
+import { createModelAdapterResolver } from '../../packages/reploid/src/adapters/resident.js';
+import { normalizeGenerationSettings, GENERATION_SETTINGS_SCHEMA } from '../../packages/reploid/src/execution/index.js';
+import { publicProviderHardware } from '../../packages/reploid/src/mesh/index.js';
 import { findCatalogModel } from '../config/doppler-local-models.js';
 import executionPolicy from '../config/chat-execution-policy.json' with { type: 'json' };
 import { readWorkGenerationCompletion } from '../infrastructure/generation-completion.js';

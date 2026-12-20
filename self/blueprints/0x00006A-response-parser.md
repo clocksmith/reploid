@@ -12,7 +12,7 @@
 
 **Former Blueprint Paths:** `self/blueprints/0x00006A-response-parser.md`
 **Module:** `ResponseParser`
-**File:** `core/response-parser.js` (a one-line re-export of `shared/vendor/reploid/agent/response-parser.js`, which is the vendored copy of `packages/reploid/src/agent/response-parser.js`)
+**File:** `core/response-parser.js` (a one-line re-export of `packages/reploid/src/agent/response-parser.js`)
 **Purpose:** Extract tool calls and completion signals from model text.
 
 **Genesis Level:** capsule (`self/config/genesis-levels.json`; the module metadata declares `genesis: { introduced: 'capsule' }`)

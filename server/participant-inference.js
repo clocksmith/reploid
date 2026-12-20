@@ -1,5 +1,5 @@
-import { createExecutionPolicy, normalizeGenerationSettings, partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
-import { createInference, executionError, FREE } from '../shared/vendor/reploid/inference/index.js';
+import { createExecutionPolicy, normalizeGenerationSettings, partitionAdapterIdentities } from '../packages/reploid/src/execution/index.js';
+import { createInference, executionError, FREE } from '../packages/reploid/src/inference/index.js';
 
 const sameAdapters = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
