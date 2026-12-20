@@ -778,8 +778,8 @@
     },
     {
       "path": "mesh/index.js",
-      "bytes": 4207,
-      "sha256": "66ed90e0e502f5aa2a9a6cbb9e72ad712a224d92a62157b67f67c9b1013ec430"
+      "bytes": 4272,
+      "sha256": "63d158fadb6dc885958f83e4137a4ec62eaea743b6622c13f32bf84b7f776a47"
     },
     {
       "path": "mesh/jobs/contracts.js",
