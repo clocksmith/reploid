@@ -8,10 +8,9 @@
 import { hashJson } from '../artifacts/signatures.js';
 import { canonicalPartitionJson } from '../contracts/partition.js';
 import {
-  EXECUTION_ERROR_CODES, EXECUTION_METADATA, executionError, executionBackend, EDGES_BACKEND, AUTO_ROUTES,
+  PROTECTED_BACKEND, EXECUTION_ERROR_CODES, EXECUTION_METADATA, executionError, executionBackend, EDGES_BACKEND, AUTO_ROUTES,
   compileExecutionRequirements, compileProtectedExecutionRequirements, compileSecretSharedExecutionRequirements, narrowsExecutionPolicy
 } from '../chat/execution-policy.js';
-import { PROTECTED_BACKEND } from '../mesh/protected-generation.js';
 
 /** The secret-shared split backend: two-party additive shares per stage (inference/secret-shared.js). */
 export const SECRET_SHARED_BACKEND = 'doppler-secret-shared-2party/v1';

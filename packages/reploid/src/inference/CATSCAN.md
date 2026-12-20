@@ -23,6 +23,7 @@ Specification: [protection and route](../../../../docs/confidential-execution.md
 ## Invariants
 - prepare takes no prompts, tools or prompt hashes and places no credit hold.
 - `attested` always fails closed; `homomorphic` and `secret-sharing` unless enabled. Never retried weaker.
+- The entry loads neither unreviewed backend: a host imports [`protected.js`](protected.js) or [`secret-shared.js`](secret-shared.js) itself, and [`protection-evidence.js`](protection-evidence.js) words their receipts.
 - Plans and receipts name the concrete route, never `auto`; requester-held edges are bound to the requester.
 - `maxCharge` is capped or free; times are `YYYY-MM-DDTHH:MM:SS.sssZ`.
 - Disclosure readers are never an empty list; a repeated `requestId` never dispatches or charges twice.

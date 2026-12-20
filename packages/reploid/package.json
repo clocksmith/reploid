@@ -36,6 +36,14 @@
       "types": "./src/inference/index.d.ts",
       "import": "./src/inference/index.js"
     },
+    "./inference/homomorphic": {
+      "types": "./src/inference/protected.d.ts",
+      "import": "./src/inference/protected.js"
+    },
+    "./inference/secret-sharing": {
+      "types": "./src/inference/secret-shared.d.ts",
+      "import": "./src/inference/secret-shared.js"
+    },
     "./retrieval": {
       "types": "./src/retrieval/index.d.ts",
       "import": "./src/retrieval/index.js"

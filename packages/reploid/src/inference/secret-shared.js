@@ -17,9 +17,10 @@
  */
 import { executionError, SECRET_SHARED_PROTOCOL, SECRET_SHARED_COLLUSION, SECRET_SHARED_REVIEW_REASON } from '../chat/execution-policy.js';
 import { SECRET_SHARED_BACKEND, REQUESTER_DEVICE, CARRIER, NOT_REVIEWED, chargeCeiling } from './contract.js';
+import { SECRET_SHARED_EXECUTION_KIND } from './protection-evidence.js';
 
-export { SECRET_SHARED_PROTOCOL, SECRET_SHARED_BACKEND };
-export const SECRET_SHARED_EXECUTION_KIND = 'reploid.secret-shared-execution/v1';
+export { SECRET_SHARED_PROTOCOL, SECRET_SHARED_BACKEND, SECRET_SHARED_EXECUTION_KIND };
+export { secretSharedEvidence } from './protection-evidence.js';
 const freeze = value => {
   if (value && typeof value === 'object') { Object.values(value).forEach(freeze); Object.freeze(value); }
   return value;
@@ -86,33 +87,6 @@ export function secretSharedDisclosure(route) {
       sharesHeldBy: stages.map(stage => ({ stage: stage.index, layers: [...stage.layers], shareA: stage.shares[0], shareB: stage.shares[1] }))
     } }
   });
-}
-
-/** What the requester bound and checked on a secret-shared run. */
-export function secretSharedEvidence({ plan, admitted, evidence = null, error = null }) {
-  const details = evidence ?? error?.secretShared ?? null;
-  const sharesHeldBy = plan.disclosure.extensions.secretSharing.sharesHeldBy;
-  return {
-    privacy: {
-      protection: 'secret-sharing', routeKind: 'split',
-      contentReadBy: admitted ? { requesterDevice: true, participants: [] } : null,
-      checks: admitted ? [
-        { claim: 'share-recipients', by: 'requester', method: 'route-binding-before-release', value: structuredClone(sharesHeldBy) },
-        ...(details?.freshness ? [{ claim: 'fresh-shares-every-round', by: 'requester',
-          method: 'distinct-share-b-digests-and-strictly-increasing-prg-counters', value: structuredClone(details.freshness) }] : [])
-      ] : [],
-      notVerified: ['non-collusion', 'independent-security-review', 'recipient-conduct', 'side-channels', 'traffic-analysis', 'transport-endpoint-identity'],
-      review: NOT_REVIEWED,
-      extensions: { secretSharing: { collusion: SECRET_SHARED_COLLUSION, sharesHeldBy: admitted ? structuredClone(sharesHeldBy) : null,
-        transport: details?.transport ?? null } }
-    },
-    integrity: {
-      checks: details ? [{ claim: 'model-identity', by: 'requester', method: 'pinned-plan-tensor-digests', value: plan.route.model.identity }] : [],
-      providerReceipt: null,
-      notVerified: ['correct-computation', 'operator-returned-shares', 'reported-token-counts'],
-      extensions: { secretSharing: { cost: details?.cost ?? null } }
-    }
-  };
 }
 
 /** Wraps a host's secret-shared port: its route is checked and its disclosures are this module's, never the host's. */

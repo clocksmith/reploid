@@ -5,8 +5,8 @@
  * flag, trap oracle v2 and the vanishing perturbation) and the trap detection rate cheaply; the real CKKS backend was Go and is removed (JavaScript only).
  */
 import { describe, it, expect } from 'vitest';
-import { createInference, PROTECTED_EXECUTION_STATUS } from '../../packages/reploid/src/inference/index.js';
-import { createProtectedExecution } from '../../packages/reploid/src/inference/protected.js';
+import { createInference } from '../../packages/reploid/src/inference/index.js';
+import { createProtectedExecution, PROTECTED_EXECUTION_STATUS } from '../../packages/reploid/src/inference/protected.js';
 import { createSigningIdentity, toBase64Url } from '../../packages/reploid/src/artifacts/identity.js';
 import {
   createProtectedAdvertisement, createMemoryFrameChannelPair, serveProtectedEvaluatorSession, createProtectedJournal,

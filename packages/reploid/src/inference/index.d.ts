@@ -4,9 +4,7 @@ export * from './contract.js';
 export * from './protections.js';
 export { createInferenceClient, INFERENCE_HTTP_PATH } from './http-client.js';
 export { PROTECTIONS, ROUTE_KINDS, EXECUTION_ROUTES, PROTECTION_ROUTES, AUTO_ROUTES } from '../chat/execution-policy.js';
-export { createProtectedExecution, PROTECTED_EXECUTION_STATUS, protectedDisclosure } from './protected.js';
 import type { ProtectedExecution } from './protected.js';
-export { createSecretSharedExecution, SECRET_SHARED_STATUS, secretSharedDisclosure } from './secret-shared.js';
 import type { SecretSharedExecution } from './secret-shared.js';
 
 export interface InferenceJob {

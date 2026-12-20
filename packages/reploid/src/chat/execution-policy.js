@@ -91,6 +91,9 @@ export const AUTO_ROUTES = Object.freeze({
   homomorphic: Object.freeze(['remote']),
   attested: Object.freeze(['remote'])
 });
+/** The encrypted-computation wire and its backend (mesh/protected-generation.js), named here so a policy loads neither. */
+export const PROTECTED_PROTOCOL = 'reploid.protected-generation/v1';
+export const PROTECTED_BACKEND = 'doppler-protected-ckks/v1';
 export const SECRET_SHARED_PROTOCOL = 'reploid.secret-shared-2party/v1';
 export const SECRET_SHARED_COLLUSION = 'non-colluding-share-pairs';
 export const SECRET_SHARED_REVIEW_REASON = 'secret-shared execution is unreviewed and off by default';

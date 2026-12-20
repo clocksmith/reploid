@@ -1,6 +1,5 @@
 /** `reploid.protected-generation/v1`: research protected route, unavailable until independent security review. */
-export declare const PROTECTED_PROTOCOL: 'reploid.protected-generation/v1';
-export declare const PROTECTED_BACKEND: 'doppler-protected-ckks/v1';
+export { PROTECTED_PROTOCOL, PROTECTED_BACKEND } from '../chat/execution-policy.js';
 export declare const PROTECTED_REVIEW_REASON: 'awaiting independent security review';
 export declare const PROTECTED_DESCRIPTOR_SCHEMA: 'reploid.protected-backend/v1';
 export declare const PROTECTED_ADVERTISEMENT_SCHEMA: 'reploid.protected-advertisement/v1';

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createInference, createSecretSharedExecution, SECRET_SHARED_STATUS } from '../../packages/reploid/src/inference/index.js';
+import { createInference } from '../../packages/reploid/src/inference/index.js';
+import { createSecretSharedExecution, SECRET_SHARED_STATUS } from '../../packages/reploid/src/inference/secret-shared.js';
 import { SECRET_SHARED_BACKEND } from '../../packages/reploid/src/inference/contract.js';
 import { compileExecutionRequirements, compileSecretSharedExecutionRequirements, executionRequirementsFor,
   SECRET_SHARED_PROTOCOL } from '../../packages/reploid/src/chat/execution-policy.js';

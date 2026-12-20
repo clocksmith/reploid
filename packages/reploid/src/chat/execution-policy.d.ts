@@ -49,6 +49,8 @@ export type ExecutionRequirements =
 export declare function compileExecutionRequirements(execution: ExecutionRequirements): ExecutionPolicy;
 export declare const CONFIDENTIAL_EXECUTION_REVIEW_REASON: 'awaiting independent security review';
 export declare function compileProtectedExecutionRequirements(execution: ExecutionRequirements, protocol: string): ExecutionPolicy;
+export declare const PROTECTED_PROTOCOL: 'reploid.protected-generation/v1';
+export declare const PROTECTED_BACKEND: 'doppler-protected-ckks/v1';
 export declare const SECRET_SHARED_PROTOCOL: 'reploid.secret-shared-2party/v1';
 export declare const SECRET_SHARED_COLLUSION: 'non-colluding-share-pairs';
 export declare const SECRET_SHARED_REVIEW_REASON: string;

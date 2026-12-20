@@ -40,7 +40,8 @@ Nothing in Reploid enables it. A host must construct the port and pass the flag
 itself:
 
 ```js
-import { createInference, createProtectedExecution } from '@reploid/core/inference';
+import { createInference } from '@reploid/core/inference';
+import { createProtectedExecution } from '@reploid/core/inference/homomorphic';
 
 const protectedExecution = createProtectedExecution({ policy, discover, connect, openCrypto });
 const inference = createInference({ resolveRoute, execute, protectedExecution, unreviewedProtectedExecution: true });

@@ -3,8 +3,9 @@
  * downgrade, complete disclosures and idempotent runs. Injected ports; no physical inference.
  */
 import { describe, it, expect, vi } from 'vitest';
-import { createInference, createSecretSharedExecution, assertDisclosureComplete, PROTECTIONS, PROTECTION_DISPLAY, PROTECTION_ROUTES,
+import { createInference, assertDisclosureComplete, PROTECTIONS, PROTECTION_DISPLAY, PROTECTION_ROUTES,
   gatedCapabilities, describeDisclosure, SECRET_SHARED_BACKEND } from '../../packages/reploid/src/inference/index.js';
+import { createSecretSharedExecution } from '../../packages/reploid/src/inference/secret-shared.js';
 
 const hash = c => 'sha256:' + c.repeat(64);
 const model = { id: 'tiny', identity: hash('a') };
