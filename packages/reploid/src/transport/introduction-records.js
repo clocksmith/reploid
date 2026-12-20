@@ -1,7 +1,7 @@
 /** Signed endpoint contacts and end-to-end encrypted introduction records. */
 import { canonicalize } from '../artifacts/canonical-json.js';
-import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature,
-  getIdentitySignAlgorithm, toBase64Url, fromBase64Url } from '../artifacts/identity.js';
+import { createPeerIdFromPublicJwk,
+  toBase64Url, fromBase64Url, signIntroductionBody, verifyIntroductionSignature } from '../artifacts/identity.js';
 
 const encode = value => new TextEncoder().encode(canonicalize(value));
 const assert = (value, message) => { if (!value) throw new Error(message); };
@@ -13,17 +13,8 @@ export function boundedSnapshot(value, limit) {
   return JSON.parse(text);
 }
 
-export async function signIntroductionBody(body, identity) {
-  return { body, publicJwk: identity.publicJwk,
-    signature: toBase64Url(await crypto.subtle.sign(getIdentitySignAlgorithm(identity),
-      await importSigningKey(identity), encode(body))) };
-}
-export async function verifyIntroductionSignature(record, participantId) {
-  assert(record?.publicJwk && !record.publicJwk.d && typeof record.signature === 'string', 'Invalid introduction signature shape');
-  assert(await createPeerIdFromPublicJwk(record.publicJwk) === participantId, 'Introduction identity mismatch');
-  assert(await verifyIdentitySignature(record.publicJwk, fromBase64Url(record.signature),
-    encode(record.body)), 'Invalid introduction signature');
-}
+// Defined with the participant identity, which relay proofs outside the library also read.
+export { signIntroductionBody, verifyIntroductionSignature };
 const identifier = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 function lifetime(body, now, ttl, skew) {
   assert(Number.isSafeInteger(body.createdAt) && Number.isSafeInteger(body.expiresAt)

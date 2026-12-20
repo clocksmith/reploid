@@ -118,6 +118,21 @@ export function encodeBytes(value) {
 }
 
 export { fromBase64Url, toBase64Url };
+
+/** A body signed by a participant identity over its canonical JSON, with no domain: introduction records,
+ * capability leases and relay proofs carry `{ body, publicJwk, signature }` in this form. */
+export async function signIntroductionBody(body, identity) {
+  return { body, publicJwk: identity.publicJwk,
+    signature: toBase64Url(await crypto.subtle.sign(getIdentitySignAlgorithm(identity),
+      await importSigningKey(identity), new TextEncoder().encode(stableJson(body)))) };
+}
+/** Throws unless `record` is `{ body, publicJwk, signature }` signed by the key whose participant ID is `participantId`. */
+export async function verifyIntroductionSignature(record, participantId) {
+  if (!(record?.publicJwk && !record.publicJwk.d && typeof record.signature === 'string')) throw new Error('Invalid introduction signature shape');
+  if (await createPeerIdFromPublicJwk(record.publicJwk) !== participantId) throw new Error('Introduction identity mismatch');
+  if (!await verifyIdentitySignature(record.publicJwk, fromBase64Url(record.signature),
+    new TextEncoder().encode(stableJson(record.body)))) throw new Error('Invalid introduction signature');
+}
 /** The format createPeerIdFromPublicJwk produces, defined once in contracts/identifiers.js. */
 export { PARTICIPANT_ID_PATTERN, isParticipantId } from '../contracts/identifiers.js';
 

@@ -1,6 +1,5 @@
 /** Short-lived proof of possession for the enrolled TURN admission path. */
-import { signIntroductionBody, verifyIntroductionSignature } from '../../packages/reploid/src/transport/introduction-records.js';
-import { fromBase64Url, isParticipantId, toBase64Url } from '../../packages/reploid/src/artifacts/index.js';
+import { fromBase64Url, isParticipantId, signIntroductionBody, toBase64Url, verifyIntroductionSignature } from '../../packages/reploid/src/artifacts/index.js';
 
 const SCHEMA = 'reploid.enrolled-relay-proof/v1';
 const MAX_AGE_MS = 30000;

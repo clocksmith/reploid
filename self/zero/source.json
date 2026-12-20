@@ -204,8 +204,8 @@
     },
     {
       "path": "vendor/reploid/artifacts/identity.js",
-      "bytes": 5744,
-      "sha256": "d289e37f03b5669019d48f71b548a8c9e9550324988a0bae463bf6c13dd1aca0"
+      "bytes": 6904,
+      "sha256": "e450f4402048328f2c6e226297f5875a84a97df7fd27d37b05fff00241cfbd0d"
     },
     {
       "path": "vendor/reploid/artifacts/receipt.js",
@@ -479,8 +479,8 @@
     },
     {
       "path": "vendor/reploid/transport/introduction-records.js",
-      "bytes": 6286,
-      "sha256": "a6aa38c48f46bcae35107c9dc031c2ce67024978cb86ec2459097f2fe49792b2"
+      "bytes": 5692,
+      "sha256": "aac9c909f3e0206e9e72ce61aef652fd64e807eb8083eea0c07f1534821e1d09"
     },
     {
       "path": "vendor/reploid/transport/introductions.js",
