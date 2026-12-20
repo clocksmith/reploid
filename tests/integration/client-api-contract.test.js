@@ -135,6 +135,11 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
     expect(sent(f)).toHaveLength(1);
     expect(f.executions).toBe(1);
     await expect(inference.attach({ requestId: 'never-ran' })).rejects.toMatchObject({ code: 'EXECUTION_RUN_UNKNOWN' });
+    // Rejoining while that start is being refused finds no run; the refusal itself goes to whoever started it.
+    const refused = inference.run({ planId: 'no-such-plan', requestId: 'refused-start', input: { messages } });
+    const joined = inference.attach({ requestId: 'refused-start' });
+    await expect(refused).rejects.toMatchObject({ code: 'EXECUTION_PLAN_EXPIRED' });
+    await expect(joined).rejects.toMatchObject({ code: 'EXECUTION_RUN_UNKNOWN' });
     await expect(inference.attach({ requestId: 'rejoin', afterSequence: -2 })).rejects.toMatchObject({ code: 'EXECUTION_REQUEST_INVALID' });
   });
 
