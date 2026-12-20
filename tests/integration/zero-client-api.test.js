@@ -36,20 +36,31 @@ const backends = {
     return { f, zero: { openHost: () => host } };
   },
   async 'a Node server'(options) {
-    let whole;
-    const f = await createRecoveryMesh(cleanup, { modelId: model.id, ...options, authorize: async input => input.action === 'mesh.dispatch' ? whole.authorize(input) : true });
-    whole = createWholeModelRequester({ mesh: f.requesterMesh, models: [model] });
-    const api = createTextApi({ production: false, allowUnbilledTest: true, authorize: async () => true,
-      participant: { executionClass: 'public-pool', getState: () => ({ models: whole.getModels() }), generate: (request, controls) => whole.generate(request, controls) },
-      authenticate: async req => req.headers.authorization === 'Bearer test-secret' ? { subject: 'zero' } : null,
-      executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) });
-    const server = http.createServer(api.handle);
-    await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
-    cleanup.push(async () => { await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); }); });
-    const inference = createInferenceClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, token: 'test-secret' });
+    const { f, baseUrl } = await nodeServer(options);
+    const inference = createInferenceClient({ baseUrl, token: 'test-secret' });
     return { f, zero: { openHost: () => ({ inference }) } };
+  },
+  // The page's own default host (openZeroHost), told by its URL to ask that server: nothing is injected.
+  async 'a Node server the page URL chooses'(options) {
+    const { f, baseUrl } = await nodeServer({ ...options, anonymous: true });
+    return { f, zero: { location: new URL(`https://replo.id/zero?server=${encodeURIComponent(baseUrl)}`) } };
   }
 };
+
+/** A Node server whose requester reaches the test's peer mesh; `anonymous` admits a caller without a token. */
+async function nodeServer({ anonymous = false, ...options }) {
+  let whole;
+  const f = await createRecoveryMesh(cleanup, { modelId: model.id, ...options, authorize: async input => input.action === 'mesh.dispatch' ? whole.authorize(input) : true });
+  whole = createWholeModelRequester({ mesh: f.requesterMesh, models: [model] });
+  const api = createTextApi({ production: false, allowUnbilledTest: true, authorize: async () => true,
+    participant: { executionClass: 'public-pool', getState: () => ({ models: whole.getModels() }), generate: (request, controls) => whole.generate(request, controls) },
+    authenticate: async req => anonymous || req.headers.authorization === 'Bearer test-secret' ? { subject: 'zero' } : null,
+    executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) });
+  const server = http.createServer(api.handle);
+  await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
+  cleanup.push(async () => { await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); }); });
+  return { f, baseUrl: `http://127.0.0.1:${server.address().port}` };
+}
 
 describe.each(Object.entries(backends))('Zero answering through %s', (_name, boot) => {
   const open = (zero, options = {}) => {

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { openNetworkInference } from '../../packages/reploid/src/inference/network.js';
-import { openRequestInference } from '../../self/zero/request-inference.js';
+import { chosenServer, openRequestInference, openZeroHost } from '../../self/zero/request-inference.js';
 
 const identity = 'sha256:' + 'a'.repeat(64);
 const listing = async peers => {
@@ -67,5 +67,27 @@ describe('closing a request-only tab', () => {
     await expect(host.connect()).rejects.toThrow(closed);
     await expect(host.inference.listModels()).rejects.toThrow(closed);
     expect(createMesh).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Node server a page URL chooses', () => {
+  it('is the origin ?server= names, and nothing without it', () => {
+    expect(chosenServer(new URL('https://replo.id/zero'))).toBeNull();
+    expect(chosenServer(new URL('https://replo.id/x?server=http%3A%2F%2F127.0.0.1%3A8000'))).toBe('http://127.0.0.1:8000');
+    expect(chosenServer(new URL('https://replo.id/x?server=https://box.example/'))).toBe('https://box.example');
+    for (const named of ['ftp://box.example', 'https://box.example/v1', 'https://box.example?x=1', 'not a url']) {
+      expect(() => chosenServer(new URL(`https://replo.id/zero?server=${encodeURIComponent(named)}`)), named).toThrow(/origin of a Reploid Node server/);
+    }
+  });
+
+  it('is asked over HTTP, and the page opens no network connection of its own', async () => {
+    const asked = [], createTransport = vi.fn();
+    const host = openZeroHost({ location: new URL('https://replo.id/zero?server=http://127.0.0.1:8000'), createTransport,
+      fetch: async (url, init) => { asked.push([String(url), init.method]); return new Response(JSON.stringify({ models: [] }), { headers: { 'content-type': 'application/json' } }); } });
+    expect(host.server).toBe('http://127.0.0.1:8000');
+    expect(host.connect).toBeUndefined();
+    await host.inference.listModels();
+    expect(asked).toEqual([['http://127.0.0.1:8000/v1/reploid/inference/models', 'POST']]);
+    expect(createTransport).not.toHaveBeenCalled();
   });
 });

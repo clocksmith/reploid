@@ -2,7 +2,7 @@
  * Zero's and X's turn on the Reploid network: pick the best model served now, ask for a whole answer, and continue one
  * that was cut off. It reaches the network only through the client API of the host it is given.
  */
-import { openRequestInference, NETWORK_OFF } from './request-inference.js';
+import { openZeroHost, NETWORK_OFF } from './request-inference.js';
 
 // Peers appear one by one: the best model is awaited briefly before another is taken.
 const FIND_MS = 45_000, PREFER_MS = 4_000, POLL_MS = 250;
@@ -26,8 +26,8 @@ const pause = (ms, signal) => new Promise((resolve, reject) => {
   signal?.addEventListener('abort', abort, { once: true });
 });
 
-/** `openHost(hostOptions)` returns `{ inference, connect?, close? }`; by default this page's own request-only connection. */
-export function createZeroMesh({ openHost = openRequestInference, findMs = FIND_MS, preferMs = PREFER_MS, onStatus = null, ...hostOptions } = {}) {
+/** `openHost(hostOptions)` returns `{ inference, connect?, close? }`; by default openZeroHost: a chosen Node server or this page's own connection. */
+export function createZeroMesh({ openHost = openZeroHost, findMs = FIND_MS, preferMs = PREFER_MS, onStatus = null, ...hostOptions } = {}) {
   const host = openHost(hostOptions), { inference } = host;
   let status = { phase: 'idle', model: null, detail: 'Reploid network' }, connected = false;
   const report = patch => {

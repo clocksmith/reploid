@@ -613,3 +613,45 @@ test.describe('tool calling smoke', () => {
 });
 
   });
+
+test('Zero asks a Node server that ?server= names, over HTTP, with no network connection of its own', async ({ page, baseURL }, testInfo) => {
+  const { createServer } = await import('node:http');
+  const { createTextApi } = await import('../../server/text-api.js');
+  const { createExecutionPolicy } = await import('../../packages/reploid/src/chat/execution-policy.js');
+  const zeroConfig = JSON.parse(await readFile(new URL('../../self/zero/config.json', import.meta.url), 'utf8'));
+  const [served] = zeroConfig.models;
+  const asked = [];
+  const api = createTextApi({ production: false, allowUnbilledTest: true, authorize: async () => true, authenticate: async () => ({ subject: 'zero-page' }),
+    inference: { origins: [new URL(baseURL).origin] },
+    executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }),
+    participant: { executionClass: 'public-pool', getState: () => ({ models: [{ id: served.id, identity: served.identity, availability: 'ready' }] }),
+      // A stand-in for one other computer: it binds the route it would send on, as a real requester does, then answers.
+      async generate(request, controls) {
+        asked.push(request.model.id);
+        const approved = await controls.requestApproval({ threadId: request.threadId, attemptId: request.attemptId, modelId: served.id,
+          modelIdentity: served.identity, adapterIdentities: [], providerId: 'answering-computer', recipients: ['answering-computer'],
+          input: { messages: request.messages }, privacyBinding: { routeId: 'route-node-server-test', policyId: 'policy-node-server-test',
+          policy: request.privacy, route: { backend: 'doppler-plaintext/v1', protocol: null, modelId: served.id, modelIdentity: served.identity,
+            adapterIdentities: [], hops: [{ placement: 'remote', recipient: 'answering-computer', disclosure: 'plaintext' }] } } });
+        if (approved !== true) throw new Error('The test route was not approved');
+        const content = 'The Node server answered this goal.';
+        return { model: served.id, modelIdentity: served.identity, provider: 'doppler', adapterIdentities: [], content,
+          completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 7, generatedTokenCount: 6, stopReason: 'eos-token' } };
+      } } });
+  const server = createServer(api.handle);
+  await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
+  const nodeServer = `http://127.0.0.1:${server.address().port}`;
+  const sockets = [];
+  page.on('websocket', socket => sockets.push(socket.url()));
+  try {
+    const instanceId = sanitizeInstanceId(`zero-node-server-${testInfo.project.name}-${Date.now()}`);
+    await page.goto(`/zero?instance=${encodeURIComponent(instanceId)}&server=${encodeURIComponent(nodeServer)}`);
+    await page.locator('#zero-prompt').fill('Say hello.');
+    await page.locator('.zero-composer button[type="submit"]').click();
+    await expect(page.locator('.zero-messages')).toContainText('The Node server answered this goal.', { timeout: 30000 });
+    expect(asked).toContain(served.id);
+    expect(sockets).toEqual([]);
+  } finally {
+    await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); });
+  }
+});
