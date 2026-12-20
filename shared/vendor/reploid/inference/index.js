@@ -18,11 +18,10 @@
  * `edges: 'requester-devices'` is refused unless both edge stages are among them.
  */
 import { hashJson } from '../artifacts/signatures.js';
-import { protectedEvidence, PROTECTED_PROTOCOL } from './protected.js';
-import { secretSharedEvidence, SECRET_SHARED_EXECUTION_KIND } from './secret-shared.js';
+import { protectedEvidence, secretSharedEvidence, SECRET_SHARED_EXECUTION_KIND } from './protection-evidence.js';
 import { eventChannel } from './events.js';
 import { PROTECTION_GATE_REASONS } from './protections.js';
-import { PROTECTIONS, PROTECTION_ROUTES, EDGES_BACKEND, EXECUTION_METADATA, EXECUTION_ERROR_CODES } from '../chat/execution-policy.js';
+import { PROTECTED_PROTOCOL, PROTECTIONS, PROTECTION_ROUTES, EDGES_BACKEND, EXECUTION_METADATA, EXECUTION_ERROR_CODES } from '../chat/execution-policy.js';
 import {
   executionError, freezeDeep, validatePrepareRequest, validateRunRequest, validateAttachRequest, describeRoute, describeServedModels, validateModelPin, isoTime, ISO_TIME, chargeWithin,
   routeDisclosure, assertDisclosureComplete, routeKindOf, assertLeakageAllowed, assertRouteWithinRequirements, admitRoute, admitLocalRoute,
@@ -32,9 +31,7 @@ import {
 export * from './contract.js';
 export * from './protections.js';
 export { PROTECTIONS, ROUTE_KINDS, EXECUTION_ROUTES, PROTECTION_ROUTES, AUTO_ROUTES } from '../chat/execution-policy.js';
-export { createProtectedExecution, PROTECTED_EXECUTION_STATUS, protectedDisclosure } from './protected.js';
 export { createInferenceClient, INFERENCE_HTTP_PATH } from './http-client.js';
-export { createSecretSharedExecution, SECRET_SHARED_STATUS, secretSharedDisclosure } from './secret-shared.js';
 
 const DEFAULT_PLAN_TTL_MS = 120000;
 const MAX_PLANS = 64;

@@ -249,8 +249,8 @@
     },
     {
       "path": "vendor/reploid/chat/execution-policy.js",
-      "bytes": 27933,
-      "sha256": "6526df82e9ffc859f702c00a952c5455fc1f250a98eca6ef79f24234b993c78a"
+      "bytes": 28188,
+      "sha256": "26467d15a33e4bdf7d2936df83c601f5141d5074245171a94f3b5bc2d456d379"
     },
     {
       "path": "vendor/reploid/config/defaults.json",
@@ -304,8 +304,8 @@
     },
     {
       "path": "vendor/reploid/inference/contract.js",
-      "bytes": 32905,
-      "sha256": "c236fbabdbe62c610237f60fb972e70e0d111a8bf35e83e11083cef724f41ad9"
+      "bytes": 32855,
+      "sha256": "48215c0c68a3a12a8b755ddee873a5e0c8388bb596ebc2477b582c1f6a46f360"
     },
     {
       "path": "vendor/reploid/inference/events.js",
@@ -319,23 +319,18 @@
     },
     {
       "path": "vendor/reploid/inference/index.js",
-      "bytes": 27290,
-      "sha256": "6086ae8aca7a7c211146979ce8954a7547a84977ff90193186f355fdb12e81ba"
+      "bytes": 27043,
+      "sha256": "732925ad4dda550e448346c5a131cc770d5eca28762c860ac1e55b896c11f061"
     },
     {
-      "path": "vendor/reploid/inference/protected.js",
-      "bytes": 18702,
-      "sha256": "c4c25d6cbfee7abdcc007b8d7b348906cc0566e00beee1251577455fa74a49ab"
+      "path": "vendor/reploid/inference/protection-evidence.js",
+      "bytes": 5090,
+      "sha256": "1fb66360bc4937fc2aac8e52d1fe1e11c5e82b8454d6b6a9549bb06f43ecb403"
     },
     {
       "path": "vendor/reploid/inference/protections.js",
       "bytes": 7684,
       "sha256": "33cbe1999c2e40a469b4e9e01856ceb6f7281c785ca9632f2443c40027f452c4"
-    },
-    {
-      "path": "vendor/reploid/inference/secret-shared.js",
-      "bytes": 8765,
-      "sha256": "1c1945af988de87501a134a59dea20988429dae025f41205c422cff9d7891fe5"
     },
     {
       "path": "vendor/reploid/mesh/computer-identity.js",
@@ -386,11 +381,6 @@
       "path": "vendor/reploid/mesh/preparation-progress.js",
       "bytes": 2668,
       "sha256": "e96c88f01937c04990a4519e7ee67b4c033e51dc9e83026d4821d3f0d6410edd"
-    },
-    {
-      "path": "vendor/reploid/mesh/protected-generation.js",
-      "bytes": 59076,
-      "sha256": "7f91e5cbb4ffb19ba3efe80dd96cc3dffa4efb4ceefae2fdd16dcc4055c4e5ea"
     },
     {
       "path": "vendor/reploid/mesh/provider-hardware.js",

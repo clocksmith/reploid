@@ -25,11 +25,10 @@ import { canonicalize } from '../artifacts/canonical-json.js';
 import { hashJson, sha256Hex } from '../artifacts/signatures.js';
 import { createPeerIdFromPublicJwk, importSigningKey, verifyIdentitySignature, getIdentitySignAlgorithm,
   fromBase64Url, toBase64Url } from '../artifacts/identity.js';
-import { executionError, CONFIDENTIAL_EXECUTION_REVIEW_REASON } from '../chat/execution-policy.js';
+import { PROTECTED_PROTOCOL, PROTECTED_BACKEND, executionError, CONFIDENTIAL_EXECUTION_REVIEW_REASON } from '../chat/execution-policy.js';
 import { isDigest, isParticipantId } from '../contracts/identifiers.js';
 
-export const PROTECTED_PROTOCOL = 'reploid.protected-generation/v1';
-export const PROTECTED_BACKEND = 'doppler-protected-ckks/v1';
+export { PROTECTED_PROTOCOL, PROTECTED_BACKEND };
 export const PROTECTED_REVIEW_REASON = CONFIDENTIAL_EXECUTION_REVIEW_REASON;
 export const PROTECTED_DESCRIPTOR_SCHEMA = 'reploid.protected-backend/v1';
 export const PROTECTED_ADVERTISEMENT_SCHEMA = 'reploid.protected-advertisement/v1';

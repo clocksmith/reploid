@@ -23,6 +23,14 @@
       "types": "./src/inference/index.d.ts",
       "import": "./src/inference/index.js"
     },
+    "./inference/homomorphic": {
+      "types": "./src/inference/protected.d.ts",
+      "import": "./src/inference/protected.js"
+    },
+    "./inference/secret-sharing": {
+      "types": "./src/inference/secret-shared.d.ts",
+      "import": "./src/inference/secret-shared.js"
+    },
     "./retrieval": {
       "types": "./src/retrieval/index.d.ts",
       "import": "./src/retrieval/index.js"
@@ -445,8 +453,8 @@
     },
     {
       "path": "chat/execution-policy.js",
-      "bytes": 27933,
-      "sha256": "6526df82e9ffc859f702c00a952c5455fc1f250a98eca6ef79f24234b993c78a"
+      "bytes": 28188,
+      "sha256": "26467d15a33e4bdf7d2936df83c601f5141d5074245171a94f3b5bc2d456d379"
     },
     {
       "path": "chat/index.js",
@@ -670,8 +678,8 @@
     },
     {
       "path": "inference/contract.js",
-      "bytes": 32905,
-      "sha256": "c236fbabdbe62c610237f60fb972e70e0d111a8bf35e83e11083cef724f41ad9"
+      "bytes": 32855,
+      "sha256": "48215c0c68a3a12a8b755ddee873a5e0c8388bb596ebc2477b582c1f6a46f360"
     },
     {
       "path": "inference/events.js",
@@ -685,13 +693,18 @@
     },
     {
       "path": "inference/index.js",
-      "bytes": 27290,
-      "sha256": "6086ae8aca7a7c211146979ce8954a7547a84977ff90193186f355fdb12e81ba"
+      "bytes": 27043,
+      "sha256": "732925ad4dda550e448346c5a131cc770d5eca28762c860ac1e55b896c11f061"
     },
     {
       "path": "inference/protected.js",
-      "bytes": 18702,
-      "sha256": "c4c25d6cbfee7abdcc007b8d7b348906cc0566e00beee1251577455fa74a49ab"
+      "bytes": 15819,
+      "sha256": "2ec5e876112930acfb0f8968230e97e1b81f23760a45e2393badbfb365ba1c58"
+    },
+    {
+      "path": "inference/protection-evidence.js",
+      "bytes": 5090,
+      "sha256": "1fb66360bc4937fc2aac8e52d1fe1e11c5e82b8454d6b6a9549bb06f43ecb403"
     },
     {
       "path": "inference/protections.js",
@@ -700,8 +713,8 @@
     },
     {
       "path": "inference/secret-shared.js",
-      "bytes": 8765,
-      "sha256": "1c1945af988de87501a134a59dea20988429dae025f41205c422cff9d7891fe5"
+      "bytes": 7239,
+      "sha256": "0ebfdfb926c736b3001d3f6be20bbb75189a8b991ada9c43c5e9ba4e01b9b407"
     },
     {
       "path": "measurement/capacity-utilization.js",
@@ -1035,8 +1048,8 @@
     },
     {
       "path": "mesh/protected-generation.js",
-      "bytes": 59076,
-      "sha256": "7f91e5cbb4ffb19ba3efe80dd96cc3dffa4efb4ceefae2fdd16dcc4055c4e5ea"
+      "bytes": 59034,
+      "sha256": "ea590e666bbb2173af7090fbfb5d3637995d9cc90b8672b04acaa275b13a5780"
     },
     {
       "path": "mesh/provider-hardware.js",
