@@ -3807,7 +3807,7 @@
     {
       "path": "self/host/lora-training.js",
       "owner": "self",
-      "sha256": "sha256:ab497bd771ad208be881667cc13878035c354f6ae89637bef5cc33c8bdd60c46",
+      "sha256": "sha256:9ea90fd97226267f741e52473d256cc3ea57f1a852ae78d8e10618a198d2c733",
       "imports": [
         "../config/lora-training.json",
         "../vendor/reploid/training/index.js"
@@ -3883,7 +3883,7 @@
     {
       "path": "self/host/open-product-host.js",
       "owner": "self",
-      "sha256": "sha256:90c8d0f894eb2b64898fd26c4fef1913b30a66d6e02c69b973b24b3159c6bb9e",
+      "sha256": "sha256:75a7cfc563f7b4db5eade28ea50fc34b0b7c1bcb7e5944df6521914f7a2535fb",
       "imports": [
         "../capabilities/communication/chosen-server.js",
         "../instance.js",
@@ -3893,7 +3893,8 @@
         "./browser-tab-search.js",
         "./credits/browser.js",
         "./product-context.js",
-        "./product-session.js"
+        "./product-session.js",
+        "./server-search.js"
       ]
     },
     {
@@ -3971,7 +3972,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:1d878264e5b52c9b15b4669a70958a4e0ca5ec81c9e8031cf5f205ed86accf73",
+      "sha256": "sha256:266a8865a368666697165379a21ba3c315019f24ec90ed90bce2a2c95d58b830",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -5467,7 +5468,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a3c4132a06d5f22f56afdd4ebde760a41863c8f3a1f2e48480137edfcba29cce",
+      "sha256": "sha256:c761ba6633514ce817a10b44e670fbb2bc248174b3daff01bf4c1b472635c15c",
       "imports": []
     },
     {
@@ -5735,9 +5736,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ComputeRoute-DGMYLJ7N.js",
+      "path": "ui/react/chunks/ComputeRoute-P6CNPQER.js",
       "owner": "ui",
-      "sha256": "sha256:30b2559680bf9c36a3fd3c678e82160210c84f067eb8086ccfdacd5af33fb9dc",
+      "sha256": "sha256:6ee81ab8b6a73e2bf8f6d3127e53ba8c5de7dbfd6e86697b03b1410aef9c2dcf",
       "imports": []
     },
     {

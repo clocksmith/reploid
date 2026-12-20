@@ -43,6 +43,8 @@ export function createBrowserTraining({ swarm, createWorker = createTrainingWork
   const session = createTrainingSession({ policy,
     async participantId(networked) {
       if (!networked) return identity;
+      // A page asking a Node server (?server=) has no network of its own to train with; training here stays local.
+      if (!swarm) throw new Error('Peer connection is unavailable');
       await swarm.connect({ automatic: true });
       identity = swarm.partitions.requesterIdentity();
       if (!identity) throw new Error('Connect before training with participants');
@@ -54,5 +56,5 @@ export function createBrowserTraining({ swarm, createWorker = createTrainingWork
       openNetwork: options => swarm.createPartitionNetwork(options), receive, allowed })
   });
   return Object.freeze({ ...session, policy,
-    peers: () => swarm.getTrainingPeers() });
+    peers: () => swarm?.getTrainingPeers() ?? [] });
 }

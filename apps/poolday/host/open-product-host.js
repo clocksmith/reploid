@@ -12,6 +12,7 @@ import { configuredSearchExtension, createBrowserSearch } from './browser-search
 import { createBrowserTabSearch } from './browser-tab-search.js';
 import { chosenServer } from '../../../shared/capabilities/communication/chosen-server.js';
 import { createInferenceClient } from '../../../packages/reploid/src/inference/index.js';
+import { createServerSearch } from './server-search.js';
 
 /** This instance's ordered participation; a malformed stage throws here, before any binding. */
 export const resolveOrderedParticipation = () => getOrderedParticipation(getCurrentReploidStorage());
@@ -37,7 +38,9 @@ export function openProductHost({ operationNetwork = null, canonical = null, ord
       ordered: ordered === undefined ? getOrderedParticipation(storage) : ordered, earning: deferredEarning(earningOpening),
       participantIdentity: async () => (await earningOpening)?.identity ?? null,
       networkOptions: () => ({ roomId: getPeerRoomId(), roomBusFactory: getPeerRoomBusFactory(), rtcConfig: resolveRtcConfig() }),
-      onChanges, onDocuments, onSharing, ...(server ? { inference: createInferenceClient({ baseUrl: server }) } : {})
+      onChanges, onDocuments, onSharing,
+      // The server answers searches too, or says it cannot: nothing goes to the hosted API from this page.
+      ...(server ? { inference: createInferenceClient({ baseUrl: server }), search: createServerSearch({ baseUrl: server }) } : {})
     });
   } catch (error) {
     try { webAccess?.close?.(); } catch { /* cleanup */ }

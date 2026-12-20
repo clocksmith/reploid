@@ -131,6 +131,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     blockedKey = next; chat?.refreshNetwork(); notifySearch();
   });
   const getNetwork = () => {
+    // A page asking a Node server opens no operation room of its own.
+    if (inference && !operationNetwork) throw new Error('Peer connection is unavailable');
     if (!operationNetwork) {
       operationNetwork = createOperationRoomNetwork({ ...networkOptions(),
         requesterClient: createRequesterClient({ sdk: null, identity: createPoolIdentity('requester', {
@@ -251,7 +253,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
       get training() { assertOpen(); return training ??= createBrowserTraining({ swarm }); },
       get runtime() { assertOpen(); return runtime ??= globalThis.REPLOID_DOPPLER_RUNTIME || createDopplerRuntime(); },
       get work() { assertOpen(); return work ??= createWorkSession({ service, storage, inference: chat.inference, evolution, peers: createWorkPeerJobs({ getNetwork }) }); },
-      get documents() { assertOpen(); return documents ??= createDocumentAssistant({ executor: createLocalPackExecutor(), network: getNetwork(), onChange: onDocuments }); },
+      get documents() { assertOpen(); return documents ??= createDocumentAssistant({ executor: createLocalPackExecutor(),
+        network: inference && !operationNetwork ? null : getNetwork(), onChange: onDocuments }); },
       get operationSharing() { assertOpen(); return operationSharing ??= createOperationParticipation({ networkOptions, onChange: onSharing }); },
       connectOperations(network) { assertOpen(); if (ownsNetwork) void operationNetwork?.close?.(); ownsNetwork = false; operationNetwork = network; documents?.connectNetwork(network); },
       resume() { if (!closed) autoconnect.resume(); },

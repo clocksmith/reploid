@@ -965,7 +965,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `ui/rd-components.js` | `self/ui/rd-components.js` | self | Reached only from substrate entries. |
 | `ui/react/app.js` | `apps/poolday/ui/react/app.js` | apps/poolday | Reached only from product entries. |
 | `ui/react/chunks/AskRoute-SL3R5T25.js` | `apps/poolday/ui/react/chunks/AskRoute-SL3R5T25.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/ComputeRoute-DGMYLJ7N.js` | `apps/poolday/ui/react/chunks/ComputeRoute-DGMYLJ7N.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/ComputeRoute-P6CNPQER.js` | `apps/poolday/ui/react/chunks/ComputeRoute-P6CNPQER.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ExamplesRoute-OGMUBPQW.js` | `apps/poolday/ui/react/chunks/ExamplesRoute-OGMUBPQW.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ExperimentsRoute-SL2WTZGS.js` | `apps/poolday/ui/react/chunks/ExperimentsRoute-SL2WTZGS.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ImproveRoute-4W3UR4KZ.js` | `apps/poolday/ui/react/chunks/ImproveRoute-4W3UR4KZ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |

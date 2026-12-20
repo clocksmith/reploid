@@ -589,8 +589,10 @@ test('Poolday asks a Node server that ?server= names, over HTTP, with no network
   const server = createServer(api.handle);
   await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
   const nodeServer = `http://127.0.0.1:${server.address().port}`;
-  const sockets = [];
+  const sockets = [], origins = new Set(), errors = [];
   page.on('websocket', socket => sockets.push(socket.url()));
+  page.on('request', request => origins.add(new URL(request.url()).origin));
+  page.on('pageerror', error => errors.push(error.message));
   await page.addInitScript(() => {
     window.peerConnections = 0;
     const Native = window.RTCPeerConnection;
@@ -607,8 +609,15 @@ test('Poolday asks a Node server that ?server= names, over HTTP, with no network
     if (await permission.isVisible()) await allowRemoteOnce(page);
     await expect(answer).toContainText('The Node server answered this question.', { timeout: 30000 });
     expect(asked).toEqual([served.id]);
+    // Every page opens on the server alone: no crash, no socket, and nothing sent to any other origin.
+    for (const path of ['/network', '/work', '/compute', '/improve', '/records', '/models', '/operator', '/experiments']) {
+      await page.goto(`${path}?server=${encodeURIComponent(nodeServer)}`);
+      await expect(page.locator('main, [role=main]').first()).toBeVisible();
+    }
+    expect(errors).toEqual([]);
     expect(sockets).toEqual([]);
     expect(await page.evaluate(() => window.peerConnections)).toBe(0);
+    expect([...origins].sort()).toEqual([new URL(baseURL).origin, nodeServer].sort());
   } finally {
     await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); });
   }
