@@ -3,7 +3,8 @@
  * or across several holding parts of a model. chat-execution.js places and runs it; this file states the route first.
  *
  * Any caller sends a pin, requirements and messages. A conversation also passes `context: { request, controls }`: its
- * stored request (permissions, adapters, a prepared split) and its observers. The executor's own answer and error come
+ * stored request (permissions, adapters, a prepared split) and its observers. A caller with no stored request may pass
+ * `contextId`, which keeps its turns together on one computer, and its observers. The executor's own answer and error come
  * back on that context as `raw` and `failure`; the result and receipt are the API's.
  */
 import { createInference, executionError } from '../vendor/reploid/inference/index.js';
@@ -46,7 +47,7 @@ export function createTabInference({ swarm = null, partitions = null, models = [
 
   /** What a conversation would have stored for this request. `route` is the one asked for, or the one already planned. */
   async function requestFor({ pin, policy, route }) {
-    if (route === 'local' || route === 'auto') await held?.list();
+    if (localExecution && (route === 'local' || route === 'auto')) await held?.list();
     if (route === 'split-local-edges') throw unavailable('This tab has no split that keeps the prompt on your own devices.');
     let shape = route;
     if (route === 'auto') {
@@ -66,7 +67,7 @@ export function createTabInference({ swarm = null, partitions = null, models = [
 
   const inference = createInference({
     async listModels() {
-      await held?.list();
+      if (localExecution) await held?.list();
       const rows = new Map();
       const add = (model, route, availability) => {
         if (!availability) return;
@@ -90,7 +91,7 @@ export function createTabInference({ swarm = null, partitions = null, models = [
       const { maxOutputTokens } = request.generation;
       try {
         const asked = context.request ?? { ...await requestFor({ pin: plan.route.model, policy, route: plan.route.shape }),
-          threadId: request.attemptId, attemptId: request.attemptId, participantId: 'local',
+          threadId: context.contextId ?? request.attemptId, attemptId: request.attemptId, participantId: 'local',
           ...(maxOutputTokens === null ? {} : { maxOutputTokens }) };
         const expectedRecipient = context.controls?.expectedRecipient;
         context.raw = await execution.execute({ ...asked, privacy: policy, messages: request.messages },

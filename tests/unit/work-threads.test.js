@@ -2,6 +2,10 @@ import { createExecutionPolicy, bindExecutionRoute, plaintextExecutionRoute } fr
 import { describe, it, expect, vi } from 'vitest';
 import { createWorkSession, DEFAULT_WORK_MODELS } from '../../apps/poolday/host/work-session.js';
 import { createWorkNetworkProvider, withWorkDevice } from '../../apps/poolday/providers/work-network-provider.js';
+import { createTabInference } from '../../shared/host/tab-inference.js';
+
+// What the product gives Work: the tab's client API over this swarm.
+const ask = swarm => createTabInference({ swarm, models: DEFAULT_WORK_MODELS }).inference;
 
 const openPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 // The binding the real swarm attaches to each disclosure preview: the policy and the one recipient it will send to.
@@ -35,7 +39,7 @@ describe('independent work threads', () => {
         control.signal.throwIfAborted();
         return peerAnswer(control, text, peer);
       } };
-    const app = createWorkSession({ ...ports, service, swarm });
+    const app = createWorkSession({ ...ports, service, inference: ask(swarm) });
     const first = app.start({ goal: 'First objective', privacy: openPolicy, allowPeers: true }), firstId = app.getState().selectedId;
     const second = app.start({ goal: 'Second objective', privacy: openPolicy, allowPeers: true }), secondId = app.getState().selectedId;
     await vi.waitFor(() => expect(app.getState().approvalThreadIds).toHaveLength(2));
@@ -91,7 +95,7 @@ describe('independent work threads', () => {
   it('never falls back to another execution after peer refusal or failure', async () => {
     const service = { open: vi.fn(), isSupported: () => true };
     const swarm = { connect: vi.fn(), hasProvider: () => true, generate: vi.fn().mockRejectedValue(new Error('Denied')) };
-    const provider = createWorkNetworkProvider({ model: DEFAULT_WORK_MODELS[0], service, swarm, privacy: openPolicy,
+    const provider = createWorkNetworkProvider({ model: DEFAULT_WORK_MODELS[0], service, inference: ask(swarm), privacy: openPolicy,
       signal: new AbortController().signal, controls: {} });
     await expect(provider.generate([{ role: 'user', content: 'task' }])).rejects.toThrow('Denied');
     expect(service.open).not.toHaveBeenCalled();
@@ -102,7 +106,7 @@ describe('independent work threads', () => {
     const service = { isSupported: () => true, close: vi.fn(),
       open: async () => ({ async *stream() { yield { type: 'text-delta', text: 'device answer' }; } }) };
     const swarm = { connect: async () => { throw new Error('Signaling unavailable'); }, generate: vi.fn(), hasProvider: () => false };
-    const provider = createWorkNetworkProvider({ model: DEFAULT_WORK_MODELS[0], service, swarm, scope: 'test', privacy: openPolicy,
+    const provider = createWorkNetworkProvider({ model: DEFAULT_WORK_MODELS[0], service, inference: ask(swarm), scope: 'test', privacy: openPolicy,
       signal: new AbortController().signal, generation: {}, maxOutcomeCharacters: 100 });
     await expect(provider.generate([{ role: 'user', content: 'task' }], () => {})).rejects.toThrow('Signaling unavailable');
     expect(swarm.generate).not.toHaveBeenCalled();
@@ -113,7 +117,7 @@ describe('independent work threads', () => {
 it('snapshots work policy and propagates it to the network without fallback', async () => {
   const privacy = structuredClone(createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['approved-provider'] } }));
   const service = { open: vi.fn() }, swarm = { connect: vi.fn(), hasProvider: () => true, generate: vi.fn().mockRejectedValue(Error('Declined')) };
-  const provider = createWorkNetworkProvider({ model: DEFAULT_WORK_MODELS[0], service, swarm, privacy,
+  const provider = createWorkNetworkProvider({ model: DEFAULT_WORK_MODELS[0], service, inference: ask(swarm), privacy,
     signal: new AbortController().signal, controls: {} });
   privacy.recipients.ids.push('injected-provider');
   await expect(provider.generate([{ role: 'user', content: 'private workload' }])).rejects.toThrow('Declined');
@@ -122,7 +126,7 @@ it('snapshots work policy and propagates it to the network without fallback', as
 });
 it('enforces local-only and unavailable work backends before any remote data port', async () => {
   const service = { isSupported: () => false, open: vi.fn() }, swarm = { connect: vi.fn(), generate: vi.fn() };
-  const options = { model: DEFAULT_WORK_MODELS[0], service, swarm, controls: {}, signal: new AbortController().signal };
+  const options = { model: DEFAULT_WORK_MODELS[0], service, inference: ask(swarm), controls: {}, signal: new AbortController().signal };
   await expect(createWorkNetworkProvider({ ...options, privacy: createExecutionPolicy() }).generate([{ content: 'secret' }])).rejects.toThrow('cannot execute');
   expect(swarm.connect).not.toHaveBeenCalled(); expect(swarm.generate).not.toHaveBeenCalled();
   // A homomorphic policy is refused by the inference API with its stable code, never answered on this computer.
@@ -138,7 +142,7 @@ it('retains a host-owned work policy in local records and revision drafts', asyn
   const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['approved-provider'] } });
   const swarm = { connect: vi.fn(), hasProvider: () => true, generate: vi.fn(async (_messages, controls) => ({
     content: 'IDLE: Done', model: controls.modelId, provider: 'doppler', adapterIdentities: [] })) };
-  const app = createWorkSession({ ...store(), service: { isSupported: () => false }, swarm });
+  const app = createWorkSession({ ...store(), service: { isSupported: () => false }, inference: ask(swarm) });
   try {
     await app.start({ goal: 'Keep the policy fixed', privacy });
     const row = app.getState().records[0]; expect(row.privacy).toEqual(privacy);
@@ -151,7 +155,7 @@ describe('Work network steps through @reploid/core/inference', () => {
   const named = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'named', ids: ['approved-provider'] } });
   const messages = [{ role: 'user', content: 'private workload' }];
   const options = (swarm, approve = async () => true) => ({ model: DEFAULT_WORK_MODELS[0], service: { open: vi.fn(), isSupported: () => true },
-    swarm, privacy: named, signal: new AbortController().signal, controls: { approve, record: async () => {} } });
+    inference: ask(swarm), privacy: named, signal: new AbortController().signal, controls: { approve, record: async () => {} } });
 
   it('returns the answer with an execution receipt for the approved recipient', async () => {
     const sent = [], approved = [];
@@ -190,7 +194,7 @@ describe('Work network steps through @reploid/core/inference', () => {
     const swarm = { connect: vi.fn(), hasProvider: () => true, generate: vi.fn() };
     const service = { isSupported: () => true, open: vi.fn() };
     const ports = store();
-    const app = createWorkSession({ ...ports, service, swarm });
+    const app = createWorkSession({ ...ports, service, inference: ask(swarm) });
     const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] },
       computation: 'cryptographic', protocol: 'unsupported', keyContext: 'key', leakage: ['model-id', 'timing', 'length', 'access-patterns'] });
     await expect(app.start({ goal: 'Keep this confidential', privacy, allowPeers: true }))
@@ -210,7 +214,7 @@ it('runs AskPeer through @reploid/core/inference and keeps each peer step receip
     sent.push(messages.at(-1).content);
     return peerAnswer(control, answers.shift(), 'peer-a');
   } };
-  const app = createWorkSession({ ...store(), service: { isSupported: () => false, open: vi.fn() }, swarm });
+  const app = createWorkSession({ ...store(), service: { isSupported: () => false, open: vi.fn() }, inference: ask(swarm) });
   try {
     const done = app.start({ goal: 'Ask a peer', privacy: openPolicy, allowPeers: true });
     for (let step = 0; step < 4; step++) {

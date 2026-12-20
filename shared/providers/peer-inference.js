@@ -1,21 +1,10 @@
 /**
- * Reploid peer inference for Poolday surfaces outside conversations: Work's network steps, Work's AskPeer and the
- * model-imitation study. Every request is prepared and run through `@reploid/core/inference`, so it gets the same pinned
- * route, admission check, stable refusal codes and execution receipt as conversations, the CLI and the HTTP adapters.
- *
- * `generateOnPeer` is the internal peer binding: one whole request to one Reploid peer over the text swarm. Only
- * inference execute ports call it (the one below, and the tab's own in host/chat-execution.js).
- *
- * Boundary: Work's local steps (this computer's Doppler runtime) and injected non-Doppler cloud adapters are not
- * Reploid peer inference. They keep their own paths in work-network-provider.js and never pass through here.
+ * The internal peer binding of a browser tab: one whole request to one other computer over the text swarm. Only the tab's
+ * executor (host/chat-execution.js) calls it; an app asks through the client API (host/tab-inference.js).
  */
-import { createInference, executionError, EXECUTION_ERROR_CODES } from '../vendor/reploid/inference/index.js';
-import { executionRequirementsFor, normalizeGenerationSettings } from '../vendor/reploid/execution/index.js';
-import { readWorkGenerationCompletion } from '../infrastructure/generation-completion.js';
-
 const adapterIdentitiesOf = model => (model.adapters || []).map(adapter => adapter.identity);
 
-/** The internal peer binding. `approve` must be an inference port's `requestApproval`, which checks the plan first. */
+/** `approve` must be an inference port's `requestApproval`, which checks the plan first. */
 export async function generateOnPeer({ swarm, model, privacy, messages, signal, approve, record, onPartial, onPhase, onThinking, onDelivery, contextId, onProgress, requiredRecipient = null, settings }) {
   const adapterIdentities = adapterIdentitiesOf(model);
   await swarm.connect?.({ automatic: true });
@@ -32,60 +21,4 @@ export async function generateOnPeer({ swarm, model, privacy, messages, signal, 
     throw new Error('Peer returned an incompatible adapter identity');
   }
   return result;
-}
-
-/** The answer as the inference API reads it: exact identities, text and the completion the peer reported. */
-const inferenceAnswer = raw => {
-  const completion = readWorkGenerationCompletion(raw);
-  return { content: raw.content, model: raw.model, modelIdentity: raw.modelIdentity, adapterIdentities: raw.adapterIdentities || [],
-    ...(raw.usage ? { usage: raw.usage } : {}), execution: { completion, stopReason: completion?.stopReason ?? null } };
-};
-
-export function createPeerInference({ swarm }) {
-  const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
-  const inference = createInference({
-    // Describes the route the swarm will bind, without sending anything.
-    resolveRoute({ policy }, { context } = {}) {
-      if (policy.placement !== 'network-allowed' || policy.recipients.kind === 'none') throw unavailable('Peer inference needs network placement.');
-      if (typeof swarm?.generate !== 'function' || !context?.model) throw unavailable('No connected participant can execute this model.');
-      return policy.recipients.kind === 'named'
-        // Free: a peer step places no charge; this provider has no spending path.
-        ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge: { kind: 'free' } }
-        : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: { kind: 'free' } };
-    },
-    async execute({ policy, request }, controls, context = {}) {
-      try {
-        const { maxOutputTokens } = request.generation;
-        context.raw = await generateOnPeer({ swarm, model: context.model, privacy: policy, messages: request.messages,
-          signal: controls.signal, contextId: context.contextId ?? request.attemptId, onProgress: context.onProgress, record: context.record ?? (async () => {}),
-          onDelivery: controls.onDelivery, ...(maxOutputTokens === null ? {} : { settings: normalizeGenerationSettings({ maxOutputTokens }) }),
-          approve: preview => controls.requestApproval(preview),
-          onPartial: text => { controls.onDelta({ text }); context.onPartial?.(text); } });
-        return inferenceAnswer(context.raw);
-      } catch (error) { context.failure = error; throw error; }
-    }
-  });
-
-  /**
-   * Prepare and run one whole request on a Reploid peer. `approve(preview, route)` is asked only after the preview's
-   * binding matched the plan. Resolves to the peer's result with the inference API's `executionReceipt`.
-   */
-  async function generate({ model, privacy, messages, approve = null, record, signal, onPartial, contextId, onProgress,
-    requestId = crypto.randomUUID() }) {
-    if (model?.provider !== 'doppler' || model.partition) throw unavailable('Peer inference runs whole Doppler models only.');
-    const context = { model, contextId, onProgress, record, onPartial, raw: null, failure: null };
-    // The thread's protection is sent explicitly. Anything but plaintext compiles to CONFIDENTIAL_EXECUTION_UNAVAILABLE
-    // here and is never relaxed or made local. The peer binding runs whole models on one other computer: route remote.
-    const requirements = executionRequirementsFor(privacy);
-    if (requirements.route === 'local') throw unavailable('Peer inference needs network placement.');
-    const plan = await inference.prepare({ model: { id: model.id, identity: model.identity, adapterIdentities: adapterIdentitiesOf(model) },
-      execution: { ...requirements, route: 'remote' } }, { signal, context });
-    const run = await inference.run({ planId: plan.id, requestId, input: { messages } }, { signal, approve, context });
-    const result = await run.result;
-    if (result.status === 'completed') return { ...context.raw, executionReceipt: result.executionReceipt };
-    // The peer binding's own error stands unless the inference layer refused first.
-    if (context.failure && !Object.hasOwn(EXECUTION_ERROR_CODES, result.error.code)) throw context.failure;
-    throw Object.assign(new Error(result.error.message), { code: result.error.code, executionReceipt: result.executionReceipt });
-  }
-  return Object.freeze({ generate });
 }

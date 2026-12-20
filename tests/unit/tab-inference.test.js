@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTabInference } from '../../shared/host/tab-inference.js';
 import { createHeldModels } from '../../shared/host/held-models.js';
+import { openBrowserTab } from '../../shared/host/browser-tab.js';
 
 const approvals = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals } }));
@@ -68,6 +69,7 @@ describe('the client API of a browser tab', () => {
     await expect(tab.inference.prepare({ model: pin, execution: asks('local') })).rejects.toMatchObject(NOWHERE);
     expect((await tab.inference.prepare({ model: pin, execution: asks('auto') })).routeKind).toBe('remote');
     expect((await tab.inference.listModels()).models[0].routes).toEqual([{ route: 'remote', availability: 'ready' }]);
+    expect(tab.scan).not.toHaveBeenCalled();
     await tab.close();
   });
 
@@ -77,6 +79,10 @@ describe('the client API of a browser tab', () => {
     expect((await tab.inference.listModels()).models).toEqual([]);
     approvals.push({ modelId: model.id, modelIdentity: model.identity, partition: splitModel.partition, adapterIdentities: [], evidence: 'test-fixture://split' });
     const { plan, result } = await ask(tab, 'split');
+    // A split cannot apply an output limit, so the plan is refused, not the running answer.
+    for (const route of ['split', 'auto']) {
+      await expect(tab.inference.prepare({ model: pin, generation: { maxOutputTokens: 5 }, execution: asks(route) })).rejects.toMatchObject(NOWHERE);
+    }
     expect(plan.route.participants).toEqual(['a', 'b']);
     expect(result).toMatchObject({ status: 'failed', error: { message: 'split ran' } });
     expect(tab.partitions.generate.mock.calls[0][0]).toMatchObject({ model: splitModel, messages });
@@ -125,4 +131,21 @@ it('opens stored files without ever allowing a download, and closes them', async
   expect(files.close).toHaveBeenCalledTimes(1);
   expect(() => held.source(model, {})).toThrow('closed');
   expect(await held.list()).toBe(null);
+});
+
+it('a browser without WebGPU never looks at stored models or offers to answer itself', async () => {
+  const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
+  const stored = { list: vi.fn(async () => [model]), has: () => true, source: vi.fn(), close: vi.fn() };
+  const open = options => openBrowserTab({ models: () => [model], storage, held: stored, eventTarget: new EventTarget(),
+    service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
+    createPartitions: () => ({ getModels: () => [], stop: async () => {}, close: async () => {} }),
+    createModelFiles: () => ({ attach: async () => {}, announce() {}, stop: async () => {}, close: async () => {}, getState: () => ({}) }), ...options });
+  const tab = open();
+  expect((await tab.inference.listModels()).models).toEqual([]);
+  await expect(tab.inference.prepare({ model: pin, execution: asks('local') })).rejects.toMatchObject(NOWHERE);
+  expect(stored.list).not.toHaveBeenCalled();
+  await tab.close();
+  const able = open({ localExecution: true });
+  expect((await able.inference.listModels()).models[0].routes).toEqual([{ route: 'local', availability: 'ready' }]);
+  await able.close();
 });

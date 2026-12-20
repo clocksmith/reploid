@@ -134,7 +134,9 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       const binding = await bindExecutionRoute(request, preview.privacyBinding.route);
       assert(sameExecutionBinding(binding, preview.privacyBinding), 'Execution binding differs from the approved request');
       controls.signal?.throwIfAborted();
-      assert(!privacyBinding || privacyBinding.routeId === binding.routeId, 'Execution route changed; retry requires a new attempt');
+      if (privacyBinding && privacyBinding.routeId !== binding.routeId) {
+        throw executionError('EXECUTION_PLAN_CHANGED', 'Execution route changed; retry requires a new attempt');
+      }
       privacyBinding = binding;
       return originalApproval(preview);
     };
@@ -218,6 +220,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
           assert(approvedProviderId, 'Peer execution metadata preceded disclosure approval');
           state('executing', { provider: 'peer', placement: 'peer-whole-request', peerId: approvedProviderId });
         }
+        await controls.onRecord?.(record);
       },
       // The same attempt re-sends to the approved computer only (mesh/request-delivery.js); a new computer needs Retry.
       onDelivery: delivery => {
@@ -228,7 +231,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
       },
       onPartial: text => controls.onDelta({ threadId, attemptId, sequence: sequence++, text }),
       ...generationObservers(controls, { threadId, attemptId }, () => approvedProviderId),
-      onProgress: () => state('queued', null)
+      onProgress(report) { state('queued', null); controls.onProgress?.(report); }
     });
     const execution = result.peerId
       ? { provider: 'peer', placement: 'peer-whole-request', peerId: result.peerId }
@@ -250,12 +253,15 @@ export function createChatExecution({ localExecution = true, service, swarm, par
    * The route `execute` would take for this request, described without sending anything: the inference API's
    * resolveRoute port. It follows the same branches as `execute`, which still enforces each of them.
    */
-  const resolveRoute = async (request, { model: pin, policy }) => {
+  const resolveRoute = async (request, { model: pin, policy, generation = null }) => {
     const unavailable = message => executionError('EXECUTION_ROUTE_UNAVAILABLE', `${message} Nothing was sent.`);
     const { model } = request;
     if (model?.id !== pin.id || model.identity !== pin.identity
       || JSON.stringify((model.adapters || []).map(adapter => adapter.identity)) !== JSON.stringify(pin.adapterIdentities)) {
       throw unavailable('The prepared model differs from the conversation model.');
+    }
+    if ((model.fleet || model.partition) && (generation?.maxOutputTokens ?? request.maxOutputTokens ?? null) !== null) {
+      throw unavailable('This route cannot apply an output limit.');
     }
     const location = request.permissions?.executionLocation ?? 'auto', scope = request.permissions?.sharingScope;
     if (model.fleet) {

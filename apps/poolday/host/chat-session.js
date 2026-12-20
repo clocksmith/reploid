@@ -603,6 +603,8 @@ export function createChatSession({
     return { id: modelKey(model), name: model.name, ...review, identity: model.identity, downloadKey: modelDownloadKey(model) };
   }
   return Object.freeze({
+    /** The tab's client API as conversations use it, for Poolday's other callers (providers/network-answer.js). */
+    inference,
     getState: getSessionState,
     subscribe(listener) {
       assertOpen();

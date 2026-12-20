@@ -685,8 +685,8 @@ and never the participant process.
 
 Every Poolday call that runs inference on a Reploid peer outside a conversation
 goes through
-[`providers/peer-inference.js`](../shared/providers/peer-inference.js),
-which prepares and runs it through `@reploid/core/inference`:
+[`network-answer.js`](../apps/poolday/providers/network-answer.js), which calls
+the same client API instance as conversations:
 
 - Work's network steps (the agent's own model steps and helper steps on a peer)
   and its AskPeer tool. The plan carries the thread's stored policy as
@@ -710,10 +710,10 @@ Doppler runtime, and non-Doppler cloud adapters injected by other hosts keep the
 paths in [`work-network-provider.js`](../apps/poolday/providers/work-network-provider.js).
 They carry no execution receipt. Work's RequestPeerJob tool runs signed Pack
 operations under its own operation-consent protocol, not this API.
-`generateOnPeer` in `peer-inference.js` is the internal peer binding. Only
-inference execute ports call it: the one in `peer-inference.js`, and the
-browser tab's in `host/chat-execution.js`, which conversations and other apps
-reach through `host/tab-inference.js`.
+`generateOnPeer` in
+[`peer-inference.js`](../shared/providers/peer-inference.js) is the internal peer
+binding. Only the browser tab's executor, `host/chat-execution.js`, calls it;
+every app reaches it through `host/tab-inference.js`.
 
 ## Threat model per protection and route
 

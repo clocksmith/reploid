@@ -1,6 +1,6 @@
 import { openPluginSession } from '../../../shared/vendor/reploid/plugins/index.js';
 import { validateExecutionPolicy, createExecutionPolicy } from '../../../shared/vendor/reploid/execution/index.js';
-import { createPeerInference } from '../../../shared/providers/peer-inference.js';
+import { askNetwork } from '../providers/network-answer.js';
 import { offerAvailability, offersOfPeer } from '../../../shared/host/computer-records.js';
 import { modelImitationPlugin } from '../plugins/model-imitation/plugin.js';
 import protocol from '../plugins/model-imitation/protocol.json' with { type: 'json' };
@@ -16,10 +16,9 @@ const randomBelow = limit => {
   return value % limit;
 };
 
-/** Exact-model host port: each study request is Reploid peer inference, prepared and run through @reploid/core/inference.
+/** Exact-model host port: each study request is Reploid peer inference, through the same client API as conversations.
  * No plugin receives a swarm, credential, arbitrary fetch, or storage handle. */
 export function createResearchPlugins({ chat, swarm, storage }) {
-  const peerInference = createPeerInference({ swarm });
   const store = {
     async load(id) { const value = storage.getItem(PREFIX + id); return value ? JSON.parse(value) : null; },
     async save(id, value) { storage.setItem(PREFIX + id, JSON.stringify(value)); storage.setItem(LAST, id); }
@@ -46,9 +45,9 @@ export function createResearchPlugins({ chat, swarm, storage }) {
       assert(privacy.placement === 'network-allowed' && privacy.recipients.kind === 'named', 'Study requires named recipient approval');
       const permissions = [];
       const started = performance.now();
-      // Peer inference through @reploid/core/inference: the plan names only the reviewed recipients, the study's own
+      // Peer inference through the tab's client API: the plan names only the reviewed recipients, the study's own
       // checks run after the disclosure matched the plan, and the receipt stays with the answer in the record.
-      const result = await peerInference.generate({ model: { ...input.model, provider: 'doppler', adapters: [] }, privacy,
+      const result = await askNetwork(chat.inference, { model: { ...input.model, provider: 'doppler', adapters: [] }, privacy,
         messages: input.messages, signal, onPartial: () => {},
         approve: async preview => privacy.recipients.ids.includes(preview.recipientIdentity) && preview.modelId === input.model.id
           && preview.modelIdentity === input.model.identity && preview.adapterIdentities.length === 0,

@@ -16,7 +16,7 @@ import { readonlyView, projectWorkRecord } from './work-view.js';
 import { createWorkRepository } from './work-repository.js';
 import { selectWorkModel } from '../../../shared/providers/work-provider.js';
 import { createWorkNetworkProvider } from '../providers/work-network-provider.js';
-import { createPeerInference } from '../../../shared/providers/peer-inference.js';
+import { askNetwork } from '../providers/network-answer.js';
 import { runWorkHelper } from './work-helpers.js';
 import helperPolicy from '../config/work-evolution.json' with { type: 'json' };
 export { extractProposedCriteria } from './work-task.js';
@@ -28,14 +28,13 @@ const requireValue = (condition, message) => { if (!condition) throw new Error(m
 export const DEFAULT_WORK_MODELS = Object.freeze([...LOCAL_DOPPLER_MODELS]);
 
 export function createWorkSession({ storage, locks = globalThis.navigator?.locks,
-  service = engine.wholeModel(), models = DEFAULT_WORK_MODELS, peers = null, swarm = null, evolution = null } = {}) {
+  service = engine.wholeModel(), models = DEFAULT_WORK_MODELS, peers = null, inference = null, evolution = null } = {}) {
   requireValue(storage?.getItem && storage?.setItem, 'Work requires an instance-local record store');
   const listeners = new Set();
   const runs = new Map();
   let records = [], selectedId = null, closed = false, storageError = '';
   let peerModels = [], discovering = false, peerDiscoveryCompleted = false, revisionDraft = null;
   const discoveryController = new AbortController();
-  const peerInference = createPeerInference({ swarm });
   const repository = createWorkRepository({ storage, locks, policy });
   const read = repository.read;
   try {
@@ -66,7 +65,7 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
     maxCycles: policy.profile.config.agent.maxCycles,
     selectedId,
     records: [...new Map([...records, ...[...runs.values()].map(run => run.row)].map(row => [row.id, row])).values()].map(projectWorkRecord),
-    available: !!swarm || (typeof service.isSupported === 'function' ? service.isSupported({ models }) : true),
+    available: !!inference || (typeof service.isSupported === 'function' ? service.isSupported({ models }) : true),
     models: copy(models),
     runtimeVersion: DOPPLER_BROWSER_RUNTIME_VERSION
   }); };
@@ -136,7 +135,7 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
       try {
         await save(row);
         controller.signal.throwIfAborted();
-        const adapter = createWorkNetworkProvider({ model, service, scope, swarm, privacy,
+        const adapter = createWorkNetworkProvider({ model, service, scope, inference, privacy,
           controls: { approve: preview => approve(preview), record: event => recordPeer(event) },
           signal: controller.signal, generation: policy.generation,
           maxOutcomeCharacters: policy.maxOutcomeCharacters,
@@ -177,7 +176,7 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
         const toolNames = profile.config.tools.allowed.filter(name =>
           (recallAccepted || name !== 'RecallWork')
           && (allowPeers && peers || !['ListPeerModels', 'RequestPeerJob'].includes(name))
-          && (allowPeers && swarm || name !== 'AskPeer')
+          && (allowPeers && inference || name !== 'AskPeer')
           && (allowHelpers || name !== 'AskHelper')
           && (evolution || !['ListTools', 'RunTool', 'ProposeImprovement'].includes(name))
           && (allowImprovement || name !== 'ProposeImprovement'));
@@ -249,8 +248,8 @@ export function createWorkSession({ storage, locks = globalThis.navigator?.locks
             requireValue(!run.peerDeclined, 'Peer assistance was withdrawn for this attempt');
             requireValue(typeof task === 'string' && task.trim() && new TextEncoder().encode(task).byteLength <= policy.peers.maxPayloadBytes,
               'Peer helper task exceeds the disclosure allowance');
-            // Reploid peer inference: prepared and run through @reploid/core/inference, never a local fallback.
-            const result = await peerStep('ask-peer', () => peerInference.generate({ model, privacy, messages: [{ role: 'user', content: task }],
+            // Reploid peer inference: prepared and run through the tab's client API, never a local fallback.
+            const result = await peerStep('ask-peer', () => askNetwork(inference, { model, privacy, messages: [{ role: 'user', content: task }],
               approve, record: recordPeer, signal: controller.signal,
               onPartial: () => { run.activity = 'Receiving a peer response.'; notify(); } }));
             await save(row); notify();

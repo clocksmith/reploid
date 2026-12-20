@@ -20,11 +20,15 @@ export { NETWORK_CHOICES, readNetworkChoice } from './network-choices.js';
 /**
  * `models()` lists the whole models this tab may name, `held` the ones it already stores; every other option is
  * createWorkSwarm's. `inference` answers on this computer when it holds the model, and otherwise on the network.
+ * `localExecution: false` makes it ask other computers only, and then it never looks at stored models; a browser without
+ * WebGPU starts that way.
  */
-export function openBrowserTab({ models = () => LOCAL_DOPPLER_MODELS, service = engine.wholeModel(), held = createHeldModels({ models }), ...options }) {
+export function openBrowserTab({ models = () => LOCAL_DOPPLER_MODELS, service = engine.wholeModel(), localExecution = Boolean(globalThis.navigator?.gpu),
+  held = null, ...options }) {
   const network = createWorkSwarm({ ...options, service });
   const { partitions } = network, catalog = models();
-  const tab = createTabInference({ swarm: network, partitions, service, held, models: catalog,
+  const tab = createTabInference({ swarm: network, partitions, service, localExecution, models: catalog,
+    held: held ?? (localExecution ? createHeldModels({ models, ...(options.eventTarget ? { eventTarget: options.eventTarget } : {}) }) : null),
     getModels: () => [...models(), ...(partitions?.getModels?.() || [])] });
   return Object.freeze({ inference: tab.inference, network,
     async close() { try { await tab.close(); } finally { await network.close(); } } });

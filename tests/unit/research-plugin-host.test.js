@@ -1,10 +1,12 @@
 import { it, expect, vi } from 'vitest';
 import { createResearchPlugins } from '../../apps/poolday/host/research-plugins.js';
+import { createTabInference } from '../../shared/host/tab-inference.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../shared/vendor/reploid/chat/execution-policy.js';
 
 const SMALL = 'sha256:' + 'a'.repeat(64), LARGE = 'sha256:' + 'b'.repeat(64);
 const models = [{ id: 'small', name: 'Small', identity: SMALL, provider: 'doppler' }, { id: 'large', name: 'Large', identity: LARGE, provider: 'doppler' }];
 
+const chatOver = swarm => ({ getState: () => ({ models }), inference: createTabInference({ swarm, models }).inference });
 const fixture = () => {
   const data = new Map(), storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
   const peers = models.map(model => ({ model: model.id, modelIdentity: model.identity, role: 'provider', peerId: model.id,
@@ -29,7 +31,7 @@ it('requires consent, pins exact models and recipients, and refuses substituted 
       expect(await controls.approve(await preview(controls, 'signed-small'))).toBe(true);
       return { model: 'small', modelIdentity: 'sha256:' + 'f'.repeat(64), provider: 'doppler', content: 'answer' };
     }) };
-  const service = createResearchPlugins({ chat: { getState: () => ({ models }) }, swarm, storage });
+  const service = createResearchPlugins({ chat: chatOver(swarm), swarm, storage });
   await expect(service.create({ ...input, approved: false })).rejects.toThrow('Approve');
   peers[0].identityVerified = false;
   await expect(service.create(input)).rejects.toThrow('Reviewed contributors changed');
@@ -60,7 +62,7 @@ it('runs each study call through @reploid/core/inference and keeps its execution
       return { model: controls.modelId, modelIdentity: controls.modelIdentity, adapterIdentities: [], provider: 'doppler',
         peerId: controls.modelId, content: 'Example answer' };
     } };
-  const session = await createResearchPlugins({ chat: { getState: () => ({ models }) }, swarm, storage }).create(input);
+  const session = await createResearchPlugins({ chat: chatOver(swarm), swarm, storage }).create(input);
   await session.dispatch({ type: 'start' });
   const effects = session.export().effects.filter(effect => effect.status === 'completed');
   expect(effects.length).toBeGreaterThan(2);
@@ -85,7 +87,7 @@ it('refuses a route change after approval and a homomorphic study call, with not
       if (await controls.approve(await preview(controls, 'signed-small-2'))) sent.push(messages);
       throw new Error('Declined');
     }) };
-  const service = createResearchPlugins({ chat: { getState: () => ({ models }) }, swarm, storage });
+  const service = createResearchPlugins({ chat: chatOver(swarm), swarm, storage });
   const changed = await service.create({ ...input, reviewed: { ...reviewed, target: { ...reviewed.target, recipients: ['signed-small', 'signed-small-2'] } } });
   await expect(changed.dispatch({ type: 'start' })).rejects.toMatchObject({ code: 'EXECUTION_PLAN_CHANGED' });
   expect(changed.export().effects[0]).toMatchObject({ status: 'failed' });
