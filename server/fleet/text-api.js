@@ -21,7 +21,7 @@ function previewRecipients(preview) {
  * Messages client may send the same secret as `x-api-key`, the header that protocol defines. Non-loopback binding requires TLS;
  * every execution reserves and settles non-cash fleet service credits and checks
  * disclosed provider keys against the coordinator's enrolled computers. */
-export async function startFleetTextApi({ host, token, listenHost = '127.0.0.1', port = 0, tls = null, allowedRecipients = null, privatePartitionApprovals, browserBridge = null }) {
+export async function startFleetTextApi({ host, token, listenHost = '127.0.0.1', port = 0, tls = null, allowedRecipients = null, privatePartitionApprovals, browserBridge = null, inferenceOrigins = [] }) {
   assert(typeof token === 'string' && token.length >= 32, 'Strong API bearer secret required');
   assert(host?.textParticipant && typeof host.runAccountedGeneration === 'function'
     && typeof host.enrolledRecipients === 'function' && host.identity?.peerId,
@@ -53,6 +53,8 @@ export async function startFleetTextApi({ host, token, listenHost = '127.0.0.1',
   const api = createTextApi({
     participant: host.textParticipant,
     production: true,
+    // Other browser origins that may call /v1/reploid/inference with the bearer secret; none by default.
+    inference: { origins: inferenceOrigins },
     async executionPolicyFor() {
       const ids = [...await host.enrolledRecipients()].filter(id => !pinned || pinned.has(id)).sort();
       return createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: ids.length ? 'named' : 'none', ids } });

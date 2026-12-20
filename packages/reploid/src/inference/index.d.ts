@@ -2,6 +2,7 @@ import type { ExecutionPolicy, Protection, ExecutionRequirements, ExecutionError
 import type { ExecutionPlan, PrepareRequest, RunRequest, RouteCandidate, InferenceEvent, InferenceResult, AdmittedRoute, ValidatedPrepareRequest, ModelPin, InferenceRoute } from './contract.js';
 export * from './contract.js';
 export * from './protections.js';
+export { createInferenceClient, INFERENCE_HTTP_PATH } from './http-client.js';
 export { PROTECTIONS, ROUTE_KINDS, EXECUTION_ROUTES, PROTECTION_ROUTES, AUTO_ROUTES } from '../chat/execution-policy.js';
 export { createProtectedExecution, PROTECTED_EXECUTION_STATUS, protectedDisclosure } from './protected.js';
 import type { ProtectedExecution } from './protected.js';
@@ -23,6 +24,8 @@ export interface InferencePorts {
   resolveRoute(request: ValidatedPrepareRequest, options: { signal?: AbortSignal; context?: unknown }): RouteCandidate | Promise<RouteCandidate>;
   execute(job: InferenceJob, controls: InferenceControls, context?: unknown): Promise<unknown>;
   now?: () => number; planTtlMs?: number; randomId?: () => string;
+  /** How many runs `attach` can reach, 256 by default. Ended runs are dropped first. */
+  maxRuns?: number;
   /** Used only with `unreviewedProtectedExecution: true`; both are off by default. */
   protectedExecution?: ProtectedExecution | null;
   unreviewedProtectedExecution?: boolean;

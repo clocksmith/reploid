@@ -403,10 +403,36 @@ run refused before anything was sent frees its `requestId`.
 
 `attach({ requestId, afterSequence })` rejoins a run the same instance still
 holds, running or ended, and sends nothing. Its events start at the first one;
-`afterSequence` leaves out the `output.delta` events up to that sequence.
+`afterSequence` leaves out the `output.delta` events up to that sequence, and
+the `delivery` events before it.
 Cancelling a rejoined run cancels the run. Runs are held in memory, the last 256
 of them: after a reload or a restart, or for an unknown id, the refusal is
 `EXECUTION_RUN_UNKNOWN`.
+
+#### The same API over HTTP
+
+`createInferenceClient({ baseUrl, token })` is this API on a Node server that
+serves the text API ([`inference-api.js`](../server/inference-api.js)). The
+server reads the prompt, as it does for the other JSON routes. Under
+`/v1/reploid/inference/` it answers `POST` to `capabilities`, `prepare`, `run`,
+`attach`, `approve` and `cancel`, with the codes below and their usual HTTP
+status. `run` and `attach` stream server-sent events.
+
+- **Callers.** Each authenticated caller has its own plans and runs. Another
+  caller's `requestId` is answered as an unknown one. A browser page on another
+  origin is refused unless the operator lists that exact origin
+  (`textApi.inferenceOrigins` on a fleet requester).
+- **Permission.** The operator's policy, credit cap and recipient check apply as
+  they do on the other routes. A caller that passes `approve` is asked as well,
+  before anything is sent.
+- **Lost connections.** Closing the connection does not cancel the run. The
+  client rejoins at the next event. A run nobody reads for 60 seconds is
+  cancelled, and none lasts longer than the server's time limit. If the client
+  cannot rejoin, `events` and `result` end with an error that says the request
+  may still be running.
+- **Cancel** is the caller's own stop, so a credited request settles its hold.
+- **Not included:** split models, conversation ids, tools and structured output.
+  The Cloudflare tunnel Worker does not forward these routes.
 
 Protected input never goes through an ordinary JSON endpoint that can read it:
 the HTTP adapters and the browser bridge refuse every protection but

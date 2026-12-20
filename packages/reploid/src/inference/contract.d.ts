@@ -129,6 +129,7 @@ export type InferenceEvent =
 export declare function validateModelPin(model: unknown): Required<ModelPin>;
 export declare const SECRET_SHARED_BACKEND: 'doppler-secret-shared-2party/v1';
 export declare function validatePrepareRequest(input: unknown, options?: { protectedProtocol?: string | null; secretShared?: boolean }): ValidatedPrepareRequest;
+export declare function validateAttachRequest(input: unknown): { requestId: string; afterSequence: number };
 export declare function validateRunRequest(input: unknown): { planId: string; requestId: string; messages: RunRequest['input']['messages'] };
 /** `maxCharge` is required for a network route; a local route is free. A bare { maximum, unit } reads as capped. */
 export interface RouteCandidate { shape: RouteShape; backend: string; participants?: string[]; selection?: RouteSelection;

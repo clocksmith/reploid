@@ -8,6 +8,7 @@ One requester-side inference API (`@reploid/core/inference`) shared by the brows
 ## Authority
 Owns capabilities, prepare/run, route pinning, plan expiry, admission, events, results and receipts.
 Hosts supply `resolveRoute` (describe, send nothing) and `execute` (the existing peer binding).
+[`http-client.js`](http-client.js) is the same API on a Node server; its routes are in [server](../../../../server/CATSCAN.md).
 The [conversation workspace](../chat/CATSCAN.md) owns history and approval; the peer policy compiler and backend registry live in `chat/execution-policy.js`.
 
 ## Scope
@@ -27,10 +28,11 @@ Specification: [protection and route](../../../../docs/confidential-execution.md
 - Disclosure readers are never an empty list; a repeated `requestId` never dispatches or charges twice.
 - No content leaves before the admitted binding matches the plan; no route substitution after admission.
 - Partial text is never a result.
+- `attach` sends nothing; a held run replays every event in order. The HTTP client never reports an ending it did not receive.
 - Every terminal status gets a receipt: privacy, integrity and credits separately.
 
 ## Acceptance
-Evidence: [routes](../../../../tests/integration/execution-privacy-routes.test.js), [admission](../../../../tests/integration/execution-privacy-admission.test.js), [faults](../../../../tests/integration/execution-privacy-faults.test.js), [presets](../../../../tests/unit/privacy-controls.test.js). Injected generators only.
+Evidence: [every host](../../../../tests/integration/client-api-contract.test.js), [HTTP](../../../../tests/integration/inference-http.test.js), [routes](../../../../tests/integration/execution-privacy-routes.test.js), [admission](../../../../tests/integration/execution-privacy-admission.test.js), [faults](../../../../tests/integration/execution-privacy-faults.test.js), [presets](../../../../tests/unit/privacy-controls.test.js). Injected generators only.
 
 ## Non-goals
 Cryptographic or attested backends, model mathematics, transport, UI.

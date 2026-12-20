@@ -10,7 +10,7 @@
  * Reploid peer inference. They keep their own paths in work-network-provider.js and never pass through here.
  */
 import { createInference, executionError, EXECUTION_ERROR_CODES } from '../../../shared/vendor/reploid/inference/index.js';
-import { executionRequirementsFor } from '../../../shared/vendor/reploid/execution/index.js';
+import { executionRequirementsFor, normalizeGenerationSettings } from '../../../shared/vendor/reploid/execution/index.js';
 import { readWorkGenerationCompletion } from './work-generation-completion.js';
 
 const adapterIdentitiesOf = model => (model.adapters || []).map(adapter => adapter.identity);
@@ -59,11 +59,12 @@ export function createPeerInference({ swarm, models = () => [] }) {
         ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge: { kind: 'free' } }
         : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge: { kind: 'free' } };
     },
-    async execute({ plan, policy, request }, controls, context = { model: named(plan.route.model) }) {
+    async execute({ plan, policy, request }, controls, context = {}) {
       try {
-        context.raw = await generateOnPeer({ swarm, model: context.model, privacy: policy, messages: request.messages,
+        const { maxOutputTokens } = request.generation;
+        context.raw = await generateOnPeer({ swarm, model: context.model ?? named(plan.route.model), privacy: policy, messages: request.messages,
           signal: controls.signal, contextId: context.contextId ?? request.attemptId, onProgress: context.onProgress, record: context.record ?? (async () => {}),
-          onDelivery: controls.onDelivery,
+          onDelivery: controls.onDelivery, ...(maxOutputTokens === null ? {} : { settings: normalizeGenerationSettings({ maxOutputTokens }) }),
           approve: preview => controls.requestApproval(preview),
           onPartial: text => { controls.onDelta({ text }); context.onPartial?.(text); } });
         return inferenceAnswer(context.raw);

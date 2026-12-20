@@ -124,6 +124,12 @@ export async function readBody(req, signal, parse) {
   } finally { signal.removeEventListener('abort', aborted); }
 }
 
+/** The attempts now admitted for a requester, shared by every HTTP form of it, so they count against one limit. */
+export function requesterAdmissionOf(participant) {
+  if (!requesterAdmission.has(participant)) requesterAdmission.set(participant, new Set());
+  return requesterAdmission.get(participant);
+}
+
 /** Explicit opt-in: the host authenticates callers AND approves each exact disclosure.
  * The participant and its model/cleanup owners are borrowed, never replaced or closed here.
  */
@@ -136,9 +142,8 @@ export function createTextRequester({ participant, authenticate, authorize, stat
     return process.env.REPLOID_DISABLE_STATELESS_PREFIX_CACHE !== '1';
   };
   const requests = createHttpRequestOwner({ timeoutMs: policy.controlChannel.timeoutMs });
-  if (!requesterAdmission.has(participant)) requesterAdmission.set(participant, new Set());
   if (!activeDerivedThreads.has(participant)) activeDerivedThreads.set(participant, new Set());
-  const admitted = requesterAdmission.get(participant);
+  const admitted = requesterAdmissionOf(participant);
   const activeThreads = activeDerivedThreads.get(participant);
   // The JSON protocols are adapters over @reploid/core/inference: each request is prepared against a pinned
   // route, then run through the same plan checks and receipt as the browser and the CLI.

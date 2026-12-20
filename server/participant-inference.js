@@ -1,0 +1,43 @@
+import { createExecutionPolicy, normalizeGenerationSettings, partitionAdapterIdentities } from '../shared/vendor/reploid/execution/index.js';
+import { createInference, executionError, FREE } from '../shared/vendor/reploid/inference/index.js';
+
+const sameAdapters = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The whole model a pin names, if another computer serves it now. */
+export const servedWholeModel = (participant, pin) => (participant.getState().models || []).find(candidate => !candidate.partition && !candidate.canonical
+  && candidate.id === pin.id && candidate.identity === pin.identity && ['ready', 'busy'].includes(candidate.availability)
+  && sameAdapters(partitionAdapterIdentities(candidate), pin.adapterIdentities)) ?? null;
+
+/**
+ * The client API of this Node server's mesh participant: a caller prepares, runs, cancels and rejoins a run with it and
+ * needs nothing else from this host. A caller that has already chosen a route passes it as `context` ({ route, stages,
+ * threadId }), as `ask` does. Without one, only a whole model on one other computer is offered, because the caller of a
+ * split checks its stages itself. Charge: the participant's own `chargeCeiling`; one without that port has no credit path
+ * and is free. `maxRuns` is createInference's.
+ */
+export function createParticipantInference({ participant, maxRuns }) {
+  const limitOf = generation => generation.maxOutputTokens === null ? {}
+    : { settings: normalizeGenerationSettings({ maxOutputTokens: generation.maxOutputTokens }) };
+  return createInference({ ...(maxRuns === undefined ? {} : { maxRuns }),
+    async resolveRoute({ model, policy, generation }, { context } = {}) {
+      const route = context?.route ?? servedWholeModel(participant, model);
+      const maxCharge = route && typeof participant.chargeCeiling === 'function'
+        ? await participant.chargeCeiling({ model: structuredClone(route), ...limitOf(generation) }, context?.controls) : FREE;
+      if (context?.stages) return { shape: 'split', backend: 'doppler-partition-plaintext/v1', participants: context.stages, selection: 'all',
+        planIdentity: route.partition.planId ?? null, maxCharge };
+      // Nothing below leaves this process, so a request that must stay on this device has no route here.
+      if (policy.placement !== 'network-allowed' || !route) {
+        throw executionError('EXECUTION_ROUTE_UNAVAILABLE', 'No ready provider serves this model. Nothing was sent.');
+      }
+      return policy.recipients.kind === 'named'
+        ? { shape: 'remote', backend: 'doppler-plaintext/v1', participants: [...policy.recipients.ids], selection: 'one-of', maxCharge }
+        : { shape: 'remote', backend: 'doppler-plaintext/v1', selection: 'any-eligible', maxCharge };
+    },
+    // A split binds its exact stages; the plan already checked they are within the caller's participants.
+    execute: ({ plan, policy, request }, controls, context = {}) => participant.generate({ model: context.route ?? servedWholeModel(participant, plan.route.model),
+      threadId: context.threadId ?? request.attemptId, attemptId: request.attemptId, messages: request.messages,
+      ...(context.stages ? {} : limitOf(request.generation)),
+      privacy: context.stages ? createExecutionPolicy({ ...policy, recipients: { kind: 'named', ids: context.stages } }) : policy },
+    { ...controls, ...(context.onThinking ? { onThinking: context.onThinking } : {}), onState() {} })
+  });
+}

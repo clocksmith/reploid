@@ -65,9 +65,12 @@ computer behave the same in both forms. The browser tab's entry is
 `createPeerInference({ swarm, models }).inference`
 ([`peer-inference.js`](../apps/poolday/providers/peer-inference.js)) and the Node
 server's is `createParticipantInference({ participant })`
-([`native-node-ask.js`](../server/native-node-ask.js)).
+([`participant-inference.js`](../server/participant-inference.js)). A page or
+program elsewhere uses the Node server through
+`createInferenceClient({ baseUrl, token })`, which has the same methods, events
+and refusal codes ([over HTTP](confidential-execution.md#the-same-api-over-http)).
 [`client-api-contract.test.js`](../tests/integration/client-api-contract.test.js)
-runs the same cases against both.
+runs the same cases against all three.
 
 ---
 

@@ -1,15 +1,21 @@
 // @vitest-environment node
 /**
- * One client API, two hosts. Every case below is written once and runs unchanged against the browser tab's peer route
- * (apps/poolday/providers/peer-inference.js over the tab's own swarm) and the Node server's participant
- * (server/native-node-ask.js over its own requester). Both answer through the real peer mesh; the link between the two
- * computers and the text generator are the test's.
+ * One client API, two hosts, three ways in. Every case below is written once and runs unchanged against the browser tab's
+ * peer route (apps/poolday/providers/peer-inference.js over the tab's own swarm), the Node server's participant
+ * (server/participant-inference.js over its own requester) and that same server over HTTP (server/inference-api.js through
+ * createInferenceClient). All answer through the real peer mesh; the link between the two computers and the text
+ * generator are the test's.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createPeerInference } from '../../apps/poolday/providers/peer-inference.js';
 import { createWorkSwarm } from '../../apps/poolday/host/work-swarm.js';
-import { createParticipantInference } from '../../server/native-node-ask.js';
+import http from 'node:http';
+import { createParticipantInference } from '../../server/participant-inference.js';
+import { createTextApi } from '../../server/text-api.js';
+import { createInferenceClient } from '../../packages/reploid/src/inference/index.js';
+import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
+import { GENERATION_SETTINGS_CAPABILITY } from '../../packages/reploid/src/mesh/generation-settings.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 
@@ -27,12 +33,24 @@ const execution = (participants = { kind: 'open' }) => ({ protection: 'plaintext
   allowMetadata: ['model-id', 'timing', 'length', 'access-patterns'] });
 const ACK_MS = 60;
 
+const limits = i => i ? { getGenerationSettingsCapability: () => ({ ...GENERATION_SETTINGS_CAPABILITY, maxOutputTokens: true }) } : {};
+
+async function nodeParticipant(options) {
+  let whole;
+  const f = await createRecoveryMesh(cleanup, { ports: limits, ...options, meshConfig: i => i ? {} : { requestAckTimeoutMs: ACK_MS },
+    authorize: async input => input.action === 'mesh.dispatch' ? whole.authorize(input) : true });
+  whole = createWholeModelRequester({ mesh: f.requesterMesh, models: [{ ...model, generation: { maxTokens: 16 } }] });
+  await vi.waitFor(() => expect(whole.getModels()).toHaveLength(1));
+  return { f, participant: { executionClass: 'public-pool', getState: () => ({ models: whole.getModels() }),
+    generate: (request, controls) => whole.generate(request, controls) } };
+}
+
 const hosts = {
   async 'browser tab'(options) {
     const values = new Map(), storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)),
       removeItem: key => values.delete(key) };
     let swarm;
-    const f = await createRecoveryMesh(cleanup, { ...options, async openRequester(createTransport) {
+    const f = await createRecoveryMesh(cleanup, { ports: limits, ...options, async openRequester(createTransport) {
       tabLink.create = () => ({ getConnectedPeers: () => [], getIntroductions: () => null, ...createTransport() });
       swarm = createWorkSwarm({ storage, service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
         createPartitions: () => ({ getModels: () => [], stop: async () => {}, close: async () => {} }),
@@ -46,21 +64,26 @@ const hosts = {
     return { f, inference: createPeerInference({ swarm, models: () => [model] }).inference };
   },
   async 'Node server'(options) {
-    let whole;
-    const f = await createRecoveryMesh(cleanup, { ...options, meshConfig: i => i ? {} : { requestAckTimeoutMs: ACK_MS },
-      authorize: async input => input.action === 'mesh.dispatch' ? whole.authorize(input) : true });
-    whole = createWholeModelRequester({ mesh: f.requesterMesh, models: [model] });
-    await vi.waitFor(() => expect(whole.getModels()).toHaveLength(1));
-    return { f, inference: createParticipantInference({ participant: { executionClass: 'public-pool',
-      getState: () => ({ models: whole.getModels() }), generate: (request, controls) => whole.generate(request, controls) } }) };
+    const { f, participant } = await nodeParticipant(options);
+    return { f, inference: createParticipantInference({ participant }) };
+  },
+  async 'Node server over HTTP'(options) {
+    const { f, participant } = await nodeParticipant(options);
+    const api = createTextApi({ participant, production: false, allowUnbilledTest: true, authorize: async () => true,
+      authenticate: async req => req.headers.authorization === 'Bearer test-secret' ? { subject: 'caller' } : null,
+      executionPolicyFor: () => createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } }) });
+    const server = http.createServer(api.handle);
+    await new Promise(resolve => { server.listen(0, '127.0.0.1', resolve); });
+    cleanup.push(async () => { await api.close(); server.closeAllConnections(); await new Promise(resolve => { server.close(resolve); }); });
+    return { f, inference: createInferenceClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, token: 'test-secret' }) };
   }
 };
 
 /** A provider that sends `parts` one at a time, waiting for `gate` before the last one. */
 function streaming(parts, gate = Promise.resolve()) {
-  const seen = { signal: null };
+  const seen = { signal: null, settings: null };
   return { seen, async execute(_messages, update, controls) {
-    seen.signal = controls.signal;
+    seen.signal = controls.signal; seen.settings = controls.settings ?? null;
     for (const part of parts.slice(0, -1)) await update(part);
     await Promise.race([gate, new Promise((_, reject) => controls.signal.addEventListener('abort', () => reject(controls.signal.reason), { once: true }))]);
     await update(parts.at(-1));
@@ -82,8 +105,8 @@ const sent = f => f.wire.filter(row => row.i === 0 && row.type === 'reploid:gene
 const leaked = f => f.wire.filter(row => JSON.stringify(row.payload).includes(messages[0].content));
 
 describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) => {
-  const start = async (inference, requestId, { participants, ...options } = {}) => {
-    const plan = await inference.prepare({ model: pin, execution: execution(participants) });
+  const start = async (inference, requestId, { participants, generation, ...options } = {}) => {
+    const plan = await inference.prepare({ model: pin, execution: execution(participants), ...(generation ? { generation } : {}) });
     return inference.run({ planId: plan.id, requestId, input: { messages } }, { approve: () => true, ...options });
   };
 
@@ -97,6 +120,13 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
     expect(events.at(-1).result).toEqual(result);
     expect(result).toMatchObject({ requestId: 'stream', status: 'completed', output: { text: 'one two three', finishReason: 'stop' },
       usage: { inputTokens: 7, outputTokens: 3 } });
+  });
+
+  it('applies the output limit of the plan at the provider', async () => {
+    const provider = streaming(['one ', 'two']), { inference } = await boot(provider);
+    const run = await start(inference, 'limited', { generation: { maxOutputTokens: 5 } });
+    expect(await run.result).toMatchObject({ status: 'completed', output: { text: 'one two' } });
+    expect(provider.seen.settings).toMatchObject({ maxOutputTokens: 5 });
   });
 
   it('cancels a running request: the provider stops and no partial text becomes a result', async () => {

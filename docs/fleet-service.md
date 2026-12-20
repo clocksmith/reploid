@@ -595,7 +595,9 @@ that switch untouched.
 An enrolled Node server requester can also serve `/v1/models`, `/v1/chat/completions`,
 `/v1/responses` and `/v1/messages` over its private pool by adding `textApi` to its
 `reploid.fleet-native/v1` configuration (a Messages client may send the bearer
-secret as `x-api-key`, on that route only):
+secret as `x-api-key`, on that route only). The same server answers the
+[client API over HTTP](confidential-execution.md#the-same-api-over-http); add
+`"inferenceOrigins": ["https://app.example"]` to let a page on another origin call it:
 
 ```json
 {

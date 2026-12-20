@@ -18,6 +18,7 @@ Outputs: bounded responses, accounting and delivery records.
 ## Invariants
 - Auth/transport never prove model/scientific validity. Relay acknowledgement proves receipt, not acceptance.
 - Inference requires auth, exact disclosure and accounting; unbilled execution is test-only. Trial reservations survive restarts without issuance.
+- [`inference-api.js`](inference-api.js) serves the [inference API](../packages/reploid/src/inference/CATSCAN.md) over HTTP: runs belong to the authenticated caller, other browser origins are refused unless listed, and an unread run is cancelled.
 - Fleet credits need bounded debt, same-owner consent, signed work, requester acknowledgement.
 - Recovery binds account/device, input digest and signing identities without replacement inference. Journals omit prompts and preserve uncertainty; signed unmetered cleanup permits fixed terminal formulas only.
 - Only `server/engine/` loads Doppler; other server code asks the [engine interface](../packages/reploid/src/engine/CATSCAN.md) for a capability.

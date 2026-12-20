@@ -18,10 +18,11 @@
 import { hashJson } from '../artifacts/signatures.js';
 import { protectedEvidence, PROTECTED_PROTOCOL } from './protected.js';
 import { secretSharedEvidence, SECRET_SHARED_EXECUTION_KIND } from './secret-shared.js';
+import { eventChannel } from './events.js';
 import { PROTECTION_GATE_REASONS } from './protections.js';
 import { PROTECTIONS, PROTECTION_ROUTES, EDGES_BACKEND, EXECUTION_METADATA, EXECUTION_ERROR_CODES } from '../chat/execution-policy.js';
 import {
-  executionError, freezeDeep, validatePrepareRequest, validateRunRequest, describeRoute, validateModelPin, isoTime, ISO_TIME, chargeWithin,
+  executionError, freezeDeep, validatePrepareRequest, validateRunRequest, validateAttachRequest, describeRoute, validateModelPin, isoTime, ISO_TIME, chargeWithin,
   routeDisclosure, assertDisclosureComplete, routeKindOf, assertLeakageAllowed, assertRouteWithinRequirements, admitRoute, admitLocalRoute,
   readExecutorResult, executionReceipt, deliveryTimeline
 } from './contract.js';
@@ -30,6 +31,7 @@ export * from './contract.js';
 export * from './protections.js';
 export { PROTECTIONS, ROUTE_KINDS, EXECUTION_ROUTES, PROTECTION_ROUTES, AUTO_ROUTES } from '../chat/execution-policy.js';
 export { createProtectedExecution, PROTECTED_EXECUTION_STATUS, protectedDisclosure } from './protected.js';
+export { createInferenceClient, INFERENCE_HTTP_PATH } from './http-client.js';
 export { createSecretSharedExecution, SECRET_SHARED_STATUS, secretSharedDisclosure } from './secret-shared.js';
 
 const DEFAULT_PLAN_TTL_MS = 120000;
@@ -37,38 +39,6 @@ const MAX_PLANS = 64;
 const MAX_RUNS = 256;
 // Request ids that ran, kept well beyond the run handles: a repeated id is never dispatched or charged again.
 const MAX_RAN = 4096;
-
-/** A run's events, kept while the run is. Each reader starts at the first event and has its own place. */
-function eventChannel() {
-  const log = [], waiting = new Set();
-  let ended = false;
-  const wake = () => { for (const resolve of waiting) resolve(); waiting.clear(); };
-  const read = afterSequence => ({
-    [Symbol.asyncIterator]() {
-      let next = 0, stopped = false;
-      const done = { value: undefined, done: true };
-      return {
-        async next() {
-          for (;;) {
-            if (stopped) return done;
-            while (next < log.length) {
-              const event = log[next++];
-              if (event.type !== 'output.delta' || event.sequence > afterSequence) return { value: event, done: false };
-            }
-            if (ended) return done;
-            await new Promise(resolve => { waiting.add(resolve); });
-          }
-        },
-        return() { stopped = true; wake(); return Promise.resolve(done); }
-      };
-    }
-  });
-  return {
-    push(event) { if (!ended) { log.push(event); wake(); } },
-    end() { ended = true; wake(); },
-    read, events: read(-1)
-  };
-}
 
 // An executor's own error keeps its code when it has one; only the inference API's refusals use the stable codes.
 const errorRecord = error => ({ code: typeof error?.code === 'string' ? error.code : null,
@@ -82,7 +52,7 @@ const errorRecord = error => ({ code: typeof error?.code === 'string' ? error.co
  */
 export function createInference({ resolveRoute, execute, now = Date.now, planTtlMs = DEFAULT_PLAN_TTL_MS,
   randomId = () => globalThis.crypto.randomUUID(), protectedExecution = null, unreviewedProtectedExecution = false,
-  secretSharedExecution = null, unreviewedSecretSharedExecution = false, requesterDevices = null, latencyEstimate = null }) {
+  secretSharedExecution = null, unreviewedSecretSharedExecution = false, requesterDevices = null, latencyEstimate = null, maxRuns = MAX_RUNS }) {
   if (typeof resolveRoute !== 'function' || typeof execute !== 'function') throw new Error('Inference requires resolveRoute and execute ports');
   const protectedPort = unreviewedProtectedExecution === true && protectedExecution?.kind === 'reploid.protected-execution/v1'
     ? protectedExecution : null;
@@ -90,11 +60,13 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
   const secretSharedPort = unreviewedSecretSharedExecution === true && secretSharedExecution?.kind === SECRET_SHARED_EXECUTION_KIND
     ? secretSharedExecution : null;
   if (!Number.isSafeInteger(planTtlMs) || planTtlMs <= 0) throw new Error('Inference plan lifetime must be a positive integer');
+  if (!Number.isSafeInteger(maxRuns) || maxRuns <= 0) throw new Error('The number of held runs must be a positive integer');
   const plans = new Map(), runs = new Map(), ran = new Set();
   const prune = () => {
     for (const [id, entry] of plans) if (entry.expiresAtMs <= now()) plans.delete(id);
     while (plans.size >= MAX_PLANS) plans.delete(plans.keys().next().value);
-    while (runs.size >= MAX_RUNS) runs.delete(runs.keys().next().value);
+    // An ended run goes first, so a running one stays reachable for as long as it can.
+    while (runs.size >= maxRuns) runs.delete([...runs].find(([, entry]) => entry.ended)?.[0] ?? runs.keys().next().value);
     while (ran.size >= MAX_RAN) ran.delete(ran.values().next().value);
   };
   const gates = () => ({ protectedProtocol: protectedPort ? PROTECTED_PROTOCOL : null, secretShared: Boolean(secretSharedPort) });
@@ -218,10 +190,7 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
 
   /** Rejoin a run this instance still holds: its events from the start, or after one output.delta sequence. Sends nothing. */
   async function attach(input) {
-    const { requestId, afterSequence = -1, ...extra } = input ?? {};
-    if (typeof requestId !== 'string' || !Number.isSafeInteger(afterSequence) || afterSequence < -1 || Object.keys(extra).length) {
-      throw executionError('EXECUTION_REQUEST_INVALID', 'attach takes { requestId, afterSequence? }');
-    }
+    const { requestId, afterSequence } = validateAttachRequest(input);
     const entry = runs.get(requestId);
     // A start that was refused is the starter's error; for anyone else there is no run.
     if (entry) await entry.handle.catch(() => null);
@@ -258,7 +227,10 @@ export function createInference({ resolveRoute, execute, now = Date.now, planTtl
     const runHandle = result => {
       const fields = { requestId, attemptId, planId, result, cancel: reason => controller.abort(reason ?? new Error('Cancelled by the caller')) };
       const held = runs.get(requestId);
-      if (held) held.read = afterSequence => Object.freeze({ ...fields, events: channel.read(afterSequence) });
+      if (held) {
+        held.read = afterSequence => Object.freeze({ ...fields, events: channel.read(afterSequence) });
+        result.finally(() => { held.ended = true; }).catch(() => {});
+      }
       return Object.freeze({ ...fields, events: channel.events });
     };
     const admit = route => { if (!admitted) { admitted = route; emit({ type: 'admitted', requestId, attemptId, route }); } };

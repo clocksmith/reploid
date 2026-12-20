@@ -98,7 +98,7 @@ These checks stay when their behavior changes; replace one only with a stronger 
 | Settlement | `npm run verify:fleet-receipts`; `tests/unit/settlement-*.test.js`, `credit-ledger.test.js`; `tests/integration/whole-model-signed-charge.test.js` |
 | Model parity with Doppler | `npm run verify:doppler-generation`; `tests/unit/doppler-runtime-service.test.js`, `doppler-partition-contract.test.js` |
 | Deployment compatibility | `npm run verify:library`, `verify:browser-bundle:local`, `package:hosting`; `tests/unit/pool-hash-compatibility.test.js`, `hosting-file-set.test.js` |
-| Client API, the same on both forms | `tests/integration/client-api-contract.test.js` |
+| Client API, the same on both forms and over HTTP | `tests/integration/client-api-contract.test.js`, `inference-http.test.js` |
 | Conversation journey | `tests/e2e/cuj-02-ask-and-models.spec.js` (scripted executor, real page) |
 | Two forms: browser tab and Node server | `tests/unit/two-forms-docs.test.js` |
 

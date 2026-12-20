@@ -14,6 +14,7 @@ import { createFleetExecutionAdmission } from '../../server/fleet/execution-admi
 import { startFleetTextApi } from '../../server/fleet/text-api.js';
 import tunnelWorker from '../../server/fleet/cloudflare-tunnel-worker.js';
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
+import { createInferenceClient } from '../../packages/reploid/src/inference/index.js';
 import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 
 const model = { id: 'qwen-3-5-2b-q4k-ef16-af32', identity: 'sha256:' + 'a'.repeat(64), provider: 'doppler', generation: { maxTokens: 16 } };
@@ -310,6 +311,58 @@ it('re-sends a dropped request to the same provider once, settles one charge and
     expect(credits.snapshot().accounts.map(row => ({ balance: row.balance, held: row.held }))).toEqual([
       { balance: -4, held: 0 }, { balance: 4, held: 0 }
     ]);
+  } finally {
+    for (const close of cleanup.reverse()) await close();
+  }
+});
+
+it('runs the client API over HTTP on service credits: the plan states the cap, an answer settles once and a stop settles its hold', async () => {
+  const cleanup = [], entered = Promise.withResolvers(), admission = createFleetExecutionAdmission({ credits: providerCredits, model });
+  let wholeRequester, holds = false;
+  const mesh = await createRecoveryMesh(cleanup, {
+    identities: keys.slice(0, 2), modelId: model.id, modelIdentity: model.identity,
+    authorize: async input => {
+      if (input.action === 'mesh.dispatch') return wholeRequester.authorize(input);
+      if (input.action === 'mesh.execute') return admission.whole({ request: input.request, consumer: keys[0].peerId });
+      return true;
+    },
+    execute: async (_messages, update, controls) => {
+      update('one ');
+      if (holds) {
+        entered.resolve();
+        await new Promise((_, reject) => { controls.signal.addEventListener('abort', () => reject(controls.signal.reason), { once: true }); });
+      }
+      update('two');
+      return { model: model.id, modelIdentity: model.identity, adapterIdentities: [], content: 'one two',
+        completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 11, generatedTokenCount: 4, stopReason: 'eos-token' } };
+    },
+    onGenerationTerminal: proof => admission.terminal(proof)
+  });
+  wholeRequester = createWholeModelRequester({ mesh: mesh.requesterMesh, models: [model] });
+  const api = await startFleetTextApi({ host: createHostAdapter(wholeRequester), token, allowedRecipients: [keys[1].peerId] });
+  cleanup.push(() => api.close());
+  const accounts = () => credits.snapshot().accounts.map(row => ({ balance: row.balance, held: row.held }));
+  try {
+    const client = createInferenceClient({ baseUrl: api.url, token });
+    const start = async requestId => {
+      const plan = await client.prepare({ model: { id: model.id, identity: model.identity }, execution: extension([keys[1].peerId]).execution });
+      expect(plan.maxCharge).toEqual({ kind: 'capped', maximum: 16, unit: 'noncash-service-credit' });
+      return client.run({ planId: plan.id, requestId, input: { messages: [{ role: 'user', content: 'credited question' }] } });
+    };
+    const answered = await (await start('answered')).result;
+    expect(answered).toMatchObject({ status: 'completed', output: { text: 'one two' }, settlement: { charge: 4, outputTokens: 4 } });
+    expect((await (await client.attach({ requestId: 'answered' })).result).settlement).toEqual(answered.settlement);
+    expect(mesh.executions).toBe(1);
+    expect(accounts()).toEqual([{ balance: -4, held: 0 }, { balance: 4, held: 0 }]);
+
+    holds = true;
+    const stopped = await start('stopped');
+    await entered.promise;
+    stopped.cancel();
+    expect(await stopped.result).toMatchObject({ status: 'cancelled', output: null });
+    await vi.waitFor(() => expect(accounts().map(row => row.held)).toEqual([0, 0]));
+    // Both sides still agree after the stop: what one account paid, the other earned.
+    expect(accounts()[0].balance + accounts()[1].balance).toBe(0);
   } finally {
     for (const close of cleanup.reverse()) await close();
   }

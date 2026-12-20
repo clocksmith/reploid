@@ -4,11 +4,12 @@ import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclos
 import { createChatCompletions } from './chat-completions.js';
 import { createResponses } from './responses.js';
 import { createMessages } from './messages.js';
+import { createInferenceApi, INFERENCE_API_PATHS } from './inference-api.js';
 import { createTextRecovery, TEXT_RECOVERY_PATH } from './text-recovery.js';
 import { canonicalPartitionJson, partitionAdapterIdentities, createExecutionPolicy, assertAvailableExecutionPolicy } from '../shared/vendor/reploid/execution/index.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 
-export const TEXT_API_PATHS = Object.freeze(['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/models', TEXT_RECOVERY_PATH]);
+export const TEXT_API_PATHS = Object.freeze(['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/models', TEXT_RECOVERY_PATH, ...INFERENCE_API_PATHS]);
 function writeJson(res, status, body, extraHeaders = {}) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...extraHeaders });
   res.end(JSON.stringify(body));
@@ -27,7 +28,7 @@ function modelListingErrorMessage(signal) {
   const reason = signal?.aborted && typeof signal.reason?.message === 'string' ? signal.reason.message : null;
   return reason && SAFE_LISTING_ABORT_MESSAGES.has(reason) ? reason : 'Model listing unavailable';
 }
-export function createTextApi({ participant, authenticate, authorize, accounting, production = true, allowUnbilledTest = false, statelessPrefixCache = undefined, privatePartitionApprovals, executionPolicyFor = null }) {
+export function createTextApi({ participant, authenticate, authorize, accounting, production = true, allowUnbilledTest = false, statelessPrefixCache = undefined, privatePartitionApprovals, executionPolicyFor = null, inference: inferenceOptions = {} }) {
   if (!participant || typeof authenticate !== 'function' || typeof authorize !== 'function') throw Error('Text API requires requester authentication and authorization');
   if (typeof accounting?.run !== 'function' && (production || !allowUnbilledTest)) throw Error('Text API requires accounted execution; unbilled tests must be explicit');
   if (executionPolicyFor !== null && typeof executionPolicyFor !== 'function') throw Error('Invalid text API execution policy port');
@@ -94,6 +95,9 @@ export function createTextApi({ participant, authenticate, authorize, accounting
     },
     ...(typeof statelessPrefixCache === 'boolean' ? { statelessPrefixCache } : {}) };
   const completions = createChatCompletions(options), responses = createResponses(options), messages = createMessages(options);
+  // `inference`: { origins, detachMs, runTimeoutMs } of createInferenceApi. It runs on the same requester, so the operator's
+  // policy, accounting and concurrency limit are the ones the JSON protocols have.
+  const inferenceApi = createInferenceApi({ ...inferenceOptions, participant: requester, authenticate, authorize: options.authorize });
   const recovery = createTextRecovery({ participant, authenticate, authorize, accounting });
   const listing = new Set(); let closed = false;
   return Object.freeze({
@@ -104,6 +108,7 @@ export function createTextApi({ participant, authenticate, authorize, accounting
       if (path === '/v1/chat/completions') return completions.handle(req, res);
       if (path === '/v1/responses') return responses.handle(req, res);
       if (path === '/v1/messages') return messages.handle(req, res);
+      if (INFERENCE_API_PATHS.includes(path)) return inferenceApi.handle(req, res);
       if (path === TEXT_RECOVERY_PATH) return recovery.handle(req, res);
       if (path !== '/v1/models') return writeApiError(res, 404, 'Unsupported API route');
       if (closed) return writeApiError(res, 503, 'Text API is closed');
@@ -140,7 +145,7 @@ export function createTextApi({ participant, authenticate, authorize, accounting
     async close() {
       closed = true;
       for (const controller of listing) controller.abort(Error('Text API closing'));
-      await Promise.all([completions.close(), responses.close(), messages.close(), recovery.close()]);
+      await Promise.all([completions.close(), responses.close(), messages.close(), recovery.close(), inferenceApi.close()]);
     }
   });
 }
