@@ -1004,29 +1004,6 @@ var init_ed25519 = __esm({
   }
 });
 
-// packages/reploid/src/artifacts/binary.js
-function bytesToBase64(value) {
-  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
-  if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
-  let binary = "";
-  for (let offset = 0; offset < bytes.length; offset += 32768) {
-    binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
-  }
-  return btoa(binary);
-}
-function base64ToBytes(value) {
-  const text = String(value || "");
-  if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(text, "base64"));
-  return Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
-}
-function toBase64Url(value) {
-  return bytesToBase64(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-function fromBase64Url(value) {
-  const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
-  return base64ToBytes(text.padEnd(Math.ceil(text.length / 4) * 4, "="));
-}
-
 // packages/reploid/src/artifacts/canonical-json.js
 function canonicalizeWith(compare, { undefinedValues = "reject" } = {}) {
   if (!["reject", "json"].includes(undefinedValues)) throw new TypeError("Unknown canonical JSON undefined policy");
@@ -1062,6 +1039,29 @@ function canonicalizeWith(compare, { undefinedValues = "reject" } = {}) {
   return serialize;
 }
 var canonicalize = canonicalizeWith();
+
+// packages/reploid/src/artifacts/binary.js
+function bytesToBase64(value) {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+  if (typeof Buffer !== "undefined") return Buffer.from(bytes).toString("base64");
+  let binary = "";
+  for (let offset = 0; offset < bytes.length; offset += 32768) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 32768));
+  }
+  return btoa(binary);
+}
+function base64ToBytes(value) {
+  const text = String(value || "");
+  if (typeof Buffer !== "undefined") return new Uint8Array(Buffer.from(text, "base64"));
+  return Uint8Array.from(atob(text), (character) => character.charCodeAt(0));
+}
+function toBase64Url(value) {
+  return bytesToBase64(value).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function fromBase64Url(value) {
+  const text = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+  return base64ToBytes(text.padEnd(Math.ceil(text.length / 4) * 4, "="));
+}
 
 // packages/reploid/src/hashing.js
 var textEncoder = new TextEncoder();

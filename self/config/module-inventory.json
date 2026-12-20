@@ -4589,10 +4589,10 @@
     {
       "path": "shared/change-passport/contract.js",
       "owner": "shared",
-      "sha256": "sha256:a0d420b0c79b0a0174a8843b9323ac2095c0bdd644c0e8522e0eabdf9b2b587d",
+      "sha256": "sha256:1d5f8f6995b3a90810b0e9428fc6738e8fdef05ed66b6ef5364001b3ca133fed",
       "imports": [
         "../../identity.js",
-        "../../vendor/reploid/artifacts/event-signature.js"
+        "../../vendor/reploid/artifacts/index.js"
       ]
     },
     {

@@ -1485,8 +1485,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 652562,
-      "sha256": "sha256:f959ad971ced2d6a28a8ead1da7cce8a867b346b543f0d6ed12162dbc97e5a2a"
+      "byteLength": 652552,
+      "sha256": "sha256:4a1e1bbce08ccfcaa8082adee6006cd1b63126429f4a04a8a6ca779ba1c1eb13"
     },
     {
       "path": "config/module-registry.json",
@@ -3685,8 +3685,8 @@
     },
     {
       "path": "shared/change-passport/contract.js",
-      "byteLength": 42740,
-      "sha256": "sha256:a0d420b0c79b0a0174a8843b9323ac2095c0bdd644c0e8522e0eabdf9b2b587d"
+      "byteLength": 42730,
+      "sha256": "sha256:1d5f8f6995b3a90810b0e9428fc6738e8fdef05ed66b6ef5364001b3ca133fed"
     },
     {
       "path": "shared/change-passport/improvement-adapter.js",
@@ -13609,5 +13609,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:67baff94cde7ce2dab5b64f2c3a27f5f15f5e90b542b1cd6d9574bb2dfb8766b"
+  "bundleHash": "sha256:2ff4aa2421bfdbd4adc96b18748f62c1073bb8a91fde2b2379a6af46fddeb490"
 }
