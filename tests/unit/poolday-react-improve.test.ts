@@ -148,6 +148,16 @@ describe('improve controller', () => {
     controller.dispose();
   });
 
+  it('refuses peer tool offers plainly on a page with no network of its own', async () => {
+    const host = createImproveHost();
+    const controller = createImproveController({ ...host, swarm: null });
+    controller.allowOffers(true);
+    expect(controller.getSnapshot().tools?.status).toBe('Peer connection is unavailable');
+    await controller.sendOffer('candidate-1');
+    expect(controller.getSnapshot().tools?.status).toBe('Peer connection is unavailable');
+    controller.dispose();
+  });
+
   it('checks training samples before any run', async () => {
     const run = vi.fn();
     const training = { getState: () => ({ phase: 'idle', busy: false }), subscribe: () => () => undefined, getCandidate: () => null, policy: { maxInputBytes: 64 }, run };

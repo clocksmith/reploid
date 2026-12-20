@@ -16,6 +16,8 @@ const capitalize = value => String(value || '').replace(/^./, character => chara
 
 /** Downloads are the page's to perform; each command that produces one returns { name, text, type }. */
 export function createImproveController({ work = null, evolution = null, swarm = null, training = null, now = () => Date.now() } = {}) {
+  // A page asking a Node server (?server=) has no network of its own to exchange tool candidates over.
+  const network = () => { if (!swarm) throw new Error('Peer connection is unavailable'); return swarm; };
   const listeners = new Set();
   let disposed = false, snapshot = null;
   let workState = work?.getState?.() ?? null;
@@ -259,7 +261,7 @@ export function createImproveController({ work = null, evolution = null, swarm =
     async sendOffer(id) {
       try {
         requireIdle('Wait for the task to finish before exchanging tools');
-        await swarm.sendCandidate(id, peerChoice.get(id)); experimentStatus = 'Delivery requested. Receipt is not evaluation or adoption.';
+        await network().sendCandidate(id, peerChoice.get(id)); experimentStatus = 'Delivery requested. Receipt is not evaluation or adoption.';
       } catch (cause) { experimentStatus = cause.message; }
       await refreshCandidates(); notify();
     },
@@ -280,7 +282,7 @@ export function createImproveController({ work = null, evolution = null, swarm =
       const current = ++offer.selection;
       try {
         requireIdle('Wait for the task to finish before exchanging tools');
-        const received = await swarm.previewCandidate(transferId);
+        const received = await network().previewCandidate(transferId);
         if (disposed || current !== offer.selection) return;
         offer = { ...offer, pending: { text: received.text, offer: received.offer, provenance: received.provenance } };
         experimentStatus = 'Candidate loaded. Review its code before evaluating.';
@@ -288,16 +290,16 @@ export function createImproveController({ work = null, evolution = null, swarm =
       notify();
     },
     async dismissPeerOffer(transferId) {
-      try { requireIdle('Wait for the task to finish before exchanging tools'); await swarm.dismissCandidate(transferId); experimentStatus = 'Candidate dismissed. Active tools are unchanged.'; }
+      try { requireIdle('Wait for the task to finish before exchanging tools'); await network().dismissCandidate(transferId); experimentStatus = 'Candidate dismissed. Active tools are unchanged.'; }
       catch (cause) { experimentStatus = cause.message; }
       notify();
     },
     async retryOffer(transferId) {
-      try { requireIdle('Wait for the task to finish before exchanging tools'); await swarm.retryCandidate(transferId); }
+      try { requireIdle('Wait for the task to finish before exchanging tools'); await network().retryCandidate(transferId); }
       catch (cause) { experimentStatus = cause.message; }
       notify();
     },
-    allowOffers(on) { try { swarm.allowCandidateOffers(!!on); } catch (cause) { experimentStatus = cause.message; } notify(); },
+    allowOffers(on) { try { network().allowCandidateOffers(!!on); } catch (cause) { experimentStatus = cause.message; } notify(); },
     async evaluateOffer() {
       const pending = offer.pending;
       if (!pending || offer.evaluating) return;

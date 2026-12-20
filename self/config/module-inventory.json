@@ -3473,7 +3473,7 @@
     {
       "path": "self/host/decisions/improve.js",
       "owner": "self",
-      "sha256": "sha256:d5ab366782d0415515936f9f32502f3be2fc9e208f6530d781ea8e08873bbe2c",
+      "sha256": "sha256:d71d3a5fcfbc7017f7ef148759644d9aa1208de7a5b1d5c3049ca0806b151dfd",
       "imports": [
         "../../ui/pool-home/privacy-controls.js",
         "../work-session.js"
@@ -5468,7 +5468,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:b63b1c59f379e9eef0303a2f7067df7abb4c4f211219f36bf7197c8182de9cff",
+      "sha256": "sha256:6dec4de44f97643e406db79a66435e0285104a43f8bf0818d134806121ffabaf",
       "imports": []
     },
     {
@@ -5760,9 +5760,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ImproveRoute-4W3UR4KZ.js",
+      "path": "ui/react/chunks/ImproveRoute-E55TBBRM.js",
       "owner": "ui",
-      "sha256": "sha256:3df6df22358e7ec2138090d46319064b6432be41709e4f8bdd9efa92754369e0",
+      "sha256": "sha256:4b1d39846bca29ff4def6082096a6931e96aa9683979e540366e41143ce3a160",
       "imports": []
     },
     {
