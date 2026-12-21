@@ -4,12 +4,12 @@ import { availablePartitionRoute, currentPartitionRoute, matchesPartitionDisclos
 import { createChatCompletions } from './chat-completions.js';
 import { createResponses } from './responses.js';
 import { createMessages } from './messages.js';
-import { createInferenceApi, INFERENCE_API_PATHS } from './inference-api.js';
+import { createInferenceApi, INFERENCE_API_PATHS, JOBS_API_PATHS } from './inference-api.js';
 import { createTextRecovery, TEXT_RECOVERY_PATH } from './text-recovery.js';
 import { canonicalPartitionJson, partitionAdapterIdentities, createExecutionPolicy, assertAvailableExecutionPolicy } from '../packages/reploid/src/execution/index.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 
-export const TEXT_API_PATHS = Object.freeze(['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/models', TEXT_RECOVERY_PATH, ...INFERENCE_API_PATHS]);
+export const TEXT_API_PATHS = Object.freeze(['/v1/chat/completions', '/v1/responses', '/v1/messages', '/v1/models', TEXT_RECOVERY_PATH, ...INFERENCE_API_PATHS, ...JOBS_API_PATHS]);
 function writeJson(res, status, body, extraHeaders = {}) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', ...extraHeaders });
   res.end(JSON.stringify(body));
@@ -114,7 +114,7 @@ export function createTextApi({ participant, authenticate, authorize, accounting
       if (path === '/v1/chat/completions') return completions.handle(req, res);
       if (path === '/v1/responses') return responses.handle(req, res);
       if (path === '/v1/messages') return messages.handle(req, res);
-      if (INFERENCE_API_PATHS.includes(path)) return inferenceApi.handle(req, res);
+      if (INFERENCE_API_PATHS.includes(path) || JOBS_API_PATHS.includes(path)) return inferenceApi.handle(req, res);
       if (path === TEXT_RECOVERY_PATH) return recovery.handle(req, res);
       if (path !== '/v1/models') return writeApiError(res, 404, 'Unsupported API route');
       if (closed) return writeApiError(res, 503, 'Text API is closed');

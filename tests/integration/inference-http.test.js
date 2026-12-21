@@ -288,3 +288,49 @@ it('says it does not know how a run ended when the server restarted or stays awa
   await expect(lost.result).rejects.toThrow(/may still be running/);
   await expect(collect(lost.events)).rejects.toThrow(/may still be running/);
 });
+
+it('offers durable jobs only when the server holds a job host, through the same caller checks', async () => {
+  const { openJobStore } = await import('../../server/jobs/job-store.js');
+  const { createDurableJobs } = await import('../../server/jobs/durable-jobs.js');
+  const { JOBS_API_PATHS, JOBS_HTTP_PATH } = await import('../../server/inference-api.js');
+  const without = await boot();
+  expect(await (await without.post('capabilities', {})).json()).not.toHaveProperty('durableJobs');
+  expect((await fetch(`${without.baseUrl}${JOBS_HTTP_PATH}/read`, { method: 'POST', body: '{}',
+    headers: { 'content-type': 'application/json', authorization: 'Bearer ann' } })).status).toBe(404);
+
+  const store = await openJobStore(':memory:');
+  const handles = [];
+  const jobs = createDurableJobs({ store, executor: { requesterId: 'key-a', validate: request => ({ text: String(request?.text) }),
+    async prepare() { return { jobId: 'job-1', attemptId: 'attempt-1', expiresAt: Date.now() + 60_000, jobHash: 'h1', providerId: 'peer-b', envelope: { jobHash: 'h1' } }; },
+    dispatch() { const handle = { settled: new Promise(() => {}), detach() {}, cancel() { handles.push('cancel'); } }; handles.push('job'); return handle; },
+    withdraw() { throw Error('not used'); }, async verifyTerminal() { return false; } } });
+  cleanup.push(() => { jobs.close(); store.close(); });
+  const actions = [];
+  const { baseUrl, post } = await boot({ inference: { jobs }, authorize: async check => { actions.push(check.action); return check.action !== 'jobs.read' || check.principal.subject !== 'eve'; } });
+  const job = (operation, body, token = 'ann') => fetch(`${baseUrl}${JOBS_HTTP_PATH}/${operation}`, { method: 'POST', body: JSON.stringify(body),
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` } });
+  expect(TEXT_API_PATHS).toEqual(expect.arrayContaining([...JOBS_API_PATHS]));
+  expect(await (await post('capabilities', {})).json()).toMatchObject({ durableJobs: true });
+
+  const submitted = await job('submit', { requestId: 'r1', request: { text: 'pack' } });
+  expect(submitted.status).toBe(200);
+  const snapshot = await submitted.json();
+  expect(snapshot).toEqual({ jobId: 'job-1', attemptId: 'attempt-1', revision: 1, state: 'running', expiresAt: expect.any(Number) });
+  expect(await (await job('submit', { requestId: 'r1', request: { text: 'other' } })).json()).toMatchObject({ error: { code: 'JOB_REQUEST_CONFLICT' } });
+  expect((await job('submit', { requestId: 'r1', request: {}, extra: 1 })).status).toBe(400);
+  expect(await (await job('read', {})).json()).toEqual({ jobs: [snapshot] });
+  const foreign = await job('read', { jobId: 'job-1' }, 'bob'), missing = await job('read', { jobId: 'job-9' }, 'bob');
+  expect([foreign.status, missing.status]).toEqual([404, 404]);
+  expect(await foreign.json()).toEqual(await missing.json());
+  expect((await job('read', {}, 'eve')).status).toBe(403);
+  expect((await job('read', {})).status).toBe(200);
+  expect((await job('cancel', { jobId: 'job-1', attemptId: 'attempt-0' })).status).toBe(409);
+  expect(await (await job('cancel', { jobId: 'job-1', attemptId: 'attempt-1' })).json()).toMatchObject({ state: 'cancelling' });
+  expect(handles).toEqual(['job', 'cancel']);
+  expect(actions.filter(action => action.startsWith('jobs.'))).toContain('jobs.cancel');
+  expect((await job('read', {}, '')).status).toBe(401);
+  const asked = actions.length;
+  expect((await job('submit', { requestId: 'bad id', request: { text: 'x' } })).status).toBe(400);
+  expect((await job('read', { jobId: 7 })).status).toBe(400);
+  expect(actions).toHaveLength(asked);
+});

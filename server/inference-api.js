@@ -5,6 +5,10 @@
  * Fixed POST routes under INFERENCE_HTTP_PATH, so no request id appears in a URL: models, capabilities, prepare, run,
  * attach, approve and cancel. `run` and `attach` answer with server-sent events; a closed connection ends that reading, not the run.
  * Every caller has its own plans and runs: another caller's id is answered exactly as an unknown one.
+ *
+ * With `jobs` (server/jobs/durable-jobs.js), durable jobs under JOBS_HTTP_PATH: submit, read and cancel, through the same
+ * origin check, authentication and authorization (jobs.submit, jobs.read, jobs.cancel), and capabilities says durableJobs.
+ * Without it those routes do not exist and capabilities does not mention them.
  */
 import { randomUUID } from 'node:crypto';
 import { createHttpRequestOwner } from './http-request-owner.js';
@@ -18,9 +22,12 @@ import policy from '../shared/config/partition-policy.json' with { type: 'json' 
 
 const OPERATIONS = Object.freeze(['models', 'capabilities', 'prepare', 'run', 'attach', 'approve', 'cancel']);
 export const INFERENCE_API_PATHS = Object.freeze(OPERATIONS.map(name => `${INFERENCE_HTTP_PATH}/${name}`));
+const JOB_OPERATIONS = Object.freeze(['submit', 'read', 'cancel']);
+export const JOBS_HTTP_PATH = '/v1/reploid/jobs';
+export const JOBS_API_PATHS = Object.freeze(JOB_OPERATIONS.map(name => `${JOBS_HTTP_PATH}/${name}`));
 const MAX_CALLERS = 64, MAX_RUNS_PER_CALLER = 32, MAX_OPEN_REQUESTS = 64, HEARTBEAT_MS = 15000;
 const HTTP_CODES = { 400: 'invalid_request', 401: 'unauthorized', 403: 'permission_denied', 404: 'not_found', 405: 'method_not_allowed',
-  408: 'timeout', 415: 'unsupported_media_type', 429: 'rate_limited' };
+  408: 'timeout', 409: 'conflict', 413: 'too_large', 415: 'unsupported_media_type', 429: 'rate_limited', 503: 'unavailable', 507: 'storage_full' };
 
 /** Exactly `keys`, so a misspelled field is refused instead of ignored. */
 function fields(body, keys) {
@@ -35,7 +42,7 @@ const unknownRun = () => executionError('EXECUTION_RUN_UNKNOWN', 'No run with th
  * `origins` lists the other browser origins that may call this API; a page served by this same server always may.
  * A run with no reader for `detachMs` is cancelled, and none lasts longer than `runTimeoutMs`.
  */
-export function createInferenceApi({ participant, authenticate, authorize, origins = [], detachMs = 60000, runTimeoutMs = policy.executionChannel.timeoutMs }) {
+export function createInferenceApi({ participant, authenticate, authorize, origins = [], detachMs = 60000, runTimeoutMs = policy.executionChannel.timeoutMs, jobs = null }) {
   if (!Array.isArray(origins) || !origins.every(origin => URL.canParse(origin) && new URL(origin).origin === origin)) throw Error('Inference API origins must be exact browser origins');
   if (![detachMs, runTimeoutMs].every(value => Number.isSafeInteger(value) && value > 0)) throw Error('Inference API time limits must be positive integers');
   const requests = createHttpRequestOwner({ timeoutMs: policy.controlChannel.timeoutMs });
@@ -55,7 +62,8 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
   };
   const refuse = (res, error) => {
     const status = EXECUTION_ERROR_STATUS[error?.code] ?? error?.status ?? 500;
-    const code = Object.hasOwn(EXECUTION_ERROR_STATUS, error?.code ?? '') ? error.code : HTTP_CODES[status] ?? 'unavailable';
+    const code = Object.hasOwn(EXECUTION_ERROR_STATUS, error?.code ?? '') || /^JOB_[A-Z_]+$/.test(error?.code ?? '') ? error.code
+      : HTTP_CODES[status] ?? 'unavailable';
     json(res, status, { error: { code, message: status >= 500 && !error.code && !error.status ? 'The request could not be completed' : String(error.message).slice(0, 1024) } });
   };
 
@@ -214,7 +222,8 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     },
     async capabilities(caller, body, res, signal) {
       await listing(caller, signal);
-      json(res, 200, await caller.inference.listCapabilities(body, { signal, context: { controls: { principal: caller.principal } } }));
+      const capabilities = await caller.inference.listCapabilities(body, { signal, context: { controls: { principal: caller.principal } } });
+      json(res, 200, jobs ? { ...capabilities, durableJobs: true } : capabilities);
     },
     async prepare(caller, body, res, signal) {
       await listing(caller, signal);
@@ -245,9 +254,34 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     }
   };
 
+  // The job host checks each input before it asks for permission, and asks before it signs, keeps or sends anything.
+  const permit = (caller, action, signal) => async details => {
+    const allowed = await authorize({ action, principal: caller.principal, signal, ...details }) === true;
+    signal.throwIfAborted();
+    return allowed;
+  };
+  const jobOperations = jobs && {
+    async 'jobs.submit'(caller, body, res, signal) {
+      const { requestId, request } = fields(body, ['requestId', 'request']);
+      json(res, 200, await jobs.submit(caller.subject, { requestId, request }, { permit: permit(caller, 'jobs.submit', signal) }));
+    },
+    async 'jobs.read'(caller, body, res, signal) {
+      const { jobId } = fields(body, ['jobId']);
+      json(res, 200, await jobs.read(caller.subject, jobId === undefined ? {} : { jobId }, { permit: permit(caller, 'jobs.read', signal) }));
+    },
+    // Stopping a job needs no new grant to spend; it needs only the right to cancel.
+    async 'jobs.cancel'(caller, body, res, signal) {
+      const { jobId, attemptId } = fields(body, ['jobId', 'attemptId']);
+      json(res, 200, await jobs.cancel(caller.subject, { jobId, attemptId }, { permit: permit(caller, 'jobs.cancel', signal) }));
+    }
+  };
+  const routeOf = pathname => OPERATIONS.find(name => `${INFERENCE_HTTP_PATH}/${name}` === pathname)
+    ?? (jobs && JOB_OPERATIONS.includes(pathname.slice(JOBS_HTTP_PATH.length + 1)) && pathname.startsWith(`${JOBS_HTTP_PATH}/`)
+      ? `jobs.${pathname.slice(JOBS_HTTP_PATH.length + 1)}` : undefined);
+
   async function handle(req, res) {
     let operation;
-    try { operation = OPERATIONS.find(name => `${INFERENCE_HTTP_PATH}/${name}` === new URL(req.url || '/', 'http://localhost').pathname); } catch { operation = null; }
+    try { operation = routeOf(new URL(req.url || '/', 'http://localhost').pathname); } catch { operation = null; }
     try {
       if (!operation) throw fail(404, 'Unsupported API route');
       checkOrigin(req, res);
@@ -264,7 +298,7 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
       if (typeof principal?.subject !== 'string' || !principal.subject || principal.subject.length > 512) throw fail(401, 'Authentication required');
       const caller = callerOf(principal.subject);
       const body = await readBody(req, scope.signal, value => value); scope.signal.throwIfAborted();
-      reading = await operations[operation](caller, body, res, scope.signal);
+      reading = await (operations[operation] ?? jobOperations[operation])(caller, body, res, scope.signal);
     } catch (error) { refuse(res, scope.signal.aborted ? scope.signal.reason : error); }
     // Reading is not a request in progress: it has no deadline, and closing it does not cancel anything.
     finally { scope.finish(); }

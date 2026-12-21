@@ -19,6 +19,7 @@ Outputs: bounded responses, accounting and delivery records.
 - Auth/transport never prove model/scientific validity. Relay acknowledgement proves receipt, not acceptance.
 - Inference requires auth, exact disclosure and accounting; unbilled execution is test-only. Trial reservations survive restarts without issuance.
 - [`inference-api.js`](inference-api.js) serves the [inference API](../packages/reploid/src/inference/CATSCAN.md) over HTTP: runs belong to the authenticated caller, other browser origins are refused unless listed, and an unread run is cancelled.
+- [`jobs/`](jobs/durable-jobs.js) holds durable signed jobs in a private SQLite file ([store](jobs/job-store.js)): `/v1/reploid/jobs/submit|read|cancel` through the inference API when a composer passes `jobs`, and `capabilities` then says `durableJobs`. A job is written as possibly sent before it is sent; a restart resends the same signed bytes, or only the cancellation; nothing is sent past the deadline. No server entry passes `jobs` yet, so no deployment offers it.
 - Fleet credits need bounded debt, same-owner consent, signed work, requester acknowledgement.
 - Recovery binds account/device, input digest and signing identities without replacement inference. Journals omit prompts and preserve uncertainty; signed unmetered cleanup permits fixed terminal formulas only.
 - Only `server/engine/` loads Doppler; other server code asks the [engine interface](../packages/reploid/src/engine/CATSCAN.md) for a capability.

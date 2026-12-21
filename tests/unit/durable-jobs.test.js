@@ -1,0 +1,368 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it } from 'vitest';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { openJobStore } from '../../server/jobs/job-store.js';
+import { createDurableJobs } from '../../server/jobs/durable-jobs.js';
+
+const opened = [];
+afterEach(async () => { for (const close of opened.splice(0)) await close(); });
+
+async function storeFile() {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-jobs-'));
+  opened.push(() => fs.rm(dir, { recursive: true, force: true }));
+  return path.join(dir, 'jobs.sqlite');
+}
+async function open(file) {
+  const store = await openJobStore(file);
+  opened.unshift(() => store.close());
+  return store;
+}
+
+/** A signed-job executor that records what it would send and lets the test settle each handle. */
+function executor({ requesterId = 'key-a', clock } = {}) {
+  const sent = [], handles = [];
+  let jobs = 0;
+  const handle = (kind, envelope, { onUpdate }) => {
+    let settle, fail;
+    const settled = new Promise((resolve, reject) => { settle = resolve; fail = reject; });
+    const entry = { kind, envelope, onUpdate, settle, fail, detached: false, cancelled: false };
+    sent.push([kind, envelope.jobHash]);
+    handles.push(entry);
+    return { settled, detach() { entry.detached = true; fail(Object.assign(Error('detached'), { code: 'DETACHED' })); },
+      cancel() { entry.cancelled = true; sent.push(['cancel', envelope.jobHash]); } };
+  };
+  return { sent, handles, port: {
+    requesterId,
+    validate(request) { if (!request?.text) throw Object.assign(Error('text required'), { status: 400 }); return { text: request.text }; },
+    async prepare({ request }) {
+      jobs++;
+      const jobHash = `hash-${jobs}`;
+      return { jobId: `job-${jobs}`, attemptId: `attempt-${jobs}`, expiresAt: clock.now + 60_000, jobHash, providerId: 'peer-b',
+        envelope: { jobHash, signedBy: requesterId, request } };
+    },
+    dispatch: (envelope, hooks) => handle('job', envelope, hooks),
+    withdraw: (envelope, hooks) => handle('withdraw', envelope, hooks),
+    // A signed ending names the job and the exact update hashes it covers.
+    async verifyTerminal(envelope, end, { updates }) {
+      return end.receipt?.jobHash === envelope.jobHash && JSON.stringify(end.receipt.updates ?? []) === JSON.stringify(updates);
+    }
+  } };
+}
+const tick = () => new Promise(resolve => setTimeout(resolve, 0));
+
+describe('durable jobs on the Node server', () => {
+  it('writes the job as possibly sent before sending it, and the same request returns the same job', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    let stateAtSend = null;
+    const dispatch = ex.port.dispatch;
+    ex.port.dispatch = (envelope, hooks) => { stateAtSend = store.get('job-1'); return dispatch(envelope, hooks); };
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const first = await jobs.submit('ann', { requestId: 'r1', request: { text: 'pack this' } });
+    expect(stateAtSend).toMatchObject({ state: 'running', sent: true });
+    expect(first).toMatchObject({ jobId: 'job-1', attemptId: 'attempt-1', state: 'running', expiresAt: 61_000 });
+    expect(first).not.toHaveProperty('envelope');
+    expect(await jobs.submit('ann', { requestId: 'r1', request: { text: 'pack this' } })).toMatchObject({ jobId: 'job-1' });
+    await expect(jobs.submit('ann', { requestId: 'r1', request: { text: 'other' } })).rejects.toMatchObject({ status: 409, code: 'JOB_REQUEST_CONFLICT' });
+    expect(ex.sent).toEqual([['job', 'hash-1']]);
+  });
+
+  it('answers another caller\'s job as an unknown one, and lists only the caller\'s own', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const { jobId, attemptId } = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    const unknown = { status: 404, code: 'JOB_UNKNOWN' };
+    await expect(jobs.read('bob', { jobId })).rejects.toMatchObject(unknown);
+    await expect(jobs.read('bob', { jobId: 'job-404' })).rejects.toMatchObject(unknown);
+    await expect(jobs.cancel('bob', { jobId, attemptId })).rejects.toMatchObject(unknown);
+    await expect(jobs.read('bob', { jobId: 7 })).rejects.toMatchObject({ status: 400 });
+    expect((await jobs.read('bob')).jobs).toEqual([]);
+    expect((await jobs.read('ann')).jobs.map(job => job.jobId)).toEqual([jobId]);
+  });
+
+  it('keeps a verified result and its receipt, refuses one that does not verify, and the first ending wins', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const good = await jobs.submit('ann', { requestId: 'good', request: { text: 'a' } });
+    const bad = await jobs.submit('ann', { requestId: 'bad', request: { text: 'b' } });
+    ex.handles[0].settle({ status: 'completed', result: { text: 'done' }, receipt: { jobHash: 'hash-1' } });
+    ex.handles[1].settle({ status: 'completed', result: { text: 'forged' }, receipt: { jobHash: 'hash-other' } });
+    await tick(); await tick();
+    expect(await jobs.read('ann', good)).toMatchObject({ state: 'completed', result: { text: 'done' }, receipt: { jobHash: 'hash-1' } });
+    expect(await jobs.read('ann', bad)).toMatchObject({ state: 'failed', reason: 'The ending did not verify', unresolved: true });
+    expect(await jobs.read('ann', bad)).not.toHaveProperty('result');
+    const ended = await jobs.read('ann', good);
+    expect(await jobs.cancel('ann', good)).toEqual(ended);
+    expect(ex.sent.filter(([kind]) => kind === 'cancel')).toEqual([]);
+  });
+
+  it('keeps each update once, and fails a job whose provider rewrites or skips one', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const one = await jobs.submit('ann', { requestId: 'one', request: { text: 'a' } });
+    const two = await jobs.submit('ann', { requestId: 'two', request: { text: 'b' } });
+    const three = await jobs.submit('ann', { requestId: 'three', request: { text: 'c' } });
+    const [a, b, c] = ex.handles;
+    a.onUpdate({ index: 0, hash: 'u0', progress: { step: 1 } });
+    a.onUpdate({ index: 0, hash: 'u0', progress: { step: 1 } });
+    a.onUpdate({ index: 1, hash: 'u1', progress: { step: 2 } });
+    expect(store.get(one.jobId).updates).toEqual(['u0', 'u1']);
+    expect(await jobs.read('ann', one)).toMatchObject({ state: 'running', progress: { step: 2 }, revision: 3 });
+    b.onUpdate({ index: 0, hash: 'u0' }); b.onUpdate({ index: 0, hash: 'changed' });
+    c.onUpdate({ index: 1, hash: 'u1' });
+    expect(await jobs.read('ann', two)).toMatchObject({ state: 'failed', reason: 'The provider sent a conflicting update', unresolved: true });
+    expect(await jobs.read('ann', three)).toMatchObject({ state: 'failed', reason: 'The provider skipped an update' });
+    expect([b.detached, c.detached]).toEqual([true, true]);
+  });
+
+  it('withdraws nothing on an orderly stop, and resumes the same signed bytes once after a restart', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const job = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    ex.handles[0].onUpdate({ index: 0, hash: 'u0' });
+    jobs.close(); store.close();
+    expect(ex.handles[0].detached).toBe(true);
+    expect(ex.sent).toEqual([['job', 'hash-1']]);
+
+    const reopened = await open(file), after = executor({ clock });
+    const again = createDurableJobs({ store: reopened, executor: after.port, now: () => clock.now });
+    again.start();
+    expect(after.sent).toEqual([['job', 'hash-1']]);
+    expect(after.handles[0].envelope).toEqual(ex.handles[0].envelope);
+    after.handles[0].onUpdate({ index: 0, hash: 'u0' });
+    after.handles[0].settle({ status: 'completed', result: { text: 'done' }, receipt: { jobHash: 'hash-1', updates: ['u0'] } });
+    await tick(); await tick();
+    expect(await again.read('ann', job)).toMatchObject({ state: 'completed', attemptId: job.attemptId, receipt: { jobHash: 'hash-1' } });
+    expect(reopened.get(job.jobId).updates).toEqual(['u0']);
+    expect(reopened.recent('ann', 10)).toHaveLength(1);
+  });
+
+  it('treats a stop between recording and sending as possibly sent, and an unsent job as never sent', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const prepared = await ex.port.prepare({ request: { text: 'a' } });
+    const base = { ...prepared, subject: 'ann', digest: 'd', requesterId: 'key-a', createdAt: clock.now };
+    const sentJob = store.insert({ ...base, requestId: 'sent' }).job;
+    store.update(sentJob.jobId, sentJob.revision, { state: 'running', sent: true });
+    const second = await ex.port.prepare({ request: { text: 'b' } });
+    const unsent = store.insert({ ...second, subject: 'ann', digest: 'e', requesterId: 'key-a', createdAt: clock.now, requestId: 'unsent' }).job;
+    store.close();
+
+    const reopened = await open(file), after = executor({ clock });
+    const jobs = createDurableJobs({ store: reopened, executor: after.port, now: () => clock.now });
+    expect(await jobs.cancel('ann', { jobId: unsent.jobId, attemptId: unsent.attemptId })).toMatchObject({ state: 'cancelled' });
+    jobs.start();
+    expect(after.sent).toEqual([['job', 'hash-1']]);
+    expect(reopened.get(sentJob.jobId)).toMatchObject({ state: 'running', sent: true, envelope: sentJob.envelope, expiresAt: sentJob.expiresAt });
+  });
+
+  it('writes a cancellation before sending it, refuses a stale attempt, and after a restart sends only the cancellation', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const job = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    await expect(jobs.cancel('ann', { jobId: job.jobId, attemptId: 'attempt-old' })).rejects.toMatchObject({ status: 409, code: 'JOB_ATTEMPT_STALE' });
+    let stateAtCancel = null;
+    const handleCancel = ex.handles[0];
+    const original = handleCancel.cancelled;
+    expect(original).toBe(false);
+    const cancelling = await jobs.cancel('ann', job);
+    stateAtCancel = store.get(job.jobId).state;
+    expect(cancelling).toMatchObject({ state: 'cancelling' });
+    expect(stateAtCancel).toBe('cancelling');
+    expect(await jobs.cancel('ann', job)).toMatchObject({ state: 'cancelling' });
+    expect(ex.sent).toEqual([['job', 'hash-1'], ['cancel', 'hash-1']]);
+    jobs.close(); store.close();
+
+    const reopened = await open(file), after = executor({ clock });
+    const again = createDurableJobs({ store: reopened, executor: after.port, now: () => clock.now });
+    again.start();
+    expect(after.sent).toEqual([['withdraw', 'hash-1']]);
+    after.handles[0].settle({ status: 'cancelled', receipt: { jobHash: 'hash-1' } });
+    await tick(); await tick();
+    expect(await again.read('ann', job)).toMatchObject({ state: 'cancelled' });
+    expect(await again.read('ann', job)).not.toHaveProperty('unresolved');
+  });
+
+  it('sends nothing for a job past its deadline, says it may have run, and keeps an ended job readable after it', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const done = await jobs.submit('ann', { requestId: 'done', request: { text: 'a' } });
+    const open1 = await jobs.submit('ann', { requestId: 'open', request: { text: 'b' } });
+    ex.handles[0].settle({ status: 'completed', result: { text: 'kept' }, receipt: { jobHash: 'hash-1' } });
+    await tick(); await tick();
+    jobs.close(); store.close();
+
+    clock.now += 120_000;
+    const reopened = await open(file), after = executor({ clock });
+    const again = createDurableJobs({ store: reopened, executor: after.port, now: () => clock.now });
+    again.start();
+    expect(after.sent).toEqual([]);
+    expect(await again.read('ann', open1)).toMatchObject({ state: 'expired', unresolved: true });
+    expect(await again.read('ann', done)).toMatchObject({ state: 'completed', result: { text: 'kept' }, receipt: { jobHash: 'hash-1' } });
+  });
+
+  it('does not resume a job signed with a key this server no longer holds', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const job = await createDurableJobs({ store, executor: ex.port, now: () => clock.now }).submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    store.close();
+    const reopened = await open(file), other = executor({ clock, requesterId: 'key-b' });
+    const jobs = createDurableJobs({ store: reopened, executor: other.port, now: () => clock.now });
+    jobs.start();
+    expect(other.sent).toEqual([]);
+    expect(await jobs.read('ann', job)).toMatchObject({ state: 'interrupted', unresolved: true });
+  });
+
+  it('keeps the store to its owner and fails closed on a full job allowance', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now, maxUnsettledPerSubject: 1 });
+    await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    await expect(jobs.submit('ann', { requestId: 'r2', request: { text: 'b' } })).rejects.toMatchObject({ status: 429 });
+    await expect(jobs.submit('ann', { requestId: 'bad id', request: { text: 'b' } })).rejects.toMatchObject({ status: 400 });
+    await expect(jobs.submit('bob', { requestId: 'r1', request: {} })).rejects.toMatchObject({ status: 400 });
+    await expect(openJobStore('relative.sqlite')).rejects.toThrow(/private job database path/);
+  });
+it('holds the caller to its allowance when jobs arrive together, and identical ones become one job', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now, maxUnsettledPerSubject: 1 });
+    const outcomes = await Promise.allSettled([jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } }),
+      jobs.submit('ann', { requestId: 'r2', request: { text: 'b' } })]);
+    expect(outcomes.map(outcome => outcome.status).sort()).toEqual(['fulfilled', 'rejected']);
+    expect(outcomes.find(outcome => outcome.status === 'rejected').reason).toMatchObject({ status: 429, code: 'JOB_LIMIT' });
+    expect(ex.sent).toHaveLength(1);
+    const same = await Promise.all([jobs.submit('bob', { requestId: 'r1', request: { text: 'c' } }),
+      jobs.submit('bob', { requestId: 'r1', request: { text: 'c' } })]);
+    expect(same[0].jobId).toBe(same[1].jobId);
+    expect(ex.sent).toHaveLength(2);
+  });
+
+  it('keeps to the deadline before every send and at every update and ending', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const prepare = ex.port.prepare;
+    let late = true;
+    ex.port.prepare = async input => { const prepared = await prepare(input); if (late) clock.now = prepared.expiresAt + 1; return prepared; };
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const unsent = await jobs.submit('ann', { requestId: 'late', request: { text: 'a' } });
+    expect(unsent).toMatchObject({ state: 'expired' });
+    expect(unsent).not.toHaveProperty('unresolved');
+    expect(ex.sent).toEqual([]);
+
+    late = false;
+    const sent = await jobs.submit('ann', { requestId: 'sent', request: { text: 'b' } });
+    const completing = await jobs.submit('ann', { requestId: 'completing', request: { text: 'c' } });
+    clock.now = sent.expiresAt + 1;
+    expect(await jobs.cancel('ann', sent)).toMatchObject({ state: 'expired', unresolved: true });
+    ex.handles[1].settle({ status: 'completed', result: { text: 'late' }, receipt: { jobHash: 'hash-3', updates: [] } });
+    ex.handles[0].settle({ status: 'completed', result: { text: 'late' }, receipt: { jobHash: 'hash-2', updates: [] } });
+    await tick(); await tick();
+    expect(await jobs.read('ann', completing)).toMatchObject({ state: 'expired', unresolved: true });
+    expect(await jobs.read('ann', sent)).toMatchObject({ state: 'expired', unresolved: true });
+    expect(await jobs.read('ann', sent)).not.toHaveProperty('result');
+    expect(ex.sent.filter(([kind]) => kind !== 'job')).toEqual([]);
+  });
+
+  it('writes nothing from a host that closed, even when its checks finish after a new host started', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    let release;
+    ex.port.verifyTerminal = () => new Promise(resolve => { release = resolve; });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const job = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    ex.handles[0].onUpdate({ index: 0, hash: 'u0' });
+    ex.handles[0].settle({ status: 'completed', result: { text: 'old' }, receipt: { jobHash: 'hash-1', updates: ['u0'] } });
+    await tick();
+    jobs.close();
+    const fresh = executor({ clock });
+    const again = createDurableJobs({ store, executor: fresh.port, now: () => clock.now });
+    again.start();
+    release(true);
+    ex.handles[0].onUpdate({ index: 0, hash: 'conflicting' });
+    await tick(); await tick();
+    expect(await again.read('ann', job)).toMatchObject({ state: 'running' });
+    await expect(jobs.read('ann', job)).rejects.toMatchObject({ status: 503, code: 'JOB_HOST_CLOSED' });
+    await expect(jobs.cancel('ann', job)).rejects.toMatchObject({ status: 503 });
+    expect(ex.sent).toEqual([['job', 'hash-1']]);
+
+    let signed;
+    fresh.port.prepare = input => new Promise(resolve => { signed = () => resolve(ex.port.prepare(input)); });
+    const pending = again.submit('ann', { requestId: 'r2', request: { text: 'b' } });
+    await tick();
+    again.close();
+    signed();
+    await expect(pending).rejects.toMatchObject({ status: 503 });
+    expect(store.byRequest('ann', 'r2')).toBeNull();
+  });
+
+  it('ends a job its executor could not send, and still resumes the others', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const first = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    const second = await jobs.submit('ann', { requestId: 'r2', request: { text: 'b' } });
+    jobs.close(); store.close();
+    const reopened = await open(file), after = executor({ clock }), errors = [];
+    const dispatch = after.port.dispatch;
+    after.port.dispatch = (envelope, hooks) => { if (envelope.jobHash === 'hash-1') throw Error('no route'); return dispatch(envelope, hooks); };
+    const again = createDurableJobs({ store: reopened, executor: after.port, now: () => clock.now, onError: error => errors.push(error.message) });
+    again.start();
+    expect(await again.read('ann', first)).toMatchObject({ state: 'failed', reason: 'no route', unresolved: true });
+    expect(await again.read('ann', second)).toMatchObject({ state: 'running' });
+    expect(after.sent).toEqual([['job', 'hash-2']]);
+    expect(errors).toEqual(['no route']);
+  });
+
+  it('accepts an ending only when it covers exactly the updates kept, cancellation included', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock });
+    const store = await openJobStore(file);
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const short = await jobs.submit('ann', { requestId: 'short', request: { text: 'a' } });
+    const bare = await jobs.submit('ann', { requestId: 'bare', request: { text: 'b' } });
+    ex.handles[0].onUpdate({ index: 0, hash: 'h0' }); ex.handles[0].onUpdate({ index: 1, hash: 'h1' });
+    jobs.close(); store.close();
+    const reopened = await open(file), after = executor({ clock });
+    const again = createDurableJobs({ store: reopened, executor: after.port, now: () => clock.now });
+    again.start();
+    after.handles[0].onUpdate({ index: 0, hash: 'h0' });
+    after.handles[0].settle({ status: 'completed', result: { text: 'x' }, receipt: { jobHash: 'hash-1', updates: ['h0'] } });
+    after.handles[1].settle({ status: 'cancelled' });
+    await tick(); await tick();
+    expect(await again.read('ann', short)).toMatchObject({ state: 'failed', reason: 'The ending did not verify', unresolved: true });
+    expect(await again.read('ann', bare)).toMatchObject({ state: 'failed', unresolved: true });
+  });
+
+  it('keeps a bounded number of jobs, making room from ended ones past their retention', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now, maxRecords: 1, retentionMs: 1_000 });
+    const first = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    await expect(jobs.submit('bob', { requestId: 'r1', request: { text: 'b' } })).rejects.toMatchObject({ status: 507, code: 'JOB_LIMIT' });
+    await jobs.cancel('ann', first);
+    ex.handles[0].settle({ status: 'cancelled', receipt: { jobHash: 'hash-1' } });
+    await tick(); await tick();
+    await expect(jobs.submit('bob', { requestId: 'r1', request: { text: 'b' } })).rejects.toMatchObject({ status: 507 });
+    clock.now = first.expiresAt + 2_000;
+    const kept = await jobs.submit('bob', { requestId: 'r1', request: { text: 'b' } });
+    expect(kept).toMatchObject({ state: 'running' });
+    expect(store.get(first.jobId)).toBeNull();
+    let bounded = 0;
+    for (let index = 0; index <= 4096; index++) ex.handles[1].onUpdate({ index, hash: `u${index}` }), bounded = index;
+    expect(bounded).toBe(4096);
+    expect(store.get(kept.jobId)).toMatchObject({ state: 'failed', reason: 'The provider sent more than this server keeps' });
+  });
+
+  it('asks permission once the request is valid, and before anything is signed', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock }), asked = [];
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const permit = async details => { asked.push(details); return false; };
+    await expect(jobs.submit('ann', { requestId: 'bad id', request: { text: 'a' } }, { permit })).rejects.toMatchObject({ status: 400 });
+    await expect(jobs.submit('ann', { requestId: 'r1', request: {} }, { permit })).rejects.toMatchObject({ status: 400 });
+    await expect(jobs.submit('ann', { requestId: 'r1', request: { text: 'a', extra: 1 } }, { permit })).rejects.toMatchObject({ status: 403 });
+    expect(asked).toEqual([{ request: { text: 'a' } }]);
+    await expect(jobs.cancel('ann', { jobId: 'job-1', attemptId: 3 }, { permit })).rejects.toMatchObject({ status: 400 });
+    expect(asked).toHaveLength(1);
+    expect(ex.sent).toEqual([]);
+    expect(store.recent('ann', 5)).toEqual([]);
+  });
+});
