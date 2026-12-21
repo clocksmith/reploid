@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 654655,
-      "sha256": "sha256:c1733bca7413d4b7ec521a680c141253f73dfb0f0ea5a23316cfa3bd03e6f3e7"
+      "sha256": "sha256:cd9a8896f68de7f0e7303c9e0f5e45d3bd7b0d6eca4743f4c66fbe82d458e30d"
     },
     {
       "path": "config/module-registry.json",
@@ -2621,7 +2621,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:ee0f9cc5d34e67842dc001f151a6740e79daba6aa18c376a4d67e762717d3ee3"
+      "sha256": "sha256:bb35b984bad4faa0d101ad95235394929d018ea2164394f57c46f39e998a5cb4"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2866,7 +2866,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:7ef6d42423ff33f59bd9c8b4f50a595b118bf28f775a7b58c20da7dc2ffd259a"
+      "sha256": "sha256:24b8d859e67e01b43d50eac5edff0680d80e9b916c4b5e44026f367d42359603"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3335,8 +3335,8 @@
     },
     {
       "path": "pool/operation-room-connect.js",
-      "byteLength": 12074,
-      "sha256": "sha256:71aa48eed93b1aab598e5fa6eba84642d16892af4dcdb26e8db8cbbd8750b629"
+      "byteLength": 13010,
+      "sha256": "sha256:6d64c5d42a83929400e6bbdb6066f66b286f66bdc354aa933a0361e8542099af"
     },
     {
       "path": "pool/operation-room-network.js",
@@ -4411,7 +4411,7 @@
     {
       "path": "ui/react/app.js",
       "byteLength": 916410,
-      "sha256": "sha256:ba2a5dec425069bf29ed44959d3f9427d698a67e1653744e54e12152cd8d8697"
+      "sha256": "sha256:aa5ce702025de3a3a59c4cc546a069413dd3edb94021ec086f16cf117f375a12"
     },
     {
       "path": "ui/react/chunks/AskRoute-WO3JQYFF.js",
@@ -13649,5 +13649,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:931c7c5d59cb01a078beb4f46df1422af6a2b08a91a41739936404aca7f420f8"
+  "bundleHash": "sha256:fe3954abac2c946614da461863a15ceacd5dfca7f518bf174765b76b19ad21f2"
 }
