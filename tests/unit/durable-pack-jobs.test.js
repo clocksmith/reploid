@@ -94,6 +94,12 @@ describe('durable signed Pack jobs on a Node server', () => {
     expect(done.result.assessment.accepted).toBe(true);
     expect(done.receipt.updates.map(update => update.body.status)).toEqual(['partial', 'completed']);
     expect(done).not.toHaveProperty('envelope');
+    // The same requestId, retried after the job's deadline, finds the kept job instead of a refusal.
+    const retried = { ...request, limits: { ...request.limits } };
+    const realNow = Date.now;
+    Date.now = () => request.limits.deadlineAt + 1;
+    try { expect((await host.submit('caller-1', { requestId: 'r1', request: retried })).jobId).toBe(submitted.jobId); }
+    finally { Date.now = realNow; }
     await expect(host.read('caller-2', { jobId: submitted.jobId })).rejects.toMatchObject({ status: 404 });
   });
 
@@ -158,5 +164,47 @@ describe('durable signed Pack jobs on a Node server', () => {
     const forged = { ...ending, result: { ...stored.result, output: { text: 'other', tokenIds: [3] } } };
     await expect(executor.verifyTerminal(stored.envelope, forged, { updates: stored.updates })).rejects.toThrow('verified execution');
     await expect(executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates.slice(1) })).rejects.toThrow('kept updates');
+  });
+
+  it('refuses a request it will not sign with 400 before anything is kept, and fails closed on an unknown ending', async () => {
+    const { request, store, server } = await setup();
+    const { host, executor } = server();
+    for (const bad of [{ ...request, advert: {} }, { ...request, limits: { ...request.limits, deadlineAt: Date.now() + 10 ** 9 } },
+      { ...request, consent: undefined }, { ...request, extra: 1 }]) {
+      await expect(host.submit('caller-1', { requestId: 'bad', request: bad })).rejects.toMatchObject({ status: 400, code: 'JOB_REQUEST_INVALID' });
+    }
+    await expect(host.submit('caller-1', { requestId: 'bad', request: { ...request, comparisonPolicy: { ...request.comparisonPolicy, referenceDigest: 'sha256:' + '0'.repeat(64) } } }))
+      .rejects.toMatchObject({ status: 400 });
+    expect(store.recent('caller-1', 10)).toEqual([]);
+    // A deadline already past is refused when the job would be signed.
+    await expect(host.submit('caller-1', { requestId: 'late', request: { ...request, limits: { ...request.limits, deadlineAt: Date.now() - 1 } } }))
+      .rejects.toMatchObject({ status: 400, message: expect.stringContaining('deadline has passed') });
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'completed', 'completion');
+    const stored = store.get(submitted.jobId);
+    await expect(executor.verifyTerminal(stored.envelope, { status: 'done', result: stored.result, receipt: stored.receipt }, { updates: stored.updates })).resolves.toBe(false);
+  });
+
+  it('refuses a cancellation dated before the job, or whose list is empty, reordered, repeated or altered', async () => {
+    const { f, request, store, server, responses } = await setup();
+    const gate = holdAfterFirst(f);
+    const { host, executor } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    await host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    await until(() => responses.filter(message => message.body.status === 'partial').length === 2, 'replay');
+    gate.resolve();
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'cancellation');
+    const stored = store.get(submitted.jobId), receipt = stored.receipt;
+    const ending = receipt => ({ status: 'cancelled', receipt });
+    await expect(executor.verifyTerminal(stored.envelope, ending(receipt), { updates: stored.updates })).resolves.toBe(true);
+    const [partial] = receipt.updates;
+    const altered = { ...receipt.update, body: { ...receipt.update.body, status: 'completed' } };
+    for (const updates of [[], [receipt.update, partial], [partial, receipt.update, receipt.update], [receipt.update, ...receipt.updates], [partial, altered]]) {
+      await expect(executor.verifyTerminal(stored.envelope, ending({ ...receipt, updates }), { updates: stored.updates })).rejects.toThrow();
+    }
+    const early = { ...receipt.update, createdAt: new Date(Date.parse(stored.envelope.job.createdAt) - 1000).toISOString() };
+    const backdated = { update: early, updates: [...receipt.updates.slice(0, -1), early] };
+    await expect(executor.verifyTerminal(stored.envelope, ending(backdated), { updates: stored.updates })).rejects.toThrow('outside the job');
   });
 });

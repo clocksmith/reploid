@@ -19,6 +19,10 @@ import { createPackRequesterFactory, createPackEpisodeVerifier } from '../../pac
 
 const REQUEST_FIELDS = ['advert', 'model', 'input', 'options', 'limits', 'consent', 'comparisonPolicy', 'reference', 'resources', 'adapterSet'];
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const filled = value => isObject(value) && Object.keys(value).length > 0;
+/** A request this server will not sign is the caller's mistake: 400, with the check that refused it. */
+const refused = error => Object.assign(new Error(String(error?.message || 'The Pack job request is invalid').slice(0, 512)),
+  { status: 400, code: 'JOB_REQUEST_INVALID' });
 
 export function createPackJobExecutor({ identity, bus, models, registry = createPackOperationRegistry(), engineService = null,
   policy = PACK_JOB_POLICY, retryMs, maxDeliveries, onError = () => {} }) {
@@ -71,13 +75,18 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
 
   /** The cancelled ending: each replayed update and the ending are the provider's, in order, after what this server kept. */
   async function verifyCancelled(job, receipt, kept) {
-    requirePackJob(isObject(receipt?.update) && Array.isArray(receipt.updates), 'signed cancellation ending required');
+    requirePackJob(isObject(receipt?.update) && Array.isArray(receipt.updates) && receipt.updates.length > 0, 'signed cancellation ending required');
+    // The list ends with the very ending, frame for frame; every frame before it is checked as a replay.
+    requirePackJob(await hashEvidence(receipt.updates.at(-1)) === await hashEvidence(receipt.update), 'the receipt does not end with its ending');
     const jobPolicy = job.body.intent.jobPolicy ? resolvePackJobPolicy(job.body.intent.jobPolicy) : resolved;
     const requestHash = await hashEvidence(job.body.request);
-    const replayed = receipt.updates.filter(update => update?.messageHash !== receipt.update.messageHash);
+    const replayed = receipt.updates.slice(0, -1);
+    const issuedAt = Date.parse(job.createdAt);
     for (const update of [...replayed, receipt.update]) {
+      const createdAt = Date.parse(update?.createdAt);
+      requirePackJob(Number.isFinite(createdAt) && createdAt >= issuedAt && createdAt <= Date.now(), 'update time outside the job');
       await verifyPackPeerMessage(update, { type: PEER_MESSAGE_TYPES.EXECUTION_RESULT, recipient: job.fromPeerId,
-        sender: job.toPeerId, now: Date.parse(update.createdAt), policy: jobPolicy });
+        sender: job.toPeerId, now: createdAt, policy: jobPolicy });
       requirePackJob(update.body?.schema === PACK_UPDATE_SCHEMA && update.body.jobHash === job.messageHash
         && update.body.requestHash === requestHash && update.expiresAt === job.expiresAt, 'cancellation binding mismatch');
     }
@@ -110,16 +119,25 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
   return Object.freeze({
     requesterId: identity.keyId,
     validate(request) {
-      requirePackJob(isObject(request) && Object.keys(request).every(key => REQUEST_FIELDS.includes(key))
-        && isObject(request.advert) && isObject(request.model) && isObject(request.limits)
-        && Number.isSafeInteger(request.limits.deadlineAt), 'a Pack job request names an advert, a model and bounded limits');
-      return snapshot(request);
+      try {
+        const deadlineAt = request?.limits?.deadlineAt, left = deadlineAt - Date.now();
+        requirePackJob(isObject(request) && Object.keys(request).every(key => REQUEST_FIELDS.includes(key))
+          && filled(request.advert) && filled(request.model) && filled(request.consent) && filled(request.resources)
+          && request.input !== undefined && isObject(request.limits), 'a Pack job request names an advert, a model, input, consent, resources and limits');
+        // A deadline already past is refused when the job would be signed: a retry of a job kept earlier still finds it.
+        requirePackJob(Number.isSafeInteger(deadlineAt) && left <= resolved.limits.maxJobMs, 'a bounded deadline is required');
+        return snapshot(request);
+      } catch (error) { throw refused(error); }
     },
     async prepare({ request }) {
       const { reference = null, ...options } = request;
-      const job = await createPackPeerJob({ ...options, identity, registry, policy });
-      await verifyPackPeerJob(job, { providerId: job.toPeerId, models: pinned, registry, policy });
-      await validateOperationReference({ job, reference, registry });
+      let job;
+      try {
+        requirePackJob(request.limits.deadlineAt > Date.now(), 'the deadline has passed');
+        job = await createPackPeerJob({ ...options, identity, registry, policy });
+        await verifyPackPeerJob(job, { providerId: job.toPeerId, models: pinned, registry, policy });
+        await validateOperationReference({ job, reference, registry });
+      } catch (error) { throw refused(error); }
       const intent = job.body.intent;
       return { jobId: intent.jobId, attemptId: intent.attemptId, expiresAt: intent.limits.deadlineAt, jobHash: job.messageHash,
         providerId: job.toPeerId, envelope: snapshot({ job, reference }) };
@@ -130,7 +148,9 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
       const job = await verifyPackPeerJob(envelope.job, { providerId: envelope.job.toPeerId, models: pinned, registry,
         now: Date.parse(envelope.job.createdAt), allowLegacy: true, policy });
       requirePackJob(job.fromPeerId === identity.keyId, 'the job belongs to another requester');
-      return value?.status === 'cancelled' ? verifyCancelled(job, value.receipt, updates) : verifyCompleted(job, envelope.reference, value, updates);
+      if (value?.status === 'cancelled') return verifyCancelled(job, value.receipt, updates);
+      if (value?.status === 'completed') return verifyCompleted(job, envelope.reference, value, updates);
+      return false;
     }
   });
 }
