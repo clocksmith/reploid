@@ -69,7 +69,7 @@ import {
   shouldHydrateFullManifest
 } from '../../config/boot-seed.js';
 import { DEFAULT_DOPPLER_MODEL_ID } from '../../../shared/config/doppler-local-models.js';
-import { acceptedDopplerBaseParameter } from '../../../shared/config/doppler-asset-base.js';
+import { acceptedPageBuildParameter } from '../../../shared/engine/page.js';
 
 const { handleTestDirectKey, handleTestProxy, handleTestProxyModel, handleTestDirectModel } = createConnectionTestHandlers();
 
@@ -338,7 +338,7 @@ const getRouteHomeConfig = (mode) => ROUTE_HOME_CONFIG[mode] || ROUTE_HOME_CONFI
 const isUsingOwnInference = (state) => state.mode === 'reploid' && state.connectionType === 'direct';
 const shouldSeedDopplerVfs = (state) => state.connectionType === 'browser';
 const getPeerUrl = (options = {}) => createReploidPeerUrl(window.location.pathname, {
-  ...options, dopplerBase: acceptedDopplerBaseParameter(window.location.href)
+  ...options, dopplerBase: acceptedPageBuildParameter(window.location.href)
 });
 const getPeerLaunchUrl = () => getPeerUrl();
 const getFreshPeerLaunchUrl = () => getPeerUrl({ freshIdentity: true });

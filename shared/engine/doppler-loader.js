@@ -8,7 +8,7 @@
  * partitions therefore use its shaders.
  */
 import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL,
-  DOPPLER_TOOLING_URL, DOPPLER_TRAINING_URL } from '../config/doppler-local-models.js';
+  DOPPLER_TOOLING_URL, DOPPLER_TRAINING_URL } from './doppler-urls.js';
 
 const absolute = (path, base = globalThis.location.href) => new URL(path, base).href;
 const moduleUrl = () => globalThis.REPLOID_DOPPLER_MODULE_URL || DOPPLER_MODULE_URL;

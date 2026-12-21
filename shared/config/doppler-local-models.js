@@ -3,28 +3,22 @@
  */
 import chatModels from './chat-models.json' with { type: 'json' };
 import dopplerPackage from './doppler-package.json' with { type: 'json' };
-import { DOPPLER_BROWSER_RELEASE_BASE_URL } from './doppler-asset-base.js';
 
 export const DOPPLER_PACKAGE_NAME = dopplerPackage.name;
 export const DOPPLER_PACKAGE_VERSION = dopplerPackage.version;
 // Browser generation and partitions consume the same integrity-pinned package.
 export const DOPPLER_BROWSER_RUNTIME_VERSION = dopplerPackage.version;
 export const DOPPLER_PACKAGE_SPEC = dopplerPackage.spec;
-export const DOPPLER_PACKAGE_TARBALL_URL = dopplerPackage.resolved;
 export const DOPPLER_PACKAGE_INTEGRITY = dopplerPackage.integrity;
 export const DOPPLER_BROWSER_RELEASE_REF =
   `${DOPPLER_PACKAGE_NAME}@${DOPPLER_BROWSER_RUNTIME_VERSION}`;
-export const DOPPLER_MODULE_URL = `${DOPPLER_BROWSER_RELEASE_BASE_URL}/src/index.js`;
-export const DOPPLER_TRAINING_URL = `${DOPPLER_BROWSER_RELEASE_BASE_URL}/src/training-browser.js`;
-export const DOPPLER_PARTITIONS_MODULE_URL = `/vendor/doppler/${dopplerPackage.version}/src/partitions.js`;
-export const DOPPLER_KERNEL_BASE_URL = `${DOPPLER_BROWSER_RELEASE_BASE_URL}/src/gpu/kernels`;
-export const DOPPLER_TOOLING_URL = `${DOPPLER_BROWSER_RELEASE_BASE_URL}/src/tooling-exports.browser.js`;
-export const DOPPLER_STORAGE_TOOLING_URL =
-  `${DOPPLER_BROWSER_RELEASE_BASE_URL}/src/tooling-exports/storage.js`;
-
-// The rule for where a page may load Doppler from has one owner, next to this catalog.
+// Where the build is served is the engine adapter's (shared/engine/doppler-urls.js). Eleven modules of an image saved from
+// reploid@0.2.14 still import these six from here by name, among them self/providers/doppler-reploid.js,
+// self/infrastructure/doppler-runtime-service.js and self/host/work-partitions.js.
+export { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, DOPPLER_PARTITIONS_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, DOPPLER_TOOLING_URL,
+  DOPPLER_TRAINING_URL } from '../engine/doppler-urls.js';
 export { acceptedDopplerBaseParameter, readStoredDopplerBase, resolveDopplerBrowserAssets,
-  selectDopplerBrowserAssets } from './doppler-asset-base.js';
+  selectDopplerBrowserAssets } from '../engine/doppler-asset-base.js';
 
 export const DEFAULT_DOPPLER_MODEL_ID = 'qwen-3-5-2b-q4k-ef16-af32';
 

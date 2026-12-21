@@ -21,7 +21,8 @@ vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
   } }));
 
 import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
-import { DOPPLER_PARTITIONS_MODULE_URL, LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/engine/doppler-urls.js';
 import { pieceFile } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { browserModelStorage } from '../fixtures/browser-model-storage.js';
 import { sha256Hex } from '../fixtures/weight-supply-room.js';

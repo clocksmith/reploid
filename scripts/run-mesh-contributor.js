@@ -138,7 +138,7 @@ try {
         console.log(encoded); prior = encoded;
         if (!files && state.phase === 'Ready') {
           const memory = await page.evaluate(async () => {
-            const { DOPPLER_PARTITIONS_MODULE_URL } = await import('/config/doppler-local-models.js');
+            const { DOPPLER_PARTITIONS_MODULE_URL } = await import('/engine/doppler-urls.js');
             return (await import(DOPPLER_PARTITIONS_MODULE_URL)).inspectDeviceMemory();
           });
           console.log(JSON.stringify({ event: 'resident-ready', memory, modelRequests }));

@@ -93,6 +93,7 @@ const SHARED_NODES = Object.freeze({
   'pool/reputation.js': ['Hosted services', 'the pool reputation records the coordinator writes'],
   'pool/adapter-canary-publication.js': ['Hosted services', 'signed adapter canary publications the coordinator checks'],
   'host/earning/client.js': ['Hosted services', 'the client of its earning routes'],
+  'config/doppler-asset-base.js': ['Engine adapter', 'the old path of its address rule, which images saved from reploid@0.2.14 import'],
   'config/ordered-participation.json': ['Browser tab host', 'ordered participation limits and the tab storage names they use'],
   'infrastructure/search-response.js': ['Library', 'the environment-neutral reader of search provider replies'],
   'capabilities/communication/chosen-server.js': ['Node server', 'the page address that names a Node server for Zero, X and Poolday to ask'],

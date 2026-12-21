@@ -6,7 +6,7 @@ import path from 'node:path';
 import os from 'node:os';
 import * as installed from 'dopplerx/partitions';
 import pin from '../../shared/config/doppler-package.json' with { type: 'json' };
-import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 const archive = path.resolve(`deploy/artifacts/${pin.name}-${pin.version}.tgz`);

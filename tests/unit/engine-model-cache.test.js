@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { pathToFileURL } from 'node:url';
 import { createModelAcquisition, loadModelCache, retainedModelSource } from '../../shared/host/model-acquisition.js';
 import { defineEngine } from '../../packages/reploid/src/engine/index.js';
-import { DOPPLER_STORAGE_TOOLING_URL } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_STORAGE_TOOLING_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 const hash = 'a'.repeat(64);

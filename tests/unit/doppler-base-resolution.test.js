@@ -5,7 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, resolveDopplerBrowserAssets } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL } from '../../shared/engine/doppler-urls.js';
+import { resolveDopplerBrowserAssets } from '../../shared/engine/doppler-asset-base.js';
 import { createReploidPeerUrl } from '../../shared/instance.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -207,7 +208,7 @@ describe('Other Doppler base readers', () => {
   });
 
   it('a peer URL carries a base only when the current page accepts it', async () => {
-    const { acceptedDopplerBaseParameter } = await import('../../shared/config/doppler-local-models.js');
+    const { acceptedDopplerBaseParameter } = await import('../../shared/engine/doppler-asset-base.js');
     const peerBase = href => {
       window.happyDOM.setURL(href);
       const url = createReploidPeerUrl('/x', { dopplerBase: acceptedDopplerBaseParameter(href) });
@@ -254,6 +255,7 @@ describe('Other Doppler base readers', () => {
     // Before the application, the page fetches only the address rules: no model catalog.
     const imports = file => [...readRepoFile(file).matchAll(/^(?:import|export) [^;]*? from '([^']+)';/gm)].map(match => match[1]);
     expect(imports('shared/engine/page.js')).toEqual(['./doppler-page.js']);
-    expect(imports('shared/engine/doppler-page.js')).toEqual(['../config/doppler-asset-base.js']);
+    expect(imports('shared/engine/doppler-page.js')).toEqual(['./doppler-asset-base.js', './doppler-asset-base.js']);
+    expect(readRepoFile('shared/engine/doppler-asset-base.js')).not.toMatch(/doppler-local-models|chat-models/);
   });
 });

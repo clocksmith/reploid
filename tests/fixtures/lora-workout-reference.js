@@ -1,6 +1,6 @@
 // These functions execute on the coordinator's isolated qualification page.
 export async function encodeTrainingTickets(rows) {
-  const { DOPPLER_MODULE_URL } = await import('/config/doppler-local-models.js');
+  const { DOPPLER_MODULE_URL } = await import('/engine/doppler-urls.js');
   const policy = await (await fetch('/config/lora-training.json')).json();
   const baseUrl = new URL(policy.modelPath, location.origin);
   const { Tokenizer } = await import(new URL('inference/tokenizer.js', new URL(DOPPLER_MODULE_URL, location.href)));
@@ -28,7 +28,7 @@ export async function encodeTrainingTickets(rows) {
 // Keep the two differently worded sequences independent. Concatenating them changes
 // causal attention. Here both gradients use the same local GPU and optimizer checkpoint.
 export async function trainTicketReference({ rounds, adapter }) {
-  const { DOPPLER_TRAINING_URL } = await import('/config/doppler-local-models.js');
+  const { DOPPLER_TRAINING_URL } = await import('/engine/doppler-urls.js');
   const policy = await (await fetch('/config/lora-training.json')).json();
   const api = await import(DOPPLER_TRAINING_URL);
   const modelUrl = new URL(policy.modelPath, location.origin).href;

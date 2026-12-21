@@ -4,7 +4,7 @@ import path from 'node:path';
 /** Read-only snapshots of the exact installed runtime in each executor page. */
 export async function inspectExecutorMemory(page) {
   return page.evaluate(async () => {
-    const { DOPPLER_PARTITIONS_MODULE_URL } = await import('/config/doppler-local-models.js');
+    const { DOPPLER_PARTITIONS_MODULE_URL } = await import('/engine/doppler-urls.js');
     return (await import(DOPPLER_PARTITIONS_MODULE_URL)).inspectDeviceMemory();
   });
 }

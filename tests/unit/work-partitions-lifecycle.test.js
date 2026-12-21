@@ -8,6 +8,8 @@ const ports = vi.hoisted(() => ({
 }));
 vi.mock('../../shared/config/doppler-local-models.js', () => ({
   DOPPLER_BROWSER_RUNTIME_VERSION: '0.6.31',
+}));
+vi.mock('../../shared/engine/doppler-urls.js', () => ({
   DOPPLER_MODULE_URL: 'dopplerx/host',
   DOPPLER_PARTITIONS_MODULE_URL: 'dopplerx/partitions',
   DOPPLER_KERNEL_BASE_URL: '/vendor/doppler/0.6.31/src/gpu/kernels',

@@ -2,7 +2,7 @@
 /**
  * Only an engine adapter may load Doppler (INTENT.md, Nodes). This check fails when
  *   - a file outside ADAPTERS names a `dopplerx` module in an import, import() or resolve(), or
- *   - a file outside ADAPTERS reads a browser URL of a Doppler module and is not in the frozen list, or
+ *   - a file outside ADAPTERS and ADDRESSES reads a browser URL of a Doppler module and is not in the frozen list, or
  *   - the frozen list names a file that no longer does, so the list only shrinks.
  *
  * Usage: node scripts/verify-engine-boundary.mjs [--write]
@@ -16,16 +16,40 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = 'scripts/engine-boundary.json';
 export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'server/engine/doppler-gpu-needs.js',
   'shared/engine/doppler-loader.js', 'shared/engine/doppler-page.js', 'shared/engine/doppler-pool-loader.js', 'packages/engine-doppler/src/index.js']);
+// The engine's address rule and addresses: they may name where Doppler is served, and may not load it.
+export const ADDRESSES = Object.freeze(['shared/engine/doppler-asset-base.js', 'shared/engine/doppler-urls.js']);
+// Old paths that images saved from reploid@0.2.14 still import by name. Each may forward exactly these address names
+// from the engine, without an alias; any other use of an address in the file still counts.
+export const FORWARDS = Object.freeze({
+  'shared/config/doppler-asset-base.js': { from: '../engine/doppler-asset-base.js', names: ['DOPPLER_BROWSER_RELEASE_BASE_URL'] },
+  'shared/config/doppler-local-models.js': { from: '../engine/doppler-urls.js', names: ['DOPPLER_KERNEL_BASE_URL', 'DOPPLER_MODULE_URL',
+    'DOPPLER_PARTITIONS_MODULE_URL', 'DOPPLER_STORAGE_TOOLING_URL', 'DOPPLER_TOOLING_URL', 'DOPPLER_TRAINING_URL'] }
+});
+const FORWARD = /^export\s*\{([^}]*)\}\s*from\s*(['"])([^'"\n]+)\2;?/gm;
 const MODULE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bresolve\(\s*)(['"])dopplerx(?:\/[^'"\n]*)?\1/;
 // Any constant or global that names where Doppler is served, whatever its prefix.
 const BROWSER_URL = /DOPPLER_[A-Z_]*(?:URL|BASE_PATH__)(?![A-Za-z0-9_])/;
 const SKIPPED = /^shared\/vendor\/|\/react\/|\.d\.ts$/;
 
+/** `text` without the forwarding statements FORWARDS allows `file`. */
+export function withoutForwards(file, text) {
+  const allowed = FORWARDS[file];
+  if (!allowed) return text;
+  return text.replace(FORWARD, (statement, list, quote, from) => {
+    const names = list.split(',').map(name => name.trim()).filter(Boolean);
+    const plain = names.every(name => /^[A-Za-z_$][\w$]*$/.test(name));
+    return from === allowed.from && plain && names.filter(name => BROWSER_URL.test(name)).every(name => allowed.names.includes(name))
+      ? '' : statement;
+  });
+}
+
 /** `{ modules, browserUrls }`: files outside the adapters that load Doppler, from `[file, text]` pairs. */
 export function engineBoundary(files) {
   const outside = files.filter(([file]) => !ADAPTERS.includes(file) && !SKIPPED.test(file));
-  const matching = pattern => outside.filter(([, text]) => pattern.test(text)).map(([file]) => file).sort();
-  return { modules: matching(MODULE), browserUrls: matching(BROWSER_URL) };
+  const modules = outside.filter(([, text]) => MODULE.test(text)).map(([file]) => file).sort();
+  const browserUrls = outside.filter(([file, text]) => !ADDRESSES.includes(file) && BROWSER_URL.test(withoutForwards(file, text)))
+    .map(([file]) => file).sort();
+  return { modules, browserUrls };
 }
 
 /** Problems between what was found and the frozen browser list; empty when they agree. */

@@ -2,7 +2,9 @@
  * Chooses the Doppler build a page runs before its application loads. It imports only the address rules
  * (doppler-asset-base.js), so the page fetches nothing else first. The loaders in doppler-loader.js read what it sets.
  */
-import { readStoredDopplerBase, resolveDopplerBrowserAssets, selectDopplerBrowserAssets } from '../config/doppler-asset-base.js';
+import { readStoredDopplerBase, resolveDopplerBrowserAssets, selectDopplerBrowserAssets } from './doppler-asset-base.js';
+
+export { acceptedDopplerBaseParameter } from './doppler-asset-base.js';
 
 /** Applies the page's dopplerBase parameter and saved base to `target`, the page's window. */
 export function chooseDopplerPageBuild({ pageUrl = globalThis.location.href, openStorage = () => globalThis.localStorage, target = globalThis } = {}) {

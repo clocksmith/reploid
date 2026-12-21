@@ -23,7 +23,8 @@ async function preparePhysicalResident() {
   }
   const { createWorkResidentProvider } = await import('../../shared/providers/work-resident-provider.js');
   const { createReploidDopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');
-  const { DOPPLER_MODULE_URL, DOPPLER_PACKAGE_VERSION } = await import('../../shared/config/doppler-local-models.js');
+  const { DOPPLER_PACKAGE_VERSION } = await import('../../shared/config/doppler-local-models.js');
+  const { DOPPLER_MODULE_URL } = await import('../../shared/engine/doppler-urls.js');
   const { default: profile } = await import('../../shared/config/work-profile.json', { with: { type: 'json' } });
   const { createHttpArtifactStorageContext } = await import(new URL('./storage/artifact-storage-context.js', new URL(DOPPLER_MODULE_URL, location.href)).href);
   const baseUrl = new URL('/weights/', location.href).href;

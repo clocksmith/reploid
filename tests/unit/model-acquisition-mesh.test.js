@@ -9,7 +9,8 @@ vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
   openBrowserAcquisitionBudget: async () => { throw Object.assign(Error('No allowance'), { code: 'CUSTODY_BUDGET_MISSING' }); }
 }));
 import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
-import { DOPPLER_MODULE_URL, LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
+import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_MODULE_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 afterEach(() => { vi.unstubAllGlobals(); ports.retained.mockReset(); ports.retained.mockResolvedValue(null); });
 

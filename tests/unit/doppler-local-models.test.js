@@ -8,16 +8,13 @@ import {
   DOPPLER_BROWSER_RUNTIME_VERSION,
   DOPPLER_PACKAGE_NAME,
   DOPPLER_PACKAGE_VERSION,
-  DOPPLER_KERNEL_BASE_URL,
-  DOPPLER_MODULE_URL,
-  DOPPLER_STORAGE_TOOLING_URL,
-  DOPPLER_TOOLING_URL,
   LOCAL_DOPPLER_MODELS,
   buildDefaultLocalDopplerModelConfig,
   buildLocalDopplerModelConfig,
   getDefaultLocalDopplerModel,
   getLocalDopplerModel
 } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, DOPPLER_TOOLING_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 describe('local Doppler model contract', () => {

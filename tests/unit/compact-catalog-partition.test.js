@@ -10,7 +10,7 @@ import * as native from 'dopplerx/partitions';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createWorkPartitionPlan, selectPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import { readNativeModelConfiguration } from '../../server/native-model-config.js';
-import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
 // The browser copy is the vendored tree the page serves for the pinned Doppler version.

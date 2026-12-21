@@ -213,7 +213,7 @@ async function browserArmEval({ arm, model, prompts, maxTokens, vendor, concurre
   const { openWorkProvider } = await import('/shared/providers/work-provider.js');
   const { createReploidDopplerRuntimeService } = await import('/shared/infrastructure/doppler-runtime-service.js');
   const { retainedModelSource } = await import('/shared/host/model-acquisition.js');
-  const { DOPPLER_MODULE_URL } = await import('/shared/config/doppler-local-models.js');
+  const { DOPPLER_MODULE_URL } = await import('/shared/engine/doppler-urls.js');
 
   const probe = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
   const info = probe?.info;

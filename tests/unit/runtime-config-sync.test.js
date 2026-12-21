@@ -3,16 +3,8 @@ import {
   projectWranglerRuntimeVars,
   synchronizeRuntimeConfig
 } from '../../scripts/sync-runtime-config.js';
-import {
-  DOPPLER_KERNEL_BASE_URL,
-  DOPPLER_MODULE_URL,
-  DOPPLER_STORAGE_TOOLING_URL,
-  DOPPLER_PACKAGE_INTEGRITY,
-  DOPPLER_PACKAGE_TARBALL_URL,
-  DOPPLER_PACKAGE_SPEC,
-  DOPPLER_PACKAGE_VERSION,
-  DOPPLER_BROWSER_RUNTIME_VERSION
-} from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_PACKAGE_INTEGRITY, DOPPLER_PACKAGE_SPEC, DOPPLER_PACKAGE_VERSION, DOPPLER_BROWSER_RUNTIME_VERSION } from '../../shared/config/doppler-local-models.js';
+import { DOPPLER_KERNEL_BASE_URL, DOPPLER_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL, DOPPLER_PACKAGE_TARBALL_URL } from '../../shared/engine/doppler-urls.js';
 
 const createFixture = () => ({
   poolConfig: {

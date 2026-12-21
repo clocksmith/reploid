@@ -67,7 +67,7 @@ async function browserArm({ arm, model, prompts, maxTokens, warmGeneration, vend
   let retained;
   if (intervention !== 'warm-generation') {
     const { prepareRetainedArm } = await import('/diagnostics/inkling-browser-prefetch.js');
-    const { DOPPLER_MODULE_URL } = await import('/shared/config/doppler-local-models.js');
+    const { DOPPLER_MODULE_URL } = await import('/shared/engine/doppler-urls.js');
     retained = await prepareRetainedArm({ model, sourceBase, seed, intervention, quota, candidate: arm === 'candidate',
       pipeline: intervention === 'wasm-verification' && arm === 'candidate',
       runtimeRoot: new URL(DOPPLER_MODULE_URL, globalThis.location.href) });
@@ -170,7 +170,7 @@ export async function launchFreshChromium({ launch, allocate, remove, onFailure 
 
 async function verificationOnlyArm({ arm, model, intervention, quota, seedMode }) {
   const { prepareRetainedArm } = await import('/diagnostics/inkling-browser-prefetch.js');
-  const { DOPPLER_MODULE_URL } = await import('/shared/config/doppler-local-models.js');
+  const { DOPPLER_MODULE_URL } = await import('/shared/engine/doppler-urls.js');
   const retained = await prepareRetainedArm({ arm, model, intervention, quota, seedMode, candidate: arm === 'candidate', seed: true,
     sourceBase: new URL('/weights/', globalThis.location.href), runtimeRoot: new URL(DOPPLER_MODULE_URL, globalThis.location.href) });
   const source = retained.source;

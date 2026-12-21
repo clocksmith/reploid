@@ -1,4 +1,4 @@
-import { DOPPLER_PARTITIONS_MODULE_URL } from '/config/doppler-local-models.js';
+import { DOPPLER_PARTITIONS_MODULE_URL } from '/engine/doppler-urls.js';
 const runtime = await import(DOPPLER_PARTITIONS_MODULE_URL);
 import { createSigningIdentity } from '/vendor/reploid/artifacts/identity.js';
 import { createMeshPeerIdentity } from '/vendor/reploid/mesh/peer-identity.js';

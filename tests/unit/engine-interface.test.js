@@ -125,6 +125,34 @@ describe('the engine boundary check', () => {
     ])).toEqual({ modules: ['server/a.js', 'server/b.js', 'server/c.js'], browserUrls: ['apps/e.js', 'apps/f.html', 'self/g.js'] });
   });
 
+  it('lets the address owners name addresses and the old paths forward exactly their names, and nothing more', () => {
+    const forward = "export { DOPPLER_MODULE_URL, DOPPLER_TOOLING_URL } from '../engine/doppler-urls.js';\n";
+    expect(engineBoundary([
+      ['shared/engine/doppler-urls.js', 'export const DOPPLER_MODULE_URL = x;'],
+      ['shared/engine/doppler-asset-base.js', "import('dopplerx'); export const DOPPLER_BROWSER_RELEASE_BASE_URL = x;"],
+      ['shared/config/doppler-local-models.js', forward],
+      ['shared/config/doppler-asset-base.js', "export { DOPPLER_BROWSER_RELEASE_BASE_URL, readStoredDopplerBase } from '../engine/doppler-asset-base.js';"]
+    ])).toEqual({ modules: ['shared/engine/doppler-asset-base.js'], browserUrls: [] });
+    const counted = text => engineBoundary([['shared/config/doppler-local-models.js', text]]).browserUrls;
+    expect(counted(forward + 'const at = DOPPLER_MODULE_URL;')).toEqual(['shared/config/doppler-local-models.js']);
+    expect(counted("export { DOPPLER_MODULE_URL as moduleUrl } from '../engine/doppler-urls.js';")).toHaveLength(1);
+    expect(counted("export { DOPPLER_PACKAGE_TARBALL_URL } from '../engine/doppler-urls.js';")).toHaveLength(1);
+    expect(counted("export { DOPPLER_MODULE_URL } from './elsewhere.js';")).toHaveLength(1);
+    expect(engineBoundary([['apps/h.js', forward]]).browserUrls).toEqual(['apps/h.js']);
+  });
+
+  it('forwards from the catalog the six addresses reploid@0.2.14 read there, with the same values', async () => {
+    const pin = (await import('../../shared/config/doppler-package.json', { with: { type: 'json' } })).default;
+    const catalog = await import('../../shared/config/doppler-local-models.js');
+    const base = `/vendor/doppler/${pin.version}`;
+    expect({ ...catalog, LOCAL_DOPPLER_MODELS: undefined }).toMatchObject({ DOPPLER_MODULE_URL: `${base}/src/index.js`,
+      DOPPLER_TRAINING_URL: `${base}/src/training-browser.js`, DOPPLER_PARTITIONS_MODULE_URL: `${base}/src/partitions.js`,
+      DOPPLER_KERNEL_BASE_URL: `${base}/src/gpu/kernels`, DOPPLER_TOOLING_URL: `${base}/src/tooling-exports.browser.js`,
+      DOPPLER_STORAGE_TOOLING_URL: `${base}/src/tooling-exports/storage.js` });
+    expect(catalog.DOPPLER_PACKAGE_TARBALL_URL).toBeUndefined();
+    expect((await import('../../shared/config/doppler-asset-base.js')).DOPPLER_BROWSER_RELEASE_BASE_URL).toBe(base);
+  });
+
   it('fails on a new user and on a stale line', () => {
     expect(compareEngineBoundary({ modules: [], browserUrls: ['new.js'] }, ['old.js'])).toHaveLength(2);
     expect(compareEngineBoundary({ modules: [], browserUrls: ['old.js'] }, ['old.js'])).toEqual([]);

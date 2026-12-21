@@ -11,8 +11,7 @@ import {
   getCurrentReploidSessionStorage as getScopedSessionStorage,
   getCurrentReploidStorage as getScopedLocalStorage
 } from '../../shared/instance.js';
-import { acceptedDopplerBaseParameter } from '../../shared/config/doppler-asset-base.js';
-import { choosePageBuild } from '../../shared/engine/page.js';
+import { acceptedPageBuildParameter, choosePageBuild } from '../../shared/engine/page.js';
 
 const BUILD_VERSION = '2026091901';
 const IMPORTMAP_ID = 'reploid-doppler-importmap';
@@ -134,7 +133,7 @@ const installRuntimeGlobals = () => {
   window.REPLOID_VFS_VERSION = window.REPLOID_BUILD_VERSION;
   window.getReploidInstanceId = () => getCurrentReploidInstanceLabel();
   window.createReploidPeerUrl = (pathname = window.location.pathname, options = {}) => createReploidPeerUrl(pathname, {
-    ...options, dopplerBase: acceptedDopplerBaseParameter(window.location.href)
+    ...options, dopplerBase: acceptedPageBuildParameter(window.location.href)
   });
 
   window.getExecutionLimits = () => {

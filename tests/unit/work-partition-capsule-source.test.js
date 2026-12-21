@@ -14,6 +14,8 @@ vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
 vi.mock('../../shared/config/doppler-local-models.js', async original => ({
   findCatalogModel: (await original()).findCatalogModel,
   LOCAL_DOPPLER_MODELS: ports.models, DOPPLER_BROWSER_RUNTIME_VERSION: '0.6.27',
+}));
+vi.mock('../../shared/engine/doppler-urls.js', () => ({
   DOPPLER_PARTITIONS_MODULE_URL: 'dopplerx/partitions', DOPPLER_KERNEL_BASE_URL: '/kernels',
   DOPPLER_STORAGE_TOOLING_URL: 'dopplerx/tooling/storage',
   DOPPLER_MODULE_URL: '/vendor/doppler/0.6.27/src/index.js',
