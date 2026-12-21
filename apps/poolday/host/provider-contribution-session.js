@@ -1,10 +1,10 @@
-import { observeWithTimeout as withTimeout } from '../pool/observation-timeout.js';
+import { observeWithTimeout as withTimeout } from '../../../shared/pool/observation-timeout.js';
 import { createDopplerRuntime } from '../pool/doppler-runtime.js';
 import { createProviderClient } from '../pool/provider-client.js';
-import { createPeerProviderNode } from '../pool/peer-room.js';
+import { createPeerProviderNode } from '../../../shared/pool/peer-room.js';
 import { createPublishedAdapterPeerFetcher, createPublishedAdapterOriginFetcher, listFetchableAdapterPublications } from '../../../shared/pool/adapter-registry.js';
 import { adapterRequirementFromPublication } from '../../../shared/pool/adapter-publication.js';
-import { listPolicies } from '../pool/policy-router.js';
+import { listPolicies } from '../../../shared/pool/policy-router.js';
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { getPoolRtcConfig } from '../../../shared/pool/rtc-config.js';

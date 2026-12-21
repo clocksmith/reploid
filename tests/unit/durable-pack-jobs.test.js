@@ -11,7 +11,7 @@ import { openJobStore } from '../../server/jobs/job-store.js';
 import { createDurableJobs } from '../../server/jobs/durable-jobs.js';
 import { createPackJobExecutor } from '../../server/jobs/pack-executor.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
-import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
+import { createPackPeerProvider } from '../../shared/pool/peer-pack-provider.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
 
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };

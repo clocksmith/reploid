@@ -11,13 +11,13 @@ import { operationFixture, operationCapabilities, operationResources, packPeerId
 import fifthDefinition from '../fixtures/pack-operation-fifth.json' with { type: 'json' };
 import poolConfig from '../../shared/pool/pool-config.json' with { type: 'json' };
 import { createPackOperationRegistry, PACK_OPERATION_IMPLEMENTATIONS } from '../../shared/pool/pack-operation-adapters.js';
-import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
+import { createPackPeerProvider } from '../../shared/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
 import { createPackPeerJob, createPackProviderAdvert, verifyPackPeerJob, signPackPeerMessage, verifyPackPeerMessage, PACK_CANCEL_SCHEMA, PACK_UPDATE_SCHEMA, packJobBytes } from '../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { createDopplerChoiceScoringAdapter } from '../../packages/engine-doppler/src/index.js';
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
-import { runPeerOperationJob, resumePeerOperationJob } from '../../apps/poolday/pool/peer-room.js';
+import { runPeerOperationJob, resumePeerOperationJob } from '../../shared/pool/peer-room.js';
 
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 // Under a parallel run the first update of a held job can take longer than `until` waits.
@@ -661,7 +661,7 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
     const ports = await import('../../shared/pool/peer-pack-job.js');
     const acceptance = await import('../../shared/pool/operation-acceptance.js');
     const policyPorts = await import('../../shared/pool/peer-pack-job-policy.js');
-    const operation = await import('../../apps/poolday/pool/pack-operation.js');
+    const operation = await import('../../shared/pool/pack-operation.js');
     const { DopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');
     const { createPackPeerRequester: create } = createPackRequesterFactory({ ...acceptance, ...policyPorts, PEER_MESSAGE_TYPES,
       createPackOperationRegistry, snapshot: operation.snapshotPackOperationData, assertPackOperationEvent: operation.assertPackOperationEvent,

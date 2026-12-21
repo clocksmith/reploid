@@ -1,8 +1,8 @@
 /** Exact signed-operation connection and reconnection lifecycle. */
 
 import { snapshotPackOperationData } from './pack-operation.js';
-import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
-import { verifyPackPeerJob } from '../../../shared/pool/peer-pack-job.js';
+import { PACK_JOB_POLICY, resolvePackJobPolicy } from './peer-pack-job-policy.js';
+import { verifyPackPeerJob } from './peer-pack-job.js';
 
 export async function runPeerOperationJob({ requesterClient, request, providerAdverts, connectTransport, signal = null,
   onPartial = null, onPrepared = null, onError = () => {}, registry, policy }) {

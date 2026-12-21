@@ -3,7 +3,7 @@ import { openPeerPackCheckpoints } from '../../../shared/infrastructure/pack-tra
 import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
 import { createPeerPackArtifactStore } from '../../../shared/pool/peer-pack-custody.js';
 import { assertPackSession } from '../../../shared/pool/executable-pack.js';
-import { runPackOperation, snapshotPackOperationData } from './pack-operation.js';
+import { runPackOperation, snapshotPackOperationData } from '../../../shared/pool/pack-operation.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
 
 export async function openPeerPack({ authorization, index, inventories, requesterPrivateKey, requestChunk,

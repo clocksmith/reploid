@@ -37,7 +37,7 @@ import {
   callDopplerSequence,
   reduceDopplerSequenceResult,
   sequenceMethodName
-} from './sequence-result.js';
+} from '../../../shared/pool/sequence-result.js';
 import {
   adapterRequirementFromPack,
   verifyAdapterPack

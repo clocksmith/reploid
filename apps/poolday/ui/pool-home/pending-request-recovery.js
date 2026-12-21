@@ -2,7 +2,7 @@
  * @fileoverview Recovery of an in-flight public sequence request after a reload or history
  * navigation in the same room and relay, within a bounded time.
  */
-import { FASTEST_RECEIPT_POLICY_ID } from '../../pool/policy-router.js';
+import { FASTEST_RECEIPT_POLICY_ID } from '../../../../shared/pool/policy-router.js';
 import { SEQUENCE_PUBLIC_SENSITIVITY } from '../../../../shared/pool/sequence-workload.js';
 import { getPeerRelayMode, getPeerRoomId } from '../../host/product-context.js';
 import { pageIdentityNavigationType } from './page-identity.js';

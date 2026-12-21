@@ -5,7 +5,7 @@ import {
   deriveAdapterLifecycle,
   evaluateProviderRouteCandidate,
   sealArtifactRouteDecision
-} from '../../apps/poolday/pool/artifact-router.js';
+} from '../../shared/pool/artifact-router.js';
 import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 
 const hash = (character) => `sha256:${character.repeat(64)}`;

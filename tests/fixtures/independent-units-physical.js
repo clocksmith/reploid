@@ -3,7 +3,7 @@ import { start, storagePolicy } from './independent-units-browser.js';
 import { openPackReleaseCheckpoints } from '../../shared/infrastructure/pack-release-storage.js';
 import { prepareLocalPackRelease } from '../../shared/pool/pack-release-policy.js';
 import { hashDopplerEvidence, assertPackSession } from '../../shared/pool/executable-pack.js';
-import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
+import { runPackOperation } from '../../shared/pool/pack-operation.js';
 import { packPeerModel } from '../../shared/pool/peer-pack-job.js';
 import { openCapsule } from '/src/client/doppler-api.browser.js';
 import { getCapsuleIdentity } from '/src/capsule.js';

@@ -1,11 +1,11 @@
 import type { DocumentSearchState, DocumentModels, DocumentSearchResult, DocumentCorpus } from './document-search.js';
-import type { LocalPackExecutor } from './local-pack-executor.js';
+import type { LocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
 import type { PackPeerLimits, PackProviderAdvertBody, SignedPackPeerMessage } from '../../../shared/pool/peer-pack-job.js';
 import type { WorkRequirements } from '../../../shared/pool/peer-capabilities.js';
 import type { JsonValue } from '../../../shared/pool/pack-operation-adapters.js';
 import type { PackPeerModel } from '../../../shared/pool/peer-pack-job.js';
 import type { PackPeerJobResult } from './peer-pack-requester.js';
-import type { runPeerOperationJob } from './peer-room.js';
+import type { runPeerOperationJob } from '../../../shared/pool/peer-room.js';
 export interface DocumentOperationNetwork {
   describe(options: { model: PackPeerModel }): Promise<{ readonly adverts: readonly SignedPackPeerMessage<PackProviderAdvertBody>[]; readonly resources: WorkRequirements['resources']; readonly limits: PackPeerLimits }>;
   run(options: Pick<Parameters<typeof runPeerOperationJob>[0], 'request' | 'providerAdverts' | 'signal'>): Promise<PackPeerJobResult>;

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import { createDocumentAssistant } from '../../apps/poolday/pool/document-delegation.js';
-import { createLocalPackExecutor } from '../../apps/poolday/pool/local-pack-executor.js';
+import { createLocalPackExecutor } from '../../shared/pool/local-pack-executor.js';
 import { createPackProviderAdvert, packPeerModel } from '../../shared/pool/peer-pack-job.js';
 import { createDocumentPackFixture } from '../fixtures/document-packs.js';
 import { operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';

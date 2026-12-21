@@ -7,7 +7,7 @@
 import { createPoolIdentity } from '../../../../shared/pool/identity.js';
 import { LAUNCH_MODEL, getEnabledPoolModelContract, getPoolModelWorkload, listPoolModels } from '../../../../shared/pool/model-contract.js';
 import { PARTICIPATION_MODES, readParticipationPreferences } from '../../../../shared/pool/participation-profile.js';
-import { listPolicies } from '../../pool/policy-router.js';
+import { listPolicies } from '../../../../shared/pool/policy-router.js';
 import { compactHash } from '../../ui/pool-home/view-markup.js';
 import { policyLabel } from './run-result.js';
 

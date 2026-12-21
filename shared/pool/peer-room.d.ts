@@ -1,7 +1,7 @@
-import type { JsonValue, PackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
-import type { CurrentPackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
-import type { PackPeerJobBody, PackProviderAdvertBody, SignedPackPeerMessage, createPackPeerJob } from '../../../shared/pool/peer-pack-job.js';
-import type { PackPeerBus, PackPeerJobResult, PackPeerRequester, PackPeerRequesterOptions, PackPeerRunCallbacks, PackPeerRunInput } from './peer-pack-requester.js';
+import type { JsonValue, PackOperationRegistry } from './pack-operation-adapters.js';
+import type { CurrentPackJobPolicy } from './peer-pack-job-policy.js';
+import type { PackPeerJobBody, PackProviderAdvertBody, SignedPackPeerMessage, createPackPeerJob } from './peer-pack-job.js';
+import type { PackPeerBus, PackPeerJobResult, PackPeerRequester, PackPeerRequesterOptions, PackPeerRunCallbacks, PackPeerRunInput } from '../../apps/poolday/pool/peer-pack-requester.js';
 export interface PeerOperationRequesterClient {
   createPeerOperationJob(options: Omit<Parameters<typeof createPackPeerJob>[0], 'identity'>): Promise<SignedPackPeerMessage<PackPeerJobBody>>;
   createPeerPackRequester(options: Omit<PackPeerRequesterOptions, 'identity'>): PackPeerRequester | Promise<PackPeerRequester>;
@@ -33,22 +33,22 @@ export const DEFAULT_PEER_ROOM_ID: string;
 export interface PeerRoomActivity { status: string; phase: string; roomId: string; [detail: string]: unknown }
 export interface PeerRoomOptions {
   roomId?: string;
-  roomBusFactory?: typeof import('../../../shared/pool/peer-rendezvous.js').createBroadcastPeerRoomBus;
+  roomBusFactory?: typeof import('./peer-rendezvous.js').createBroadcastPeerRoomBus;
   relayAckSigner?: ((message: unknown) => unknown | Promise<unknown>) | null;
   onActivity?: ((event: PeerRoomActivity) => void) | null;
   rtcConfigProvider?: ((...args: unknown[]) => RTCConfiguration | Promise<RTCConfiguration>) | null;
 }
 export interface PeerJobOptions extends PeerRoomOptions {
-  requesterClient: Pick<ReturnType<typeof import('./requester-client.js').createRequesterClient>,
+  requesterClient: Pick<ReturnType<typeof import('../../apps/poolday/pool/requester-client.js').createRequesterClient>,
     'createPeerJobIntent' | 'createPeerSequencePayload' | 'createPeerPromptPayload'> & Partial<Pick<
-      ReturnType<typeof import('./requester-client.js').createRequesterClient>, 'createPeerReceiptAcceptance' | 'createPeerLedgerEvents'>>;
+      ReturnType<typeof import('../../apps/poolday/pool/requester-client.js').createRequesterClient>, 'createPeerReceiptAcceptance' | 'createPeerLedgerEvents'>>;
   prompt?: string; sequence?: string; sequenceRequest?: Readonly<Record<string, JsonValue>> | null;
   policyId?: string; modelRequirements?: Readonly<Record<string, JsonValue>>;
   generationConfig?: Readonly<Record<string, JsonValue>>; maxPointSpend?: number | null;
   discoveryWindowMs?: number; sessionAcceptWindowMs?: number; receiptWindowMs?: number;
   queueWindowMs?: number; transportConnectWindowMs?: number; promptDispatchConcurrency?: number | null;
   knownProviderAdverts?: readonly Readonly<Record<string, unknown>>[];
-  requesterTransportFactory?: typeof import('../../../shared/pool/p2p-transport.js').createP2PRequesterTransport;
+  requesterTransportFactory?: typeof import('./p2p-transport.js').createP2PRequesterTransport;
 }
 export interface PeerJobResult {
   transport: 'webrtc_peer_room'; roomId: string; intentHash: string; outputText: string; tokenIds: number[];
@@ -60,8 +60,8 @@ export interface PeerJobResult {
 }
 export function runPeerJob(options: PeerJobOptions): Promise<PeerJobResult>;
 export interface PeerProviderNodeOptions extends PeerRoomOptions {
-  providerClient: Pick<ReturnType<typeof import('./provider-client.js').createProviderClient>, 'createPeerProviderAdvert' | 'executePeerAssignment'>;
-  providerTransportFactory?: typeof import('../../../shared/pool/p2p-transport.js').createP2PProviderTransport;
+  providerClient: Pick<ReturnType<typeof import('../../apps/poolday/pool/provider-client.js').createProviderClient>, 'createPeerProviderAdvert' | 'executePeerAssignment'>;
+  providerTransportFactory?: typeof import('./p2p-transport.js').createP2PProviderTransport;
   advertIntervalMs?: number; maxActiveSessions?: number; maxQueuedSessions?: number;
 }
 export interface PeerProviderNode {

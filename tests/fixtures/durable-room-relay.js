@@ -51,7 +51,7 @@ import { openDurablePackJobs } from '../../server/jobs/compose.js';
 import { openDirectRoom } from '../../server/pool/direct-room.js';
 import { DIRECT_RTC_CONFIG } from '../../server/native-rtc-auto.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
-import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
+import { createOperationRoomProvider } from '../../shared/pool/operation-room-network.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 
 const [role, roomId, providerId, resumedJobId, cancelledAttemptId] = process.argv.slice(2);

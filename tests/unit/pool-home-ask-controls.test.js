@@ -27,9 +27,9 @@ const adapterRegistryMocks = vi.hoisted(() => ({
   createPublishedAdapterOriginFetcher: vi.fn(() => vi.fn())
 }));
 
-vi.mock('../../apps/poolday/pool/peer-room.js', () => peerRoomMocks);
+vi.mock('../../shared/pool/peer-room.js', () => peerRoomMocks);
 const localExecutorMocks = vi.hoisted(() => ({ run: vi.fn(), close: vi.fn(async () => {}), cancel: vi.fn() }));
-vi.mock('../../apps/poolday/pool/local-pack-executor.js', () => ({ createLocalPackExecutor: () => localExecutorMocks }));
+vi.mock('../../shared/pool/local-pack-executor.js', () => ({ createLocalPackExecutor: () => localExecutorMocks }));
 vi.mock('../../shared/pool/adapter-registry.js', async (importOriginal) => ({
   ...(await importOriginal()),
   ...adapterRegistryMocks

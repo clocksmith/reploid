@@ -32,7 +32,7 @@ import {
 } from '../../../../shared/pool/model-contract.js';
 import {
   hashSequenceFloat32Values
-} from '../sequence-result.js';
+} from '../../../../shared/pool/sequence-result.js';
 
 const verifyPublishedSequenceEvidence = async (evidence, record, reasons) => {
   if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) {

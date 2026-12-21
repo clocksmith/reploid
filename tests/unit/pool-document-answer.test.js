@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { inspectDocumentAnswer } from '../../apps/poolday/pool/document-answer.js';
 import { createDocumentSearch } from '../../apps/poolday/pool/document-search.js';
-import { createLocalPackExecutor } from '../../apps/poolday/pool/local-pack-executor.js';
+import { createLocalPackExecutor } from '../../shared/pool/local-pack-executor.js';
 import { createDocumentPackFixture } from '../fixtures/document-packs.js';
 import policy from '../../apps/poolday/pool/document-search-policy.json' with { type: 'json' };
 

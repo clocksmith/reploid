@@ -2,7 +2,7 @@
  * @fileoverview Room-scoped persistence adapter for Poolday UI records.
  */
 
-import { DEFAULT_PEER_ROOM_ID } from '../../pool/peer-room.js';
+import { DEFAULT_PEER_ROOM_ID } from '../../../../shared/pool/peer-room.js';
 import {
   POOLDAY_PEER_LEDGER_STORAGE_KEY,
   POOLDAY_RECEIPT_LEDGER_LIMIT,

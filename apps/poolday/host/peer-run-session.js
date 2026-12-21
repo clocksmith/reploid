@@ -1,5 +1,5 @@
-import { createLocalPackExecutor } from '../pool/local-pack-executor.js';
-import { runPeerJob } from '../pool/peer-room.js';
+import { createLocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
+import { runPeerJob } from '../../../shared/pool/peer-room.js';
 import { createRequesterClient } from '../pool/requester-client.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
@@ -7,7 +7,7 @@ import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { getPoolRtcConfig } from '../../../shared/pool/rtc-config.js';
 import { normalizeSequenceInput } from '../../../shared/pool/sequence-workload.js';
-import { FASTEST_RECEIPT_POLICY_ID } from '../pool/policy-router.js';
+import { FASTEST_RECEIPT_POLICY_ID } from '../../../shared/pool/policy-router.js';
 import { getPeerRoomId, getPeerRoomBusFactory, getPeerRelayMode } from './product-context.js';
 import { getPeerExecutionConfig, getPeerReceiptWindowMs } from './peer-execution-config.js';
 const errorString = error => String(error?.message || error?.error || error || 'Unknown error');

@@ -1,9 +1,9 @@
 /** One exact model/pack/adapter predicate for discovery, planning and admission.
  * Policy acceptance and runtime-profile verification remain separate gates.
  */
-import { executablePacksMatch } from '../../../shared/pool/executable-pack.js';
-import { modelSupportsPoolWorkload, POOLDAY_MODEL_WORKLOADS } from '../../../shared/pool/model-contract.js';
-import { modelSupportsAdapterRequirement } from '../../../shared/pool/adapter-pack.js';
+import { executablePacksMatch } from './executable-pack.js';
+import { modelSupportsPoolWorkload, POOLDAY_MODEL_WORKLOADS } from './model-contract.js';
+import { modelSupportsAdapterRequirement } from './adapter-pack.js';
 
 export function providerModelMatches(model, requirements, workload = requirements?.workload ?? POOLDAY_MODEL_WORKLOADS.sequenceEmbedding) {
   if (!model || !requirements) return false;

@@ -1,7 +1,7 @@
 
 import { getPeerRoomId, getPeerRelayMode } from '../../host/product-context.js';
 import { LAUNCH_MODEL, getEnabledPoolModelContract } from '../../../../shared/pool/model-contract.js';
-import { FASTEST_RECEIPT_POLICY_ID, getPolicy } from '../../pool/policy-router.js';
+import { FASTEST_RECEIPT_POLICY_ID, getPolicy } from '../../../../shared/pool/policy-router.js';
 
 export const describeSelectedRun = ({
   policyId,

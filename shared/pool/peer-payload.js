@@ -2,8 +2,8 @@
  * @fileoverview Assignment-bound input payload creation and validation.
  */
 
-import { hashJson, sha256Hex } from '../../../shared/pool/inference-receipt.js';
-import { POOLDAY_MODEL_WORKLOADS } from '../../../shared/pool/model-contract.js';
+import { hashJson, sha256Hex } from './inference-receipt.js';
+import { POOLDAY_MODEL_WORKLOADS } from './model-contract.js';
 import {
   P2P_PAYLOAD_TYPES,
   createP2PPayload,
@@ -14,8 +14,8 @@ import {
   isSequenceWorkload,
   normalizeSequenceInput,
   validateSequenceRequest
-} from '../../../shared/pool/sequence-workload.js';
-import { requirePeerString } from '../../../shared/pool/peer-protocol.js';
+} from './sequence-workload.js';
+import { requirePeerString } from './peer-protocol.js';
 
 export async function createPeerPromptPayload({ assignment, prompt, fromPeerId, toPeerId } = {}) {
   const resolvedPrompt = requirePeerString(prompt, 'prompt');

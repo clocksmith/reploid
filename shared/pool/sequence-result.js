@@ -2,13 +2,13 @@
  * @fileoverview Fail-closed reduction of Doppler biological-sequence outputs.
  */
 
-import { hashJson, sha256Hex } from '../../../shared/pool/inference-receipt.js';
-import { dopplerSequenceMethod, encodeSequenceWithDopplerSession } from '../../../shared/vendor/engine-doppler/session.js';
+import { hashJson, sha256Hex } from './inference-receipt.js';
+import { dopplerSequenceMethod, encodeSequenceWithDopplerSession } from '../vendor/engine-doppler/session.js';
 import {
   SEQUENCE_RESULT_SCHEMA,
   SEQUENCE_WORKLOADS,
   sequenceAlphabetFromDoppler
-} from '../../../shared/pool/sequence-workload.js';
+} from './sequence-workload.js';
 
 export const sequenceMethodName = dopplerSequenceMethod;
 

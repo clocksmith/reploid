@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, expect, it, vi } from 'vitest';
-import { observeWithTimeout } from '../../apps/poolday/pool/observation-timeout.js';
+import { observeWithTimeout } from '../../shared/pool/observation-timeout.js';
 import { getPeerExecutionConfig } from '../../apps/poolday/host/peer-execution-config.js';
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });

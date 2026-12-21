@@ -18,7 +18,7 @@ import path from 'node:path';
 import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 import { createInMemoryPeerRoomBusNetwork } from '../../shared/pool/peer-rendezvous.js';
-import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
+import { createOperationRoomProvider } from '../../shared/pool/operation-room-network.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
 
 const RTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;

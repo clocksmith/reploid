@@ -24,10 +24,10 @@ import orderedPolicy from '../../../shared/config/ordered-participation.json' wi
 import { startSwarmAutoconnect } from './swarm-autoconnect.js';
 import swarmPolicy from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { createOperationParticipation } from '../pool/operation-participation.js';
-import { createOperationRoomNetwork } from '../pool/operation-room-network.js';
+import { createOperationRoomNetwork } from '../../../shared/pool/operation-room-network.js';
 import { createRequesterClient } from '../pool/requester-client.js';
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
-import { createLocalPackExecutor } from '../pool/local-pack-executor.js';
+import { createLocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
 import { createDocumentAssistant } from '../pool/document-delegation.js';
 import poolConfiguration from '../../../shared/pool/pool-config.json' with { type: 'json' };
 import { createComputerPreferences } from './computer-preferences.js';

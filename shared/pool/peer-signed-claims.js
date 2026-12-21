@@ -1,16 +1,16 @@
-import { hashJson, sha256Hex } from "../../../shared/pool/inference-receipt.js";
+import { hashJson, sha256Hex } from "./inference-receipt.js";
 import {
   DETERMINISTIC_GENERATION_CONFIG,
   FASTEST_RECEIPT_POLICY_ID,
   POOL_CONFIG_VERSION,
   getPolicy
-} from '../../../shared/pool/config.js';
+} from './config.js';
 import { validatePooldayPolicyClasses } from './policy-router.js';
 
-import { buildLaunchModelRequirements, buildLaunchProviderModel, getPoolModelWorkload, validateLaunchModelRequirement, validateProviderModelContract } from "../../../shared/pool/model-contract.js";
+import { buildLaunchModelRequirements, buildLaunchProviderModel, getPoolModelWorkload, validateLaunchModelRequirement, validateProviderModelContract } from "./model-contract.js";
 
-import { verifyPoolIdentityClaims } from '../../../shared/pool/identity-claims.js';
-import { createAdapterUseApproval, validatePublishedAdapterRequirement } from "../../../shared/pool/adapter-publication.js";
+import { verifyPoolIdentityClaims } from './identity-claims.js';
+import { createAdapterUseApproval, validatePublishedAdapterRequirement } from "./adapter-publication.js";
 
 import {
   SEQUENCE_PUBLIC_SENSITIVITY,
@@ -18,11 +18,11 @@ import {
   normalizeSequenceInput,
   normalizeSequenceRequest,
   validateSequenceRequest
-} from '../../../shared/pool/sequence-workload.js';
+} from './sequence-workload.js';
 
-import { PEER_MESSAGE_TYPES, createSignedPeerMessage, requirePeerString as requireString } from "../../../shared/pool/peer-protocol.js";
+import { PEER_MESSAGE_TYPES, createSignedPeerMessage, requirePeerString as requireString } from "./peer-protocol.js";
 
-import { peerIdForMessage } from "../../../shared/pool/peer-planning.js";
+import { peerIdForMessage } from "./peer-planning.js";
 
 export async function createSignedJobIntent({
   requesterId,

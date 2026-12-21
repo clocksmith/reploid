@@ -1,8 +1,8 @@
-import { canonicalize, hashJson } from "../../../shared/pool/inference-receipt.js";
-import { FASTEST_RECEIPT_POLICY_ID, POOL_CONFIG_VERSION, getPolicy } from "../../../shared/pool/config.js";
+import { canonicalize, hashJson } from "./inference-receipt.js";
+import { FASTEST_RECEIPT_POLICY_ID, POOL_CONFIG_VERSION, getPolicy } from "./config.js";
 
-import { sealPeerAssignmentIdentity } from '../../../shared/pool/peer-assignment.js';
-import { LAUNCH_MODEL, POOLDAY_MODEL_WORKLOADS, exactModelContractKey, getEnabledPoolModelContract, getPoolModelExecutionMode, modelSupportsPoolWorkload } from "../../../shared/pool/model-contract.js";
+import { sealPeerAssignmentIdentity } from './peer-assignment.js';
+import { LAUNCH_MODEL, POOLDAY_MODEL_WORKLOADS, exactModelContractKey, getEnabledPoolModelContract, getPoolModelExecutionMode, modelSupportsPoolWorkload } from "./model-contract.js";
 import { advertSupportsModel } from './peer-model-match.js';
 import {
   compareProviderRouteCandidates,
@@ -11,13 +11,13 @@ import {
 } from './artifact-router.js';
 import {
   PARTICIPATION_CAPABILITIES
-} from '../../../shared/pool/participation-profile.js';
+} from './participation-profile.js';
 
-import { verifyAdapterUseApproval } from "../../../shared/pool/adapter-publication.js";
+import { verifyAdapterUseApproval } from "./adapter-publication.js";
 
-import { isSequenceWorkload } from "../../../shared/pool/sequence-workload.js";
+import { isSequenceWorkload } from "./sequence-workload.js";
 
-import { PEER_MESSAGE_TYPES, verifyPeerMessage } from "../../../shared/pool/peer-protocol.js";
+import { PEER_MESSAGE_TYPES, verifyPeerMessage } from "./peer-protocol.js";
 
 import {
   agreementFieldForIntent,
@@ -28,7 +28,7 @@ import {
   peerIdForMessage,
   providerAssignmentLimits,
   selectRuntimeCompatibleAdverts
-} from '../../../shared/pool/peer-planning.js';
+} from './peer-planning.js';
 
 import { verifyPeerRoleClaims } from "./peer-signed-claims.js";
 

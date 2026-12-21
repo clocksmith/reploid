@@ -7,7 +7,7 @@ import {
   sha256Hex
 } from '../../shared/pool/inference-receipt.js';
 import { buildLaunchProviderModel, LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
-import { P2P_PAYLOAD_TYPES } from '../../apps/poolday/pool/p2p-payload.js';
+import { P2P_PAYLOAD_TYPES } from '../../shared/pool/p2p-payload.js';
 import { createProviderClient } from '../../apps/poolday/pool/provider-client.js';
 import { createRequesterClient } from '../../apps/poolday/pool/requester-client.js';
 import {
@@ -19,7 +19,7 @@ import {
 import {
   createPeerProviderNode,
   runPeerJob as executePeerJob
-} from '../../apps/poolday/pool/peer-room.js';
+} from '../../shared/pool/peer-room.js';
 import {
   buildRuntimeProfile,
   hashRuntimeProfile

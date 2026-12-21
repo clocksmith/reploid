@@ -1,4 +1,7 @@
-import { DEFAULT_PEER_ROOM_ID } from '../pool/peer-room.js';
+import { DEFAULT_PEER_ROOM_ID } from '../../../shared/pool/peer-room.js';
+
+// The default room, for product screens that name it (apps/poolday-ui imports only Poolday's own modules).
+export { DEFAULT_PEER_ROOM_ID };
 import { createPeerRoomBusFactory } from '../../../shared/pool/peer-rendezvous.js';
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';

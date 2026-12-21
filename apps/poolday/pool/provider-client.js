@@ -24,18 +24,18 @@ import {
   PARTICIPATION_CAPABILITIES,
   participationAllows
 } from '../../../shared/pool/participation-profile.js';
-import { listPolicies } from './policy-router.js';
+import { listPolicies } from '../../../shared/pool/policy-router.js';
 import { collectRuntimeProfile } from './runtime-profile.js';
 import {
   createSignedProviderAdvert,
   validateInputPayloadForAssignment
-} from './peer-control-plane.js';
+} from '../../../shared/pool/peer-control-plane.js';
 import { isSequenceWorkload, normalizeSequenceInput } from '../../../shared/pool/sequence-workload.js';
 import {
   buildAssignmentCommitmentPayload,
   buildAssignmentRevealPayload
-} from './p2p-payload.js';
-import { createPackPeerProvider } from './peer-pack-provider.js';
+} from '../../../shared/pool/p2p-payload.js';
+import { createPackPeerProvider } from '../../../shared/pool/peer-pack-provider.js';
 import { getRingPhaseProtocol } from '../../../shared/pool/config.js';
 
 export function createProviderClient({

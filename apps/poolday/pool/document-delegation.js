@@ -2,7 +2,7 @@ import { verifyPackPeerEpisode } from './peer-pack-episode.js';
 /** Product workflow. The network port receives only the reviewed public task. */
 import config from '../../../shared/pool/pool-config.json' with { type: 'json' };
 import { createDocumentSearch } from './document-search.js';
-import { snapshotPackOperationData as snapshot } from './pack-operation.js';
+import { snapshotPackOperationData as snapshot } from '../../../shared/pool/pack-operation.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { packPeerModel, planPackPeerProviders } from '../../../shared/pool/peer-pack-job.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';

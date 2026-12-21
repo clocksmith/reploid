@@ -2,12 +2,12 @@
  * @fileoverview Ledger-event creation and deterministic projection for Poolday peers.
  */
 
-import { getLedgerReasons } from '../../../shared/pool/config.js';
+import { getLedgerReasons } from './config.js';
 import {
   PEER_MESSAGE_TYPES,
   createSignedPeerMessage,
   requirePeerString
-} from '../../../shared/pool/peer-protocol.js';
+} from './peer-protocol.js';
 
 export async function createPeerLedgerEvents({
   agreement,

@@ -1,7 +1,7 @@
 /** Synthetic vectors, actual signed jobs and native IndexedDB. No model qualification. */
 import { openIndependentUnitJournal, createIndependentUnitCoordinator } from '@reploid/core/jobs';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
-import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
+import { createPackPeerProvider } from '../../shared/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
 import { createPackPeerJob, packPeerModel } from '../../shared/pool/peer-pack-job.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';

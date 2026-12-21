@@ -1,13 +1,13 @@
-import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
-import { PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
+import { DopplerRuntimeService } from '../infrastructure/doppler-runtime-service.js';
+import { PEER_MESSAGE_TYPES } from './peer-protocol.js';
 import { createLocalPackExecutor } from './local-pack-executor.js';
-import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
+import { createPackOperationRegistry } from './pack-operation-adapters.js';
 import { snapshotPackOperationData as snapshot, assertPackOperationEvent, createPackOperationStream } from './pack-operation.js';
-import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
-import { openPackJobJournal, createPackProviderFactory } from '../../../packages/reploid/src/mesh/jobs/index.js';
-import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
+import { hashDopplerEvidence } from './executable-pack.js';
+import { openPackJobJournal, createPackProviderFactory } from '../../packages/reploid/src/mesh/jobs/index.js';
+import { PACK_JOB_POLICY, resolvePackJobPolicy } from './peer-pack-job-policy.js';
 import { PACK_JOB_SCHEMA, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, packJobBytes,
-  requirePackJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage, packPeerModel, createPackProviderAdvert } from '../../../shared/pool/peer-pack-job.js';
+  requirePackJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage, packPeerModel, createPackProviderAdvert } from './peer-pack-job.js';
 
 // Host-owned policy and operation contracts; behavior lives in the package.
 export const { createPackPeerProvider } = createPackProviderFactory({ engineService: DopplerRuntimeService, PEER_MESSAGE_TYPES, createLocalPackExecutor, createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashEvidence: hashDopplerEvidence, openPackJobJournal, PACK_JOB_POLICY, resolvePackJobPolicy, PACK_JOB_SCHEMA, PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, packJobBytes, requirePackJob, verifyPackPeerJob, verifyPackPeerMessage, signPackPeerMessage, packPeerModel, createPackProviderAdvert });

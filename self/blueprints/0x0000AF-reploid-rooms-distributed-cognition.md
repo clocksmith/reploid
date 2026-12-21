@@ -18,7 +18,7 @@ This is a Proposed design note. No module implements the room protocol it descri
 
 It overlaps existing code and documents, which remain the authority for what runs today:
 
-- [`apps/poolday/pool/peer-room.js`](../../apps/poolday/pool/peer-room.js): requester room discovery, peer assignment planning and receipt agreement for Poolday jobs.
+- [`shared/pool/peer-room.js`](../../shared/pool/peer-room.js): requester room discovery, peer assignment planning and receipt agreement for Poolday jobs.
 - [`packages/reploid/src/transport/room.js`](../../packages/reploid/src/transport/room.js): the swarm transport that selects BroadcastChannel or WebRTC for room messages.
 - [`docs/archive/room-1-pilot-charter.md`](../../docs/archive/room-1-pilot-charter.md): the archived Room-1 research pilot charter (protein annotation adjudication).
 

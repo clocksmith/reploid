@@ -21,7 +21,7 @@ import { verifyReceipt } from '../../shared/pool/sdk.js';
 import {
   DETERMINISTIC_GENERATION_CONFIG,
   validatePolicyRequest
-} from '../../apps/poolday/pool/policy-router.js';
+} from '../../shared/pool/policy-router.js';
 import { validateJobRequest } from '../../server/pool/policy-router.js';
 import { createPoolStore } from '../../server/pool/store.js';
 import {
@@ -33,7 +33,7 @@ import {
   createPeerControlPlane,
   createSignedPeerMessage,
   verifyPeerMessage
-} from '../../apps/poolday/pool/peer-control-plane.js';
+} from '../../shared/pool/peer-control-plane.js';
 import { verifyModelArtifactPackage } from '../../shared/pool/model-artifacts.js';
 import {
   REPUTATION_EVENT_TYPES,

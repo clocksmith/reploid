@@ -3,8 +3,8 @@ import { canonicalize, hashJson, sha256Hex, buildPoolReceipt, signProviderReceip
 import { createSignedPeerMessage, verifyPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { sealPeerAssignmentIdentity } from '../../../shared/pool/peer-assignment.js';
 import { exactModelContractKey } from '../../../shared/pool/model-contract.js';
-import { evaluateProviderRouteCandidate, compareProviderRouteCandidates, sealArtifactRouteDecision } from './artifact-router.js';
-import { receiptMatchesAssignment } from './peer-agreement.js';
+import { evaluateProviderRouteCandidate, compareProviderRouteCandidates, sealArtifactRouteDecision } from '../../../shared/pool/artifact-router.js';
+import { receiptMatchesAssignment } from '../../../shared/pool/peer-agreement.js';
 import { assertPackExecutionEvidence, hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { FORECAST_WORKLOAD, validateForecastModelContract, validateForecastValues, validateForecastCosts } from '../../../shared/pool/forecast-workload.js';
 

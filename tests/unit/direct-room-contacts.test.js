@@ -16,7 +16,7 @@ import { createPoolSdk } from '../../shared/pool/sdk.js';
 import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
 import net from 'node:net';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
-import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
+import { createOperationRoomProvider } from '../../shared/pool/operation-room-network.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
 
 const RTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;

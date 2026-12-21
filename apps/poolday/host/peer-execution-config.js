@@ -1,5 +1,5 @@
-import timing from '../config/peer-timing.json' with { type: 'json' };
-import { DETERMINISTIC_GENERATION_CONFIG } from '../pool/policy-router.js';
+import timing from '../../../shared/config/peer-timing.json' with { type: 'json' };
+import { DETERMINISTIC_GENERATION_CONFIG } from '../../../shared/pool/policy-router.js';
 import { getPeerRelayMode } from './product-context.js';
 
 // Generic SDK budgets and product relay profiles are deliberately distinct. Resolve

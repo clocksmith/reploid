@@ -1,9 +1,8 @@
 import * as context from '../../../../../poolday/host/product-context.js';
-import * as peerRoom from '../../../../../poolday/pool/peer-room.js';
 import { changesAwaitingReview } from '../../../../../poolday/host/decisions/settings.js';
 
 const { getPeerRoomId } = context as unknown as { readonly getPeerRoomId: () => string };
-const { DEFAULT_PEER_ROOM_ID } = peerRoom as unknown as { readonly DEFAULT_PEER_ROOM_ID: string };
+const { DEFAULT_PEER_ROOM_ID } = context as unknown as { readonly DEFAULT_PEER_ROOM_ID: string };
 
 /** The address of another product route in this room (shell-view.js roomHref). */
 function roomHref(path: string): string {

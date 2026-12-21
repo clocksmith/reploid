@@ -4,7 +4,7 @@ import { resolveDopplerExecutionContract } from '../../shared/config/doppler-exe
 /** Synthetic operation outputs for protocol tests, never model qualification. */
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
-import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
+import { runPackOperation } from '../../shared/pool/pack-operation.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 
 export async function packPeerIdentity() {

@@ -1,13 +1,13 @@
 /** Requester room discovery, planning and receipt agreement; compatibility entry point. */
 import timing from '../config/peer-timing.json' with { type: 'json' };
 
-import { createP2PRequesterTransport } from "../../../shared/pool/p2p-transport.js";
+import { createP2PRequesterTransport } from "./p2p-transport.js";
 import {
   createBroadcastPeerRoomBus
-} from '../../../shared/pool/peer-rendezvous.js';
+} from './peer-rendezvous.js';
 import { P2P_PAYLOAD_TYPES, createP2PPayload, validateP2PPayload } from "./p2p-payload.js";
 import { buildPeerAssignmentPlan, buildPeerReceiptAgreement } from "./peer-control-plane.js";
-import { getPolicy } from '../../../shared/pool/config.js';
+import { getPolicy } from './config.js';
 import { advertSupportsModel } from './peer-model-match.js';
 
 import { PEER_ROOM_VERSION, DEFAULT_PEER_ROOM_ID, DEFAULT_DISCOVERY_WINDOW_MS, DEFAULT_RECEIPT_WINDOW_MS, DEFAULT_QUEUE_WINDOW_MS, DEFAULT_PROVIDER_SESSION_SETTLE_MS, DEFAULT_PROVIDER_ADVERT_SETTLE_MS, DEFAULT_ADAPTIVE_RING_ADVERT_SETTLE_MS, MIN_DISCOVERY_EXECUTION_MARGIN_MS, makeId, connectPeerTransport, resolvePromptDispatchConcurrency, openPeerRoomBus, postRoomMessage, createRoomSignaling, createPeerPlanError, createPeerAcceptanceError, createPeerReceiptAgreementError, waitForProviderAdverts, waitForRunAccepted } from "./peer-room-support.js";

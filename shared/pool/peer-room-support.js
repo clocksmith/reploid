@@ -4,10 +4,10 @@ import { observeWithTimeout as withTimeout } from './observation-timeout.js';
 
 import {
   createBroadcastPeerRoomBus
-} from '../../../shared/pool/peer-rendezvous.js';
+} from './peer-rendezvous.js';
 
-export { PEER_ROOM_VERSION, postRoomMessage } from '../../../shared/pool/room-signaling.js';
-import { PEER_ROOM_VERSION, postRoomMessage, createRoomSignaling as createSharedRoomSignaling } from '../../../shared/pool/room-signaling.js';
+export { PEER_ROOM_VERSION, postRoomMessage } from './room-signaling.js';
+import { PEER_ROOM_VERSION, postRoomMessage, createRoomSignaling as createSharedRoomSignaling } from './room-signaling.js';
 
 export const DEFAULT_PEER_ROOM_ID = 'reploid-default';
 

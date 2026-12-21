@@ -11,7 +11,7 @@ import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { validateWorkRequirements } from '../../../shared/pool/peer-capabilities.js';
 import { resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
 import { verifyPackPeerEpisode } from '../pool/peer-pack-episode.js';
-import { snapshotPackOperationData as snapshot } from '../pool/pack-operation.js';
+import { snapshotPackOperationData as snapshot } from '../../../shared/pool/pack-operation.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 

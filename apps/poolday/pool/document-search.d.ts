@@ -1,5 +1,5 @@
 import type { JsonValue } from '../../../shared/pool/pack-operation-adapters.js';
-import type { LocalPackExecutor } from './local-pack-executor.js';
+import type { LocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
 import type { PackPeerModel } from '../../../shared/pool/peer-pack-job.js';
 type JsonObject = Readonly<Record<string, JsonValue>>;
 export interface DocumentModels {

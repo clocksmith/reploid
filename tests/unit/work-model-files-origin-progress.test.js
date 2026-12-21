@@ -165,7 +165,7 @@ it('an origin fetch with no allowance (weight supply\'s piece path) also fails o
 });
 
 it('keeps the no-progress limit separate from the channel timeout and from Ask\'s queue window', async () => {
-  const timing = (await import('../../apps/poolday/config/peer-timing.json', { with: { type: 'json' } })).default;
+  const timing = (await import('../../shared/config/peer-timing.json', { with: { type: 'json' } })).default;
   expect(Number.isSafeInteger(policy.originIdleTimeoutMs) && policy.originIdleTimeoutMs > 0).toBe(true);
   expect(Object.keys(policy.channel)).not.toContain('originIdleTimeoutMs');
   expect(Object.keys(timing.generic ?? {})).not.toContain('originIdleTimeoutMs');

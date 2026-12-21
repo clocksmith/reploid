@@ -5,20 +5,20 @@
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { ACCEPTANCE_V2, canonicalAcceptanceTerms, acceptanceSigningPayload, verifyCanonicalSignature, buildAcceptanceSummary, countersignReceipt, createSigningKeyPair, exportPublicKey, hashJson, sha256Hex } from '../../../shared/pool/inference-receipt.js';
 import { buildLaunchModelRequirements } from '../../../shared/pool/model-contract.js';
-import { DETERMINISTIC_GENERATION_CONFIG, FASTEST_RECEIPT_POLICY_ID, getPolicy } from './policy-router.js';
+import { DETERMINISTIC_GENERATION_CONFIG, FASTEST_RECEIPT_POLICY_ID, getPolicy } from '../../../shared/pool/policy-router.js';
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { createAdapterUseApproval } from '../../../shared/pool/adapter-publication.js';
 import { createPackPeerRequester } from './peer-pack-requester.js';
 import { createPackPeerJob, createPackPeerConnection } from '../../../shared/pool/peer-pack-job.js';
-import { snapshotPackOperationData } from './pack-operation.js';
+import { snapshotPackOperationData } from '../../../shared/pool/pack-operation.js';
 import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
 import {
   createPeerLedgerEvents,
   createPeerPromptPayload,
   createPeerSequencePayload,
   createSignedJobIntent
-} from './peer-control-plane.js';
+} from '../../../shared/pool/peer-control-plane.js';
 import {
   adapterRequirementFromPack,
   verifyAdapterPack

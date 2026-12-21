@@ -2,13 +2,13 @@
 import config from '../../../shared/pool/pool-config.json' with { type: 'json' };
 import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { exportPublicKey, sha256Hex } from '../../../shared/pool/inference-receipt.js';
-import { createLocalPackExecutor } from './local-pack-executor.js';
-import { createOperationRoomProvider } from './operation-room-network.js';
+import { createLocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
+import { createOperationRoomProvider } from '../../../shared/pool/operation-room-network.js';
 import { packPeerModel } from '../../../shared/pool/peer-pack-job.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
-import { snapshotPackOperationData as snapshot } from './pack-operation.js';
+import { snapshotPackOperationData as snapshot } from '../../../shared/pool/pack-operation.js';
 import { normalizeExecutionAdapterSet } from '../../../shared/pool/adapter-execution.js';
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 

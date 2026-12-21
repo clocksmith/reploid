@@ -1,11 +1,11 @@
 /** Complete operations reuse room rendezvous, signaling, transport and durable execution. */
-import config from '../../../shared/pool/pool-config.json' with { type: 'json' };
+import config from './pool-config.json' with { type: 'json' };
 import { runPeerOperationJob, PEER_ROOM_VERSION } from './peer-room.js';
-import { openOperationConnection as connection, connectOperationProvider } from '../../../shared/pool/operation-room-connect.js';
+import { openOperationConnection as connection, connectOperationProvider } from './operation-room-connect.js';
 import { createPackPeerProvider } from './peer-pack-provider.js';
-import { verifyPackPeerMessage, packPeerModel } from '../../../shared/pool/peer-pack-job.js';
-import { PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
-import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
+import { verifyPackPeerMessage, packPeerModel } from './peer-pack-job.js';
+import { PEER_MESSAGE_TYPES } from './peer-protocol.js';
+import { hashDopplerEvidence } from './executable-pack.js';
 import { snapshotPackOperationData as snapshot } from './pack-operation.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(`Operation room: ${message}`); };
@@ -52,7 +52,7 @@ export function createOperationRoomNetwork({ roomId, roomBusFactory, requesterCl
 
 /** Calling start is explicit provider participation. Discovery alone never enables execution. */
 export function createOperationRoomProvider({ roomId, roomBusFactory, identity, models, observeCapabilities, authorize,
-  adapterResolver = null, executor, rtcConfig, journal, policy: input = config.operationNetwork, jobPolicy = config.peerJobs, onError = () => {} }) {
+  adapterResolver = null, executor, rtcConfig, RTCPeerConnectionImpl, journal, policy: input = config.operationNetwork, jobPolicy = config.peerJobs, onError = () => {} }) {
   const policy = settings(input);
   assert(typeof observeCapabilities === 'function' && typeof authorize === 'function', 'explicit observations and admission required');
   models = snapshot(models);
@@ -113,7 +113,7 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
       // A requester that asks for it signals under this ticket's hash; an older page under the assignment.
       const sessionId = message.body.session === 'ticket' ? ticket.messageHash : body.assignmentId;
       const peer = connection({ channel, roomId, assignmentId: body.assignmentId, sessionId, localPeerId: identity.keyId,
-        remotePeerId: ticket.fromPeerId, initiator: false, rtcConfig, policy, install(bus) {
+        remotePeerId: ticket.fromPeerId, initiator: false, rtcConfig, policy, RTCPeerConnectionImpl, install(bus) {
           clearTimeout(timer); bus.subscribe(value => { for (const fn of listeners) fn(value); });
           bus.onDisconnect(() => { peer.close(); });
         } });

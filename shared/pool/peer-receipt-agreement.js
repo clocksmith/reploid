@@ -1,13 +1,13 @@
-import { calculateReceiptPoints, canonicalize, hashJson, receiptSigningPayload, sha256Hex, SIGNATURE_DOMAINS, verifyCanonicalSignature } from "../../../shared/pool/inference-receipt.js";
-import { getPolicy } from "../../../shared/pool/config.js";
+import { calculateReceiptPoints, canonicalize, hashJson, receiptSigningPayload, sha256Hex, SIGNATURE_DOMAINS, verifyCanonicalSignature } from "./inference-receipt.js";
+import { getPolicy } from "./config.js";
 
-import { assertPackReceipt } from '../../../shared/pool/executable-pack.js';
+import { assertPackReceipt } from './executable-pack.js';
 
 import {
   P2P_PAYLOAD_TYPES,
   validateP2PPayload
 } from './p2p-payload.js';
-import { isSequenceWorkload } from "../../../shared/pool/sequence-workload.js";
+import { isSequenceWorkload } from "./sequence-workload.js";
 import { validateSequenceOutputIntegrity } from './sequence-result.js';
 
 import {

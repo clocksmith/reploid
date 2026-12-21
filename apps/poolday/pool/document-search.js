@@ -1,6 +1,6 @@
 import policy from './document-search-policy.json' with { type: 'json' };
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
-import { snapshotPackOperationData } from './pack-operation.js';
+import { snapshotPackOperationData } from '../../../shared/pool/pack-operation.js';
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { buildDocumentAnswerPrompt, inspectDocumentAnswer } from './document-answer.js';

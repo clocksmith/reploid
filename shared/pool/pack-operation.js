@@ -1,12 +1,12 @@
 /** Local execution/evidence bridge. This module neither sends inputs nor authorizes delegation. */
-import { assertPackSession } from '../../../shared/pool/executable-pack.js';
-import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
-import { assertDopplerGenerationContract, DopplerRuntimeService } from '../../../shared/infrastructure/doppler-runtime-service.js';
-import { dopplerOperationEvents } from '../../../shared/vendor/engine-doppler/session.js';
+import { assertPackSession } from './executable-pack.js';
+import { createPackOperationRegistry } from './pack-operation-adapters.js';
+import { assertDopplerGenerationContract, DopplerRuntimeService } from '../infrastructure/doppler-runtime-service.js';
+import { dopplerOperationEvents } from '../vendor/engine-doppler/session.js';
 import { snapshotPackOperationData, assertPackOperationRequest, assertPackOperationEvent, operationAdapter,
-  createPackOperationStream as createStream } from '../../../shared/pool/pack-operation-checks.js';
+  createPackOperationStream as createStream } from './pack-operation-checks.js';
 export { snapshotPackOperationData, assertPackOperationReceipt, assertPackOperationRequest, assertPackOperationEvent,
-  assessPackOperation } from '../../../shared/pool/pack-operation-checks.js';
+  assessPackOperation } from './pack-operation-checks.js';
 
 const requireValue = (value, message) => { if (!value) throw new Error(`Pack operation: ${message}`); };
 

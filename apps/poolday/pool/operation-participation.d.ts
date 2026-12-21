@@ -1,5 +1,5 @@
-import type { OperationRoomOptions, createOperationRoomProvider } from './operation-room-network.js';
-import type { LocalPackExecutor } from './local-pack-executor.js';
+import type { OperationRoomOptions, createOperationRoomProvider } from '../../../shared/pool/operation-room-network.js';
+import type { LocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
 import type { DocumentModels } from './document-search.js';
 import type { ExecutionAdapter } from '../../../shared/pool/adapter-execution.js';
 import type { PeerAdapterResolver } from './peer-adapter-execution.js';

@@ -8,7 +8,7 @@
 import { createPeerRunSession, supportsLocalRequest, canOfferLocalFallback } from '../peer-run-session.js';
 import { getPeerRoomId, getPeerRelayMode } from '../product-context.js';
 import { createPeerRoomInviteUrl } from '../../../../shared/pool/peer-rendezvous.js';
-import { FASTEST_RECEIPT_POLICY_ID } from '../../pool/policy-router.js';
+import { FASTEST_RECEIPT_POLICY_ID } from '../../../../shared/pool/policy-router.js';
 import { LAUNCH_MODEL, getEnabledPoolModelContract, getPoolModelWorkload } from '../../../../shared/pool/model-contract.js';
 import { readParticipationPreferences } from '../../../../shared/pool/participation-profile.js';
 import { SEQUENCE_ALPHABETS, SEQUENCE_PUBLIC_SENSITIVITY, isSequenceWorkload } from '../../../../shared/pool/sequence-workload.js';

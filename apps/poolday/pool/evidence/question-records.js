@@ -40,7 +40,7 @@ import {
 import {
   hashSequenceFloat32Values,
   validateSequenceOutputIntegrity
-} from '../sequence-result.js';
+} from '../../../../shared/pool/sequence-result.js';
 
 export async function createSignedResearchSubmission({
   identity,

@@ -1,9 +1,9 @@
-import type { DocumentOperationNetwork } from './document-delegation.js';
-import type { CurrentPackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
+import type { DocumentOperationNetwork } from '../../apps/poolday/pool/document-delegation.js';
+import type { CurrentPackJobPolicy } from './peer-pack-job-policy.js';
 import type { PeerOperationRequesterClient } from './peer-room.js';
 import type { PackPeerProviderOptions, PackPeerProviderState } from './peer-pack-provider.js';
-import type { ProviderCapabilities, WorkRequirements } from '../../../shared/pool/peer-capabilities.js';
-import type { PackPeerLimits, createPackPeerConnection } from '../../../shared/pool/peer-pack-job.js';
+import type { ProviderCapabilities, WorkRequirements } from './peer-capabilities.js';
+import type { PackPeerLimits, createPackPeerConnection } from './peer-pack-job.js';
 export interface OperationNetworkPolicy {
   schema: 'reploid.pool.operation-network-policy/v1'; discoveryMs: number; advertMs: number;
   advertLifetimeMs: number; connectionMs: number; maxConnections: 1; maxChannelBytes: number;
@@ -28,5 +28,7 @@ export function createOperationRoomNetwork(options: OperationRoomOptions & {
 export function createOperationRoomProvider(options: OperationRoomOptions & Pick<PackPeerProviderOptions,
   'identity' | 'models' | 'authorize' | 'adapterResolver' | 'executor' | 'onError'> & {
   observeCapabilities(state: PackPeerProviderState): ProviderCapabilities | Promise<ProviderCapabilities>;
+  /** The WebRTC implementation for a host with no global one, such as a Node server's native module. */
+  RTCPeerConnectionImpl?: typeof RTCPeerConnection;
 }): { start(): Promise<void>; close(): Promise<void>;
   getState(): { sharing: boolean; connections: number; execution: PackPeerProviderState | null } };

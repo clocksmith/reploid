@@ -21,7 +21,7 @@ import {
 import {
   buildAssignmentCommitmentPayload,
   buildAssignmentRevealPayload
-} from '../../apps/poolday/pool/p2p-payload.js';
+} from '../../shared/pool/p2p-payload.js';
 import {
   makePublicProteinJobFields,
   makeSequenceExecution

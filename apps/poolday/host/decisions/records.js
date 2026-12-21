@@ -7,7 +7,7 @@
  */
 import { verifyReceiptRecord, createPoolSdk } from '../../../../shared/pool/sdk.js';
 import { getPeerRoomId, getPeerRelayMode } from '../product-context.js';
-import { createPeerEventReducer } from '../../pool/peer-control-plane.js';
+import { createPeerEventReducer } from '../../../../shared/pool/peer-control-plane.js';
 import { POOLDAY_PEER_LEDGER_STORAGE_KEY, POOLDAY_VERSION_TAG, ROUTE_COPY } from '../../ui/pool-home/constants.js';
 import { getContributionSnapshot, subscribeContributionState } from '../../ui/pool-home/contribution-state.js';
 import { getPoolLedgerStore } from '../../ui/pool-home/ledger-store.js';

@@ -15,7 +15,7 @@ import path from 'node:path';
 import { createTextApi } from '../../server/text-api.js';
 import { openDurablePackJobs } from '../../server/jobs/compose.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
-import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
+import { createPackPeerProvider } from '../../shared/pool/peer-pack-provider.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 

@@ -10,7 +10,7 @@ import { createPackJobExecutor } from '../../server/jobs/pack-executor.js';
 import { createProviderConnector } from '../../server/jobs/operation-connect.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 import { createInMemoryPeerRoomBusNetwork } from '../../shared/pool/peer-rendezvous.js';
-import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
+import { createOperationRoomProvider } from '../../shared/pool/operation-room-network.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 
 const RTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;

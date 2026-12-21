@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { SEQUENCE_ALPHABETS, sequenceAlphabetFromDoppler } from '../../shared/pool/sequence-workload.js';
-import { reduceDopplerSequenceResult } from '../../apps/poolday/pool/sequence-result.js';
+import { reduceDopplerSequenceResult } from '../../shared/pool/sequence-result.js';
 import { validateDopplerBrowserProteinObservation } from '../../apps/poolday/pool/doppler-browser-observation.js';
 
 const observation = JSON.parse(await readFile(

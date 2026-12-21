@@ -2,7 +2,7 @@
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { resolveDopplerExecutionContract } from '../../shared/config/doppler-execution-contracts.js';
-import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
+import { createPackPeerProvider } from '../../shared/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
 import { createPackJobDataChannel } from '../../shared/pool/peer-pack-job-channel.js';
 

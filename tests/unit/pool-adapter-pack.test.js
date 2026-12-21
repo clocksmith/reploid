@@ -32,7 +32,7 @@ import {
   buildPeerAssignmentPlan,
   createSignedJobIntent,
   createSignedProviderAdvert
-} from '../../apps/poolday/pool/peer-control-plane.js';
+} from '../../shared/pool/peer-control-plane.js';
 import { createProviderClient } from '../../apps/poolday/pool/provider-client.js';
 import { DETERMINISTIC_GENERATION_CONFIG, getPolicy } from '../../server/pool/config.js';
 import { assignJob } from '../../server/pool/scheduler.js';

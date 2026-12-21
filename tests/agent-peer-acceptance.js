@@ -48,7 +48,7 @@ for (const name of ['@reploid/core', '@reploid/engine-doppler', 'dopplerx']) {
   if (entry.resolved.startsWith('file:')) report.packages[name].archiveSha256 = hash(
     await readFile(path.resolve(consumer, entry.resolved.slice(5))));
 }
-for (const name of ['apps/poolday/pool/peer-room.js', 'apps/poolday/pool/peer-pack-requester.js', 'apps/poolday/pool/provider-client.js', 'shared/pool/config-contract.js',
+for (const name of ['shared/pool/peer-room.js', 'apps/poolday/pool/peer-pack-requester.js', 'apps/poolday/pool/provider-client.js', 'shared/pool/config-contract.js',
   'shared/pool/pool-config.json', 'packages/reploid/src/artifacts/job-journal.js', 'tests/agent-peer-acceptance.js',
   'tests/fixtures/agent-peer-browser.js']) report.sourceFiles[name] = hash(await readFile(path.join(root, name)));
 const profile = await mkdtemp(path.join(tmpdir(), 'agent-peer-provider-'));

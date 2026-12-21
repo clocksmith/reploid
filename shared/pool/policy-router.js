@@ -9,14 +9,14 @@ import {
   POLICY_IDS,
   getPolicy,
   listPolicies
-} from '../../../shared/pool/config.js';
-import { validateLaunchModelRequirement } from '../../../shared/pool/model-contract.js';
+} from './config.js';
+import { validateLaunchModelRequirement } from './model-contract.js';
 import {
   POOLDAY_POLICY_CLASSES,
   classifyPooldayPrompt,
   validateGenerationConfig,
   validatePooldayPolicyClasses
-} from '../../../shared/pool/policy-validation.js';
+} from './policy-validation.js';
 
 export {
   DETERMINISTIC_GENERATION_CONFIG,
