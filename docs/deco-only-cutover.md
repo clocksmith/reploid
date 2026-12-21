@@ -106,10 +106,12 @@ Separately, on one machine with outbound traffic limited to loopback, a
 requester process killed after a saved partial update and started again
 recovered the same job and attempt, with one provider run (2A's check).
 
-**Gate 3, 2026-12-21: passed on two owned computers.** On Reploid
-`11e678e0f` with the fixture's `submit` and `resume` roles (the provider
+**Gate 3, 2026-12-21: passed on two owned computers, with the synthetic
+Pack session (no model, no GPU).** On the Reploid `11e678e0f` runtime, with
+the fixture's `submit` and `resume` roles added in `109e972aa` (the provider
 with `REPLOID_PROVIDER_STATE`, the host with `REPLOID_HOST_STATE`, each job
-held 20 s after its first update, Gate 1's local coordinator and settings),
+held 20 s after its first update, Gate 1's local coordinator and functional
+settings, so Gate 1's strict isolation is not implied),
 each process was killed with SIGKILL after the first saved update and
 started again from its own state, three runs in each of four orders:
 
@@ -122,9 +124,13 @@ started again from its own state, three runs in each of four orders:
 
 The restarted provider kept its identity, found the attempt in its journal,
 did not run it again, and answered with its signed record; the requester
-verified each ending before settling it. A cancellation took effect when
-the provider's held run stopped, about 20 s after the first update: it ends
-the job, it does not interrupt work already under way. Only host ICE
+verified each ending before settling it. In the cancelled runs the provider
+stayed up; its signed cancellation came when the synthetic session's hold,
+which cannot be cut short, ended about 20 s after the first update, and the
+run stopped there without completing. That shows an early stop on the
+synthetic session only. Cancelling real GPU work, and how long its work
+drains after a signed cancellation, is still open; a withdrawal from a
+restarted provider's journal is covered by unit tests, not by a run here. Only host ICE
 candidates were gathered and the egress guard refused nothing. The restarted
 provider does not finish an interrupted job: its record ends it as failed,
 and the requester may submit again.

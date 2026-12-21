@@ -52,6 +52,7 @@ if (!['provider', 'host', 'submit', 'resume'].includes(role) || !roomId) {
   throw new Error('usage: provider ROOM_ID | host ROOM_ID PROVIDER_ID | submit ROOM_ID PROVIDER_ID | resume ROOM_ID PROVIDER_ID JOB_ID');
 }
 if (['submit', 'resume'].includes(role) && !process.env.REPLOID_HOST_STATE) throw new Error(`${role} needs REPLOID_HOST_STATE`);
+if (role === 'resume' && !resumedJobId) throw new Error('resume needs JOB_ID');
 const NativeRTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;
 // Counts the ICE candidate types this process gathers: with no ICE servers only host candidates can appear.
 const candidates = {};
@@ -185,7 +186,7 @@ if (role === 'provider') {
       report.journeys.resume = { jobId: resumedJobId, error: error.message, ...(await ending(resumedJobId)) };
     }
     durable.close();
-    report.errors = errors; report.refusedRequests = refused; report.candidates = candidates;
+    report.errors = errors; report.refusedRequests = refused; report.iceServers = rtcConfig.iceServers.length; report.candidates = candidates;
     console.log(JSON.stringify(report));
     process.exit(0);
   }
