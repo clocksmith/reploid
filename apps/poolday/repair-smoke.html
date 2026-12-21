@@ -3,9 +3,10 @@
 <title>Reploid asset-delivery check</title>
 <pre id="result">Checking pinned runtime assets...</pre>
 <script type="module">
-  import { resolveDopplerBrowserAssets, DOPPLER_PACKAGE_VERSION } from '/config/doppler-local-models.js';
-  const assets = resolveDopplerBrowserAssets({ pageUrl: location.href });
-  window.__DOPPLER_KERNEL_BASE_PATH__ = assets.kernelBaseUrl;
+  import { DOPPLER_PACKAGE_VERSION } from '/config/doppler-local-models.js';
+  import { choosePageBuild } from '/engine/page.js';
+  // The pinned build: no address parameter and no saved base, so a browser's own choice never hides a bad deployment.
+  const assets = choosePageBuild({ pageUrl: location.origin + location.pathname, openStorage: () => { throw new Error('Not read'); } });
   window.repairReady = (async () => {
     const runtime = await import(assets.moduleUrl);
     await import(assets.storageModuleUrl);

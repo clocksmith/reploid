@@ -11,7 +11,8 @@ import {
   getCurrentReploidSessionStorage as getScopedSessionStorage,
   getCurrentReploidStorage as getScopedLocalStorage
 } from '../../shared/instance.js';
-import { acceptedDopplerBaseParameter, selectDopplerBrowserAssets } from '../../shared/config/doppler-asset-base.js';
+import { acceptedDopplerBaseParameter } from '../../shared/config/doppler-asset-base.js';
+import { choosePageBuild } from '../../shared/engine/page.js';
 
 const BUILD_VERSION = '2026091901';
 const IMPORTMAP_ID = 'reploid-doppler-importmap';
@@ -47,14 +48,9 @@ const ensureStylesheet = (id, href) => {
 };
 
 const installDopplerImportMap = () => {
-  const { baseUrl: base, moduleUrl, kernelBaseUrl, storageModuleUrl } = selectDopplerBrowserAssets({
-    pageUrl: window.location.href, openStorage: () => localStorage
+  const { baseUrl: base, moduleUrl, storageModuleUrl } = choosePageBuild({
+    pageUrl: window.location.href, openStorage: () => localStorage, target: window
   });
-  window.DOPPLER_BASE_URL = base;
-  window.REPLOID_DOPPLER_MODULE_URL = moduleUrl;
-  window.REPLOID_DOPPLER_KERNEL_BASE_URL = kernelBaseUrl;
-  window.REPLOID_DOPPLER_STORAGE_MODULE_URL = storageModuleUrl;
-  window.__DOPPLER_KERNEL_BASE_PATH__ = kernelBaseUrl;
 
   const imports = {
     '@simulatte/doppler': moduleUrl,

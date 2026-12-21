@@ -6,7 +6,7 @@
 import { toSourceWebPath } from '../boot-spec.js';
 import { VFS_BYPASS_HEADER } from '../config/vfs-policy.js';
 import { getCurrentReploidInstanceId, getScopedReploidVfsDbName } from '../../shared/instance.js';
-import { readStoredDopplerBase, resolveDopplerBrowserAssets } from '../../shared/config/doppler-asset-base.js';
+import { pageBuildBase } from '../../shared/engine/page.js';
 
 const DB_NAME = 'reploid-vfs-v0';
 const STORE_FILES = 'files';
@@ -21,9 +21,7 @@ export function getVfsDatabaseName(instanceId = getCurrentReploidInstanceId()) {
 
 const getDopplerBaseUrl = () => {
   if (typeof window === 'undefined') return null;
-  const pageUrl = window.location.href;
-  return resolveDopplerBrowserAssets({ pageUrl, explicitBase: window.DOPPLER_BASE_URL,
-    storedBase: readStoredDopplerBase({ pageUrl, openStorage: () => window.localStorage }) }).baseUrl;
+  return pageBuildBase({ pageUrl: window.location.href, openStorage: () => window.localStorage, target: window });
 };
 
 const buildDopplerUrl = (path) => {

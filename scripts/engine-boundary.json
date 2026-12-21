@@ -1,9 +1,6 @@
 {
   "note": "Files that still name where Doppler is served in the browser instead of using the engine interface. Move one and delete its line; never add one.",
   "browserUrls": [
-    "apps/poolday/repair-smoke.html",
-    "self/host/vfs-bootstrap.js",
-    "self/kernel/boot.js",
     "server/pool/routes/metadata.js",
     "shared/config/doppler-asset-base.js",
     "shared/config/doppler-local-models.js"

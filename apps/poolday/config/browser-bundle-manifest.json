@@ -1490,8 +1490,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 653087,
-      "sha256": "sha256:2143ec57a74883b985c46b84e381409da5086e3045d6f3b82cb147bcc7b009e2"
+      "byteLength": 653102,
+      "sha256": "sha256:2ef4b927b0a88a760fa56917324efdc14c74e485ff3d8fa16b8458f04aa508fd"
     },
     {
       "path": "config/module-registry.json",
@@ -1550,13 +1550,13 @@
     },
     {
       "path": "config/self-source-catalog.json",
-      "byteLength": 157679,
-      "sha256": "sha256:499634a5054f4d59c41cdf709dc2fe35c1b414e5223ae6147e25111c3b2d8216"
+      "byteLength": 158279,
+      "sha256": "sha256:567275a848d21cb6b94619b1cb24e2fe38b64b5aa52c991ab97596a6dd4c39d1"
     },
     {
       "path": "config/self-source-manifest.json",
-      "byteLength": 17536,
-      "sha256": "sha256:4fea91825b349e73554d338bc3376337b746ad3a78ebd5ad624aff7337eb64b7"
+      "byteLength": 17640,
+      "sha256": "sha256:688f5cf95e84113673ddb04b468093907092a90f08ceb60b21399c7908525abd"
     },
     {
       "path": "config/service-worker.js",
@@ -1865,8 +1865,8 @@
     },
     {
       "path": "engine/doppler-page.js",
-      "byteLength": 934,
-      "sha256": "sha256:67259a57a3690fe921439cc4f2bb31031e7c1aa674a6775fe8a51735770481eb"
+      "byteLength": 1418,
+      "sha256": "sha256:c0d7a224d3fbb19a345b380a8a315a79af2c8758990717ae9fc9f8ca62cc932d"
     },
     {
       "path": "engine/doppler-pool-loader.js",
@@ -1875,8 +1875,8 @@
     },
     {
       "path": "engine/page.js",
-      "byteLength": 328,
-      "sha256": "sha256:bdb488a831f70107a76486eb50d73dc1354c552ec3bce18b6e3bc1bafe094eb2"
+      "byteLength": 362,
+      "sha256": "sha256:449342a2d36f2cf22ee1baaa21c3e6f5188e73f81182e97bfaeb3848a1e5cfbe"
     },
     {
       "path": "entry/seed-vfs.js",
@@ -2470,8 +2470,8 @@
     },
     {
       "path": "host/vfs-bootstrap.js",
-      "byteLength": 16788,
-      "sha256": "sha256:6d4bbd5902e6a4fa06fee99d28b676bbf115fc9c0b90d2d09cc636b6f10ae117"
+      "byteLength": 16622,
+      "sha256": "sha256:229fb087fecfd67183752a905bcfd5666f7b6997bd2437cbc43767b43eb66237"
     },
     {
       "path": "host/web-access.js",
@@ -2795,8 +2795,8 @@
     },
     {
       "path": "kernel/boot.js",
-      "byteLength": 10481,
-      "sha256": "sha256:7c2dd124080b29ddae47c4268cdacea86057508a70277921e95e8911ff6fc1c1"
+      "byteLength": 10236,
+      "sha256": "sha256:baf6838272ddb09a25f8e9a0b2ed7486d9246205cb01b2023437d5079b0d662c"
     },
     {
       "path": "kernel/index.html",
@@ -3665,8 +3665,8 @@
     },
     {
       "path": "repair-smoke.html",
-      "byteLength": 1778,
-      "sha256": "sha256:38839cc4415e2da1b33c8b88fea81390c6d5568b6c1a21c60ff1f9dd61e30baf"
+      "byteLength": 1922,
+      "sha256": "sha256:8284a14c834718f49e8d87634f55244eb832aa7a6142ed5395e35366f01701c9"
     },
     {
       "path": "reset.html",
@@ -13619,5 +13619,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:cc4be997f1420fe230268fe7fe93a55a5ad4e4c7fe199fc35f2389bc5d85d6f3"
+  "bundleHash": "sha256:ce473f9f4607ee7b810ee9b9023f28e4983acb447b0bd0aaf451d7a31c84fa03"
 }

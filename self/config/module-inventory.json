@@ -882,7 +882,7 @@
     {
       "path": "engine/doppler-page.js",
       "owner": "engine",
-      "sha256": "sha256:67259a57a3690fe921439cc4f2bb31031e7c1aa674a6775fe8a51735770481eb",
+      "sha256": "sha256:c0d7a224d3fbb19a345b380a8a315a79af2c8758990717ae9fc9f8ca62cc932d",
       "imports": [
         "../config/doppler-asset-base.js"
       ]
@@ -899,7 +899,7 @@
     {
       "path": "engine/page.js",
       "owner": "engine",
-      "sha256": "sha256:bdb488a831f70107a76486eb50d73dc1354c552ec3bce18b6e3bc1bafe094eb2",
+      "sha256": "sha256:449342a2d36f2cf22ee1baaa21c3e6f5188e73f81182e97bfaeb3848a1e5cfbe",
       "imports": [
         "./doppler-page.js"
       ]
@@ -4180,11 +4180,11 @@
     {
       "path": "self/host/vfs-bootstrap.js",
       "owner": "self",
-      "sha256": "sha256:6d4bbd5902e6a4fa06fee99d28b676bbf115fc9c0b90d2d09cc636b6f10ae117",
+      "sha256": "sha256:229fb087fecfd67183752a905bcfd5666f7b6997bd2437cbc43767b43eb66237",
       "imports": [
         "../boot-spec.js",
-        "../config/doppler-asset-base.js",
         "../config/vfs-policy.js",
+        "../engine/page.js",
         "../instance.js"
       ]
     },
@@ -4510,11 +4510,12 @@
     {
       "path": "self/kernel/boot.js",
       "owner": "self",
-      "sha256": "sha256:7c2dd124080b29ddae47c4268cdacea86057508a70277921e95e8911ff6fc1c1",
+      "sha256": "sha256:baf6838272ddb09a25f8e9a0b2ed7486d9246205cb01b2023437d5079b0d662c",
       "imports": [
         "../boot-spec.js",
         "../config/doppler-asset-base.js",
         "../config/lab-upgrades.js",
+        "../engine/page.js",
         "../instance.js"
       ]
     },
