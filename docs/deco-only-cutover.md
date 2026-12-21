@@ -179,11 +179,17 @@ came back with an empty relay, the same key and its journal:
 While the provider was down, the requester asked again every 500 ms
 under the same deadline, so the requester-first order took about 12 s
 against 7 s with a coordinator. This shows no third machine and no
-hosted service, not no rendezvous: signaling still polls a room, the
+hosted service, not no rendezvous: signaling still uses a room, the
 provider's own. A second round of twelve runs, with the commit that adds it,
 started cold from saved contacts alone: a separate `pair` process saved the
 contact and exited, and submit read the job's advert through that contact
 ([`openDurablePackJobs`](../server/jobs/compose.js)' `currentAdvert`), with the same endings and one
-provider run per job. Still open: signaling with no room at all, a real
+provider run per job. On `74c55ca47` that room also pushes a hint on a
+WebSocket for each message, and its relay sequences start at the time; two
+more rounds of the four orders across the same two computers, also started
+cold from a saved contact, gave the same endings and receipts, with no errors
+and host candidates only: provider then requester settled in 0.7 s (3.4 s
+before), requester then provider in 7.8 to 8.1 s (12.4 s), requester only at
+19.8 s and cancel on resume at 19.7 to 19.8 s, the held run. Still open: signaling with no room at all, a real
 fleet with both clouds and the public internet blocked, and Gate 1's
 strict isolation.
