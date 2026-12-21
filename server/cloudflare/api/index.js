@@ -1,3 +1,4 @@
+/* global WebSocketPair */
 /**
  * @fileoverview reploid-api: the hosted backend on Cloudflare at its own hostname. Firebase Hosting keeps serving the page.
  *
@@ -34,6 +35,8 @@ const PRUNE_EVERY_MS = 10 * 60 * 1000;
 // A room's object waits this long for the coordinator's copy of the room, well inside the relay clients' 5 s
 // request timeout (shared/pool/peer-rendezvous.js), then goes on without it.
 const TAKEOVER_TIMEOUT_MS = 1500;
+// Push-hint sockets one room accepts; each hibernates while idle. Beyond it, clients poll.
+const MAX_ROOM_SOCKETS = 64;
 // Polled by room many times a second: read each poll's new messages from an index, not the whole collection.
 const INDEXES = { peer_room_messages: [['roomId', 'relaySequence'], ['roomId', 'createdAt']] };
 
@@ -65,6 +68,8 @@ export default {
     if (target.error) return Response.json({ error: target.error }, { status: 400, headers: cors });
     try {
       const response = await target.stub.fetch(forwarded);
+      // An accepted room socket passes through as it is; the page origin was checked above.
+      if (response.webSocket) return response;
       const out = new Response(response.body, response);
       // The Worker owns CORS for responses from the coordinator.
       for (const name of ['Access-Control-Allow-Origin', 'Access-Control-Allow-Credentials', 'Access-Control-Allow-Methods', 'Access-Control-Allow-Headers']) out.headers.delete(name);
@@ -183,14 +188,41 @@ export class PeerRoom extends DurableObject {
     const room = peerRoomOf(new URL(request.url).pathname);
     if (!room) return Response.json({ error: 'Not found' }, { status: 404 });
     if (room.error) return Response.json({ error: room.error }, { status: 400 });
+    if (room.route === 'socket') return this.openSocket(request);
     await this.takeOver(room.roomId);
     try {
-      return await currentApp.run(this.app, () => listener.fetch(request, this.env, this.ctx));
+      const response = await currentApp.run(this.app, () => listener.fetch(request, this.env, this.ctx));
+      if (request.method === 'POST' && response.status === 201) this.wake((await response.clone().json().catch(() => null))?.message);
+      return response;
     } finally {
       // Every request may write: a message, or a rate-limit count.
       await this.schedule.touch();
     }
   }
+
+  // The room's push hints: a socket that only receives "something new", with hibernation, so an idle socket costs
+  // nothing. The message list stays the source of what was said; clients read it on a hint.
+  openSocket(request) {
+    if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
+      return Response.json({ error: 'WebSocket required' }, { status: 426 });
+    }
+    if (this.ctx.getWebSockets().length >= MAX_ROOM_SOCKETS) return Response.json({ error: 'Room socket capacity reached' }, { status: 429 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+
+  // A hint names the new message's sequence and sender, so a client skips what it sent or has read.
+  wake(record) {
+    const hint = JSON.stringify({ type: 'relay-wake', sequence: record?.relaySequence ?? null, from: record?.fromPeerId ?? null });
+    for (const socket of this.ctx.getWebSockets()) {
+      try { socket.send(hint); } catch { /* closing; it is dropped by the runtime */ }
+    }
+  }
+
+  // Clients send nothing: anything they send closes their socket, so a socket never runs the room on demand.
+  webSocketMessage(socket) { socket.close(1003, 'This socket only sends'); }
+  webSocketClose(socket, code) { try { socket.close(code === 1005 ? 1000 : code); } catch { /* already closed */ } }
 
   async alarm() {
     await this.schedule.fired(async () => {

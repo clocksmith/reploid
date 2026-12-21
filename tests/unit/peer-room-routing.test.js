@@ -12,12 +12,13 @@ describe('per-room relay routing (reploid-api PeerRoom)', () => {
   it('sends every form Express serves for a room route to that room, and refuses ids no store could hold', () => {
     for (const path of ['/pool/peer/rooms/alpha/messages', '/pool/peer/rooms/alpha/messages/', '/pool/peer/rooms/alpha/summary',
       '/pool/peer/rooms/alpha/summary/', '/pool/peer/rooms/alpha/MESSAGES', '/pool/peer/rooms/%61lpha/messages']) {
-      expect(peerRoomOf(path), path).toEqual({ roomId: 'alpha' });
+      expect(peerRoomOf(path)?.roomId, path).toBe('alpha');
     }
     for (const path of ['/pool/peer/rooms/%E0%A4%A/messages', '/pool/peer/rooms/a%2Fb/messages', '/pool/peer/rooms/..%2Ffoo/messages',
       '/pool/peer/rooms/%20foo%20/messages', '/pool/peer/rooms/%2E%2E/messages', `/pool/peer/rooms/${'a'.repeat(129)}/messages`]) {
       expect(peerRoomOf(path), path).toEqual({ error: 'Invalid room id' });
     }
+    expect(peerRoomOf('/pool/peer/rooms/alpha/Socket')).toEqual({ roomId: 'alpha', route: 'socket' });
     for (const path of ['/pool/peer/rooms', '/pool/peer/rooms/alpha', '/pool/peer/rooms/alpha/other', '/pool/status']) {
       expect(peerRoomOf(path), path).toBeNull();
     }

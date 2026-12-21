@@ -228,3 +228,33 @@ it('waits only briefly for a stalled coordinator, and never merges its late answ
   expect(await relayed('/pool/peer/rooms/w-stall/messages')).toEqual(['now']);
   expect(await runInDurableObject(stub, obj => obj.ctx.storage.get('handover'))).toBeUndefined();
 });
+
+it('pushes a hint on a room socket for each new message, and nothing else', async () => {
+  const opened = await fromPage('/pool/peer/rooms/w-push/socket', { headers: { Upgrade: 'websocket' } });
+  expect(opened.status).toBe(101);
+  const socket = opened.webSocket;
+  socket.accept();
+  const hints = [];
+  socket.addEventListener('message', event => hints.push(JSON.parse(event.data)));
+  const sent = await fromPage('/pool/peer/rooms/w-push/messages', roomMessage('w-push', 'one'));
+  await sent.text();
+  expect(sent.status).toBe(201);
+  await (await fromPage('/pool/peer/rooms/w-push/messages')).text();
+  const refused = await fromPage('/pool/peer/rooms/w-push/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  await refused.text();
+  await new Promise(resolve => setTimeout(resolve, 100));
+  // One message accepted, one hint: reads and refused posts send none.
+  expect(hints).toEqual([{ type: 'relay-wake', sequence: expect.any(Number), from: 'peer-a' }]);
+  // Hints for one room only.
+  const other = await fromPage('/pool/peer/rooms/w-push-other/messages', roomMessage('w-push-other', 'x'));
+  await other.text();
+  await new Promise(resolve => setTimeout(resolve, 100));
+  expect(hints).toHaveLength(1);
+  // A client that sends is closed.
+  const closed = new Promise(resolve => socket.addEventListener('close', event => resolve(event.code)));
+  socket.send('hello');
+  expect(await closed).toBe(1003);
+  const plain = await fromPage('/pool/peer/rooms/w-push/socket');
+  expect([plain.status, await plain.json()]).toEqual([426, { error: 'WebSocket required' }]);
+  expect((await fromPage('/pool/peer/rooms/a%2Fb/socket', { headers: { Upgrade: 'websocket' } })).status).toBe(400);
+});

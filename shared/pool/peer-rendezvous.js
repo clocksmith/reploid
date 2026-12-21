@@ -2,6 +2,7 @@
  * @fileoverview Peer-room rendezvous buses for Reploid browser peers.
  */
 
+import { openPeerRoomWake } from './peer-room-wake.js';
 import { verifyPeerMessage } from './peer-protocol.js';
 import { boundedRetryDelay, retryAfterMsFromError } from './retry-policy.js';
 
@@ -18,6 +19,8 @@ export const DEFAULT_RELAY_PUBLISH_TIMEOUT_MS = 5000;
 export const DEFAULT_RELAY_FAILURE_THRESHOLD = 3;
 export const DEFAULT_RELAY_BACKOFF_BASE_MS = 1000;
 export const DEFAULT_RELAY_BACKOFF_MAX_MS = 30000;
+// While the room's push hints arrive (peer-room-wake.js), the bus reads on each hint and polls only this often.
+export const DEFAULT_RELAY_PUSHED_POLL_INTERVAL_MS = 15000;
 
 const requireString = (value, label) => {
   const normalized = String(value || '').trim();
@@ -195,6 +198,9 @@ export function createSdkPeerRoomRelayBus({
   relayAckSigner = null,
   onStatus = null,
   now = () => Date.now(),
+  // Optional push hints: (`{ roomId, onWake, onState }`) => `{ close }`, as openPeerRoomWake. Without it the bus polls.
+  wake = null,
+  pushedPollIntervalMs = DEFAULT_RELAY_PUSHED_POLL_INTERVAL_MS,
   // A bus that only needs what is said from now on (one connection's handshake) starts here, not at the room's history.
   since = 0
 } = {}) {
@@ -207,6 +213,7 @@ export function createSdkPeerRoomRelayBus({
   const seen = new Map();
   const pendingAcks = new Map();
   const counters = {
+    wakes: 0,
     published: 0,
     publishRetries: 0,
     publishFailures: 0,
@@ -239,6 +246,10 @@ export function createSdkPeerRoomRelayBus({
   let timer = null;
   let closed = false;
   let polling = false;
+  // Push hints: whether the hint socket is open, whether a hint came during a poll, and the socket.
+  let pushed = false;
+  let wakeWanted = false;
+  let wakeSource = null;
   let circuitState = 'closed';
   let consecutivePollFailures = 0;
   let consecutiveDispatchFailures = 0;
@@ -463,7 +474,10 @@ export function createSdkPeerRoomRelayBus({
 
   const nextPollDelay = (retryAfterMs = 0) => {
     const consecutiveFailures = Math.max(consecutivePollFailures, consecutiveDispatchFailures);
-    if (consecutiveFailures === 0) return Math.max(Number(pollIntervalMs || 0), Number(retryAfterMs || 0));
+    if (consecutiveFailures === 0) {
+      const interval = pushed ? Math.max(Number(pollIntervalMs || 0), Number(pushedPollIntervalMs || 0)) : Number(pollIntervalMs || 0);
+      return Math.max(interval, Number(retryAfterMs || 0));
+    }
     return boundedRetryDelay({
       consecutiveFailures,
       baseDelayMs: pollBackoffBaseMs,
@@ -586,8 +600,39 @@ export function createSdkPeerRoomRelayBus({
       }
     } finally {
       polling = false;
-      schedulePoll(scheduledPollDelay);
+      // A hint that came while reading is read at once, unless the relay is failing and backing off.
+      const woken = wakeWanted && consecutivePollFailures === 0;
+      wakeWanted = false;
+      schedulePoll(woken ? 0 : scheduledPollDelay);
     }
+  };
+  const readNow = () => {
+    if (closed) return;
+    if (polling) { wakeWanted = true; return; }
+    if (consecutivePollFailures > 0) return;
+    if (timer) globalThis.clearTimeout(timer);
+    timer = null;
+    void poll();
+  };
+  const startWake = () => {
+    if (wakeSource || typeof wake !== 'function') return;
+    wakeSource = wake({
+      roomId: resolvedRoomId,
+      onWake: ({ sequence = null, from = null } = {}) => {
+        counters.wakes += 1;
+        // Skip a hint for this bus's own message, or for one it has already read.
+        if (from && from === localPeerId) return;
+        if (sequence !== null && Number.isSafeInteger(cursor.sequence) && sequence <= cursor.sequence) return;
+        readNow();
+      },
+      onState: (state) => {
+        pushed = state === 'open';
+        emitStatus(pushed ? 'relay-push-open' : 'relay-push-closed');
+        // Opening: read what came before the socket did. Closing: back to the normal poll interval.
+        if (pushed) readNow();
+        else if (!polling && consecutivePollFailures === 0) readNow();
+      }
+    }) || null;
   };
 
   restorePendingAcks();
@@ -602,6 +647,7 @@ export function createSdkPeerRoomRelayBus({
       if (type === 'message') {
         listeners.add(listener);
         if (!timer && !closed) void poll();
+        if (!closed) startWake();
       }
     },
     removeEventListener(type, listener) {
@@ -636,11 +682,14 @@ export function createSdkPeerRoomRelayBus({
         consecutivePollFailures,
         consecutiveDispatchFailures,
         lastPollRetryAfterMs,
+        pushed,
         ...counters
       });
     },
     close() {
       closed = true;
+      wakeSource?.close();
+      wakeSource = null;
       if (timer) globalThis.clearTimeout(timer);
       timer = null;
       listeners.clear();
@@ -655,8 +704,13 @@ export function createPeerRoomBusFactory({
   relay = 'local',
   pollIntervalMs,
   relayTtlMs,
-  publishTimeoutMs
+  publishTimeoutMs,
+  // Push hints from the relay's room socket where the SDK can name it and the runtime has WebSocket; false polls only.
+  push = true
 } = {}) {
+  const wake = push && typeof sdk?.peerRoomSocketUrl === 'function' && typeof globalThis.WebSocket === 'function'
+    ? ({ roomId, onWake, onState }) => openPeerRoomWake({ url: sdk.peerRoomSocketUrl(roomId), onWake, onState })
+    : null;
   return (options = {}) => {
     if (relay === 'server' || relay === 'sdk') {
       return createSdkPeerRoomRelayBus({
@@ -668,7 +722,8 @@ export function createPeerRoomBusFactory({
         publishTimeoutMs,
         relayAckSigner: options.relayAckSigner,
         onStatus: options.onStatus,
-        since: options.since
+        since: options.since,
+        wake
       });
     }
     return createBroadcastPeerRoomBus({ roomId: options.roomId });

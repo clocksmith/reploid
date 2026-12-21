@@ -2,6 +2,7 @@
  * @fileoverview Browser SDK for the Reploid fastest-receipt pool.
  */
 
+import { peerRoomSocketUrl } from './peer-room-wake.js';
 import {
   SIGNATURE_DOMAINS,
   verifyCanonicalSignature,
@@ -267,6 +268,10 @@ export function createPoolSdk(options = {}) {
       if (limit) query.set('limit', String(limit));
       const suffix = query.toString() ? `?${query.toString()}` : '';
       return request(`/peer/rooms${suffix}`);
+    },
+    /** The room's push-hint socket (shared/pool/peer-room-wake.js); a relay without one refuses it. */
+    peerRoomSocketUrl(roomId) {
+      return peerRoomSocketUrl(baseUrl, roomId);
     },
     peerRoomSummary(roomId, { limit = null } = {}) {
       const query = new URLSearchParams();
