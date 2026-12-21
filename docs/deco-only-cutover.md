@@ -180,9 +180,10 @@ While the provider was down, the requester asked again every 500 ms
 under the same deadline, so the requester-first order took about 12 s
 against 7 s with a coordinator. This shows no third machine and no
 hosted service, not no rendezvous: signaling still polls a room, the
-provider's own. Still open: a cold submit from saved contacts alone (the
-fixture saves the contact it is given, then reads the job's first advert
-at that relay and room; only resume relies on the stored contact alone),
-signaling with no room at all, a real
+provider's own. A second round of twelve runs, with the commit that adds it,
+started cold from saved contacts alone: a separate `pair` process saved the
+contact and exited, and submit read the job's advert through that contact
+([`openDurablePackJobs`](../server/jobs/compose.js)' `currentAdvert`), with the same endings and one
+provider run per job. Still open: signaling with no room at all, a real
 fleet with both clouds and the public internet blocked, and Gate 1's
 strict isolation.

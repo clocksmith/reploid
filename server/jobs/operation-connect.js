@@ -3,7 +3,7 @@
  * own requester key, over native WebRTC. The durable executor opens one connection per attempt (pack-executor.js).
  */
 import config from '../../shared/pool/pool-config.json' with { type: 'json' };
-import { connectOperationProvider } from '../../shared/pool/operation-room-connect.js';
+import { connectOperationProvider, requestProviderAdvert } from '../../shared/pool/operation-room-connect.js';
 import { createPackPeerConnection, verifyPackPeerMessage } from '../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
@@ -44,15 +44,20 @@ export function createProviderConnector({ identity, roomId = null, roomBusFactor
     rtcConfig: typeof rtcConfig === 'function' ? (signal?.throwIfAborted(), await rtcConfig()) : rtcConfig,
     // A durable attempt reconnects long after its advert, perhaps to a provider that restarted: ask for the current one.
     providerId, assignment, signal, RTCPeerConnectionImpl: NativePeerConnection, currentAdvert: true,
-    verifyAdvert: advert => verifyPackPeerMessage(advert, { type: PEER_MESSAGE_TYPES.PROVIDER_ADVERT, sender: providerId, policy: jobPolicy }),
+    verifyAdvert: verifyAdvert(providerId),
     createTicket: ({ assignment: value }) => createPackPeerConnection({ assignment: value, policy: jobPolicy, identity }) });
+  const verifyAdvert = providerId => advert => verifyPackPeerMessage(advert, { type: PEER_MESSAGE_TYPES.PROVIDER_ADVERT, sender: providerId, policy: jobPolicy });
   // wrtc 0.10 ends the process (exit 139) when a connection is torn down in the turn its channel opened, as when a job is
   // cancelled at once: once connected, the whole close waits one short macrotask. Nothing is sent meanwhile; the
   // requester has already stopped.
-  return async options => {
+  const connector = async options => {
     const connection = await open(options);
     let closing = null;
     return { bus: connection.bus,
       close: () => closing ??= new Promise(resolve => setTimeout(() => { connection.close(); resolve(); }, NATIVE_CLOSE_DELAY_MS)) };
   };
+  /** The provider's current signed advert, from where it signals: what a job names when it is submitted. */
+  connector.currentAdvert = async ({ providerId, signal } = {}) => requestProviderAdvert({ ...reach(providerId), providerId,
+    verifyAdvert: verifyAdvert(providerId), localPeerId: identity.keyId, timeoutMs: policy.connectionMs, signal });
+  return connector;
 }

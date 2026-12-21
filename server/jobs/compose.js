@@ -5,7 +5,8 @@
  * each attempt's provider; or a peer `room`, { roomId, sdk | roomBusFactory, rtcConfig, RTCPeerConnectionImpl }, where
  * each attempt connects over native WebRTC with a ticket signed by this server's job key (operation-connect.js).
  * With a room, the directory also keeps the server's saved contacts (contacts.js), returned as `contacts`: a provider
- * with one is reached at its own relay, so the room's `roomId` and relay are optional ({ rtcConfig, RTCPeerConnectionImpl }).
+ * with one is reached at its own relay, so the room's `roomId` and relay are optional ({ rtcConfig, RTCPeerConnectionImpl }),
+ * and `currentAdvert({ providerId })` reads its signed advert there for a new job to name.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -28,6 +29,8 @@ export async function openDurablePackJobs({ directory, bus = null, connect = nul
     const executor = createPackJobExecutor({ identity, bus, connect, models, ...(registry ? { registry } : {}), engineService, onError });
     const jobs = createDurableJobs({ store, executor, onError, ...limits });
     jobs.start();
-    return Object.freeze({ jobs, requesterId: identity.keyId, ...(contacts ? { contacts } : {}), close() { jobs.close(); store.close(); } });
+    // With a room, `currentAdvert({ providerId })` reads a provider's signed advert where it signals, for a job to name.
+    const room$ = room ? { contacts, currentAdvert: options => connect.currentAdvert(options) } : {};
+    return Object.freeze({ jobs, requesterId: identity.keyId, ...room$, close() { jobs.close(); store.close(); } });
   } catch (error) { store.close(); throw error; }
 }

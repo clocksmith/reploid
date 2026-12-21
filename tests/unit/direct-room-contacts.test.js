@@ -109,13 +109,10 @@ describe('a provider reached at its own relay with no coordinator', () => {
     let durable = await open();
     await durable.contacts.save({ providerId: providerIdentity.keyId, relayBaseUrl: direct.baseUrl, roomId });
 
-    // The advert the job names, read from the provider's relay as a caller would.
-    const discovery = roomBusFactory({ roomId, localPeerId: 'contacts-test-discovery' });
-    let advert = null;
-    discovery.addEventListener('message', event => { if (event.data?.type === 'provider-advert') advert = event.data.body.advert; });
-    await discovery.postMessage({ peerRoomVersion: 'reploid_peer_room/v1', roomId, type: 'provider-advert-request', body: {}, createdAt: new Date().toISOString() });
-    await until(() => advert !== null, 'provider advert');
-    discovery.close();
+    // The advert the job names, read through the saved contact alone.
+    const advert = await durable.currentAdvert({ providerId: providerIdentity.keyId });
+    expect(advert.fromPeerId).toBe(providerIdentity.keyId);
+    await expect(durable.currentAdvert({ providerId: 'sha256:' + 'f'.repeat(64) })).rejects.toThrow('No contact or room');
 
     const submitted = await durable.jobs.submit('caller-1', { requestId: 'r1', request: { advert, model: f.model, input: f.input,
       options: f.options, limits: { ...config.operationNetwork.requestLimits, deadlineAt: Date.now() + 90000 }, resources: operationResources,

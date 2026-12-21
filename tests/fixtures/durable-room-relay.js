@@ -4,6 +4,8 @@
  *
  *   node tests/fixtures/durable-room-relay.js provider ROOM_ID          prints {"provider":ID} and serves until killed
  *   node tests/fixtures/durable-room-relay.js host ROOM_ID PROVIDER_ID  runs the journeys below, prints one JSON line
+ *   node tests/fixtures/durable-room-relay.js pair ROOM_ID PROVIDER_ID           with REPLOID_HOST_STATE and REPLOID_DIRECT:
+ *                                                                                saves the provider's contact and exits
  *   node tests/fixtures/durable-room-relay.js submit ROOM_ID PROVIDER_ID         with REPLOID_HOST_STATE: submits one job,
  *                                                                                prints {"jobId","attemptId"} after its
  *                                                                                first update and waits to be killed
@@ -29,9 +31,9 @@
  *   REPLOID_PROVIDER_HOLD_MS provider only: how long each job is held after its first update (default 1500)
  *   REPLOID_HOST_STATE       submit and resume: an absolute folder for the host's job store, kept between processes
  *   REPLOID_DIRECT=1         no coordinator. The provider serves its own peer-room relay (server/pool/direct-room.js)
- *                            at REPLOID_RELAY_BASE_URL's host and port and signals there; submit saves the provider's
- *                            contact (that relay and the room) in the host's state, and submit and resume reach the
- *                            provider only through saved contacts, with no default room
+ *                            at REPLOID_RELAY_BASE_URL's host and port and signals there; pair saves the provider's
+ *                            contact (that relay and the room) in the host's state, and submit and resume then
+ *                            reach the provider, its advert included, only through saved contacts, with no room
  *   REPLOID_EGRESS_ONLY=1    refuse every fetch outside the relay base's origin, and every redirect; the report lists
  *                            refused requests. This guards fetch only, not other sockets: a run that claims no
  *                            public traffic also needs its sockets observed or blocked outside the process.
@@ -53,10 +55,10 @@ import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-r
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 
 const [role, roomId, providerId, resumedJobId, cancelledAttemptId] = process.argv.slice(2);
-if (!['provider', 'host', 'submit', 'resume'].includes(role) || !roomId) {
-  throw new Error('usage: provider ROOM_ID | host ROOM_ID PROVIDER_ID | submit ROOM_ID PROVIDER_ID | resume ROOM_ID PROVIDER_ID JOB_ID');
+if (!['provider', 'host', 'pair', 'submit', 'resume'].includes(role) || !roomId) {
+  throw new Error('usage: provider ROOM_ID | host ROOM_ID PROVIDER_ID | pair|submit ROOM_ID PROVIDER_ID | resume ROOM_ID PROVIDER_ID JOB_ID');
 }
-if (['submit', 'resume'].includes(role) && !process.env.REPLOID_HOST_STATE) throw new Error(`${role} needs REPLOID_HOST_STATE`);
+if (['pair', 'submit', 'resume'].includes(role) && !process.env.REPLOID_HOST_STATE) throw new Error(`${role} needs REPLOID_HOST_STATE`);
 if (role === 'resume' && !resumedJobId) throw new Error('resume needs JOB_ID');
 const NativeRTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;
 // Counts the ICE candidate types this process gathers: with no ICE servers only host candidates can appear.
@@ -169,7 +171,7 @@ if (role === 'provider') {
   // With REPLOID_DIRECT the jobs service has no room: only the contact saved below reaches the provider.
   const room = direct && role !== 'host' ? { rtcConfig, RTCPeerConnectionImpl: RTC } : { roomId, sdk, rtcConfig, RTCPeerConnectionImpl: RTC };
   const open = () => openDurablePackJobs({ directory, room, models: [f.model], registry, onError: error => errors.push(error.message) });
-  const request = async requestId => ({ requestId, request: { advert: await discover(), model: f.model, input: f.input, options: f.options,
+  const request = async (requestId, advert = null) => ({ requestId, request: { advert: advert ?? await discover(), model: f.model, input: f.input, options: f.options,
     limits: { ...config.operationNetwork.requestLimits, deadlineAt: Date.now() + 120000 }, resources: operationResources,
     comparisonPolicy: f.policy, reference: f.output,
     consent: { schema: 'reploid.peer.public_operation_consent/v1', publicInput: true, providerIds: [providerId] } } });
@@ -182,9 +184,17 @@ if (role === 'provider') {
       receiptStatuses: (end.receipt?.updates || []).map(update => update.body?.status), endingStatus: end.receipt?.update?.body?.status ?? null };
   };
   const terminal = ['completed', 'failed', 'expired', 'cancelled'];
+  if (role === 'pair') {
+    if (!direct) throw new Error('pair needs REPLOID_DIRECT=1');
+    await durable.contacts.save({ providerId, relayBaseUrl: process.env.REPLOID_RELAY_BASE_URL, roomId });
+    durable.close();
+    console.log(JSON.stringify({ paired: providerId }));
+    process.exit(0);
+  }
   if (role === 'submit') {
-    if (direct) await durable.contacts.save({ providerId, relayBaseUrl: process.env.REPLOID_RELAY_BASE_URL, roomId });
-    const job = await durable.jobs.submit('caller-1', await request('gate3-' + Date.now()));
+    // With saved contacts the job names the advert read through them alone.
+    const advert = direct ? await durable.currentAdvert({ providerId }) : null;
+    const job = await durable.jobs.submit('caller-1', await request('gate3-' + Date.now(), advert));
     await until(async () => (await read(job.jobId)).progress?.status === 'partial', 'first update');
     console.log(JSON.stringify({ jobId: job.jobId, attemptId: job.attemptId, at: new Date().toISOString() }));
     await new Promise(() => {}); // held until killed

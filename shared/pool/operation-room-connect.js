@@ -126,6 +126,18 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
 }
 
 /**
+ * The current advert `providerId` signed, asked for in the room as a connection asks: the answer to this request,
+ * or the newest heard after ECHO_GRACE_MS from a provider on an older build. `verifyAdvert` as for a connection.
+ * For a caller that knows only who the provider is and where it signals, such as a saved contact.
+ */
+export async function requestProviderAdvert({ roomId, roomBusFactory, providerId, verifyAdvert, localPeerId, timeoutMs, signal }) {
+  assert(typeof roomBusFactory === 'function' && typeof verifyAdvert === 'function' && typeof providerId === 'string', 'room, provider and advert check required');
+  const channel = roomBusFactory({ roomId, role: 'requester', localPeerId, since: Date.now() - CLOCK_SKEW_MS });
+  const adverts = watchProviderAdverts(channel, roomId, providerId, verifyAdvert);
+  try { return await adverts.discover(timeoutMs, signal); } finally { adverts.stop(); channel.close(); }
+}
+
+/**
  * Watches the room for adverts `providerId` signed with more than half their lifetime left (an earlier advert the
  * room delivers again may lapse before the provider reads the ticket). `discover` asks the room and resolves with
  * the advert that answers this request by its id, so one replayed from before a provider restart is not taken for
