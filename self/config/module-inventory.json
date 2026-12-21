@@ -2205,7 +2205,7 @@
     {
       "path": "pool/operation-room-connect.js",
       "owner": "pool",
-      "sha256": "sha256:9f74bb92acb16bd2bc684542ac8d8a63ca7683f4ef28455f7d02ff0ea329cebe",
+      "sha256": "sha256:71aa48eed93b1aab598e5fa6eba84642d16892af4dcdb26e8db8cbbd8750b629",
       "imports": [
         "./p2p-transport.js",
         "./peer-pack-job-channel.js",
@@ -5508,7 +5508,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:198ee17ec3051c2d30c02f40035f2a935d3d8cf9c294af491f0827ed08ecb243",
+      "sha256": "sha256:ba2a5dec425069bf29ed44959d3f9427d698a67e1653744e54e12152cd8d8697",
       "imports": []
     },
     {
