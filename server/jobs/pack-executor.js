@@ -1,0 +1,136 @@
+/**
+ * The durable host's executor for signed Pack jobs. This server signs as the requester, sends over the bus it is given
+ * and checks every ending offline against the job it signed. It composes the library's requester and episode verifier
+ * from the shared Pack checks; it loads no engine. The engine service, when given, rebuilds incremental streams; without
+ * one, only formats that need none can run.
+ *
+ * One requester serves one attempt, so jobs run side by side on one bus; each requester takes only its own job's updates.
+ */
+import { assessPeerOperation, validateOperationReference } from '../../shared/pool/operation-acceptance.js';
+import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../shared/pool/peer-pack-job-policy.js';
+import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
+import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
+import { snapshotPackOperationData as snapshot, assertPackOperationEvent, createPackOperationStream }
+  from '../../shared/pool/pack-operation-checks.js';
+import { hashDopplerEvidence as hashEvidence } from '../../shared/pool/executable-pack.js';
+import { PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, createPackPeerJob, verifyPackPeerJob,
+  verifyPackPeerMessage, signPackPeerMessage } from '../../shared/pool/peer-pack-job.js';
+import { createPackRequesterFactory, createPackEpisodeVerifier } from '../../packages/reploid/src/mesh/jobs/index.js';
+
+const REQUEST_FIELDS = ['advert', 'model', 'input', 'options', 'limits', 'consent', 'comparisonPolicy', 'reference', 'resources', 'adapterSet'];
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+export function createPackJobExecutor({ identity, bus, models, registry = createPackOperationRegistry(), engineService = null,
+  policy = PACK_JOB_POLICY, retryMs, maxDeliveries, onError = () => {} }) {
+  requirePackJob(typeof identity?.keyId === 'string' && identity.keyId.length > 0, 'a requester identity is required');
+  requirePackJob(typeof bus?.send === 'function' && typeof bus.subscribe === 'function', 'a message bus is required');
+  const ports = { assessPeerOperation, validateOperationReference, PACK_JOB_POLICY, resolvePackJobPolicy, PEER_MESSAGE_TYPES,
+    createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashEvidence, engineService,
+    PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, createPackPeerJob, verifyPackPeerJob,
+    verifyPackPeerMessage, signPackPeerMessage };
+  const { createPackPeerRequester } = createPackRequesterFactory(ports);
+  const { verifyPackPeerEpisode } = createPackEpisodeVerifier(ports);
+  const resolved = resolvePackJobPolicy(policy);
+  const pinned = snapshot(models);
+  const requester = () => createPackPeerRequester({ identity, bus, models: pinned, registry, policy,
+    ...(retryMs === undefined ? {} : { retryMs }), ...(maxDeliveries === undefined ? {} : { maxDeliveries }), onError });
+
+  /** What the host keeps of an ending: the verified output for the caller, and the signed messages that prove it. */
+  const ending = value => value.status === 'cancelled'
+    ? { status: 'cancelled', receipt: { update: value.update, updates: value.updates } }
+    : { status: 'completed', result: { output: value.execution.output, receipt: value.execution.receipt, assessment: value.assessment },
+      receipt: { acceptance: value.acceptance, updates: value.updates } };
+
+  function open(envelope, { onUpdate, updates = [] } = {}, withdrawing) {
+    const client = requester(), { job, reference = null } = envelope;
+    const report = ({ index, hash, status }) => onUpdate?.({ index, hash, progress: { status } });
+    const withdraw = () => client.withdraw({ job, reference, onUpdate: report, updates: [...updates] });
+    let withdrawal = withdrawing ? withdraw() : null, done = false;
+    let current = withdrawal ?? client.runPrepared({ job, reference, kept: [...updates], onUpdate: report });
+    const settled = (async () => {
+      try {
+        for (;;) {
+          try { return ending(await current); } catch (error) {
+            // A live attempt that became a withdrawal hands its ending to the withdrawal.
+            if (error?.code !== 'PACK_WITHDRAWN' || !withdrawal || current === withdrawal) throw error;
+            current = withdrawal;
+          }
+        }
+      } finally { done = true; client.close(); }
+    })();
+    return {
+      settled,
+      detach() { if (!done) { done = true; client.detach(); client.close(); } },
+      cancel() {
+        if (done || withdrawal) return;
+        withdrawal = withdraw();
+        withdrawal.catch(() => {});
+      }
+    };
+  }
+
+  /** The cancelled ending: each replayed update and the ending are the provider's, in order, after what this server kept. */
+  async function verifyCancelled(job, receipt, kept) {
+    requirePackJob(isObject(receipt?.update) && Array.isArray(receipt.updates), 'signed cancellation ending required');
+    const jobPolicy = job.body.intent.jobPolicy ? resolvePackJobPolicy(job.body.intent.jobPolicy) : resolved;
+    const requestHash = await hashEvidence(job.body.request);
+    const replayed = receipt.updates.filter(update => update?.messageHash !== receipt.update.messageHash);
+    for (const update of [...replayed, receipt.update]) {
+      await verifyPackPeerMessage(update, { type: PEER_MESSAGE_TYPES.EXECUTION_RESULT, recipient: job.fromPeerId,
+        sender: job.toPeerId, now: Date.parse(update.createdAt), policy: jobPolicy });
+      requirePackJob(update.body?.schema === PACK_UPDATE_SCHEMA && update.body.jobHash === job.messageHash
+        && update.body.requestHash === requestHash && update.expiresAt === job.expiresAt, 'cancellation binding mismatch');
+    }
+    // The ending may already be the last kept update: the requester reports it like any other.
+    const before = kept.at(-1) === receipt.update.messageHash ? kept.slice(0, -1) : kept;
+    requirePackJob(replayed.length <= before.length, 'more replayed updates than were kept');
+    for (const [index, update] of replayed.entries()) {
+      requirePackJob(update.body.updateIndex === index && update.body.previousUpdateHash === (replayed[index - 1]?.messageHash ?? null)
+        && before[index] === update.messageHash && update.body.status === 'partial', 'replayed update differs');
+    }
+    const body = receipt.update.body;
+    requirePackJob(body.status === 'cancelled' && body.event === null && body.updateIndex === before.length
+      && body.previousUpdateHash === (before.at(-1) ?? null), 'cancellation does not follow the kept updates');
+    return true;
+  }
+
+  /** The completed ending: the whole signed stream and this server's acceptance verify, and the result is theirs. */
+  async function verifyCompleted(job, reference, value, kept) {
+    const { acceptance, updates } = value.receipt ?? {};
+    requirePackJob(Array.isArray(updates) && updates.length === kept.length
+      && updates.every((update, index) => update?.messageHash === kept[index]), 'the ending does not cover the kept updates');
+    const episode = await verifyPackPeerEpisode({ job, updates, acceptance, reference, models: pinned, registry, runtimeService: engineService });
+    requirePackJob(acceptance.fromPeerId === identity.keyId, 'acceptance signed by another requester');
+    const claimed = await hashEvidence(value.result ?? null);
+    const proven = await hashEvidence({ output: episode.execution.output, receipt: episode.execution.receipt, assessment: episode.assessment });
+    requirePackJob(claimed === proven, 'the result is not the verified execution');
+    return true;
+  }
+
+  return Object.freeze({
+    requesterId: identity.keyId,
+    validate(request) {
+      requirePackJob(isObject(request) && Object.keys(request).every(key => REQUEST_FIELDS.includes(key))
+        && isObject(request.advert) && isObject(request.model) && isObject(request.limits)
+        && Number.isSafeInteger(request.limits.deadlineAt), 'a Pack job request names an advert, a model and bounded limits');
+      return snapshot(request);
+    },
+    async prepare({ request }) {
+      const { reference = null, ...options } = request;
+      const job = await createPackPeerJob({ ...options, identity, registry, policy });
+      await verifyPackPeerJob(job, { providerId: job.toPeerId, models: pinned, registry, policy });
+      await validateOperationReference({ job, reference, registry });
+      const intent = job.body.intent;
+      return { jobId: intent.jobId, attemptId: intent.attemptId, expiresAt: intent.limits.deadlineAt, jobHash: job.messageHash,
+        providerId: job.toPeerId, envelope: snapshot({ job, reference }) };
+    },
+    dispatch: (envelope, hooks) => open(envelope, hooks, false),
+    withdraw: (envelope, hooks) => open(envelope, hooks, true),
+    async verifyTerminal(envelope, value, { updates = [] } = {}) {
+      const job = await verifyPackPeerJob(envelope.job, { providerId: envelope.job.toPeerId, models: pinned, registry,
+        now: Date.parse(envelope.job.createdAt), allowLegacy: true, policy });
+      requirePackJob(job.fromPeerId === identity.keyId, 'the job belongs to another requester');
+      return value?.status === 'cancelled' ? verifyCancelled(job, value.receipt, updates) : verifyCompleted(job, envelope.reference, value, updates);
+    }
+  });
+}

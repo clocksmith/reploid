@@ -1,0 +1,162 @@
+// @vitest-environment node
+// Durable signed Pack jobs on a Node server: the durable host, its Pack executor and a library provider over one
+// in-memory bus. The provider runs the synthetic Pack session; nothing loads an engine.
+import { afterEach, describe, expect, it } from 'vitest';
+import { openJobStore } from '../../server/jobs/job-store.js';
+import { createDurableJobs } from '../../server/jobs/durable-jobs.js';
+import { createPackJobExecutor } from '../../server/jobs/pack-executor.js';
+import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
+import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
+import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
+
+const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
+const until = async (check, label = 'condition') => {
+  for (let i = 0; i < 1000; i++) { if (await check()) return; await new Promise(resolve => setTimeout(resolve, 3)); }
+  throw new Error(`${label} did not settle`);
+};
+const closers = [];
+afterEach(async () => { for (const close of closers.splice(0)) await close(); });
+
+/** The provider's own journal, in memory: what a provider that did not restart still holds. */
+function memoryJournal() {
+  const records = new Map();
+  const key = value => JSON.stringify([value.requesterId, value.jobId, value.attemptId]);
+  return {
+    async claim(value, owner) {
+      const prior = records.get(key(value));
+      if (prior && prior.jobHash !== value.jobHash) throw new Error('different signed envelope');
+      const record = prior || { ...value, owner, status: 'accepted', updates: [] };
+      records.set(key(value), record);
+      return { created: !prior, record: structuredClone(record) };
+    },
+    async markRunning(value, owner) { records.get(key(value)).status = 'running'; },
+    async append(value, owner, message) {
+      const record = records.get(key(value));
+      record.updates.push(structuredClone(message));
+      record.status = message.body.status === 'partial' ? 'running' : message.body.status;
+    },
+    async cancel(value, owner) {
+      const prior = records.get(key(value));
+      if (prior?.updates.at(-1)?.body.status === 'completed') return;
+      records.set(key(value), { ...value, owner, ...prior, status: 'cancelled', updates: prior?.updates || [] });
+    },
+    close() {}
+  };
+}
+
+async function setup(name = 'generate') {
+  const registry = createPackOperationRegistry();
+  const f = await operationFixture(name, registry);
+  const providerIdentity = await packPeerIdentity(), serverIdentity = await packPeerIdentity();
+  const toServer = new Set(), toProvider = new Set(), errors = [];
+  const responses = [];
+  const serverBus = { subscribe(fn) { toServer.add(fn); return () => toServer.delete(fn); },
+    async send(message) { for (const fn of toProvider) fn(structuredClone(message)); } };
+  const providerBus = { subscribe(fn) { toProvider.add(fn); return () => toProvider.delete(fn); },
+    async send(message) { responses.push(message); for (const fn of toServer) fn(structuredClone(message)); } };
+  const provider = createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model], executor: f.executor,
+    registry, journal: memoryJournal(), authorize: () => true, onError: error => errors.push(`provider: ${error.message}`) });
+  const limits = { maxInputBytes: 10000, maxOutputBytes: 10000, maxStreamBytes: 200000, maxEvents: 32, maxJobMs: 30000 };
+  const advert = await provider.createAdvert({ limits, capabilities: await operationCapabilities(f.model), expiresAt: Date.now() + 30000 });
+  const request = { advert, model: f.model, input: f.input, options: f.options, limits: { ...limits, deadlineAt: Date.now() + 30000 },
+    consent: { schema: 'reploid.peer.public_operation_consent/v1', publicInput: true, providerIds: [providerIdentity.keyId] },
+    comparisonPolicy: f.policy, reference: f.output, resources: operationResources };
+  const store = await openJobStore(':memory:');
+  const hosts = [];
+  /** A server process: its own executor and host over the one store and bus, as after a restart. */
+  const server = () => {
+    const executor = createPackJobExecutor({ identity: serverIdentity, bus: serverBus, models: [f.model], registry,
+      retryMs: 100, onError: error => errors.push(`requester: ${error.message}`) });
+    const host = createDurableJobs({ store, executor, onError: error => errors.push(`host: ${error.message}`) });
+    hosts.push(host);
+    return { host, executor };
+  };
+  closers.push(async () => { for (const host of hosts) host.close(); await provider.close(); store.close(); });
+  return { f, registry, provider, request, store, server, responses, errors, serverIdentity };
+}
+
+/** Holds the provider after its first signed update, until the test lets it finish. */
+function holdAfterFirst(f) {
+  const gate = deferred();
+  f.alter(events => (async function* () { yield events[0]; await gate.promise; yield* events.slice(1); })());
+  return gate;
+}
+
+describe('durable signed Pack jobs on a Node server', () => {
+  it('completes a job whose ending the server verifies offline, and shows the caller only the verified result', async () => {
+    const { f, request, server } = await setup();
+    const { host } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    expect(submitted.state).toBe('running');
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'completed', 'completion');
+    const done = await host.read('caller-1', { jobId: submitted.jobId });
+    expect(done.result.output).toEqual(f.output);
+    expect(done.result.assessment.accepted).toBe(true);
+    expect(done.receipt.updates.map(update => update.body.status)).toEqual(['partial', 'completed']);
+    expect(done).not.toHaveProperty('envelope');
+    await expect(host.read('caller-2', { jobId: submitted.jobId })).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('resumes after the server restarts between updates: the same signed job, the kept update replayed, one execution', async () => {
+    const { f, request, store, server } = await setup();
+    const gate = holdAfterFirst(f);
+    const first = server();
+    const submitted = await first.host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    first.host.close();
+    const second = server();
+    second.host.start();
+    gate.resolve();
+    await until(async () => (await second.host.read('caller-1', { jobId: submitted.jobId })).state === 'completed', 'completion after restart');
+    const stored = store.get(submitted.jobId);
+    expect(stored.updates).toHaveLength(2);
+    expect(stored.unresolved).toBe(false);
+    expect(f.calls()).toBe(1);
+  });
+
+  it('cancels a running job and keeps the provider\'s signed cancellation as the receipt', async () => {
+    const { f, request, store, server, responses } = await setup();
+    // The held step lets go once the cancellation is in, as an engine stops at its abort signal.
+    const gate = holdAfterFirst(f);
+    const { host } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    await host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    await until(() => responses.filter(message => message.body.status === 'partial').length === 2, 'replay');
+    gate.resolve();
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'cancellation');
+    const done = await host.read('caller-1', { jobId: submitted.jobId });
+    expect(done.receipt.update.body).toMatchObject({ status: 'cancelled', updateIndex: 1, event: null });
+    expect(done.receipt.update.body.previousUpdateHash).toBe(store.get(submitted.jobId).updates[0]);
+  });
+
+  it('withdraws a job after a restart from the kept updates alone, sending only the signed cancellation', async () => {
+    const { f, request, store, server, responses } = await setup();
+    const gate = holdAfterFirst(f);
+    const first = server();
+    const submitted = await first.host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    first.host.close();
+    const second = server();
+    await second.host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    // The provider answers the cancellation by replaying what it kept; then it is safe to let the held step go.
+    await until(() => responses.filter(message => message.body.status === 'partial').length === 2, 'replay');
+    gate.resolve();
+    await until(async () => (await second.host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'cancellation after restart');
+    expect(responses.filter(message => message.body.status === 'cancelled')).toHaveLength(1);
+    expect(f.calls()).toBe(1);
+  });
+
+  it('refuses an ending whose result is not the verified execution, or that skips a kept update', async () => {
+    const { request, store, server } = await setup();
+    const { host, executor } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'completed', 'completion');
+    const stored = store.get(submitted.jobId);
+    const ending = { status: 'completed', result: stored.result, receipt: stored.receipt };
+    await expect(executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates })).resolves.toBe(true);
+    const forged = { ...ending, result: { ...stored.result, output: { text: 'other', tokenIds: [3] } } };
+    await expect(executor.verifyTerminal(stored.envelope, forged, { updates: stored.updates })).rejects.toThrow('verified execution');
+    await expect(executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates.slice(1) })).rejects.toThrow('kept updates');
+  });
+});

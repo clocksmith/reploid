@@ -7,8 +7,11 @@
  *   requesterId                      the key this server signs jobs with
  *   validate(request)                the canonical request, or a thrown refusal; nothing is sent
  *   prepare({ subject, request })    { jobId, attemptId, expiresAt, jobHash, providerId, envelope }, signed, not sent
- *   dispatch(envelope, { onUpdate }) sends the job, or the same bytes again; returns a handle
- *   withdraw(envelope, { onUpdate }) sends only a signed cancellation; returns a handle
+ *   dispatch(envelope, { onUpdate, updates })
+ *                                    sends the job, or the same bytes again; returns a handle
+ *   withdraw(envelope, { onUpdate, updates })
+ *                                    sends only a signed cancellation; returns a handle
+ *                                    `updates` is the hashes this server already kept, so a restart picks up after them
  *   verifyTerminal(envelope, end, { updates })
  *                                    true when the provider's signed ending, completed or cancelled, verifies offline
  *                                    against the envelope and covers exactly the update hashes this server kept
@@ -144,7 +147,7 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
       });
     };
     try {
-      entry.handle = open({ onUpdate });
+      entry.handle = open({ onUpdate, updates: [...job.updates] });
     } catch (error) {
       // Nothing listens for this job now; it was recorded as possibly sent, so it ends unresolved.
       if (current()) end(job.jobId, { state: 'failed', reason: String(error?.message || 'The job could not be sent').slice(0, 512), unresolved: true });
