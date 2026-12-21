@@ -14,6 +14,9 @@
  * Optional environment, for runs with no hosted service:
  *   REPLOID_RELAY_BASE_URL   the relay's /pool base (default: the hosted API), such as a Node server's
  *   REPLOID_ICE_SERVERS=none no STUN or TURN servers: peers connect on their own interface addresses
+ *   REPLOID_PROVIDER_STATE   provider only: an absolute folder for its identity and job journal
+ *                            (server/jobs/provider-state.js), so a restarted provider is the same peer with its
+ *                            attempts; without it the provider is new each start and keeps attempts in memory
  *   REPLOID_EGRESS_ONLY=1    refuse every fetch outside the relay base's origin, and every redirect; the report lists
  *                            refused requests. This guards fetch only, not other sockets: a run that claims no
  *                            public traffic also needs its sockets observed or blocked outside the process.
@@ -26,6 +29,7 @@ import config from '../../shared/pool/pool-config.json' with { type: 'json' };
 import { createPoolSdk } from '../../shared/pool/sdk.js';
 import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
 import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
+import { openPackProviderState } from '../../server/jobs/provider-state.js';
 import { openDurablePackJobs } from '../../server/jobs/compose.js';
 import { DIRECT_RTC_CONFIG } from '../../server/native-rtc-auto.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
@@ -86,7 +90,8 @@ if (role === 'provider') {
   })());
   const records = new Map();
   const key = value => JSON.stringify([value.requesterId, value.jobId, value.attemptId]);
-  const journal = {
+  const state = process.env.REPLOID_PROVIDER_STATE ? await openPackProviderState({ directory: process.env.REPLOID_PROVIDER_STATE }) : null;
+  const memoryJournal = {
     async claim(value, owner) {
       const prior = records.get(key(value));
       const record = prior || { ...value, owner, status: 'accepted', updates: [] };
@@ -98,7 +103,10 @@ if (role === 'provider') {
     async cancel(value, owner) { const record = { ...value, owner, ...records.get(key(value)), status: 'cancelled' }; record.updates ??= []; records.set(key(value), record); return structuredClone(record); },
     close() {}
   };
-  const identity = await packPeerIdentity();
+  const journal = state ? Object.assign(Object.create(state.journal), {
+    markRunning: async (value, owner) => { const record = await state.journal.markRunning(value, owner); log({ event: 'running', jobId: value.jobId, attemptId: value.attemptId }); return record; }
+  }) : memoryJournal;
+  const identity = state ? state.identity : await packPeerIdentity();
   const provider = createOperationRoomProvider({ roomId, roomBusFactory, identity, models: [f.model], journal, rtcConfig,
     // Adverts report the executor's real load.
     observeCapabilities: async () => { const capabilities = await operationCapabilities(f.model);

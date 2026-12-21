@@ -67,9 +67,11 @@ export interface PackJobJournalStats {
   readonly maxAttempts: number;
   readonly maxBytes: number;
   readonly retentionMs: number;
-  readonly storage: 'indexeddb';
-  readonly persistence: 'browser-managed';
+  readonly storage: 'indexeddb' | 'sqlite';
+  readonly persistence: 'browser-managed' | 'node-file';
 }
+export type PackJobJournalStorage = { readonly storage: 'indexeddb'; readonly persistence: 'browser-managed' }
+  | { readonly storage: 'sqlite'; readonly persistence: 'node-file' };
 export interface PackJobJournal {
   claim(value: ProviderAttemptDescriptor & { readonly binding: ProviderAttemptBinding }, owner: string): Promise<{ created: boolean; record: ProviderAttemptRecord }>;
   markRunning(value: ProviderAttemptDescriptor, owner: string): Promise<ProviderAttemptRecord>;
@@ -80,4 +82,4 @@ export interface PackJobJournal {
   close(): void;
 }
 export function openPackJobJournal(options: { providerId: string; policy: ProviderPersistencePolicy; name?: string;
-  maxAttempts?: number; maxBytes?: number; indexedDB?: IDBFactory }): Promise<PackJobJournal>;
+  maxAttempts?: number; maxBytes?: number; indexedDB?: IDBFactory; storage?: PackJobJournalStorage }): Promise<PackJobJournal>;

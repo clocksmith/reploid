@@ -11,8 +11,13 @@ const request = operation => new Promise((resolve, reject) => {
 });
 const keyFor = value => JSON.stringify([value.requesterId, value.jobId, value.attemptId]);
 
+// `storage` names what backs `indexedDB` in getStats: a browser's own, or a Node file (server/jobs/sqlite-indexeddb.js).
+const STORAGE_LABELS = [{ storage: 'indexeddb', persistence: 'browser-managed' }, { storage: 'sqlite', persistence: 'node-file' }];
+
 export async function openPackJobJournal({ providerId, policy: policyInput, name, maxAttempts, maxBytes,
-  indexedDB = globalThis.indexedDB } = {}) {
+  indexedDB = globalThis.indexedDB, storage = STORAGE_LABELS[0] } = {}) {
+  const label = STORAGE_LABELS.find(entry => entry.storage === storage?.storage && entry.persistence === storage?.persistence);
+  assert(label, 'unknown storage label');
   const policy = structuredClone(policyInput);
   assert(digest(providerId) && indexedDB && policy, 'provider identity, resolved policy and IndexedDB required');
   for (const field of ['databaseVersion', 'maxRecords', 'recordCeiling', 'maxSavedBytes', 'byteCeiling',
@@ -231,7 +236,7 @@ export async function openPackJobJournal({ providerId, policy: policyInput, name
     async getStats() {
       return transact((records, _save, stream) => ({ attempts: records.length, storedBytes: records.reduce((sum, record) => sum + stream.storedSize(record), 0),
         states: Object.fromEntries(policy.states.map(state => [state, records.filter(record => record.status === state).length])),
-        maxAttempts, maxBytes, retentionMs: policy.retentionMs, storage: 'indexeddb', persistence: 'browser-managed' }));
+        maxAttempts, maxBytes, retentionMs: policy.retentionMs, ...label }));
     },
     close() { closed = true; db.close(); }
   };
