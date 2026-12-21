@@ -130,7 +130,7 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
       if (!stored || stored.attemptId !== job.attemptId || TERMINAL_STATES.includes(stored.state)) return;
       const kind = ending?.status;
       if (lapsed(stored)) { end(job.jobId, expiry); return; }
-      if (kind !== 'completed' && kind !== 'cancelled') {
+      if (kind !== 'completed' && kind !== 'cancelled' && kind !== 'failed') {
         end(job.jobId, { state: 'failed', reason: 'The provider ended the job without a signed ending', unresolved: true });
         return;
       }
@@ -142,9 +142,11 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
         if (latest.updates.length !== stored.updates.length) return { state: 'failed', reason: 'The ending does not cover the kept updates', unresolved: true };
         if (lapsed(latest)) return expiry(latest);
         if (!verified) return { state: 'failed', reason: 'The ending did not verify', unresolved: true };
-        return kind === 'completed'
-          ? { state: 'completed', result: ending.result ?? null, receipt: ending.receipt ?? null, unresolved: false }
-          : { state: 'cancelled', receipt: ending.receipt ?? null, unresolved: false };
+        if (kind === 'completed') return { state: 'completed', result: ending.result ?? null, receipt: ending.receipt ?? null, unresolved: false };
+        // The provider's signed failure settles the job: it says the provider stopped, so nothing is still running.
+        if (kind === 'failed') return { state: 'failed', reason: ending.reason === 'busy' ? 'The provider was busy' : 'The provider stopped the job',
+          receipt: ending.receipt ?? null, unresolved: false };
+        return { state: 'cancelled', receipt: ending.receipt ?? null, unresolved: false };
       });
     };
     try {

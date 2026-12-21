@@ -63,11 +63,13 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     onDisconnect(fn) { disconnected.add(fn); return () => disconnected.delete(fn); },
     async send(message) { const peer = [...connections.values()].find(row => row.requesterId === message.toPeerId && row.bus);
       assert(peer, 'requester disconnected'); await peer.bus.send(message); } };
-  const announce = async () => {
+  // An answer to a discovery request names its requestId, so the asker can tell it from adverts the room replays.
+  const echo = requestId => (typeof requestId === 'string' && requestId.length > 0 && requestId.length <= 128 ? { requestId } : {});
+  const announce = async requestId => {
     if (closed) return;
-    if (announcing) return announcing;
+    if (announcing) { await announcing; if (latest && !closed) await post(channel, roomId, 'provider-advert', { advert: latest, ...echo(requestId) }); return; }
     if (latest && Date.now() - Date.parse(latest.createdAt) < policy.advertMs) {
-      await post(channel, roomId, 'provider-advert', { advert: latest }); return;
+      await post(channel, roomId, 'provider-advert', { advert: latest, ...echo(requestId) }); return;
     }
     announcing = (async () => {
     for (const [hash, advert] of issued) if (Date.parse(advert.expiresAt) <= Date.now()) issued.delete(hash);
@@ -77,14 +79,14 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     if (closed) return;
     issued.set(advert.messageHash, advert);
     latest = advert;
-    await post(channel, roomId, 'provider-advert', { advert });
+    await post(channel, roomId, 'provider-advert', { advert, ...echo(requestId) });
     })();
     try { await announcing; } finally { announcing = null; }
   };
   const receive = async event => {
     const message = event.data;
     if (closed || message?.roomId !== roomId) return;
-    if (message.type === 'provider-advert-request') { await announce(); return; }
+    if (message.type === 'provider-advert-request') { await announce(message.body?.requestId); return; }
     const ticket = message.body?.ticket;
     if (message.type !== 'peer-run-request' || message.body?.schema !== 'reploid.peer.operation-connect/v1' || ticket?.toPeerId !== identity.keyId) return;
     await verifyPackPeerMessage(ticket, { type: PEER_MESSAGE_TYPES.HEARTBEAT, recipient: identity.keyId, policy: jobPolicy });

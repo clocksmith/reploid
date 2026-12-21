@@ -42,8 +42,9 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
     ...(retryMs === undefined ? {} : { retryMs }), ...(maxDeliveries === undefined ? {} : { maxDeliveries }), onError });
 
   /** What the host keeps of an ending: the verified output for the caller, and the signed messages that prove it. */
-  const ending = value => value.status === 'cancelled'
-    ? { status: 'cancelled', receipt: { update: value.update, updates: value.updates } }
+  // A stop the provider signed without being asked (`unrequested`) is a failure, whatever its status.
+  const ending = (value, unrequested = false) => ['cancelled', 'failed', 'busy'].includes(value.status)
+    ? { status: value.status === 'cancelled' && !unrequested ? 'cancelled' : 'failed', reason: value.status, receipt: { update: value.update, updates: value.updates } }
     : { status: 'completed', result: { output: value.execution.output, receipt: value.execution.receipt, assessment: value.assessment },
       receipt: { acceptance: value.acceptance, updates: value.updates } };
 
@@ -75,6 +76,8 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
         let current = wantWithdrawal ? withdraw() : client.runPrepared({ job, reference, kept: [...updates], onUpdate: report });
         for (;;) {
           try { return ending(await current); } catch (error) {
+            // The provider's signed failure is an ending too, checked like the others before it is kept.
+            if (error?.code === 'PACK_PROVIDER_FAILED' && error.ending) return ending(error.ending, true);
             // A live attempt that became a withdrawal hands its ending to the withdrawal.
             if (error?.code !== 'PACK_WITHDRAWN' || !withdrawal || current === withdrawal) throw error;
             current = withdrawal;
@@ -106,8 +109,12 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
     };
   }
 
-  /** The cancelled ending: each replayed update and the ending are the provider's, in order, after what this server kept. */
-  async function verifyCancelled(job, receipt, kept) {
+  /**
+   * The cancelled or failed ending: each replayed update and the ending are the provider's, in order, after what this
+   * server kept. A failure is the provider's signed word that it stopped (failed, busy, or cancelled unasked; no
+   * event) and replays every kept update; a cancellation may come alone, as a 0.2.14 provider sends it.
+   */
+  async function verifySignedStop(job, receipt, kept, statuses, { wholePrefix = false } = {}) {
     requirePackJob(isObject(receipt?.update) && Array.isArray(receipt.updates) && receipt.updates.length > 0, 'signed cancellation ending required');
     // The list ends with the very ending, frame for frame; every frame before it is checked as a replay.
     requirePackJob(await hashEvidence(receipt.updates.at(-1)) === await hashEvidence(receipt.update), 'the receipt does not end with its ending');
@@ -115,9 +122,11 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
     const requestHash = await hashEvidence(job.body.request);
     const replayed = receipt.updates.slice(0, -1);
     const issuedAt = Date.parse(job.createdAt);
+    // The provider's clock may run ahead of or behind this server's by the policy's allowance.
+    const skew = jobPolicy.limits.maxClockSkewMs;
     for (const update of [...replayed, receipt.update]) {
       const createdAt = Date.parse(update?.createdAt);
-      requirePackJob(Number.isFinite(createdAt) && createdAt >= issuedAt && createdAt <= Date.now(), 'update time outside the job');
+      requirePackJob(Number.isFinite(createdAt) && createdAt >= issuedAt - skew && createdAt <= Date.now() + skew, 'update time outside the job');
       await verifyPackPeerMessage(update, { type: PEER_MESSAGE_TYPES.EXECUTION_RESULT, recipient: job.fromPeerId,
         sender: job.toPeerId, now: createdAt, policy: jobPolicy });
       requirePackJob(update.body?.schema === PACK_UPDATE_SCHEMA && update.body.jobHash === job.messageHash
@@ -125,13 +134,14 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
     }
     // The ending may already be the last kept update: the requester reports it like any other.
     const before = kept.at(-1) === receipt.update.messageHash ? kept.slice(0, -1) : kept;
-    requirePackJob(replayed.length <= before.length, 'more replayed updates than were kept');
+    requirePackJob(replayed.length === before.length || (!wholePrefix && replayed.length === 0),
+      wholePrefix ? 'a signed failure replays every kept update' : 'a cancellation replays every kept update or none');
     for (const [index, update] of replayed.entries()) {
       requirePackJob(update.body.updateIndex === index && update.body.previousUpdateHash === (replayed[index - 1]?.messageHash ?? null)
         && before[index] === update.messageHash && update.body.status === 'partial', 'replayed update differs');
     }
     const body = receipt.update.body;
-    requirePackJob(body.status === 'cancelled' && body.event === null && body.updateIndex === before.length
+    requirePackJob(statuses.includes(body.status) && body.event === null && body.updateIndex === before.length
       && body.previousUpdateHash === (before.at(-1) ?? null), 'cancellation does not follow the kept updates');
     return true;
   }
@@ -181,7 +191,8 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
       const job = await verifyPackPeerJob(envelope.job, { providerId: envelope.job.toPeerId, models: pinned, registry,
         now: Date.parse(envelope.job.createdAt), allowLegacy: true, policy });
       requirePackJob(job.fromPeerId === identity.keyId, 'the job belongs to another requester');
-      if (value?.status === 'cancelled') return verifyCancelled(job, value.receipt, updates);
+      if (value?.status === 'cancelled') return verifySignedStop(job, value.receipt, updates, ['cancelled']);
+      if (value?.status === 'failed') return verifySignedStop(job, value.receipt, updates, ['failed', 'busy', 'cancelled'], { wholePrefix: true });
       if (value?.status === 'completed') return verifyCompleted(job, envelope.reference, value, updates);
       return false;
     }

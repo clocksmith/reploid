@@ -1,7 +1,12 @@
 // @vitest-environment node
 // Durable signed Pack jobs on a Node server: the durable host, its Pack executor and a library provider over one
 // in-memory bus. The provider runs the synthetic Pack session; nothing loads an engine.
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { openPackProviderState } from '../../server/jobs/provider-state.js';
+import { PACK_JOB_POLICY } from '../../shared/pool/peer-pack-job-policy.js';
 import { openJobStore } from '../../server/jobs/job-store.js';
 import { createDurableJobs } from '../../server/jobs/durable-jobs.js';
 import { createPackJobExecutor } from '../../server/jobs/pack-executor.js';
@@ -46,10 +51,12 @@ function memoryJournal() {
   };
 }
 
-async function setup(name = 'generate') {
+/** `providerDirectory`: the provider keeps its identity and journal on disk there, each start opening them anew. */
+async function setup(name = 'generate', { providerDirectory = null } = {}) {
   const registry = createPackOperationRegistry();
   const f = await operationFixture(name, registry);
-  const providerIdentity = await packPeerIdentity(), serverIdentity = await packPeerIdentity();
+  const openState = () => openPackProviderState({ directory: providerDirectory });
+  const providerIdentity = providerDirectory ? (await openState()).identity : await packPeerIdentity(), serverIdentity = await packPeerIdentity();
   const toServer = new Set(), toProvider = new Set(), errors = [];
   const responses = [];
   const serverBus = { subscribe(fn) { toServer.add(fn); return () => toServer.delete(fn); },
@@ -57,10 +64,10 @@ async function setup(name = 'generate') {
   const faults = { providerSend: 0 };
   const providerBus = { subscribe(fn) { toProvider.add(fn); return () => toProvider.delete(fn); },
     async send(message) { if (faults.providerSend > 0) { faults.providerSend--; throw new Error('transport down'); } responses.push(message); for (const fn of toServer) fn(structuredClone(message)); } };
-  const journal = memoryJournal();
-  const startProvider = () => createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model], executor: f.executor,
-    registry, journal, authorize: () => true, onError: error => errors.push(`provider: ${error.message}`) });
-  const providers = [startProvider()];
+  const memory = memoryJournal();
+  const startProvider = async () => createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model], executor: f.executor,
+    registry, journal: providerDirectory ? (await openState()).journal : memory, authorize: () => true, onError: error => errors.push(`provider: ${error.message}`) });
+  const providers = [await startProvider()];
   const provider = providers[0];
   const limits = { maxInputBytes: 10000, maxOutputBytes: 10000, maxStreamBytes: 200000, maxEvents: 32, maxJobMs: 30000 };
   const advert = await provider.createAdvert({ limits, capabilities: await operationCapabilities(f.model), expiresAt: Date.now() + 30000 });
@@ -79,7 +86,7 @@ async function setup(name = 'generate') {
   };
   closers.push(async () => { for (const host of hosts) host.close(); for (const each of providers) await each.close(); store.close(); });
   /** The provider process restarts: the old one stops, a new one with the same key and journal holds nothing in memory. */
-  const restartProvider = async () => { await providers.at(-1).close(); const next = startProvider(); providers.push(next); return next; };
+  const restartProvider = async () => { await providers.at(-1).close(); const next = await startProvider(); providers.push(next); return next; };
   return { f, registry, provider, request, store, server, responses, errors, serverIdentity, restartProvider, faults, serverBus, providerIdentity };
 }
 
@@ -211,7 +218,8 @@ describe('durable signed Pack jobs on a Node server', () => {
     for (const updates of [[], [receipt.update, partial], [partial, receipt.update, receipt.update], [receipt.update, ...receipt.updates], [partial, altered]]) {
       await expect(executor.verifyTerminal(stored.envelope, ending({ ...receipt, updates }), { updates: stored.updates })).rejects.toThrow();
     }
-    const early = { ...receipt.update, createdAt: new Date(Date.parse(stored.envelope.job.createdAt) - 1000).toISOString() };
+    // Earlier than the job by more than the clock skew the policy allows.
+    const early = { ...receipt.update, createdAt: new Date(Date.parse(stored.envelope.job.createdAt) - PACK_JOB_POLICY.limits.maxClockSkewMs - 1000).toISOString() };
     const backdated = { update: early, updates: [...receipt.updates.slice(0, -1), early] };
     await expect(executor.verifyTerminal(stored.envelope, ending(backdated), { updates: stored.updates })).rejects.toThrow('outside the job');
   });
@@ -235,6 +243,35 @@ describe('durable signed Pack jobs on a Node server', () => {
     expect(f.calls()).toBe(1);
     expect(done.unresolved).toBeUndefined();
   });
+
+  it('settles on the provider\'s signed failure when the provider restarts mid-job: one execution, the failure kept as the receipt', async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-provider-restart-'));
+    closers.push(() => fs.rm(directory, { recursive: true, force: true }));
+    const { f, request, store, server, restartProvider } = await setup('generate', { providerDirectory: directory });
+    const gate = holdAfterFirst(f);
+    const { host, executor } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    // The provider stops mid-run (closing it lets its held run end); the one that starts with its folder answers
+    // from the journal.
+    const restarting = restartProvider();
+    gate.resolve();
+    await restarting;
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'failed', 'signed failure');
+    const done = await host.read('caller-1', { jobId: submitted.jobId });
+    expect(done).toMatchObject({ state: 'failed', reason: 'The provider stopped the job' });
+    expect(done.unresolved).toBeUndefined();
+    const stored = store.get(submitted.jobId);
+    expect(stored.receipt.updates.map(update => update.body.status)).toEqual(['partial', 'failed']);
+    expect(f.calls()).toBe(1);
+    // The receipt is checked offline: it verifies as a failure, not as a cancellation, and only after the kept updates.
+    await expect(executor.verifyTerminal(stored.envelope, { status: 'failed', receipt: stored.receipt }, { updates: stored.updates })).resolves.toBe(true);
+    await expect(executor.verifyTerminal(stored.envelope, { status: 'cancelled', receipt: stored.receipt }, { updates: stored.updates }).catch(() => false)).resolves.toBe(false);
+    await expect(executor.verifyTerminal(stored.envelope, { status: 'failed', receipt: stored.receipt }, { updates: [] }).catch(() => false)).resolves.toBe(false);
+    // A failure must replay every kept update; only a cancellation may come alone.
+    const alone = { status: 'failed', receipt: { update: stored.receipt.update, updates: [stored.receipt.update] } };
+    await expect(executor.verifyTerminal(stored.envelope, alone, { updates: stored.updates }).catch(() => false)).resolves.toBe(false);
+  }, 20_000);
 
   it('ends a journal-only attempt on a later cancellation when the first replay failed to send', async () => {
     const { f, request, store, server, responses, restartProvider, faults } = await setup();

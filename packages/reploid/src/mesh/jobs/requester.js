@@ -120,6 +120,19 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       finish(record, null, snapshot({ status: 'cancelled', job: record.job, update, updates: record.updates }));
       return;
     }
+    // The provider's signed stop (it could not run the job, it restarted and the run was interrupted, or it cancelled
+    // a job whose requester stayed away) still fails the job, but carries the signed messages: a caller that keeps
+    // them holds the provider's own word.
+    if (['failed', 'busy', 'cancelled'].includes(body.status)) {
+      requirePackJob(body.event === null, 'invalid failure response');
+      await record.onUpdate?.({ index: body.updateIndex, hash: update.messageHash, status: body.status });
+      current(record);
+      const error = new Error(`provider ${body.status}`);
+      error.code = 'PACK_PROVIDER_FAILED';
+      error.ending = snapshot({ status: body.status, job: record.job, update, updates: record.updates });
+      finish(record, error);
+      return;
+    }
     requirePackJob(['partial', 'completed'].includes(body.status), `provider ${body.status}`);
     requirePackJob(body.event?.status === body.status, 'event status mismatch');
     await assertPackOperationEvent({ binding: record.model.executablePack, request: record.job.body.request,

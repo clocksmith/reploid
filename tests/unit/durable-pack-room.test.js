@@ -67,10 +67,12 @@ describe('a durable Pack job over a peer room and native WebRTC', () => {
 
     // Discovery: ask the room, as a requester does, and take the provider's signed advert.
     const discovery = roomBusFactory({ roomId, role: 'requester' });
-    let advert = null;
-    discovery.addEventListener('message', event => { if (event.data?.type === 'provider-advert') advert = event.data.body.advert; });
-    await discovery.postMessage({ peerRoomVersion: 'reploid_peer_room/v1', roomId, type: 'provider-advert-request', body: {}, createdAt: new Date().toISOString() });
+    let advert = null, answered = null;
+    discovery.addEventListener('message', event => { if (event.data?.type === 'provider-advert') { advert = event.data.body.advert; answered = event.data.body.requestId; } });
+    await discovery.postMessage({ peerRoomVersion: 'reploid_peer_room/v1', roomId, type: 'provider-advert-request', body: { requestId: 'discovery-1' }, createdAt: new Date().toISOString() });
     await until(() => advert !== null, 'provider advert');
+    // The provider's answer names the request it answers.
+    expect(answered).toBe('discovery-1');
     discovery.close();
 
     const connect = createProviderConnector({ identity: serverIdentity, roomId, roomBusFactory, rtcConfig, RTCPeerConnectionImpl: RTC });

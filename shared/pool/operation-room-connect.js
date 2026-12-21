@@ -9,6 +9,10 @@ import { createP2PTransport } from './p2p-transport.js';
 import { createPackJobDataChannel } from './peer-pack-job-channel.js';
 
 const CLOCK_SKEW_MS = 30000;
+// How long discovery waits for an answer naming its request before taking the newest advert heard (older providers).
+const ECHO_GRACE_MS = 2000;
+// How many times one connection may move its ticket to a newer advert while it waits to be accepted.
+const MAX_TICKET_REPLACEMENTS = 3;
 const assert = (ok, message) => { if (!ok) throw new Error(`Operation room: ${message}`); };
 
 /**
@@ -46,21 +50,24 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
   assert(!currentAdvert || typeof verifyAdvert === 'function', 'a current advert needs its signature checked');
   // This connection's handshake is all it reads: a relay bus skips the room's earlier messages (allowing for clock skew).
   const channel = roomBusFactory({ roomId, role: 'requester', localPeerId: assignment.requesterId, since: Date.now() - CLOCK_SKEW_MS });
-  let peer, timer, handler, rejectAcknowledgement, closed = false;
+  let peer, timer, handler, rejectAcknowledgement, closed = false, stopWatching = () => {};
   const close = () => {
     if (closed) return;
     closed = true;
-    clearTimeout(timer); channel.removeEventListener('message', handler); signal?.removeEventListener('abort', abort);
+    clearTimeout(timer); channel.removeEventListener('message', handler); stopWatching(); signal?.removeEventListener('abort', abort);
     peer?.close(); channel.close();
   };
   const abort = () => { rejectAcknowledgement?.(signal.reason); close(); };
   signal?.addEventListener('abort', abort, { once: true });
   try {
     signal?.throwIfAborted();
-    const advertHash = currentAdvert ? await latestAdvert(channel, roomId, providerId, policy.connectionMs, signal, verifyAdvert) : assignment.providerAdvertHash;
-    const ticket = await createTicket({ assignment: { ...assignment, providerAdvertHash: advertHash } });
+    // One watcher from discovery until acceptance, so no advert the room delivers meanwhile is missed.
+    const adverts = currentAdvert ? watchProviderAdverts(channel, roomId, providerId, verifyAdvert) : null;
+    stopWatching = () => adverts?.stop();
+    const chosen = adverts ? await adverts.discover(policy.connectionMs, signal) : null;
+    let ticket = await createTicket({ assignment: { ...assignment, providerAdvertHash: chosen ? chosen.messageHash : assignment.providerAdvertHash } });
     signal?.throwIfAborted();
-    let session = assignment.assignmentId;
+    let session = assignment.assignmentId, accepted = false;
     const acknowledged = new Promise((resolve, reject) => {
       rejectAcknowledgement = reject;
       timer = setTimeout(() => reject(new Error('Other computer did not connect')), policy.connectionMs);
@@ -69,19 +76,42 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
         const body = message?.body;
         if (message?.roomId !== roomId || message.type !== 'peer-run-accepted' || body?.schema !== 'reploid.peer.operation-ready/v1'
           || body.assignmentId !== assignment.assignmentId || body.providerId !== providerId) return;
-        // A provider that names the ticket accepted this one; an acceptance of an earlier ticket is not this one's.
+        // A provider that names the ticket accepted this one: only the ticket last sent counts, since the provider
+        // closes an earlier ticket's connection when a newer one arrives.
         if (body.ticketHash !== undefined && body.ticketHash !== ticket.messageHash) return;
         if (body.session === 'ticket' && body.ticketHash === ticket.messageHash) session = ticket.messageHash;
+        accepted = true;
         resolve();
       };
       channel.addEventListener('message', handler);
     });
     acknowledged.catch(() => {});
-    await postRoomMessage(channel, roomId, 'peer-run-request', { schema: 'reploid.peer.operation-connect/v1', requesterId: assignment.requesterId,
-      ticket, session: 'ticket' });
+    const request = sent => postRoomMessage(channel, roomId, 'peer-run-request', { schema: 'reploid.peer.operation-connect/v1',
+      requesterId: assignment.requesterId, ticket: sent, session: 'ticket' });
+    await request(ticket);
+    if (adverts) {
+      // The advert taken may be one the room replayed from a provider that has since restarted, which refuses its
+      // ticket. The newest advert the provider signs before this connection is accepted gets a ticket of its own, a
+      // bounded number of times, under the same deadline. A ticket replaces the current one only as it is sent: an
+      // acceptance that comes while the next is being signed still counts, and then the next is not sent.
+      let ticketed = chosen, replacements = 0, replacing = Promise.resolve();
+      const replace = () => {
+        replacing = replacing.then(async () => {
+          const target = adverts.newest();
+          if (closed || accepted || !(Date.parse(target.createdAt) > Date.parse(ticketed.createdAt)) || replacements >= MAX_TICKET_REPLACEMENTS) return;
+          replacements += 1;
+          const next = await createTicket({ assignment: { ...assignment, providerAdvertHash: target.messageHash } });
+          if (closed || accepted) return;
+          ticket = next; ticketed = target;
+          await request(next);
+        }).catch(error => rejectAcknowledgement?.(error));
+      };
+      adverts.onNewer(replace);
+      replace();
+    }
     await acknowledged;
     signal?.throwIfAborted();
-    clearTimeout(timer); channel.removeEventListener('message', handler);
+    clearTimeout(timer); channel.removeEventListener('message', handler); stopWatching();
     peer = openOperationConnection({ channel, roomId, assignmentId: assignment.assignmentId, sessionId: session, localPeerId: assignment.requesterId,
       remotePeerId: providerId, initiator: true, rtcConfig, policy, RTCPeerConnectionImpl });
     await peer.transport.connect();
@@ -93,31 +123,58 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
   } catch (error) { close(); throw error; }
 }
 
-/** The hash of the advert `providerId` signed and answers with when asked in the room now; others are ignored. */
-function latestAdvert(channel, roomId, providerId, timeoutMs, signal, verifyAdvert) {
-  return new Promise((resolve, reject) => {
-    const finish = (error, value) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(timer); channel.removeEventListener('message', heard); signal?.removeEventListener('abort', aborted);
-      error ? reject(error) : resolve(value);
-    };
-    const heard = event => {
-      const advert = event.data?.roomId === roomId && event.data.type === 'provider-advert' ? event.data.body?.advert : null;
-      // More than half its lifetime left, as the provider's answer to this request has: an earlier advert the room
-      // delivers again may lapse before the provider reads the ticket.
-      const lifetime = Date.parse(advert?.expiresAt) - Date.parse(advert?.createdAt);
-      if (advert?.fromPeerId !== providerId || typeof advert.messageHash !== 'string'
-        || !(Date.parse(advert.expiresAt) - Date.now() > lifetime / 2)) return;
-      Promise.resolve(verifyAdvert(advert)).then(() => finish(null, advert.messageHash), () => {});
-    };
-    const aborted = () => finish(signal.reason);
-    if (signal?.aborted) { reject(signal.reason); return; }
-    let settled = false;
-    const timer = setTimeout(() => finish(new Error('Other computer did not answer in the room')), timeoutMs);
-    channel.addEventListener('message', heard);
-    signal?.addEventListener('abort', aborted, { once: true });
-    Promise.resolve(postRoomMessage(channel, roomId, 'provider-advert-request', { schema: 'reploid.peer.operation-discovery/v1' }))
-      .catch(error => finish(error));
-  });
+/**
+ * Watches the room for adverts `providerId` signed with more than half their lifetime left (an earlier advert the
+ * room delivers again may lapse before the provider reads the ticket). `discover` asks the room and resolves with
+ * the advert that answers this request by its id, so one replayed from before a provider restart is not taken for
+ * it; a provider on an older build names none, so after ECHO_GRACE_MS the newest heard is taken. `newest` is the
+ * newest heard so far, and `onNewer` is called whenever a newer one arrives. Once the answer is heard, only adverts
+ * that arrive after it count: the answer is newer than anything the room replayed before it, whatever their stamps.
+ */
+function watchProviderAdverts(channel, roomId, providerId, verifyAdvert) {
+  const requestId = crypto.randomUUID();
+  let stopped = false, newest = null, answer = null, answerAt = -1, arrivals = 0, onNewer = () => {}, onHeard = () => {};
+  const heard = event => {
+    const advert = event.data?.roomId === roomId && event.data.type === 'provider-advert' ? event.data.body?.advert : null;
+    const lifetime = Date.parse(advert?.expiresAt) - Date.parse(advert?.createdAt);
+    if (advert?.fromPeerId !== providerId || typeof advert.messageHash !== 'string'
+      || !(Date.parse(advert.expiresAt) - Date.now() > lifetime / 2)) return;
+    const answers = event.data.body?.requestId === requestId, arrival = arrivals++;
+    Promise.resolve(verifyAdvert(advert)).then(() => {
+      if (stopped) return;
+      if (answers && !answer) { answer = advert; answerAt = arrival; newest = advert; onHeard(); return; }
+      if (answer && arrival < answerAt) return;
+      const newer = !newest || Date.parse(advert.createdAt) > Date.parse(newest.createdAt);
+      if (newer) newest = advert;
+      onHeard();
+      if (newer) onNewer();
+    }, () => {});
+  };
+  channel.addEventListener('message', heard);
+  return {
+    newest: () => newest,
+    onNewer(fn) { onNewer = fn; },
+    stop() { stopped = true; channel.removeEventListener('message', heard); },
+    discover(timeoutMs, signal) {
+      return new Promise((resolve, reject) => {
+        let settled = false, grace = null;
+        const finish = (error, value) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer); clearTimeout(grace); onHeard = () => {}; signal?.removeEventListener('abort', aborted);
+          error ? reject(error) : resolve(value);
+        };
+        const aborted = () => finish(signal.reason);
+        if (signal?.aborted) { reject(signal.reason); return; }
+        const timer = setTimeout(() => finish(new Error('Other computer did not answer in the room')), timeoutMs);
+        onHeard = () => {
+          if (answer) { finish(null, answer); return; }
+          grace ??= setTimeout(() => finish(null, newest), ECHO_GRACE_MS);
+        };
+        signal?.addEventListener('abort', aborted, { once: true });
+        Promise.resolve(postRoomMessage(channel, roomId, 'provider-advert-request', { schema: 'reploid.peer.operation-discovery/v1', requestId }))
+          .catch(error => finish(error));
+      });
+    }
+  };
 }
