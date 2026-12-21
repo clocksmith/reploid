@@ -365,4 +365,78 @@ it('holds the caller to its allowance when jobs arrive together, and identical o
     expect(ex.sent).toEqual([]);
     expect(store.recent('ann', 5)).toEqual([]);
   });
+  it('rechecks the deadline after each write, so a job whose deadline passes while it is written goes nowhere', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const update = store.update;
+    let lapseOn = 'running';
+    const wrapped = { ...store, update(jobId, revision, change) {
+      const written = update(jobId, revision, change);
+      if (written?.state === lapseOn) clock.now = written.expiresAt;
+      return written;
+    } };
+    const jobs = createDurableJobs({ store: wrapped, executor: ex.port, now: () => clock.now });
+    const first = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    expect(first).toMatchObject({ state: 'expired' });
+    expect(first).not.toHaveProperty('unresolved');
+    expect(store.get(first.jobId).sent).toBe(false);
+    expect(ex.sent).toEqual([]);
+
+    lapseOn = 'cancelling'; clock.now = 1_000;
+    const second = await jobs.submit('ann', { requestId: 'r2', request: { text: 'b' } });
+    expect(await jobs.cancel('ann', second)).toMatchObject({ state: 'expired', unresolved: true });
+    expect(ex.sent).toEqual([['job', 'hash-2']]);
+
+    lapseOn = null; clock.now = 1_000;
+    const third = await jobs.submit('ann', { requestId: 'r3', request: { text: 'c' } });
+    clock.now = third.expiresAt;
+    ex.handles[1].fail(Error('connection lost'));
+    await tick(); await tick();
+    expect(await jobs.read('ann', third)).toMatchObject({ state: 'expired', unresolved: true });
+  });
+
+  it('answers a submit with the job as it now stands, and fails fast on a verifier that throws or an oversized hash', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const dispatch = ex.port.dispatch;
+    let refuse = true;
+    ex.port.dispatch = (envelope, hooks) => { if (refuse) throw Error('no route'); return dispatch(envelope, hooks); };
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const failed = await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } });
+    expect(failed).toMatchObject({ state: 'failed', revision: 2, reason: 'no route', unresolved: true });
+    expect(await jobs.submit('ann', { requestId: 'r1', request: { text: 'a' } })).toEqual(failed);
+    expect(await jobs.read('ann', failed)).toEqual(failed);
+
+    refuse = false;
+    ex.port.verifyTerminal = () => { throw Error('verifier broke'); };
+    const thrown = await jobs.submit('ann', { requestId: 'r2', request: { text: 'b' } });
+    ex.handles[0].settle({ status: 'completed', result: {}, receipt: { jobHash: 'hash-2' } });
+    await tick(); await tick();
+    expect(await jobs.read('ann', thrown)).toMatchObject({ state: 'failed', reason: 'The ending did not verify' });
+
+    const long = await jobs.submit('ann', { requestId: 'r3', request: { text: 'c' } });
+    ex.handles[1].onUpdate({ index: 0, hash: 'x'.repeat(257) });
+    expect(await jobs.read('ann', long)).toMatchObject({ state: 'failed', reason: 'The provider sent an update this server cannot place' });
+    expect(store.get(long.jobId).updates).toEqual([]);
+  });
+  it('waits out a long deadline, sends nothing twice on a second start, and expires a cancelling job past its deadline', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const prepare = ex.port.prepare;
+    ex.port.prepare = async input => ({ ...(await prepare(input)), expiresAt: clock.now + 30 * 24 * 60 * 60 * 1000 });
+    const warnings = [];
+    const warn = warning => warnings.push(warning.name);
+    process.on('warning', warn);
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    try {
+      const long = await jobs.submit('ann', { requestId: 'long', request: { text: 'a' } });
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(await jobs.read('ann', long)).toMatchObject({ state: 'running' });
+      expect(warnings).not.toContain('TimeoutOverflowWarning');
+      jobs.start(); jobs.start();
+      expect(ex.sent).toEqual([['job', 'hash-1']]);
+      expect(ex.handles[0].detached).toBe(false);
+      await jobs.cancel('ann', long);
+      clock.now = long.expiresAt;
+      expect(await jobs.cancel('ann', long)).toMatchObject({ state: 'expired', unresolved: true });
+      expect(ex.handles[0].detached).toBe(true);
+    } finally { process.off('warning', warn); }
+  });
 });

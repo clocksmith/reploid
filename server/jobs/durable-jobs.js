@@ -22,6 +22,8 @@ import { canonicalPartitionJson } from '../../packages/reploid/src/execution/ind
 import { TERMINAL_STATES } from './job-store.js';
 
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+// A signed update's hash, as the protocol writes it: printable, and short enough that the kept list stays bounded.
+const UPDATE_HASH = /^[\x21-\x7e]{1,256}$/;
 const MAX_REQUEST_BYTES = 256 * 1024;
 export const JOB_LIMITS = Object.freeze({ updates: 4096, progressBytes: 16 * 1024, endingBytes: 1024 * 1024 });
 const failure = (status, code, message) => Object.assign(new Error(message), { status, code });
@@ -90,18 +92,27 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
    * host: a closed host, or one a later listener replaced, writes nothing.
    */
   function watch(job, open) {
+    const prior = live.get(job.jobId);
+    if (prior) { clearTimeout(prior.deadline); live.delete(job.jobId); prior.handle?.detach(); }
     const entry = { handle: null, deadline: null };
     const current = () => !closed && live.get(job.jobId) === entry;
     live.set(job.jobId, entry);
-    entry.deadline = setTimeout(() => { if (current()) end(job.jobId, expiry); }, Math.max(0, job.expiresAt - now()));
-    entry.deadline.unref?.();
+    // A timer wakes at most every 24.8 days, and early after a clock step; it expires the job only once the clock agrees.
+    const arm = () => {
+      entry.deadline = setTimeout(() => {
+        if (!current()) return;
+        if (now() >= job.expiresAt) end(job.jobId, expiry); else arm();
+      }, Math.min(0x7fffffff, Math.max(0, job.expiresAt - now())));
+      entry.deadline.unref?.();
+    };
+    arm();
     const onUpdate = ({ index, hash, progress = null } = {}) => {
       if (!current()) return;
       end(job.jobId, stored => {
         if (stored.attemptId !== job.attemptId) return null;
         if (lapsed(stored)) return expiry(stored);
         const broken = reason => ({ state: 'failed', reason, unresolved: stored.sent });
-        if (!Number.isSafeInteger(index) || index < 0 || typeof hash !== 'string' || !hash) return broken('The provider sent an update this server cannot place');
+        if (!Number.isSafeInteger(index) || index < 0 || typeof hash !== 'string' || !UPDATE_HASH.test(hash)) return broken('The provider sent an update this server cannot place');
         // A replayed update must be the one already kept; it changes nothing, so it is counted once.
         if (index < stored.updates.length) return stored.updates[index] === hash ? null : broken('The provider sent a conflicting update');
         if (index > stored.updates.length) return broken('The provider skipped an update');
@@ -114,12 +125,13 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
       const stored = store.get(job.jobId);
       if (!stored || stored.attemptId !== job.attemptId || TERMINAL_STATES.includes(stored.state)) return;
       const kind = ending?.status;
+      if (lapsed(stored)) { end(job.jobId, expiry); return; }
       if (kind !== 'completed' && kind !== 'cancelled') {
         end(job.jobId, { state: 'failed', reason: 'The provider ended the job without a signed ending', unresolved: true });
         return;
       }
       const verified = bytes(ending) <= JOB_LIMITS.endingBytes
-        && await Promise.resolve(executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates })).catch(() => false) === true;
+        && await (async () => executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates }))().catch(() => false) === true;
       if (!current()) return;
       end(job.jobId, latest => {
         // The ending must cover the updates kept when it was checked; one that arrived since means it did not.
@@ -141,7 +153,8 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
     }
     Promise.resolve(entry.handle?.settled).then(settle, error => {
       if (!current()) return;
-      end(job.jobId, { state: 'failed', reason: String(error?.message || 'The job failed').slice(0, 512), unresolved: true });
+      end(job.jobId, stored => lapsed(stored) ? expiry(stored)
+        : { state: 'failed', reason: String(error?.message || 'The job failed').slice(0, 512), unresolved: true });
     }).catch(onError);
   }
   const dispatch = job => watch(job, hooks => executor.dispatch(job.envelope, hooks));
@@ -150,8 +163,11 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
   function send(job) {
     if (lapsed(job)) return end(job.jobId, { state: 'expired', reason: 'The job reached its deadline before it was sent', unresolved: false });
     const running = revise(job.jobId, current => current.state === 'accepted' ? { state: 'running', sent: true } : null);
-    if (running?.state === 'running') dispatch(running);
-    return running;
+    if (running?.state !== 'running') return running;
+    // The deadline may pass while the record is written; then nothing has gone out, and nothing will.
+    if (lapsed(running)) return end(job.jobId, { state: 'expired', reason: 'The job reached its deadline before it was sent', sent: false, unresolved: false });
+    dispatch(running);
+    return store.get(job.jobId);
   }
 
   return Object.freeze({
@@ -187,7 +203,8 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
         if (kept.job.digest !== digest) throw failure(409, 'JOB_REQUEST_CONFLICT', 'This requestId already names a different job');
         return jobSnapshot(kept.job);
       }
-      return jobSnapshot(send(kept.job) ?? store.get(kept.job.jobId));
+      send(kept.job);
+      return jobSnapshot(store.get(kept.job.jobId));
     },
     /** One job of `subject`'s, or with no jobId its recent jobs, newest first. */
     async read(subject, { jobId } = {}, { permit } = {}) {
@@ -210,11 +227,13 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
       open();
       const job = own(subject, jobId);
       if (job.attemptId !== attemptId) throw failure(409, 'JOB_ATTEMPT_STALE', 'This attempt is not the job\'s current one');
-      if (TERMINAL_STATES.includes(job.state) || job.state === 'cancelling') return jobSnapshot(job);
+      if (TERMINAL_STATES.includes(job.state)) return jobSnapshot(job);
       if (lapsed(job)) return jobSnapshot(end(job.jobId, expiry) ?? store.get(job.jobId));
+      if (job.state === 'cancelling') return jobSnapshot(job);
       if (job.state === 'accepted') return jobSnapshot(end(job.jobId, { state: 'cancelled', unresolved: false }) ?? store.get(job.jobId));
       const cancelling = revise(job.jobId, current => current.state === 'running' ? { state: 'cancelling' } : null);
-      if (cancelling?.state === 'cancelling') {
+      if (cancelling?.state === 'cancelling' && lapsed(cancelling)) end(job.jobId, expiry);
+      else if (cancelling?.state === 'cancelling') {
         const entry = live.get(job.jobId);
         if (entry?.handle) {
           try { entry.handle.cancel(); } catch (error) { onError(error); }
@@ -230,6 +249,8 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
     start() {
       open();
       for (const job of store.unsettled()) {
+        // A job this host already listens to is not sent again.
+        if (live.has(job.jobId)) continue;
         try {
           if (job.requesterId !== executor.requesterId) {
             end(job.jobId, { state: 'interrupted', reason: 'This server no longer holds the key that signed the job', unresolved: job.sent });
