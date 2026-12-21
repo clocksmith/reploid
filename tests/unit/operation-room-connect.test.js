@@ -14,11 +14,11 @@ const until = async (check, label, ms = 8000) => {
 };
 
 /** A room channel this test speaks for: it records what the requester posts and delivers what the test sends. */
-function room() {
+function room({ refusals = 0 } = {}) {
   const listeners = new Set(), posted = [];
   const bus = {
     addEventListener: (type, fn) => listeners.add(fn), removeEventListener: (type, fn) => listeners.delete(fn),
-    async postMessage(message) { posted.push(structuredClone(message)); }, close() {}
+    async postMessage(message) { if (refusals-- > 0) throw new Error('fetch failed'); posted.push(structuredClone(message)); }, close() {}
   };
   const deliver = (type, body) => { for (const fn of [...listeners]) fn({ data: { roomId, type, body } }); };
   return { bus, posted, deliver, requests: () => posted.filter(message => message.type === 'peer-run-request') };
@@ -172,6 +172,17 @@ describe('choosing the provider advert in a replaying room', () => {
     await until(() => channel.requests().length >= 1, 'ticket');
     await wait(300);
     expect(channel.requests().map(named)).toEqual(['announced']);
+    controller.abort(new Error('done'));
+  });
+
+  it('asks again while the relay refuses, as a provider serving its own relay restarts', async () => {
+    const channel = room({ refusals: 3 }), controller = new AbortController();
+    connect(channel, controller.signal);
+    await until(() => channel.posted.some(message => message.type === 'provider-advert-request'), 'discovery request after refusals');
+    const { requestId } = channel.posted.find(message => message.type === 'provider-advert-request').body;
+    channel.deliver('provider-advert', { advert: advert('back', 0), requestId });
+    await until(() => channel.requests().length === 1, 'ticket');
+    expect(named(channel.requests()[0])).toBe('back');
     controller.abort(new Error('done'));
   });
 });

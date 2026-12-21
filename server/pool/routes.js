@@ -63,6 +63,20 @@ const PEER_ROOM_MESSAGE_TYPES = new Set([
 
 const jsonByteLength = (value) => Buffer.byteLength(JSON.stringify(value ?? null), 'utf8');
 
+/**
+ * Only the peer-room relay, behind the same rate limit and admission as the full router: what one computer serves so
+ * that computers it was paired with can signal to it directly, with no coordinator (server/pool/direct-room.js).
+ */
+export function createPeerRoomRouter({ store = poolStore } = {}) {
+  const router = express.Router();
+  const authOptions = Object.freeze({ allowUnauthenticatedLocal: false, verifierConfigured: false });
+  registerPoolAdmission(router, { store, rateLimits: resolvePoolRateLimits(POOL_CONFIG.admission?.rateLimits), authOptions, verifyAuthToken: null });
+  registerPeerRoomRoutes(router, { store, asyncRoute, peerRoomMessageTypes: PEER_ROOM_MESSAGE_TYPES,
+    maxPeerRoomPayloadBytes: MAX_PEER_ROOM_PAYLOAD_BYTES, maxPeerRoomMessagesPerPoll: MAX_PEER_ROOM_MESSAGES_PER_POLL,
+    maxPeerRoomMessageTtlMs: MAX_PEER_ROOM_MESSAGE_TTL_MS, jsonByteLength, hashJson, relayPageResponse });
+  return router;
+}
+
 export function createPoolRouter({
   store = poolStore,
   verifyAuthToken = null,

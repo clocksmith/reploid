@@ -13,6 +13,8 @@ const CLOCK_SKEW_MS = 30000;
 const ECHO_GRACE_MS = 2000;
 // How many times one connection may move its ticket to a newer advert while it waits to be accepted.
 const MAX_TICKET_REPLACEMENTS = 3;
+// How soon a discovery request the relay refused is sent again: a provider serving its own relay may be restarting.
+const ASK_RETRY_MS = 500;
 const assert = (ok, message) => { if (!ok) throw new Error(`Operation room: ${message}`); };
 
 /**
@@ -168,11 +170,11 @@ function watchProviderAdverts(channel, roomId, providerId, verifyAdvert) {
     stop() { stopped = true; channel.removeEventListener('message', heard); },
     discover(timeoutMs, signal) {
       return new Promise((resolve, reject) => {
-        let settled = false, grace = null;
+        let settled = false, grace = null, retry = null;
         const finish = (error, value) => {
           if (settled) return;
           settled = true;
-          clearTimeout(timer); clearTimeout(grace); onHeard = () => {}; signal?.removeEventListener('abort', aborted);
+          clearTimeout(timer); clearTimeout(grace); clearTimeout(retry); onHeard = () => {}; signal?.removeEventListener('abort', aborted);
           error ? reject(error) : resolve(value);
         };
         const aborted = () => finish(signal.reason);
@@ -183,8 +185,10 @@ function watchProviderAdverts(channel, roomId, providerId, verifyAdvert) {
           grace ??= setTimeout(() => finish(null, newest), ECHO_GRACE_MS);
         };
         signal?.addEventListener('abort', aborted, { once: true });
-        Promise.resolve(postRoomMessage(channel, roomId, 'provider-advert-request', { schema: 'reploid.peer.operation-discovery/v1', requestId }))
-          .catch(error => finish(error));
+        // Until the deadline, a request the relay could not take is sent again.
+        const ask = () => Promise.resolve(postRoomMessage(channel, roomId, 'provider-advert-request', { schema: 'reploid.peer.operation-discovery/v1', requestId }))
+          .catch(() => { if (!settled) retry = setTimeout(ask, ASK_RETRY_MS); });
+        ask();
       });
     }
   };

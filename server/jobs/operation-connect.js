@@ -7,23 +7,39 @@ import { connectOperationProvider } from '../../shared/pool/operation-room-conne
 import { createPackPeerConnection, verifyPackPeerMessage } from '../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
+import { createPoolSdk } from '../../shared/pool/sdk.js';
 import { createNativeRtcAdapter, NATIVE_CLOSE_DELAY_MS } from '../native-rtc-adapter.js';
 
 /**
  * Room messages travel on `roomBusFactory`, or on the hosted relay `sdk` (shared/pool/sdk.js) reaches, as a page's do.
  * `RTCPeerConnectionImpl` is native WebRTC, such as @roamhq/wrtc's. `rtcConfig` is an RTC configuration, or a function
- * that resolves one for each attempt, such as server/native-rtc-auto.js's renewing relay credentials.
+ * that resolves one for each attempt, such as server/native-rtc-auto.js's renewing relay credentials. `contacts`
+ * (server/jobs/contacts.js) gives, for a provider this server was paired with, the relay and room where it signals,
+ * such as its own (server/pool/direct-room.js): a provider with a contact is reached there, any other in `roomId`.
+ * With contacts, the room is optional.
  */
-export function createProviderConnector({ identity, roomId, roomBusFactory = null, sdk = null, rtcConfig, RTCPeerConnectionImpl,
-  policy = config.operationNetwork, jobPolicy = config.peerJobs }) {
+export function createProviderConnector({ identity, roomId = null, roomBusFactory = null, sdk = null, contacts = null, rtcConfig,
+  RTCPeerConnectionImpl, policy = config.operationNetwork, jobPolicy = config.peerJobs }) {
   if (!roomBusFactory && sdk) roomBusFactory = createPeerRoomBusFactory({ sdk, relay: 'server' });
+  // Where `providerId` signals: its saved contact's relay and room, or the default room.
+  const reach = providerId => {
+    const contact = contacts?.get(providerId);
+    if (!contact) {
+      if (!roomBusFactory) throw new Error('No contact or room reaches this provider');
+      return { roomId, roomBusFactory };
+    }
+    // Made for each attempt: a room bus factory holds no connection, and a contact's address may change.
+    const sdk = createPoolSdk({ baseUrl: contact.relayBaseUrl, authTokenProvider: async () => null });
+    return { roomId: contact.roomId, roomBusFactory: createPeerRoomBusFactory({ sdk, relay: 'server' }) };
+  };
   // Native WebRTC's channels are made standard here, at the host boundary: unset limits and drain events.
   const NativePeerConnection = typeof RTCPeerConnectionImpl === 'function'
     ? createNativeRtcAdapter({ RTCPeerConnection: RTCPeerConnectionImpl }, { safeClose: true }).RTCPeerConnection : RTCPeerConnectionImpl;
-  if (typeof identity?.keyId !== 'string' || typeof roomBusFactory !== 'function' || typeof RTCPeerConnectionImpl !== 'function'
-    || typeof roomId !== 'string' || !roomId) throw new TypeError('identity, room, room bus and native WebRTC are required');
+  const room = typeof roomBusFactory === 'function' && typeof roomId === 'string' && roomId.length > 0;
+  if (typeof identity?.keyId !== 'string' || typeof RTCPeerConnectionImpl !== 'function' || !(room || typeof contacts?.get === 'function')
+    || (roomBusFactory && !room)) throw new TypeError('identity, a room or contacts, and native WebRTC are required');
   if (!rtcConfig) throw new TypeError('an RTC configuration is required');
-  const open = async ({ providerId, assignment, signal }) => connectOperationProvider({ roomId, roomBusFactory, policy,
+  const open = async ({ providerId, assignment, signal }) => connectOperationProvider({ ...reach(providerId), policy,
     // A cancelled attempt asks for no relay credentials.
     rtcConfig: typeof rtcConfig === 'function' ? (signal?.throwIfAborted(), await rtcConfig()) : rtcConfig,
     // A durable attempt reconnects long after its advert, perhaps to a provider that restarted: ask for the current one.

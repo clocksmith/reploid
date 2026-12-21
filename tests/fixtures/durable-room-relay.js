@@ -28,6 +28,10 @@
  *                            attempts; without it the provider is new each start and keeps attempts in memory
  *   REPLOID_PROVIDER_HOLD_MS provider only: how long each job is held after its first update (default 1500)
  *   REPLOID_HOST_STATE       submit and resume: an absolute folder for the host's job store, kept between processes
+ *   REPLOID_DIRECT=1         no coordinator. The provider serves its own peer-room relay (server/pool/direct-room.js)
+ *                            at REPLOID_RELAY_BASE_URL's host and port and signals there; submit saves the provider's
+ *                            contact (that relay and the room) in the host's state, and submit and resume reach the
+ *                            provider only through saved contacts, with no default room
  *   REPLOID_EGRESS_ONLY=1    refuse every fetch outside the relay base's origin, and every redirect; the report lists
  *                            refused requests. This guards fetch only, not other sockets: a run that claims no
  *                            public traffic also needs its sockets observed or blocked outside the process.
@@ -42,6 +46,7 @@ import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
 import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
 import { openPackProviderState } from '../../server/jobs/provider-state.js';
 import { openDurablePackJobs } from '../../server/jobs/compose.js';
+import { openDirectRoom } from '../../server/pool/direct-room.js';
 import { DIRECT_RTC_CONFIG } from '../../server/native-rtc-auto.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
@@ -76,6 +81,12 @@ if (process.env.REPLOID_EGRESS_ONLY === '1') {
     console.error(JSON.stringify({ refusedRequest: url.origin }));
     return Promise.reject(new Error(`egress refused: ${url.origin}`));
   };
+}
+const direct = process.env.REPLOID_DIRECT === '1';
+if (direct && role === 'provider') {
+  const relay = new URL(process.env.REPLOID_RELAY_BASE_URL);
+  const served = await openDirectRoom({ host: relay.hostname.replace(/^\[|\]$/g, ''), port: Number(relay.port) });
+  console.error(JSON.stringify({ directRoom: served.baseUrl === relay.href.replace(/\/$/, '') ? 'serving' : served.baseUrl }));
 }
 const sdk = createPoolSdk({ ...(process.env.REPLOID_RELAY_BASE_URL ? { baseUrl: process.env.REPLOID_RELAY_BASE_URL } : {}),
   authTokenProvider: async () => null });
@@ -155,7 +166,8 @@ if (role === 'provider') {
   const directory = kept ? process.env.REPLOID_HOST_STATE : await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-durable-relay-'));
   if (kept) await fs.mkdir(directory, { recursive: true, mode: 0o700 });
   const errors = [];
-  const room = { roomId, sdk, rtcConfig, RTCPeerConnectionImpl: RTC };
+  // With REPLOID_DIRECT the jobs service has no room: only the contact saved below reaches the provider.
+  const room = direct && role !== 'host' ? { rtcConfig, RTCPeerConnectionImpl: RTC } : { roomId, sdk, rtcConfig, RTCPeerConnectionImpl: RTC };
   const open = () => openDurablePackJobs({ directory, room, models: [f.model], registry, onError: error => errors.push(error.message) });
   const request = async requestId => ({ requestId, request: { advert: await discover(), model: f.model, input: f.input, options: f.options,
     limits: { ...config.operationNetwork.requestLimits, deadlineAt: Date.now() + 120000 }, resources: operationResources,
@@ -171,6 +183,7 @@ if (role === 'provider') {
   };
   const terminal = ['completed', 'failed', 'expired', 'cancelled'];
   if (role === 'submit') {
+    if (direct) await durable.contacts.save({ providerId, relayBaseUrl: process.env.REPLOID_RELAY_BASE_URL, roomId });
     const job = await durable.jobs.submit('caller-1', await request('gate3-' + Date.now()));
     await until(async () => (await read(job.jobId)).progress?.status === 'partial', 'first update');
     console.log(JSON.stringify({ jobId: job.jobId, attemptId: job.attemptId, at: new Date().toISOString() }));

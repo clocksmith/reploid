@@ -15,6 +15,7 @@ Directory and unchartered descendants.
 ## Contracts
 Inputs: [HTTP](routes.js), [persistence](store-contract.js).
 Outputs: [validated records and projections](firebase-store.js).
+A [direct room](direct-room.js) serves only the peer-room relay, with its own in-memory store, so computers paired with this one signal to it with no coordinator.
 
 ## Invariants
 - Delivery is bounded at-least-once; duplicate handling stays explicit.
