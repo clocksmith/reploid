@@ -11,6 +11,10 @@ import { openJobStore } from '../../server/jobs/job-store.js';
 import { createDurableJobs } from '../../server/jobs/durable-jobs.js';
 import { createPackJobExecutor } from '../../server/jobs/pack-executor.js';
 import { createProviderConnector } from '../../server/jobs/operation-connect.js';
+import { openDurablePackJobs } from '../../server/jobs/compose.js';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 import { createInMemoryPeerRoomBusNetwork } from '../../shared/pool/peer-rendezvous.js';
@@ -85,6 +89,67 @@ describe('a durable Pack job over a peer room and native WebRTC', () => {
     expect(read.result.output).toEqual(f.output);
     expect(f.calls()).toBe(1);
     expect(errors).toEqual([]);
+  }, 60000);
+
+  it('composes from a state directory with a room, the job outlives a server restart, and a replayed ticket opens nothing', async () => {
+    globalThis.RTCPeerConnection = STANDARD;
+    const registry = createPackOperationRegistry();
+    const f = await operationFixture('generate', registry);
+    let release;
+    const gate = new Promise(resolve => { release = resolve; });
+    closers.push(() => release());
+    f.alter(events => (async function* () { yield events[0]; await gate; yield* events.slice(1); })());
+    const providerIdentity = await packPeerIdentity();
+    const network = createInMemoryPeerRoomBusNetwork(), roomId = 'room-durable-compose';
+    const roomBusFactory = options => network.createBus(options);
+    const errors = [];
+    const provider = createOperationRoomProvider({ roomId, roomBusFactory, identity: providerIdentity, models: [f.model], journal: memoryJournal(),
+      observeCapabilities: () => operationCapabilities(f.model), authorize: () => true, executor: f.executor, rtcConfig: { iceServers: [] },
+      onError: error => errors.push(`provider: ${error.message}`) });
+    await provider.start();
+    closers.push(() => provider.close());
+    const discovery = roomBusFactory({ roomId, role: 'requester' });
+    let advert = null;
+    discovery.addEventListener('message', event => { if (event.data?.type === 'provider-advert') advert = event.data.body.advert; });
+    await discovery.postMessage({ peerRoomVersion: 'reploid_peer_room/v1', roomId, type: 'provider-advert-request', body: {}, createdAt: new Date().toISOString() });
+    await until(() => advert !== null, 'provider advert');
+    discovery.close();
+    // Anyone in the room sees each connection request; this one keeps copies to replay.
+    const spy = roomBusFactory({ roomId, role: 'requester' }), requests = [];
+    spy.addEventListener('message', event => { if (event.data?.type === 'peer-run-request') requests.push(structuredClone(event.data)); });
+    closers.push(() => spy.close());
+
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-durable-room-'));
+    closers.push(() => fs.rm(directory, { recursive: true, force: true }));
+    let configs = 0;
+    // The RTC configuration is resolved for each attempt, as renewing relay credentials are.
+    const room = { roomId, roomBusFactory, RTCPeerConnectionImpl: RTC, rtcConfig: async () => { configs++; return { iceServers: [] }; } };
+    const open = () => openDurablePackJobs({ directory, room, models: [f.model], registry, onError: error => errors.push(`jobs: ${error.message}`) });
+    await expect(openDurablePackJobs({ directory, room, bus: {}, models: [f.model], registry })).rejects.toThrow('exactly one');
+    let durable = await open();
+    const limits = { ...config.operationNetwork.requestLimits, deadlineAt: Date.now() + 60000 };
+    const submitted = await durable.jobs.submit('caller-1', { requestId: 'r1', request: { advert, model: f.model, input: f.input,
+      options: f.options, limits, resources: operationResources, comparisonPolicy: f.policy, reference: f.output,
+      consent: { schema: 'reploid.peer.public_operation_consent/v1', publicInput: true, providerIds: [providerIdentity.keyId] } } });
+    await until(async () => (await durable.jobs.read('caller-1', { jobId: submitted.jobId })).progress?.status === 'partial', 'first update kept');
+    const requesterId = durable.requesterId;
+    durable.close();
+    durable = await open();
+    closers.push(() => durable.close());
+    expect(durable.requesterId).toBe(requesterId);
+    await until(() => requests.length === 2 && provider.getState().connections === 1, 'reconnected');
+    // The first ticket, replayed after its connection ended, neither opens a connection nor ends the current one.
+    await spy.postMessage(requests[0]);
+    await until(() => errors.includes('provider: Operation room: connection ticket already used'), 'replay refused');
+    expect(provider.getState().connections).toBe(1);
+    release();
+    await until(async () => (await durable.jobs.read('caller-1', { jobId: submitted.jobId })).state === 'completed', 'completion after restart');
+    const read = await durable.jobs.read('caller-1', { jobId: submitted.jobId });
+    expect(read.result.output).toEqual(f.output);
+    expect(f.calls()).toBe(1);
+    expect(configs).toBe(2);
+    // The test's fixed capabilities say idle, so a periodic advert during the long-held job is refused; that is all else.
+    expect(errors.filter(error => !error.includes('advertised load differs'))).toEqual(['provider: Operation room: connection ticket already used']);
   }, 60000);
 
   it('withdraws an attempt after its host and its provider both restarted, through the provider\'s current advert', async () => {

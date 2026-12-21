@@ -18,6 +18,8 @@ export interface PackPeerProviderOptions {
   adapterResolver?: PeerAdapterResolver | null; registry?: PackOperationRegistry; executor?: LocalPackExecutor;
   policy?: CurrentPackJobPolicy; journal?: PackJobJournal | null; journalName?: string;
   maxAttempts?: number; maxRetainedBytes?: number; onError?: (error: Error) => void;
+  /** How long a running job waits for its requester to reconnect before it stops; 0, the default, stops it at once. */
+  reconnectGraceMs?: number;
 }
 export interface PackPeerProvider {
   createAdvert(options: { limits: PackPeerLimits; capabilities: ProviderCapabilities; expiresAt: number }): Promise<SignedPackPeerMessage<PackProviderAdvertBody>>;

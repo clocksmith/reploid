@@ -20,9 +20,11 @@ export function createPackProviderFactory(ports) {
 function createPackPeerProvider({ identity, bus, models, authorize, adapterResolver = null,
   registry = createPackOperationRegistry(), runtimeService = engineService, executor = createLocalPackExecutor({ registry, service: runtimeService }),
   policy: policyInput = PACK_JOB_POLICY, journal: suppliedJournal = null, journalName = policyInput.persistence.databaseName,
-  maxAttempts = policyInput.persistence.maxRecords, maxRetainedBytes = policyInput.persistence.maxSavedBytes, onError = () => {} }) {
+  maxAttempts = policyInput.persistence.maxRecords, maxRetainedBytes = policyInput.persistence.maxSavedBytes, onError = () => {},
+  reconnectGraceMs = 0 }) {
   const policy = resolvePackJobPolicy(policyInput);
   requirePackJob(typeof authorize === 'function', 'provider admission callback required');
+  requirePackJob(Number.isSafeInteger(reconnectGraceMs) && reconnectGraceMs >= 0, 'reconnect grace must be a whole number of milliseconds');
   requirePackJob(Number.isSafeInteger(maxAttempts) && maxAttempts > 0 && maxAttempts <= policy.persistence.recordCeiling
     && Number.isSafeInteger(maxRetainedBytes) && maxRetainedBytes > 0 && maxRetainedBytes <= policy.persistence.byteCeiling, 'invalid provider retention limits');
   models = snapshot(models);
@@ -42,6 +44,11 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       adapterSet: record.job.body.intent.adapterSet, attemptNumber: record.job.body.intent.attemptNumber } });
   const lifecycle = new AbortController();
   let retainedBytes = 0, queued = 0, queuedBytes = 0, closed = false, active = null, incoming = Promise.resolve();
+  // Counts disconnects; a message carries the count from when it arrived, so a requester that dropped again while its
+  // message was being checked is not taken as back.
+  let disconnects = 0, everyoneDropped = { at: 0, time: 0 };
+  // The count and time of each requester's latest disconnect (bounded: the oldest is forgotten first).
+  const dropped = new Map();
   const keyFor = (sender, hash) => `${sender}/${hash}`;
   const prune = () => {
     for (const [key, record] of records) if (record !== active && record.expiresAt <= Date.now()) {
@@ -108,7 +115,11 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     // A transport failure cannot rewrite an already committed terminal result.
     if (status !== 'partial') record.status = status;
     if (status === 'partial' || status === 'completed') current(record);
-    await sendInOrder(record, message);
+    // While its requester is away the update is only kept: its repeated job replays everything kept, in order, before
+    // anything new goes out on the new connection.
+    if (record.detached) return;
+    try { await sendInOrder(record, message); }
+    catch (error) { if (!record.detached) throw error; }
   }
 
   async function restore(record, saved) {
@@ -148,6 +159,9 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
 
   async function execute(record) {
     active = record;
+    // Its requester dropped while the job was being admitted: as if it dropped now.
+    const own = dropped.get(record.requesterId), last = own?.at > everyoneDropped.at ? own : everyoneDropped;
+    if (last.at > record.arrivedAt) away(record, last === own ? record.requesterId : null, last);
     let resolvedAdapters;
     const timer = setTimeout(() => record.controller.abort(new Error('deadline exceeded')), Math.max(0, record.expiresAt - Date.now()));
     try {
@@ -203,6 +217,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       resolvedAdapters?.close();
       // Local executors can return cancellation before their GPU work settles.
       // The executor keeps its own busy/draining gate until that settlement.
+      clearTimeout(record.reconnectTimer); record.reconnectTimer = null;
       if (active === record) active = null;
     }
   }
@@ -233,7 +248,17 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     }
   }
 
-  async function receive(message) {
+  /** The requester of an absent job is back: its grace ends and its updates go out again. */
+  function reattach(record, arrivedAt) {
+    if (!record.detached || record.disconnectedAt > arrivedAt) return false;
+    clearTimeout(record.reconnectTimer);
+    record.reconnectTimer = null; record.detached = false;
+    return true;
+  }
+  /** A message from this job's requester that arrived before its latest disconnect: it is away again. */
+  const awayAgain = (record, arrivedAt) => record.detached && record.disconnectedAt > arrivedAt;
+
+  async function receive(message, arrivedAt = disconnects) {
     if (closed || message?.toPeerId !== identity.keyId) return;
     const schema = message.body?.schema;
     if (![PACK_JOB_SCHEMA, PACK_CANCEL_SCHEMA].includes(schema)) return;
@@ -247,6 +272,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       const record = records.get(key);
       if (record) {
         requirePackJob(record.jobId === cancel.body.jobId && record.attemptId === cancel.body.attemptId, 'cancellation attempt mismatch');
+        reattach(record, arrivedAt);
         if (['accepted', 'running'].includes(record.status)) { record.status = 'cancelled'; record.controller.abort(new Error('requester cancelled')); }
         // The requester that withdraws may be a new one: it gets every signed response kept for the job, in order,
         // before any new ending. The job itself is never sent or started again.
@@ -268,8 +294,14 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     const prior = records.get(key);
     await admitted(job);
     if (prior?.job) {
-      // Byte-identical delivery repeats evidence; it never starts execution again.
-      for (const response of [...prior.updates]) await sendInOrder(prior, response);
+      // Byte-identical delivery repeats evidence; it never starts execution again. Every kept response is queued now,
+      // and only then is an absent requester attached again, so a new update follows the replay.
+      // Gone again since this repeat arrived: its next repeat replays everything kept.
+      if (awayAgain(prior, arrivedAt)) return;
+      const replay = prior.updates.map(response => sendInOrder(prior, response));
+      reattach(prior, arrivedAt);
+      const failed = (await Promise.allSettled(replay)).find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
       return;
     }
     if (prior) records.delete(key); // The durable cancellation will restore a signed terminal response.
@@ -280,7 +312,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     requirePackJob(!closed && Date.now() < Date.parse(job.expiresAt), 'attempt expired during admission');
     const record = { job, requesterId: job.fromPeerId, jobId: job.body.intent.jobId, attemptId: job.body.intent.attemptId,
       status: 'accepted', controller: new AbortController(), expiresAt: Date.parse(job.expiresAt),
-      requestHash: await hashEvidence(job.body.request), bytes: 0, updates: [], eventIndex: 0, previousEventDigest: null };
+      requestHash: await hashEvidence(job.body.request), bytes: 0, updates: [], eventIndex: 0, previousEventDigest: null, arrivedAt };
     const claimed = await (await storage()).claim(descriptor(record), writer);
     requirePackJob(!closed && Date.now() < record.expiresAt, 'attempt expired during durable admission');
     if (!claimed.created) {
@@ -309,10 +341,32 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     let copy;
     try { copy = snapshot(message); } catch (error) { onError(error); return; }
     queued++; queuedBytes += bytes;
-    incoming = incoming.then(() => receive(copy)).catch(onError).finally(() => { queued--; queuedBytes -= bytes; });
+    const arrivedAt = disconnects;
+    incoming = incoming.then(() => receive(copy, arrivedAt)).catch(onError).finally(() => { queued--; queuedBytes -= bytes; });
   });
-  const disconnected = bus.onDisconnect?.(() => {
-    active?.controller.abort(new Error('provider transport disconnected'));
+  // A bus that carries one requester disconnects with a reason only, and the job stops at once. One that carries several
+  // names the requester in `{ requesterId }`: only the running job's own stops it, after the grace it has to reconnect
+  // (never past the job's time).
+  /** `drop`: when the requester dropped; the grace counts from then, so time spent admitting the job is charged to it. */
+  function away(record, requesterId, drop = { at: disconnects, time: Date.now() }) {
+    const stop = () => { record.reconnectTimer = null; record.controller.abort(new Error('provider transport disconnected')); };
+    // Only a named requester can come back on another connection of the same bus.
+    if (reconnectGraceMs === 0 || requesterId === null) { stop(); return; }
+    const remaining = Math.min(reconnectGraceMs - (Date.now() - drop.time), record.expiresAt - Date.now());
+    if (remaining <= 0) { stop(); return; }
+    record.detached = true; record.disconnectedAt = drop.at;
+    record.reconnectTimer ??= setTimeout(stop, remaining);
+  }
+  const disconnected = bus.onDisconnect?.((reason, { requesterId = null } = {}) => {
+    const drop = { at: ++disconnects, time: Date.now() };
+    if (requesterId === null) everyoneDropped = drop;
+    else {
+      dropped.delete(requesterId); dropped.set(requesterId, drop);
+      if (dropped.size > maxAttempts) dropped.delete(dropped.keys().next().value);
+    }
+    const record = active;
+    if (!record || (requesterId !== null && requesterId !== record.requesterId)) return;
+    away(record, requesterId, drop);
   });
   return {
     createAdvert({ limits, capabilities, expiresAt }) {

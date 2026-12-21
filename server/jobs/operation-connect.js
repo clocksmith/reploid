@@ -11,7 +11,8 @@ import { createNativeRtcAdapter, NATIVE_CLOSE_DELAY_MS } from '../native-rtc-ada
 
 /**
  * Room messages travel on `roomBusFactory`, or on the hosted relay `sdk` (shared/pool/sdk.js) reaches, as a page's do.
- * `RTCPeerConnectionImpl` is native WebRTC, such as @roamhq/wrtc's.
+ * `RTCPeerConnectionImpl` is native WebRTC, such as @roamhq/wrtc's. `rtcConfig` is an RTC configuration, or a function
+ * that resolves one for each attempt, such as server/native-rtc-auto.js's renewing relay credentials.
  */
 export function createProviderConnector({ identity, roomId, roomBusFactory = null, sdk = null, rtcConfig, RTCPeerConnectionImpl,
   policy = config.operationNetwork, jobPolicy = config.peerJobs }) {
@@ -21,7 +22,10 @@ export function createProviderConnector({ identity, roomId, roomBusFactory = nul
     ? createNativeRtcAdapter({ RTCPeerConnection: RTCPeerConnectionImpl }, { safeClose: true }).RTCPeerConnection : RTCPeerConnectionImpl;
   if (typeof identity?.keyId !== 'string' || typeof roomBusFactory !== 'function' || typeof RTCPeerConnectionImpl !== 'function'
     || typeof roomId !== 'string' || !roomId) throw new TypeError('identity, room, room bus and native WebRTC are required');
-  const open = ({ providerId, assignment, signal }) => connectOperationProvider({ roomId, roomBusFactory, rtcConfig, policy,
+  if (!rtcConfig) throw new TypeError('an RTC configuration is required');
+  const open = async ({ providerId, assignment, signal }) => connectOperationProvider({ roomId, roomBusFactory, policy,
+    // A cancelled attempt asks for no relay credentials.
+    rtcConfig: typeof rtcConfig === 'function' ? (signal?.throwIfAborted(), await rtcConfig()) : rtcConfig,
     // A durable attempt reconnects long after its advert, perhaps to a provider that restarted: ask for the current one.
     providerId, assignment, signal, RTCPeerConnectionImpl: NativePeerConnection, currentAdvert: true,
     verifyAdvert: advert => verifyPackPeerMessage(advert, { type: PEER_MESSAGE_TYPES.PROVIDER_ADVERT, sender: providerId, policy: jobPolicy }),

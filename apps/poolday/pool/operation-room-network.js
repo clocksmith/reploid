@@ -57,7 +57,8 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
   assert(typeof observeCapabilities === 'function' && typeof authorize === 'function', 'explicit observations and admission required');
   models = snapshot(models);
   let channel, provider, interval, closed = true, announcing = null, latest = null;
-  const connections = new Map(), listeners = new Set(), disconnected = new Set(), issued = new Map();
+  // `retired`: tickets whose connection ended, kept until they expire, so a copy replayed in the room opens nothing.
+  const connections = new Map(), listeners = new Set(), disconnected = new Set(), issued = new Map(), retired = new Map();
   const hub = { subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
     onDisconnect(fn) { disconnected.add(fn); return () => disconnected.delete(fn); },
     async send(message) { const peer = [...connections.values()].find(row => row.requesterId === message.toPeerId && row.bus);
@@ -70,6 +71,7 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     }
     announcing = (async () => {
     for (const [hash, advert] of issued) if (Date.parse(advert.expiresAt) <= Date.now()) issued.delete(hash);
+    for (const [hash, expiresAt] of retired) if (expiresAt <= Date.now()) retired.delete(hash);
     const advert = await provider.createAdvert({ capabilities: await observeCapabilities(provider.getState()),
       limits: policy.requestLimits, expiresAt: Date.now() + policy.advertLifetimeMs });
     if (closed) return;
@@ -95,6 +97,14 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     if (closed) return;
     const existing = connections.get(body.assignmentId);
     assert(!existing || existing.requesterId === ticket.fromPeerId, 'connection belongs to a different requester');
+    // A ticket whose connection ended never opens another. A newer ticket for the same assignment is its requester
+    // connecting again, after a restart or a lost connection: the old connection is dead on that side, so it is
+    // replaced. The same ticket again is a repeat and changes nothing; an older one is a replay and is refused.
+    assert(!retired.has(ticket.messageHash), 'connection ticket already used');
+    if (existing && existing.ticketHash !== ticket.messageHash) {
+      assert(Date.parse(ticket.createdAt) > existing.ticketCreatedAt, 'connection ticket is older than the current one');
+      existing.close();
+    }
     if (!connections.has(body.assignmentId)) {
       assert(connections.size < policy.maxConnections, 'connection limit reached');
       let timer;
@@ -107,14 +117,19 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
       let peerClosed = false;
       peer.close = () => {
         if (peerClosed) return;
-        peerClosed = true; clearTimeout(timer); connections.delete(body.assignmentId);
-        for (const fn of disconnected) fn();
+        peerClosed = true; clearTimeout(timer);
+        if (ticketExpiresAt > Date.now()) retired.set(peer.ticketHash, ticketExpiresAt);
+        if (connections.get(body.assignmentId) === peer) connections.delete(body.assignmentId);
+        for (const fn of disconnected) fn('requester disconnected', { requesterId: peer.requesterId });
         closePeer();
       };
       peer.requesterId = ticket.fromPeerId;
+      peer.ticketHash = ticket.messageHash;
+      peer.ticketCreatedAt = Date.parse(ticket.createdAt);
+      const ticketExpiresAt = Date.parse(ticket.expiresAt);
       connections.set(body.assignmentId, peer);
-      timer = setTimeout(() => { peer.close(); connections.delete(body.assignmentId); }, policy.connectionMs);
-      void peer.transport.connect().catch(error => { clearTimeout(timer); peer.close(); connections.delete(body.assignmentId); onError(error); });
+      timer = setTimeout(() => peer.close(), policy.connectionMs);
+      void peer.transport.connect().catch(error => { clearTimeout(timer); peer.close(); onError(error); });
     }
     await post(channel, roomId, 'peer-run-accepted', { schema: 'reploid.peer.operation-ready/v1', assignmentId: body.assignmentId, providerId: identity.keyId });
   };
@@ -123,7 +138,7 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     closed = true; clearInterval(interval);
     channel?.removeEventListener('message', handler);
     for (const peer of connections.values()) peer.close();
-    connections.clear(); issued.clear(); latest = null;
+    connections.clear(); issued.clear(); retired.clear(); latest = null;
     try { await provider?.close(); } finally { channel?.close(); }
   };
   return {
@@ -132,7 +147,9 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
       try {
       channel = roomBusFactory({ roomId, role: 'provider', localPeerId: identity.keyId });
       // The journal defaults to this page's IndexedDB; a host without one supplies its own.
+      // A requester that reconnects within a connection's time, as a restarted server does, keeps its running job.
       provider = createPackPeerProvider({ identity, models, authorize, adapterResolver, executor, bus: hub, policy: jobPolicy, onError,
+        reconnectGraceMs: policy.connectionMs,
         ...(journal ? { journal } : {}) });
       channel.addEventListener('message', handler);
       interval = setInterval(() => { void announce().catch(onError); }, policy.advertMs);

@@ -20,6 +20,8 @@ import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode
 import { runPeerOperationJob, resumePeerOperationJob } from '../../apps/poolday/pool/peer-room.js';
 
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
+// Under a parallel run the first update of a held job can take longer than `until` waits.
+const waitFor = async check => { const end = Date.now() + 10000; while (!check()) { if (Date.now() > end) throw new Error('condition did not settle'); await new Promise(resolve => setTimeout(resolve, 5)); } };
 const until = async check => { for (let i = 0; i < 500; i++) { if (check()) return; await new Promise(resolve => setTimeout(resolve, 2)); } throw new Error('condition did not settle'); };
 
 // Protocol-only double. Native persistence and cross-process claims are tested in Playwright.
@@ -65,17 +67,19 @@ async function setup(name, registry, tweaks = {}) {
     f.adapterResolver = createPeerAdapterResolver({ registry: adapterRegistry, policy: poolConfig.peerJobs.execution.adapters });
   }
   const providerIdentity = await packPeerIdentity(), requesterIdentity = await packPeerIdentity();
-  const requestListeners = new Set(), providerListeners = new Set(), disconnectListeners = new Set();
+  const requestListeners = new Set(), providerListeners = new Set(), disconnectListeners = new Set(), providerDisconnects = new Set();
   const sent = [], responses = [], errors = [];
   const requesterBus = { subscribe(fn) { requestListeners.add(fn); return () => requestListeners.delete(fn); },
     onDisconnect(fn) { disconnectListeners.add(fn); return () => disconnectListeners.delete(fn); },
     async send(message) { sent.push(message); if (tweaks.dropRequest?.(message, sent.length)) return;
       for (const fn of providerListeners) fn(structuredClone(message)); } };
   const providerBus = { subscribe(fn) { providerListeners.add(fn); return () => providerListeners.delete(fn); },
+    ...(tweaks.providerDisconnects ? { onDisconnect(fn) { providerDisconnects.add(fn); return () => providerDisconnects.delete(fn); } } : {}),
     async send(message) { responses.push(message); if (tweaks.dropResponse?.(message, responses.length)) return;
       for (const fn of requestListeners) fn(structuredClone(message)); } };
   const provider = createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model],
-    executor: f.executor, registry, adapterResolver: f.adapterResolver, journal: tweaks.journal || memoryJournal(), authorize: tweaks.authorize || (() => true), onError: error => errors.push(error.message) });
+    executor: f.executor, registry, adapterResolver: f.adapterResolver, journal: tweaks.journal || memoryJournal(), authorize: tweaks.authorize || (() => true), onError: error => errors.push(error.message),
+    ...(tweaks.reconnectGraceMs !== undefined ? { reconnectGraceMs: tweaks.reconnectGraceMs } : {}) });
   const requester = createPackPeerRequester({ identity: requesterIdentity, bus: requesterBus, models: [f.model], registry,
     maxDeliveries: tweaks.maxDeliveries ?? 3, retryMs: 100, onError: error => errors.push(error.message) });
   const limits = { maxInputBytes: 10000, maxOutputBytes: 10000, maxStreamBytes: 200000, maxEvents: 32, maxJobMs: 30000 };
@@ -92,6 +96,8 @@ async function setup(name, registry, tweaks = {}) {
     comparisonPolicy: f.policy, reference: f.output, resources: operationResources, ...(tweaks.adapted ? { adapterSet: [f.entry] } : {}) };
   return { ...f, provider, requester, args, sent, responses, errors, providerIdentity, requesterIdentity,
     requesterBus, providerBus, disconnectRequester() { for (const fn of disconnectListeners) fn(); },
+    disconnectAtProvider(requesterId) { for (const fn of providerDisconnects) fn('requester disconnected', requesterId === undefined ? undefined : { requesterId }); },
+    deliverToProvider(message) { for (const fn of providerListeners) fn(structuredClone(message)); },
     async close() { requester.close(); await provider.close(); } };
 }
 
@@ -719,6 +725,142 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
         fresh.close();
       } finally { gate.resolve(); await f.close(); }
     }
+  });
+
+  it('keeps a running job through another requester\'s disconnect, and through its own within the reconnect grace', async () => {
+    const gate = deferred();
+    const f = await setup('generate', undefined, { providerDisconnects: true, reconnectGraceMs: 300 });
+    f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+    try {
+      const run = f.requester.run({ ...f.args });
+      await waitFor(() => f.responses.length === 1);
+      f.disconnectAtProvider('some-other-requester');
+      f.disconnectAtProvider(f.requesterIdentity.keyId);
+      await new Promise(resolve => setTimeout(resolve, 100));
+      // Back within the grace: the repeated job replays what was kept and the run goes on.
+      f.deliverToProvider(f.sent[0]);
+      await new Promise(resolve => setTimeout(resolve, 400));
+      expect(f.provider.getState().draining).toBe(false);
+      gate.resolve();
+      expect((await run).execution.output).toEqual(f.output);
+      expect(f.calls()).toBe(1);
+    } finally { gate.resolve(); await f.close(); }
+  });
+
+  it('stops a running job at once when a one-requester bus disconnects with only a reason', async () => {
+    for (const grace of [0, 5000]) {
+      const gate = deferred();
+      const f = await setup('generate', undefined, { providerDisconnects: true, reconnectGraceMs: grace, maxDeliveries: 1 });
+      f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+      try {
+        const run = f.requester.run({ ...f.args }).catch(error => error);
+        await waitFor(() => f.responses.length === 1);
+        f.disconnectAtProvider();
+        await waitFor(() => f.provider.getState().draining);
+        gate.resolve();
+        f.requester.close();
+        await run;
+        // The reason-only form names no requester that could come back: the grace does not apply.
+        expect(f.responses.map(message => message.body.status)).not.toContain('completed');
+      } finally { gate.resolve(); await f.close(); }
+    }
+  });
+
+  it('replays what was kept before a final update made while the requester was away and its repeat was being admitted', async () => {
+    const gate = deferred();
+    // Admission is asked again while a job runs; only the repeated job's own admission lets it finish, and waits.
+    let repeating = false, held = false;
+    const authorize = async () => {
+      if (repeating && !held) { held = true; gate.resolve(); await new Promise(resolve => setTimeout(resolve, 65)); }
+      return true;
+    };
+    const f = await setup('generate', undefined, { providerDisconnects: true, reconnectGraceMs: 2000, maxDeliveries: 1, authorize });
+    f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+    try {
+      const run = f.requester.run({ ...f.args });
+      await waitFor(() => f.responses.length === 1);
+      f.disconnectAtProvider(f.requesterIdentity.keyId);
+      repeating = true;
+      f.deliverToProvider(f.sent[0]);
+      const done = await run;
+      expect(held).toBe(true);
+      expect(done.execution.output).toEqual(f.output);
+      const indexes = f.responses.map(message => message.body.updateIndex);
+      // Index 0 went out before the absence and again in the replay; nothing new went out before the replay.
+      expect(indexes.slice(0, 2)).toEqual([0, 0]);
+      expect(f.calls()).toBe(1);
+    } finally { gate.resolve(); await f.close(); }
+  });
+
+  it('stops a running job whose requester dropped again while its repeat was being admitted', async () => {
+    const gate = deferred(), admission = deferred();
+    let repeating = false, entered = false;
+    const authorize = async () => {
+      if (repeating && !entered) { entered = true; await admission.promise; }
+      return true;
+    };
+    const f = await setup('generate', undefined, { providerDisconnects: true, reconnectGraceMs: 200, maxDeliveries: 1, authorize });
+    f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+    try {
+      const run = f.requester.run({ ...f.args }).catch(error => error);
+      await waitFor(() => f.responses.length === 1);
+      f.disconnectAtProvider(f.requesterIdentity.keyId);
+      repeating = true;
+      f.deliverToProvider(f.sent[0]);
+      await waitFor(() => entered);
+      // Gone again before its repeat was admitted: that repeat must not bring it back.
+      f.disconnectAtProvider(f.requesterIdentity.keyId);
+      admission.resolve();
+      await waitFor(() => f.provider.getState().draining);
+      gate.resolve();
+      await waitFor(() => !f.provider.getState().active);
+      expect(f.responses.map(message => message.body.status)).not.toContain('completed');
+      f.requester.close();
+      await run;
+    } finally { admission.resolve(); gate.resolve(); await f.close(); }
+  });
+
+  it('stops a first job whose requester dropped while it was being admitted, at once or after the grace', async () => {
+    for (const grace of [0, 150, 300]) {
+      const gate = deferred(), admission = deferred();
+      let entered = false;
+      const authorize = async () => { if (!entered) { entered = true; await admission.promise; } return true; };
+      const f = await setup('generate', undefined, { providerDisconnects: true, reconnectGraceMs: grace, maxDeliveries: 1, authorize });
+      f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+      try {
+        const run = f.requester.run({ ...f.args }).catch(error => error);
+        await waitFor(() => entered);
+        f.disconnectAtProvider(f.requesterIdentity.keyId);
+        // grace 150 with 400 ms of admission ran out while admitting: the job stops as it starts. 300: it waits, then stops.
+        if (grace === 150) await new Promise(resolve => setTimeout(resolve, 400));
+        admission.resolve();
+        await waitFor(() => f.provider.getState().draining || (!f.provider.getState().active && f.calls() === 0));
+        gate.resolve();
+        await waitFor(() => !f.provider.getState().active);
+        expect(f.responses.map(message => message.body.status)).not.toContain('completed');
+        f.requester.close();
+        await run;
+      } finally { admission.resolve(); gate.resolve(); await f.close(); }
+    }
+  });
+
+  it('stops a running job when its own requester stays away past the reconnect grace', async () => {
+    const gate = deferred();
+    const f = await setup('generate', undefined, { providerDisconnects: true, reconnectGraceMs: 100, maxDeliveries: 1 });
+    f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+    try {
+      const run = f.requester.run({ ...f.args }).catch(error => error);
+      await waitFor(() => f.responses.length === 1);
+      f.disconnectAtProvider(f.requesterIdentity.keyId);
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(f.provider.getState().draining).toBe(false);
+      await new Promise(resolve => setTimeout(resolve, 150));
+      gate.resolve();
+      await waitFor(() => !f.provider.getState().active);
+      expect(f.responses.map(message => message.body.status)).not.toContain('completed');
+      f.requester.close();
+      await run;
+    } finally { gate.resolve(); await f.close(); }
   });
 
   it('lets the withdrawal answer to its own signal, not the replaced run\'s', async () => {

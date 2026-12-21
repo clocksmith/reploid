@@ -6,7 +6,8 @@ import type { CurrentPackJobPolicy } from './peer-pack-job-policy.js';
 export interface PackPeerBus {
   send(message: SignedPackPeerMessage<unknown>): Promise<void>;
   subscribe(listener: (message: SignedPackPeerMessage<unknown>) => void): () => void;
-  onDisconnect?(listener: () => void): () => void;
+  /** A bus that carries several requesters names the one whose connection ended in `requesterId`; without it, its only one did. */
+  onDisconnect?(listener: (reason?: string, detail?: { readonly requesterId?: string }) => void): () => void;
 }
 export interface PackPeerRunCallbacks {
   readonly signal?: AbortSignal | null;
