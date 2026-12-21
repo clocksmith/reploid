@@ -834,7 +834,15 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
         // grace 150 with 400 ms of admission ran out while admitting: the job stops as it starts. 300: it waits, then stops.
         if (grace === 150) await new Promise(resolve => setTimeout(resolve, 400));
         admission.resolve();
-        await waitFor(() => f.provider.getState().draining || (!f.provider.getState().active && f.calls() === 0));
+        // Admission done: the job never ran (grace 0, or one spent while admitting), or it ran away and then stopped.
+        await waitFor(() => f.provider.getState().queued === 0);
+        if (grace === 300) {
+          await waitFor(() => f.provider.getState().draining);
+          expect(f.calls()).toBe(1);
+        } else {
+          await waitFor(() => !f.provider.getState().active);
+          expect(f.calls()).toBe(0);
+        }
         gate.resolve();
         await waitFor(() => !f.provider.getState().active);
         expect(f.responses.map(message => message.body.status)).not.toContain('completed');
