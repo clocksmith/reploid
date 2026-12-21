@@ -5,13 +5,13 @@
  * Outside this check: apps/mobile (owner, 2026-12-18: "ignore the mobile app for now"), dated
  * records (reports/, docs/evidence/), test fixtures and vendored copies.
  */
-import { readFileSync, readdirSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const RULE = 'Reploid runs in exactly two forms: a browser tab and a Node server';
 const FRONT_DOOR = ['README.md', 'INTENT.md', 'GOALS.md', 'CATSCAN.md', 'AGENTS.md'];
 const OUTSIDE = /^(?:apps\/mobile|reports|docs\/evidence|tests|shared\/vendor)\//;
-const SKIPPED_DIRECTORIES = new Set(['node_modules', '.git', 'dist']);
 const OLD_NAMES = [
   /\bnative\s+(?:hosts?|participants?|contributors?|process(?:es)?|workers?|requesters?|suppliers?)\b/gi,
   /\bbrowser(?:\s+and\s+|\s+or\s+|\/|,\s+)native\b/gi,
@@ -33,15 +33,10 @@ export function formRows(glossary) {
   return table.slice(0, table.indexOf('\n\n')).split('\n').slice(2).map(row => row.split('|')[1].trim());
 }
 
-/** Tracked-style walk: every Markdown file that describes the product as it is now. */
-export function livingDocuments(directory = '.', prefix = '') {
-  return readdirSync(directory, { withFileTypes: true }).flatMap(entry => {
-    const path = prefix + entry.name;
-    if (entry.isDirectory()) {
-      return SKIPPED_DIRECTORIES.has(entry.name) || OUTSIDE.test(`${path}/`) ? [] : livingDocuments(`${directory}/${entry.name}`, `${path}/`);
-    }
-    return entry.isFile() && entry.name.endsWith('.md') ? [path] : [];
-  });
+/** Every Markdown file Git tracks or would track that describes the product as it is now; ignored output stays out. */
+export function livingDocuments() {
+  return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md'], { encoding: 'utf8' })
+    .split('\0').filter(path => path && !OUTSIDE.test(path));
 }
 
 const flat = file => readFileSync(file, 'utf8').replace(/\s+/g, ' ');
