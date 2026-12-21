@@ -72,6 +72,23 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     record.outbox = sent.catch(() => {});
     return sent;
   }
+  /**
+   * Replays the signed responses kept for a job to a requester that withdraws it, queued in the job's send order so they
+   * precede any new ending. Stored output is released only while the job is live and its admission still holds:
+   * authorization and, for an adapted job, a current adapter publication. A refused replay leaves the withdrawal recorded.
+   */
+  function replayKept(record) {
+    if (!record.job) return;
+    const replayed = (record.outbox ?? Promise.resolve()).then(async () => {
+      if (closed || Date.now() >= record.expiresAt) return;
+      await admitted(record.job);
+      for (const response of [...record.updates]) {
+        if (closed || Date.now() >= record.expiresAt) return;
+        await bus.send(response);
+      }
+    });
+    record.outbox = replayed.catch(onError);
+  }
   async function update(record, status, event = null) {
     if (status === 'partial' || status === 'completed') current(record);
     const message = await signPackPeerMessage({ identity, policy, type: PEER_MESSAGE_TYPES.EXECUTION_RESULT,
@@ -204,7 +221,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
         if (['accepted', 'running'].includes(record.status)) { record.status = 'cancelled'; record.controller.abort(new Error('requester cancelled')); }
         // The requester that withdraws may be a new one: it gets every signed response kept for the job, in order,
         // before any new ending. The job itself is never sent or started again.
-        if (record.job && Date.now() < record.expiresAt) for (const response of [...record.updates]) sendInOrder(record, response).catch(onError);
+        replayKept(record);
       } else {
         requirePackJob(records.size < maxAttempts, 'attempt retention exhausted');
         // A short cancellation lease cannot allow a still-live delayed job to restart.
@@ -221,7 +238,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     await admitted(job);
     if (prior?.job) {
       // Byte-identical delivery repeats evidence; it never starts execution again.
-      for (const response of [...prior.updates]) await bus.send(response);
+      for (const response of [...prior.updates]) await sendInOrder(prior, response);
       return;
     }
     if (prior) records.delete(key); // The durable cancellation will restore a signed terminal response.
@@ -282,6 +299,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       closed = true; lifecycle.abort(new Error('provider closed')); unsubscribe(); disconnected?.(); active?.controller.abort(new Error('provider closed'));
       await incoming;
       await Promise.all([...records.values()].map(record => record.settlement));
+      await Promise.all([...records.values()].map(record => record.outbox));
       await executor.close();
       if (journalOpening) await journalOpening.catch(() => {});
       journal?.close();

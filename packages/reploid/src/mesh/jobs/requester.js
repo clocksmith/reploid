@@ -63,7 +63,8 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       deliver(record).catch(error => { if (active === record) cancel(record, error); });
     }, retryMs);
   }
-  async function receive(record, message) {
+  /** `charged`: a held update already counted when it arrived. */
+  async function receive(record, message, charged = false) {
     current(record);
     const update = await verifyPackPeerMessage(message, { type: PEER_MESSAGE_TYPES.EXECUTION_RESULT,
       recipient: identity.keyId, sender: record.job.toPeerId, policy });
@@ -72,28 +73,40 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     requirePackJob(body.schema === PACK_UPDATE_SCHEMA && body.jobHash === record.job.messageHash
       && body.requestHash === record.requestHash && update.expiresAt === record.job.expiresAt, 'response binding mismatch');
     const bytes = packJobBytes(update);
+    const limits = record.job.body.intent.limits;
+    // Every message received counts as traffic, repeats included. A withdrawal may draw one replay of the stream, so
+    // its traffic may reach twice the stream budget; the distinct updates stay within the budget itself.
+    if (!charged) record.receivedBytes += bytes;
+    requirePackJob(record.receivedBytes <= limits.maxStreamBytes * (record.withdrawing ? 2 : 1), 'received stream budget exhausted');
+    requirePackJob(Number.isSafeInteger(body.updateIndex) && body.updateIndex >= 0 && body.updateIndex < limits.maxEvents, 'response event limit exceeded');
+    // A repeat of a kept update changes nothing and adds nothing to the distinct stream; a conflicting one is refused.
+    if (body.updateIndex < record.updates.length) {
+      requirePackJob(record.updates[body.updateIndex]?.messageHash === update.messageHash, 'conflicting duplicate response');
+      return;
+    }
     if (record.withdrawing && body.updateIndex > record.updates.length) {
       const kept = record.kept;
       // A provider that does not replay, as reploid 0.2.14's does not, ends right after the updates this host kept.
       if (record.updates.length === 0 && body.updateIndex === kept.length && body.status === 'cancelled' && body.event === null
         && body.previousUpdateHash === (kept.at(-1) ?? null)) {
-        record.receivedBytes += bytes;
+        record.streamBytes += bytes;
+        requirePackJob(record.streamBytes <= limits.maxStreamBytes, 'received stream budget exhausted');
         await record.onUpdate?.({ index: body.updateIndex, hash: update.messageHash, status: body.status });
         current(record);
         finish(record, null, snapshot({ status: 'cancelled', job: record.job, update, updates: [update] }));
         return;
       }
-      // Otherwise an update ahead of the chain waits for the replay of the ones before it.
-      requirePackJob(record.ahead.size < policy.limits.maxInboxMessages, 'requester inbox limit');
-      record.ahead.set(body.updateIndex, message);
+      // Otherwise an update ahead of the chain waits for the replay of the ones before it, within the stream's limits.
+      const waiting = record.ahead.get(body.updateIndex);
+      if (waiting) { requirePackJob(waiting.hash === update.messageHash, 'conflicting duplicate response'); return; }
+      requirePackJob(record.ahead.size < policy.limits.maxInboxMessages
+        && record.streamBytes + record.aheadBytes + bytes <= limits.maxStreamBytes, 'received stream budget exhausted');
+      record.ahead.set(body.updateIndex, { message, hash: update.messageHash, bytes });
+      record.aheadBytes += bytes;
       return;
     }
-    record.receivedBytes += bytes;
-    requirePackJob(record.receivedBytes <= record.job.body.intent.limits.maxStreamBytes, 'received stream budget exhausted');
-    if (body.updateIndex < record.updates.length) {
-      requirePackJob(record.updates[body.updateIndex]?.messageHash === update.messageHash, 'conflicting duplicate response');
-      return;
-    }
+    record.streamBytes += bytes;
+    requirePackJob(record.streamBytes <= limits.maxStreamBytes, 'received stream budget exhausted');
     requirePackJob(body.updateIndex === record.updates.length
       && body.previousUpdateHash === (record.updates.at(-1)?.messageHash ?? null), 'response stream gap or reordering');
     requirePackJob(record.updates.length < record.job.body.intent.limits.maxEvents, 'response event limit exceeded');
@@ -120,7 +133,7 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       await record.onPartial?.(body.event);
       current(record);
       const next = record.ahead.get(record.updates.length);
-      if (next) { record.ahead.delete(record.updates.length); await receive(record, next); }
+      if (next) { record.ahead.delete(record.updates.length); record.aheadBytes -= next.bytes; await receive(record, next.message, true); }
       return;
     }
     record.streamAccumulator?.finish();
@@ -171,10 +184,10 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       if (!Number.isSafeInteger(deadlineAt) || deadlineAt <= Date.now() || deadlineAt - Date.now() > policy.limits.maxJobMs) return Promise.reject(new Error('Bounded future deadline required'));
       return new Promise((resolve, reject) => {
         const record = { resolve, reject, controller: new AbortController(), signal, onPartial, onUpdate, deadlineAt, withdrawing,
-          kept, ahead: new Map(),
+          kept, ahead: new Map(), aheadBytes: 0,
           // Known before setup ends, so a withdrawal that arrives during setup finds this attempt.
           jobHash: prepared ? data.options.job?.messageHash ?? null : null,
-          reference: data.reference, model: data.options.model, job: null, deliveries: 0, sentBytes: 0, receivedBytes: 0,
+          reference: data.reference, model: data.options.model, job: null, deliveries: 0, sentBytes: 0, receivedBytes: 0, streamBytes: 0,
           updates: [], eventIndex: 0, previousEventDigest: null, queued: 0, queuedBytes: 0, incoming: Promise.resolve() };
         active = record;
         record.abort = () => cancel(record, signal.reason || new Error('requester cancelled'));
@@ -227,6 +240,7 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
         const intent = job.body?.intent;
         requirePackJob(typeof job.messageHash === 'string' && typeof job.toPeerId === 'string' && typeof intent?.jobId === 'string'
           && typeof intent.attemptId === 'string' && Number.isSafeInteger(intent.limits?.deadlineAt), 'signed job with a bounded deadline required');
+        requirePackJob(updates.length < intent.limits.maxEvents, 'kept updates exceed the job\'s event limit');
       } catch (error) { return Promise.reject(error); }
       const record = active;
       if (record && (record.jobHash ?? record.job?.messageHash) === job.messageHash) {
@@ -240,8 +254,12 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
           record.resolve = resolve; record.reject = reject;
           replaced(Object.assign(new Error('requester withdrew this attempt'), { code: 'PACK_WITHDRAWN' }));
           if (Date.now() >= record.deadlineAt) { cancel(record, new Error('remote job deadline exceeded')); return; }
-          if (signal?.aborted) { cancel(record, signal.reason || new Error('withdrawal cancelled')); return; }
-          signal?.addEventListener('abort', () => cancel(record, signal.reason || new Error('withdrawal cancelled')), { once: true });
+          // The withdrawal answers to its own caller's signal, no longer to the replaced run's.
+          record.signal?.removeEventListener('abort', record.abort);
+          record.signal = signal;
+          record.abort = () => cancel(record, signal.reason || new Error('withdrawal cancelled'));
+          if (signal?.aborted) { record.abort(); return; }
+          signal?.addEventListener('abort', record.abort, { once: true });
           if (record.job) sendWithdrawal(record.job, record.deadlineAt, () => active === record).catch(error => { if (active === record) cancel(record, error); });
         });
       }
