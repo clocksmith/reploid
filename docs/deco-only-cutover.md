@@ -175,12 +175,12 @@ came back with an empty relay, the same key and its journal:
 
 While the provider was down, the requester asked again every 500 ms
 under the same deadline, so the requester-first order took about 12 s
-against 7 s with a coordinator. Only host ICE candidates were gathered and
-the egress guard refused nothing. This shows no third machine and no
+against 7 s with a coordinator. This shows no third machine and no
 hosted service, not no rendezvous: signaling still polls a room, the
 provider's own. Still open: a cold submit from saved contacts alone (the
-fixture read the job's first advert from the provider's relay address it
-was given, then saved the contact), signaling with no room at all, a real
+fixture saves the contact it is given, then reads the job's first advert
+at that relay and room; only resume relies on the stored contact alone),
+signaling with no room at all, a real
 fleet with both clouds and the public internet blocked, and Gate 1's
 strict isolation. Only host ICE
 candidates were gathered and the egress guard refused nothing. The restarted
