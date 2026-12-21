@@ -14,6 +14,7 @@ import { openDurablePackJobs } from '../../server/jobs/compose.js';
 import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
 import { createPoolSdk } from '../../shared/pool/sdk.js';
 import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
+import net from 'node:net';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
@@ -160,7 +161,8 @@ describe('a provider reached at its own relay with no coordinator', () => {
     expect((await post('direct-room-other')).status).toBe(201);
     await until(() => hints.length === 1, 'hint');
     await new Promise(resolve => setTimeout(resolve, 50));
-    expect(hints).toEqual([{ type: 'relay-wake', sequence: 1, from: 'peer-a' }]);
+    expect(hints).toEqual([{ type: 'relay-wake', sequence: expect.any(Number), from: 'peer-a' }]);
+    expect(hints[0].sequence).toBeGreaterThan(Date.parse('2026-01-01') * 1000);
     const closed = new Promise(resolve => socket.addEventListener('close', event => resolve(event.code)));
     socket.send('hello');
     expect(await closed).toBe(1003);
@@ -170,5 +172,67 @@ describe('a provider reached at its own relay with no coordinator', () => {
       const outcome = await new Promise(resolve => { refused.addEventListener('open', () => resolve('open')); refused.addEventListener('error', () => resolve('refused')); });
       expect(outcome, room).toBe('refused');
     }
+  });
+
+  it('keeps a live subscriber through a restart of the relay, with hints and without', async () => {
+    for (const push of [true, false]) {
+      let room = await openDirectRoom();
+      const { port } = room;
+      const sdk = createPoolSdk({ baseUrl: room.baseUrl, authTokenProvider: null });
+      const bus = createPeerRoomBusFactory({ sdk, relay: 'sdk', push, pollIntervalMs: 100 })({ roomId: 'restart-room', localPeerId: 'listener' });
+      const seen = [];
+      bus.addEventListener('message', event => seen.push(event.data.body.n));
+      closers.push(async () => { bus.close(); await room.close(); });
+      // A kept-alive connection to the stopped relay can fail once after the restart; the sender tries again.
+      const post = async (n, tries = 3) => {
+        try {
+          return await fetch(`${room.baseUrl}/peer/rooms/restart-room/messages`, { method: 'POST', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ peerRoomVersion: 'reploid_peer_room/v1', roomId: 'restart-room', type: 'provider-advert-request', fromPeerId: 'speaker', relayId: `relay-${n}`, body: { n } }) });
+        } catch (error) {
+          if (tries <= 1) throw error;
+          return post(n, tries - 1);
+        }
+      };
+      for (const n of ['before1', 'before2']) expect((await post(n)).status).toBe(201);
+      await until(() => seen.length === 2, 'before, push ' + push);
+      await room.close();
+      room = await openDirectRoom({ port });
+      if (push) await until(() => bus.getStatus().pushed, 'socket back');
+      for (const n of ['after1', 'after2']) expect((await post(n)).status).toBe(201);
+      await until(() => seen.length === 4, 'after, push ' + push, 15000);
+      expect(seen).toEqual(['before1', 'before2', 'after1', 'after2']);
+    }
+  });
+
+  it('refuses malformed and non-WebSocket upgrades without failing, and caps sockets per address', async () => {
+    const direct = await openDirectRoom();
+    closers.push(() => direct.close());
+    const raw = (request) => new Promise(resolve => {
+      const socket = net.connect(direct.port, '127.0.0.1', () => socket.write(request));
+      let answer = '';
+      socket.on('data', chunk => { answer += chunk; });
+      socket.on('close', () => resolve(answer.split('\r\n')[0]));
+      socket.on('error', () => resolve(answer.split('\r\n')[0]));
+    });
+    expect(await raw('GET //[::1/socket HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n')).toBe('HTTP/1.1 400 Bad Request');
+    expect(await raw('POST /pool/peer/rooms/r/socket HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n')).toBe('HTTP/1.1 426 Upgrade Required');
+    const url = direct.baseUrl.replace(/^http/, 'ws') + '/peer/rooms/cap-room/socket';
+    const open = () => new Promise(resolve => {
+      const socket = new WebSocket(url);
+      socket.addEventListener('open', () => resolve(socket));
+      socket.addEventListener('error', () => resolve(null));
+    });
+    const held = [];
+    for (let i = 0; i < 8; i += 1) held.push(await open());
+    expect(held.every(Boolean)).toBe(true);
+    expect(await open()).toBeNull();
+    // A place freed is a place again.
+    held.pop().close();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const again = await open();
+    expect(again).not.toBeNull();
+    for (const socket of [...held, again]) socket.close();
+    // Still serving.
+    expect((await fetch(`${direct.baseUrl}/peer/rooms/cap-room/messages`)).status).toBe(200);
   });
 });

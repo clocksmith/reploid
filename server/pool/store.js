@@ -53,7 +53,8 @@ function appendBoundedPeerRoomMessage(peerRoomMessages, peerRoomMessageById, roo
   peerRoomMessages.set(roomId, messages);
 }
 
-export function createPoolStore() {
+/** `relaySequenceFloor`, when given, is the lowest relay sequence the next room message may take (peer-room-route.js). */
+export function createPoolStore({ relaySequenceFloor = null } = {}) {
   const providers = new Map();
   const providerSessions = new Map();
   const jobs = new Map();
@@ -376,7 +377,7 @@ export function createPoolStore() {
       const existing = peerRoomMessageById.get(messageKey);
       const prior = resolveIdempotentRelay(existing, message, 'peer room relay');
       if (prior) return prior;
-      const relaySequence = (peerRoomRelaySequences.get(resolvedRoomId) || 0) + 1;
+      const relaySequence = Math.max((peerRoomRelaySequences.get(resolvedRoomId) || 0) + 1, relaySequenceFloor?.() ?? 0);
       const saved = createPeerRoomRelayRecord(message, { roomId: resolvedRoomId, relayId, relaySequence, now: Date.now(), receivedAt: nowIso() });
       appendBoundedPeerRoomMessage(peerRoomMessages, peerRoomMessageById, resolvedRoomId, saved);
       peerRoomRelaySequences.set(resolvedRoomId, relaySequence);

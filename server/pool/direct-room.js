@@ -7,10 +7,12 @@
  * It serves the same push hints as the hosted relay's room objects (server/cloudflare/api/index.js PeerRoom): a
  * WebSocket at /pool/peer/rooms/<room>/socket that sends `{ type: 'relay-wake', sequence, from }` for each message the
  * room accepts, so paired computers read on a hint instead of polling every second (shared/pool/peer-room-wake.js).
+ * Its relay sequences start at the time, as the hosted relay's do, so a paired computer polling through a restart of
+ * this relay keeps its cursor.
  */
 import express from 'express';
 import { WebSocketServer } from 'ws';
-import { peerRoomOf } from '../cloudflare/api/peer-room-routing.js';
+import { peerRoomOf, relaySequenceFloor } from './peer-room-route.js';
 import { createPeerRoomRouter } from './routes.js';
 import { createPoolStore } from './store.js';
 
@@ -21,15 +23,15 @@ const MAX_ROOM_SOCKETS_PER_ADDRESS = 8;
 /** The room's sockets, and a store whose accepted messages send a hint to that room's sockets. */
 function createRoomHints(store) {
   const rooms = new Map();
-  const hinting = Object.create(store);
-  hinting.appendPeerRoomMessage = async (roomId, message) => {
+  // Defined, not assigned, so a frozen store works too.
+  const hinting = Object.create(store, { appendPeerRoomMessage: { value: async (roomId, message) => {
     const record = await store.appendPeerRoomMessage(roomId, message);
     const hint = JSON.stringify({ type: 'relay-wake', sequence: record?.relaySequence ?? null, from: record?.fromPeerId ?? null });
     for (const socket of rooms.get(String(roomId).trim()) || []) {
-      try { socket.send(hint); } catch { /* closing */ }
+      if (socket.readyState === 1) socket.send(hint, () => {});
     }
     return record;
-  };
+  } } });
   return { rooms, store: hinting };
 }
 
@@ -37,7 +39,7 @@ function createRoomHints(store) {
  * Starts the relay on `host`:`port` (0 picks a free port) and resolves with its /pool base URL, the bound port and a
  * close. Each relay keeps its own messages, which end with it.
  */
-export async function openDirectRoom({ host = '127.0.0.1', port = 0, store = createPoolStore() } = {}) {
+export async function openDirectRoom({ host = '127.0.0.1', port = 0, store = createPoolStore({ relaySequenceFloor: relaySequenceFloor() }) } = {}) {
   const hints = createRoomHints(store);
   const app = express();
   app.disable('x-powered-by');
@@ -47,16 +49,27 @@ export async function openDirectRoom({ host = '127.0.0.1', port = 0, store = cre
     const listening = app.listen(port, host, () => resolve(listening)).once('error', reject);
   });
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
+  const roomSockets = (roomId) => hints.rooms.get(roomId) || new Set();
   server.on('upgrade', (request, socket, head) => {
-    const room = peerRoomOf(new URL(request.url, 'http://relay').pathname);
-    const refuse = (status, reason) => socket.end(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    // Past this point the HTTP server no longer handles this socket's errors.
+    socket.on('error', () => socket.destroy());
+    const refuse = (status, reason) => {
+      if (!socket.destroyed) socket.end(`HTTP/1.1 ${status} ${reason}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+    };
+    let pathname;
+    try { pathname = new URL(request.url, 'http://relay').pathname; } catch { return refuse(400, 'Bad Request'); }
+    const room = peerRoomOf(pathname);
     if (room?.route !== 'socket') return refuse(room?.error ? 400 : 404, room?.error ? 'Bad Request' : 'Not Found');
-    const members = hints.rooms.get(room.roomId) || new Set();
-    const address = request.socket.remoteAddress;
-    if (members.size >= MAX_ROOM_SOCKETS || [...members].filter(member => member.address === address).length >= MAX_ROOM_SOCKETS_PER_ADDRESS) {
-      return refuse(429, 'Too Many Requests');
-    }
+    if (request.method !== 'GET' || request.headers.upgrade?.toLowerCase() !== 'websocket') return refuse(426, 'Upgrade Required');
+    const address = request.socket.remoteAddress || 'unknown';
+    const full = () => {
+      const members = roomSockets(room.roomId);
+      return members.size >= MAX_ROOM_SOCKETS || [...members].filter(member => member.address === address).length >= MAX_ROOM_SOCKETS_PER_ADDRESS;
+    };
+    if (full()) return refuse(429, 'Too Many Requests');
     sockets.handleUpgrade(request, socket, head, (ws) => {
+      if (full()) return ws.close(1013, 'Room socket capacity reached');
+      const members = roomSockets(room.roomId);
       ws.address = address;
       members.add(ws);
       hints.rooms.set(room.roomId, members);

@@ -1,25 +1,11 @@
 /**
  * @fileoverview Runtime-neutral pieces of the per-room relay (index.js PeerRoom): which object a request belongs to,
- * when a room's cleanup alarm runs, and the relay sequence floor. No Workers imports, so Node tests load it.
+ * and when a room's cleanup alarm runs. No Workers imports, so Node tests load it. The room selector and sequence
+ * floor are every relay's (server/pool/peer-room-route.js).
  */
+import { peerRoomOf } from '../../pool/peer-room-route.js';
 
-// The relay's room routes, matched as Express matches them (case-insensitive, optional trailing slash), so no form
-// of a room route reaches a different store than the room's own; `socket` is the room's push-hint WebSocket.
-const ROOM_ROUTE = /^\/pool\/peer\/rooms\/([^/]+)\/(messages|summary|socket)\/?$/i;
-// A room id is one plain segment: no slash, dot segment, surrounding space or control characters.
-const ROOM_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
-
-/**
- * The room a request's path addresses: `null` when the path is not a room route, `{ roomId, route }` for a valid room
- * (route: messages, summary or socket), or `{ error }` for a room route whose id no store could hold.
- */
-export function peerRoomOf(pathname) {
-  const [, encoded, route] = ROOM_ROUTE.exec(pathname) || [];
-  if (encoded === undefined) return null;
-  let roomId;
-  try { roomId = decodeURIComponent(encoded); } catch { return { error: 'Invalid room id' }; }
-  return ROOM_ID.test(roomId) ? { roomId, route: route.toLowerCase() } : { error: 'Invalid room id' };
-}
+export { peerRoomOf, relaySequenceFloor } from '../../pool/peer-room-route.js';
 
 /** The object that serves a request: its room's own when rooms have objects (PEER_ROOMS), else the coordinator. */
 export function targetOf(pathname, env) {
@@ -27,13 +13,6 @@ export function targetOf(pathname, env) {
   if (room?.error) return { error: room.error };
   return { stub: room ? env.PEER_ROOMS.getByName(`room:${room.roomId}`) : env.COORDINATOR.getByName('coordinator') };
 }
-
-/**
- * Relay sequences start at the current time in microseconds and keep counting from there, so a store that takes
- * over a room (the coordinator to a room's object at rollout, or back at rollback) issues numbers above every
- * cursor a client holds from the other. Safe integers last until the year 2255.
- */
-export const relaySequenceFloor = (now = Date.now) => () => Math.floor(now()) * 1000;
 
 /**
  * A room's cleanup alarm runs only while the room holds records that expire: `touch()` after a request arms it once
