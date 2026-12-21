@@ -79,10 +79,12 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
    */
   function replayKept(record) {
     if (!record.job) return;
+    // The responses kept when the withdrawal arrived; later ones go out through the same order on their own.
+    const kept = [...record.updates];
     const replayed = (record.outbox ?? Promise.resolve()).then(async () => {
       if (closed || Date.now() >= record.expiresAt) return;
       await admitted(record.job);
-      for (const response of [...record.updates]) {
+      for (const response of kept) {
         if (closed || Date.now() >= record.expiresAt) return;
         await bus.send(response);
       }

@@ -762,6 +762,30 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
     } finally { gate.resolve(); await f.close(); }
   });
 
+  it('replays only what was kept when the withdrawal arrived, so the new ending goes out once', async () => {
+    const gate = deferred(), slow = deferred();
+    let slowed = false;
+    const f = await setup('embed', undefined, { authorize: async () => { if (slowed) await slow.promise; return true; } });
+    f.before(() => gate.promise);
+    try {
+      const run = f.requester.run(f.args).catch(error => error);
+      await until(() => f.calls() === 1);
+      slowed = true;
+      const ending = f.requester.withdraw({ job: f.sent[0] });
+      await run;
+      await until(() => f.provider.getState().draining);
+      gate.resolve();
+      // The provider signs and keeps the ending while the replay still waits for authorization; the ending's send
+      // waits behind the replay in the job's send order.
+      await new Promise(resolve => setTimeout(resolve, 150));
+      expect(f.responses.filter(message => message.body.status === 'cancelled')).toEqual([]);
+      slow.resolve();
+      expect(await ending).toMatchObject({ status: 'cancelled' });
+      await new Promise(resolve => setTimeout(resolve, 30));
+      expect(f.responses.filter(message => message.body.status === 'cancelled')).toHaveLength(1);
+    } finally { gate.resolve(); slow.resolve(); await f.close(); }
+  });
+
   it('counts every response delivered as traffic, repeats included', async () => {
     let lost = false;
     const delivered = [];
