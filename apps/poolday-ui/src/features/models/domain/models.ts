@@ -65,6 +65,8 @@ export type ModelDirectorySnapshot = {
 
 export type ModelsServices = {
   readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void; };
+  /** False when this page asks a Node server (`?server=`): sharing a model needs the network. Absent: true. */
+  readonly peerNetwork?: boolean;
   readonly getSnapshot: () => ModelDirectorySnapshot;
   readonly subscribe: (listener: () => void) => () => void;
   readonly dispose: () => void;

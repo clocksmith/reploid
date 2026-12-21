@@ -146,6 +146,9 @@ export function createTrainingPanel(initial: { readonly training: TrainingView; 
   const trainHereBtn = createButton(p.trainHere);
   const stopBtn = createButton({ label: t.training.stop, onPress: () => currentServices.stopTraining(), data: { 'data-lora-stop': true } });
   const pooledDisc = createPooledDisclosure(initial.training, () => currentServices);
+  // Pooled training needs the network; a page asking a Node server (?server=) trains on this computer only.
+  const pooledSlot = createSlot();
+  let pooledShown: boolean | null = null;
   const statusText = createText(undefined, p.status);
   const errorNotice = createNotice(p.error);
   const downloadsSlot = createSlot();
@@ -165,7 +168,7 @@ export function createTrainingPanel(initial: { readonly training: TrainingView; 
         checkpointSlot,
         consentToggle.element,
         Row({ gap: 'xs', children: [trainHereBtn.element, stopBtn.element] }),
-        pooledDisc.element,
+        pooledSlot,
         statusText.element,
         errorNotice.element,
         downloadsSlot,
@@ -186,6 +189,11 @@ export function createTrainingPanel(initial: { readonly training: TrainingView; 
     consentToggle.update(np.consent);
     trainHereBtn.update(np.trainHere);
     pooledDisc.update(tr);
+    const pooled = currentServices.peerNetwork !== false;
+    if (pooled !== pooledShown) {
+      pooledShown = pooled;
+      setChildren(pooledSlot, pooled ? pooledDisc.element : null);
+    }
     statusText.update(np.status);
     errorNotice.update(np.error);
     syncDownloadsSlot(downloadsSlot, downloadsRef, tr.downloads, () => currentServices);

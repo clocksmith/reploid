@@ -46,5 +46,6 @@ export function openProductHost({ operationNetwork = null, canonical = null, ord
     try { webAccess?.close?.(); } catch { /* cleanup */ }
     throw error;
   }
-  return { host, earningOpening, storage };
+  // `server` tells the screens this page has no network of its own: they leave out what only the network can do.
+  return { host, earningOpening, storage, server };
 }

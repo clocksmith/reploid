@@ -459,6 +459,12 @@ function createPublicNetworkHandles(
   return { connectionToggle, detailLine, filterText, showAllBtn, filterRow, readinessText, roster, quietBtn, quietRow, inviteRow, list };
 }
 
+/** The connection switch, its detail and the invite. A page asking a Node server (?server=) has no network connection. */
+function connectionParts(h: ReturnType<typeof createPublicNetworkHandles>, { view, services }: PublicNetworkProps): ReadonlyArray<HTMLElement | null> {
+  if (services.peerNetwork === false) return [null, null, null];
+  return [h.connectionToggle.element, view.connection.detail ? h.detailLine.element : null, view.connection.privateScope ? h.inviteRow : null];
+}
+
 function syncPublicNetworkHandles(
   h: ReturnType<typeof createPublicNetworkHandles>,
   props: PublicNetworkProps,
@@ -480,15 +486,16 @@ function syncPublicNetworkHandles(
   if (view.peers.length > 0 && view.readinessDetail) h.readinessText.update({ variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: view.readinessDetail });
   h.roster.update({ ...props, showQuiet });
   if (view.quiet) h.quietBtn.update({ variant: 'quiet', label: showQuiet ? view.quiet.hide : view.quiet.show, expanded: showQuiet, onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
+  const [toggle, detail, invite] = connectionParts(h, props);
   h.list.update({
     children: [
-      h.connectionToggle.element,
-      view.connection.detail ? h.detailLine.element : null,
+      toggle,
+      detail,
       view.filterLabel ? h.filterRow : null,
       view.peers.length > 0 && view.readinessDetail ? h.readinessText.element : null,
       h.roster.element,
       view.quiet ? h.quietRow : null,
-      view.connection.privateScope ? h.inviteRow : null,
+      invite,
     ],
   });
 }

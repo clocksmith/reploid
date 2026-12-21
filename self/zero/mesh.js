@@ -2,7 +2,7 @@
  * Zero's and X's turn on the Reploid network: pick the best model served now, ask for a whole answer, and continue one
  * that was cut off. It reaches the network only through the client API of the host it is given.
  */
-import { openZeroHost, NETWORK_OFF } from './request-inference.js';
+import { openZeroHost, NETWORK_OFF, SERVER_COPY } from './request-inference.js';
 
 // Peers appear one by one: the best model is awaited briefly before another is taken.
 const FIND_MS = 45_000, PREFER_MS = 4_000, POLL_MS = 250;
@@ -29,14 +29,16 @@ const pause = (ms, signal) => new Promise((resolve, reject) => {
 /** `openHost(hostOptions)` returns `{ inference, connect?, close? }`; by default openZeroHost: a chosen Node server or this page's own connection. */
 export function createZeroMesh({ openHost = openZeroHost, findMs = FIND_MS, preferMs = PREFER_MS, onStatus = null, ...hostOptions } = {}) {
   const host = openHost(hostOptions), { inference } = host;
-  let status = { phase: 'idle', model: null, detail: 'Reploid network' }, connected = false;
+  // A host for a chosen Node server names it (`server`); the status line then names that server, not the network.
+  const { server = null } = host;
+  let status = { phase: 'idle', model: null, detail: server ? SERVER_COPY.label(server) : 'Reploid network' }, connected = false;
   const report = patch => {
     status = { ...status, ...patch };
     try { onStatus?.({ ...status }); } catch { /* status observation cannot affect execution */ }
   };
 
   async function connect() {
-    if (!connected) report({ phase: 'connecting', detail: 'Connecting to Reploid network' });
+    if (!connected) report({ phase: 'connecting', detail: server ? SERVER_COPY.connecting(server) : 'Connecting to Reploid network' });
     try { await host.connect?.(); }
     catch (error) {
       if (error.code === NETWORK_OFF) report({ phase: 'opted-out', model: null, detail: 'Reploid mesh is turned off in this browser' });
@@ -55,7 +57,7 @@ export function createZeroMesh({ openHost = openZeroHost, findMs = FIND_MS, pref
         && row.identity === identity && !row.adapterIdentities.length && row.routes.some(({ route }) => route === 'remote')));
       if (model) return model;
       if (Date.now() >= until) {
-        report({ phase: 'unavailable', model: null, detail: 'No ready computer on the Reploid network' });
+        report({ phase: 'unavailable', model: null, detail: server ? SERVER_COPY.unavailable(server) : 'No ready computer on the Reploid network' });
         throw new Error('No computer on the Reploid mesh is ready. Nothing was sent. Try again.');
       }
       await pause(POLL_MS, signal);

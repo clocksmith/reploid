@@ -16,8 +16,8 @@ afterEach(() => cleanup());
 
 const flush = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
 
-function mount(host: object) {
-  const services: ImproveServices = createImproveServices({ host });
+function mount(host: object, server: string | null = null) {
+  const services: ImproveServices = createImproveServices({ host, server });
   const view = render((scope) =>
     PooldayRoot({
       children: ImprovePage({ services }, scope),
@@ -105,6 +105,41 @@ describe('Changes page', () => {
     await user.click(pooled);
     expect(run.mock.lastCall?.[0]).toMatchObject({ consent: true, peers: ['peer-a'], resume: true, retainCheckpoint: true });
     expect(screen.getByText('my-qwen-adapter · step 2')).toBeTruthy();
+  });
+
+  it('leaves out pooled training and peer tool offers when the page asks a Node server', async () => {
+    const user = userEvent.setup();
+    const training = { getState: () => ({ phase: 'idle', busy: false }), getCandidate: () => null,
+      policy: { maxInputBytes: 256 }, run: vi.fn(), connect: async () => {}, peers: () => [{ id: 'peer-a', name: 'Contributor A' }] };
+    const peerControls = () => ({
+      pooled: screen.queryByText('Train with connected participants'),
+      receive: document.querySelector('[data-tool-offer-receive]'),
+      send: document.querySelector('[data-tool-offer-send]'),
+    });
+    // A host with a network that offers tool exchange, so every peer control has something to show.
+    const peerHost = () => {
+      const base = createImproveHost();
+      return { ...base, training, evolution: { ...base.evolution, offerLimits: {} },
+        swarm: { getState: () => ({ consumer: {}, offers: { accepting: false, peers: [{ id: 'peer-a' }], inbox: [], outbox: [] } }) } };
+    };
+    const network = mount(peerHost());
+    expect(network.services.peerNetwork).toBe(true);
+    await user.click(screen.getByText('Train a LoRA adapter'));
+    await user.click(screen.getByText('Import a tool'));
+    await flush();
+    expect(peerControls().pooled).not.toBeNull();
+    expect(peerControls().receive).not.toBeNull();
+    expect(peerControls().send).not.toBeNull();
+    cleanup();
+
+    const { services } = mount(peerHost(), 'http://127.0.0.1:8000');
+    expect(services.peerNetwork).toBe(false);
+    await user.click(screen.getByText('Train a LoRA adapter'));
+    await user.click(screen.getByText('Import a tool'));
+    await flush();
+    expect(screen.getByRole('button', { name: 'Train on this computer' })).toBeTruthy();
+    expect(document.querySelector('[data-tool-offer-file]')).not.toBeNull();
+    expect(peerControls()).toEqual({ pooled: null, receive: null, send: null });
   });
 
   it('reviews a delivered result through the work session', async () => {

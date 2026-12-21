@@ -233,7 +233,7 @@ function createWeightSupplyProjector(): (state: WeightSupplyState, busy: boolean
 
 const EMPTY_SESSION: Session ={ getState: () => ({}), subscribe: () => () => undefined };
 
-export function createComputersServices(product: { readonly host: object; readonly earning: Promise<unknown> }): ComputersServices {
+export function createComputersServices(product: { readonly host: object; readonly earning: Promise<unknown>; readonly server?: string | null }): ComputersServices {
   const host = product.host as Host;
   const session = host.chat ?? EMPTY_SESSION;
   const preferences = host.computers ?? null;
@@ -420,7 +420,8 @@ export function createComputersServices(product: { readonly host: object; readon
   };
 
   return {
-    technicalDetails: technicalDetailsPreference,
+    // A page asking a Node server (?server=) has no network of its own to connect to or contribute through.
+    technicalDetails: technicalDetailsPreference, peerNetwork: !product.server,
     dispose() {
       fleetActivity.dispose();
       privateAccount.dispose();

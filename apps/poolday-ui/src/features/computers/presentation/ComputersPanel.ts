@@ -26,7 +26,19 @@ export type ComputersPanelProps = {
   readonly onAskPaired?: () => void;
 };
 
-const tabs = (['network', 'contribute', 'devices'] as const).map((value) => ({
+const TABS: ReadonlyArray<ComputersTab> = ['network', 'contribute', 'devices'];
+
+/** The tabs shown. Contribute needs the network, so a page asking a Node server (`?server=`) leaves it out. */
+export function computersTabs(peerNetwork = true): ReadonlyArray<ComputersTab> {
+  return TABS.filter((tab) => peerNetwork || tab !== 'contribute');
+}
+
+/** The tab shown when `tab` is asked for: a tab left out shows Network instead. */
+export function shownComputersTab(tab: ComputersTab, peerNetwork = true): ComputersTab {
+  return computersTabs(peerNetwork).includes(tab) ? tab : 'network';
+}
+
+const tabOptions = (peerNetwork: boolean) => computersTabs(peerNetwork).map((value) => ({
   value, title: t.tabs[value], data: { 'data-computers-tab': value },
 }));
 
@@ -75,14 +87,16 @@ export function createComputersPanel(
     }
     props.onTabChange?.(tab);
   };
+  const peerNetwork = (): boolean => props.services.peerNetwork !== false;
   const tabProps = () => ({
-    label: t.tabs.label, layout: 'segmented' as const, fullWidth: true, options: tabs, value: active, onChange: choose,
+    label: t.tabs.label, layout: 'segmented' as const, fullWidth: true, options: tabOptions(peerNetwork()), value: active, onChange: choose,
     data: { 'data-computers-tabs': true },
   });
   const selector = createSingleChoice<ComputersTab>(tabProps());
 
   const syncView = (): void => {
     const { services } = props;
+    active = shownComputersTab(active, peerNetwork());
     const view = services.getView();
     selector.update(tabProps());
     if (active === 'network') {

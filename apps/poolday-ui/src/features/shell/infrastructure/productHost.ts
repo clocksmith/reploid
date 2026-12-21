@@ -22,7 +22,11 @@ const { registerReadyModelsTool } = webmcpTools as unknown as {
 };
 
 const { openProductHost, resolveOrderedParticipation } = hostOpening as unknown as {
-  readonly openProductHost: (options: { ordered: unknown }) => { readonly host: ProductHost | Promise<ProductHost>; readonly earningOpening: Promise<unknown> };
+  readonly openProductHost: (options: { ordered: unknown }) => {
+    readonly host: ProductHost | Promise<ProductHost>;
+    readonly earningOpening: Promise<unknown>;
+    readonly server: string | null;
+  };
   readonly resolveOrderedParticipation: () => unknown;
 };
 
@@ -54,8 +58,8 @@ function handoverPort(handover: Handover | null | undefined): HandoverPort & { r
   };
 }
 
-/** Wraps an already opened host (the page's, or a test's) with the page lifecycle. */
-export function adoptHost(host: ProductHost, earning: Promise<unknown> = Promise.resolve(null)): OpenedProduct {
+/** Wraps an already opened host (the page's, or a test's) with the page lifecycle. `server` is the Node server it asks, if any. */
+export function adoptHost(host: ProductHost, earning: Promise<unknown> = Promise.resolve(null), server: string | null = null): OpenedProduct {
   const globals = window as unknown as Record<string, unknown>;
   const connectOperations = (network: unknown) => host.connectOperations?.(network);
   globals.REPLOID_POOL_CONNECT_OPERATIONS = connectOperations;
@@ -77,6 +81,7 @@ export function adoptHost(host: ProductHost, earning: Promise<unknown> = Promise
   return {
     host,
     earning,
+    server,
     handover,
     close: ({ keepHandover = false } = {}) => {
       // A tab that handed its history over keeps following the handover, so it can ask for it back, until a
@@ -104,5 +109,5 @@ export async function openPageHost({ signal }: { readonly signal?: AbortSignal }
   const ordered = resolveOrderedParticipation();
   const opened = openProductHost({ ordered });
   const host = await opened.host;
-  return adoptHost(host, opened.earningOpening);
+  return adoptHost(host, opened.earningOpening, opened.server);
 }

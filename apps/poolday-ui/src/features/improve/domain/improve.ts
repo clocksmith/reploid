@@ -95,6 +95,8 @@ export type ImproveSnapshot = {
 export type TrainingField = 'adapterId' | 'version' | 'consent' | 'resume' | 'coordinator' | 'selected';
 
 export type ImproveServices = {
+  /** False when this page asks a Node server (`?server=`): pooled training and peer tool offers need the network. Absent: true. */
+  readonly peerNetwork?: boolean;
   readonly getSnapshot: () => ImproveSnapshot;
   readonly subscribe: (listener: () => void) => () => void;
   readonly dispose: () => void;

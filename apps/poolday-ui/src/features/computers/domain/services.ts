@@ -281,6 +281,8 @@ export type OperationView = { readonly phase: 'idle' | 'starting' | 'sharing' | 
 /** What the composition root supplies to the Computers screens. Every command resolves or rejects with the host's error. */
 export type ComputersServices = {
   readonly technicalDetails?: { readonly getState: () => boolean; readonly subscribe: (listener: () => void) => () => void; };
+  /** False when this page asks a Node server (`?server=`): it has no network to connect to or contribute through. Absent: true. */
+  readonly peerNetwork?: boolean;
   /** Detaches from the host and stops the work these services started; the screens call it when they go away. */
   readonly dispose: () => void;
   readonly subscribe: (listener: () => void) => () => void;

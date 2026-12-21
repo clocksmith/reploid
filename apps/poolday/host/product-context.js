@@ -5,6 +5,9 @@ import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-model
 import { isWorkOrderedModel } from '../../../shared/host/work-partition-plan.js';
 import orderedPolicy from '../../../shared/config/ordered-participation.json' with { type: 'json' };
 
+// The page's address with or without a chosen Node server (`?server=`), checked by the rules open-product-host.js opens with.
+export { serverAddress } from '../../../shared/capabilities/communication/chosen-server.js';
+
 /** Ordered mode follows the installed catalog with versioned limits. Only this instance's
  * operator storage may assign a stage or choose `{ modelId, assignment: 'auto' }`; links,
  * invitations and discovery never do. Deliberate Launch 3 boundary change: `auto` authorizes

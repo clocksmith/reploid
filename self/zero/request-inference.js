@@ -11,6 +11,20 @@ import { getCurrentReploidStorage } from '../../shared/instance.js';
 import policy from '../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import library from '../../shared/config/reploid-library.json' with { type: 'json' };
 
+// OWNER COPY PLACEHOLDER: replace before release.
+// Zero's and X's status line while `?server=` names the Node server that answers instead of the Reploid network.
+// The owner has not supplied this wording; it stays in this one block for review.
+export const SERVER_COPY = Object.freeze({
+  label: server => `Server at ${server}`,
+  connecting: server => `Asking the server at ${server}`,
+  unavailable: server => `No ready model on the server at ${server}`
+});
+
+/** The Node server `?server=` names on `location`, or null when it names none or one the page refuses (asking then fails with the reason). */
+export function namedServer(location = globalThis.location) {
+  try { return chosenServer(location); } catch { return null; }
+}
+
 /** The code of `connect()` when the person turned the network off in this browser. */
 export const NETWORK_OFF = 'REPLOID_NETWORK_OFF';
 

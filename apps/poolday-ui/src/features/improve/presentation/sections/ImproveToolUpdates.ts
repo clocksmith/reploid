@@ -28,7 +28,8 @@ function createCandidateSendBlock(getServices: () => ImproveServices) {
   let choiceSlot: HTMLElement | null = null;
 
   const update = (candidate: CandidateView): void => {
-    const send = candidate.send;
+    // Sending to another computer needs the network; a page asking a Node server (?server=) keeps the file handoff only.
+    const send = getServices().peerNetwork === false ? null : candidate.send;
     if (!send) {
       if (container) {
         container = null;
@@ -189,7 +190,7 @@ function createOffersPanel(getServices: () => ImproveServices) {
       filePicker = createFilePicker({ ...next.picker, children: pickerBtn.element });
       previewSlot = createSlot();
       const body = createSlot();
-      setChildren(body, receiveToggle.element, filePicker.element, previewSlot);
+      setChildren(body, getServices().peerNetwork === false ? null : receiveToggle.element, filePicker.element, previewSlot);
       disc = createDisclosure({
         summary: t.tools.importTitle,
         open,
@@ -212,7 +213,7 @@ function createOffersPanel(getServices: () => ImproveServices) {
 }
 
 function renderTransfers(offers: ToolsView['offers'], getServices: () => ImproveServices): HTMLElement | null {
-  if (!offers || (offers.inbox.length === 0 && offers.outbox.length === 0)) return null;
+  if (!offers || getServices().peerNetwork === false || (offers.inbox.length === 0 && offers.outbox.length === 0)) return null;
   return Stack({
     gap: 'sm',
     data: { 'data-tool-peer-inbox': true },

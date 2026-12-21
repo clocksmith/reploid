@@ -42,10 +42,10 @@ afterEach(() => {
 });
 
 const fixedRandom = () => 0;
-const mountPage = ({ documents = null }: { documents?: (DocumentServices & { dispose: () => void }) | null } = {}) => {
+const mountPage = ({ documents = null, peerNetwork }: { documents?: (DocumentServices & { dispose: () => void }) | null; peerNetwork?: boolean } = {}) => {
   const run = createExamplesRun({ storage: localStorage, random: fixedRandom });
   const { recordsHref, ...copy } = examplesPageCopy();
-  const services: ExamplesServices = { copy, run, documents, enhancePrism: () => () => undefined, copyVector: async () => '', recordsHref, dispose: () => run.dispose() };
+  const services: ExamplesServices = { peerNetwork, copy, run, documents, enhancePrism: () => () => undefined, copyVector: async () => '', recordsHref, dispose: () => run.dispose() };
   render((scope) => PooldayRoot({ children: ExamplesPage({ services }, scope) }, scope));
   return run;
 };
@@ -208,5 +208,17 @@ describe('the document search', () => {
     expect(document.querySelectorAll('[data-document-result]')).toHaveLength(0);
     expect((screen.getByRole('textbox', { name: 'Question' }) as HTMLInputElement).value).toBe('');
     documents.dispose();
+  });
+
+  it('leaves out sharing a task when the page asks a Node server', async () => {
+    for (const peerNetwork of [true, false]) {
+      const documents = createDocumentSearch(fakeAssistant(), { setTimer: () => 1, clearTimer: () => undefined })!;
+      mountPage({ documents, peerNetwork });
+      await userEvent.click(screen.getByRole('radio', { name: 'Document search' }));
+      expect(document.querySelector('[data-document-search]')).not.toBeNull();
+      expect(document.querySelector('[data-document-share]') !== null).toBe(peerNetwork);
+      documents.dispose();
+      cleanup();
+    }
   });
 });

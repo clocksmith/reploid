@@ -54,7 +54,7 @@ function buildActionRow(scope: Scope, model: ModelPageEntry, services: ModelsSer
         onPress: () => services.askModel(model.id),
         data: model.availability === 'Ready' ? { 'data-model-ask': model.id } : { 'data-model-choose': model.id },
       }) : null,
-      Button({
+      services.peerNetwork === false ? null : Button({
         variant: 'quiet',
         label: t.shareModel,
         onPress: () => services.shareModel(model.id),

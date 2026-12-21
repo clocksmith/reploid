@@ -7,6 +7,7 @@ import { saveDownloadFile } from '../../../../../poolday/host/decisions/browser-
 import * as settings from '../../../../../poolday/host/decisions/settings.js';
 import * as localDataModule from '../../../../../poolday/host/local-data.js';
 import { createProjectedStore, type ProjectedStore } from '../../../../../poolday/host/decisions/projected-store.js';
+import * as productContext from '../../../../../poolday/host/product-context.js';
 import type {
   CreditAccountPort,
   ImportPlan,
@@ -17,7 +18,19 @@ import type {
   Store,
   WebSearchPort,
   BrowserSearchPort,
+  AnswererPort,
 } from '../domain/services';
+
+const { serverAddress } = productContext as unknown as { readonly serverAddress: (origin: string | null, location: Location) => string };
+
+/** Who answers this page; a choice reloads it with or without `?server=`, checked by the rules the page opens with. */
+export function answererPort(server: string | null, location: Location = window.location): AnswererPort {
+  return {
+    server,
+    useServer: (origin) => location.assign(serverAddress(origin, location)),
+    useNetwork: () => location.assign(serverAddress(null, location)),
+  };
+}
 
 type State = Record<string, unknown> & { readonly network?: unknown };
 type Session = {
@@ -170,7 +183,7 @@ function browserSearchPort(opened: Opened, browserSearch: BrowserSearch, webSear
   };
 }
 
-export function createSettingsServices(product: { readonly host: object; readonly earning?: Promise<unknown> }): SettingsServices {
+export function createSettingsServices(product: { readonly host: object; readonly earning?: Promise<unknown>; readonly server?: string | null }): SettingsServices {
   const host = product.host as Host;
   const session = host.chat;
   const chat: Subscribable<State> | null = session ?? null;
@@ -238,5 +251,6 @@ export function createSettingsServices(product: { readonly host: object; readonl
     engine: settings.bundledEngine,
     technicalDetails: technicalDetailsPreference,
     build: once(loadBuildRecord),
+    answerer: answererPort(product.server ?? null),
   };
 }

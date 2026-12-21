@@ -55,11 +55,13 @@ const part = (host: Host, name: keyof Host): object | null => {
   }
 };
 
-export function createImproveServices(product: { readonly host: object }): ImproveServices {
+export function createImproveServices(product: { readonly host: object; readonly server?: string | null }): ImproveServices {
   const host = product.host as Host;
   const controller = createImproveController({ work: part(host, 'work'), evolution: part(host, 'evolution'), swarm: part(host, 'swarm'), training: part(host, 'training') });
   const quiet = (pending: Promise<unknown>) => void pending.catch(() => undefined);
   return {
+    // A page asking a Node server (?server=) has no network to train with or exchange tool offers over.
+    peerNetwork: !product.server,
     getSnapshot: controller.getSnapshot,
     subscribe: controller.subscribe,
     dispose: controller.dispose,

@@ -30,7 +30,7 @@ const documentAssistant = (host: { readonly documents?: unknown }) => {
   }
 };
 
-export function createExamplesServices(product: { readonly host: object }): ExamplesServices {
+export function createExamplesServices(product: { readonly host: object; readonly server?: string | null }): ExamplesServices {
   const run = createExamplesRun({ storage: safeLocalStorage(), sessionStorageAvailable: hasSessionStorage() });
   const documents = createDocumentSearch(documentAssistant(product.host as { readonly documents?: unknown }), {});
   const { recordsHref, ...copy } = examplesPageCopy();
@@ -51,6 +51,8 @@ export function createExamplesServices(product: { readonly host: object }): Exam
     }
   };
   return {
+    // A page asking a Node server (?server=) has no network to share a document task over.
+    peerNetwork: !product.server,
     copy,
     run,
     documents,

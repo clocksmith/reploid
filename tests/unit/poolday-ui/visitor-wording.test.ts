@@ -11,6 +11,7 @@ const FILES = [
   'apps/poolday-ui/src/l10n/conversation.ts',
   'apps/poolday-ui/src/l10n/computers.ts',
   'apps/poolday-ui/src/l10n/settings.ts',
+  'apps/poolday-ui/src/l10n/chosenServer.ts',
   'apps/poolday-ui/src/l10n/models.ts',
   'apps/poolday-ui/src/l10n/details.ts',
   'apps/poolday/config/web-settings.js',

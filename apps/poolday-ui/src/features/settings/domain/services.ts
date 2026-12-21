@@ -128,6 +128,19 @@ export type SettingsChoices = Readonly<Record<
   'appearance' | 'technicalDetails' | 'answerPreference' | 'networkAnswers' | 'webSearch' | 'searchServer' | 'searchTool' | 'spendingLimit', SettingCopy
 >>;
 
+/**
+ * Who answers this page: the network, or the Node server its address names (`?server=`). Choosing reloads the page,
+ * because the page opens one or the other when it starts.
+ */
+export type AnswererPort = {
+  /** The origin of the Node server this page asks, or null when the network answers. */
+  readonly server: string | null;
+  /** Reloads this page asking the server at `origin`. Throws, and changes nothing, for an origin the page would refuse. */
+  readonly useServer: (origin: string) => void;
+  /** Reloads this page asking the network. */
+  readonly useNetwork: () => void;
+};
+
 /** The deployed build, as the release published it at /build.json. */
 export type BuildRecord = {
   /** The full commit SHA of the deployed source. */
@@ -151,6 +164,8 @@ export type SettingsServices = {
   readonly webSearch: WebSearchPort | null;
   /** Present only when this page attaches a search extension. */
   readonly browserSearch?: BrowserSearchPort | null;
+  /** Who answers this page, and the switch between the network and a Node server; absent where the page cannot reload. */
+  readonly answerer?: AnswererPort;
   readonly engine?: { readonly version: string; readonly integrity: string };
   /** Loads the deployed build once, or null where none is published (a local server). Settings asks only
    * when Advanced is opened, so an ordinary visit makes no request for it. */

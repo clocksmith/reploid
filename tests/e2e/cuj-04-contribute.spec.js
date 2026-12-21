@@ -82,6 +82,30 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
   });
 }
 
+// ?server= names a Node server that answers instead of the network: the page has no network of its own to contribute
+// through, so those controls are left out, and Settings names the server and goes back to the network.
+test('a page that asks a Node server leaves out the network controls and can go back to the network', async ({ page, baseURL }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  await react(page); await offline(page, baseURL);
+  const { origin } = new URL(baseURL);
+  await page.goto(`/?view=computers&tab=contribute&server=${encodeURIComponent(origin)}`);
+  const panel = pane(page);
+  await expect(panel).toBeVisible({ timeout: 30000 });
+  await expect(panel.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
+  await expect(panel.locator('[data-computers-tabs] input[value=contribute]')).toHaveCount(0);
+  await expect(panel.locator('[data-this-computer]')).toHaveCount(0);
+  await expect(panel.getByRole('switch', { name: 'Public network' })).toHaveCount(0);
+  await (await workspaceControl(page, 'settings')).click();
+  const answerer = page.locator('[data-settings-answerer]');
+  await expect(answerer.locator(`[data-answered-by="${origin}"]`)).toBeVisible();
+  await answerer.locator('[data-use-network]').click();
+  await expect(page.locator('[data-settings-answerer] [data-answered-by="network"]')).toBeVisible({ timeout: 30000 });
+  expect(new URL(page.url()).searchParams.has('server')).toBe(false);
+  await expect(page.locator('[data-settings-answerer] [data-use-network]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
 // A desktop's fresh pairing link is covered by chat-material.spec.js ('a fresh mobile pairing link opens one action…').
 
 /** Start sampling the element's box on every frame, from the frame after its first paint. */

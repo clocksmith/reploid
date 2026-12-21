@@ -125,6 +125,8 @@ export type DocumentServices = {
 };
 
 export type ExamplesServices = {
+  /** False when this page asks a Node server (`?server=`): sharing a document task needs the network. Absent: true. */
+  readonly peerNetwork?: boolean;
   readonly copy: { readonly name: string; readonly body: string; readonly experiments: ReadonlyArray<{ readonly id: string; readonly label: string; readonly href: string }> };
   readonly run: RunServices;
   /** Null where this page's host has no document assistant. */

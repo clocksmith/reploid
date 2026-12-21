@@ -118,4 +118,14 @@ describe('Sequence provider', () => {
     });
     expect(document.querySelector('[data-pool-contribution-history]')).toBeTruthy();
   });
+
+  it('shows no contribution controls when the page asks a Node server', async () => {
+    const { ComputeRoute } = await import('../../apps/poolday-ui/src/app/routes/ComputeRoute');
+    const product = { host: {}, earning: Promise.resolve(null), server: 'http://127.0.0.1:8000' } as unknown as Parameters<typeof ComputeRoute>[0]['product'];
+    render((scope) => PooldayRoot({ children: ComputeRoute({ product }, scope) }, scope));
+    expect(document.querySelector('[data-compute-network-only]')).toBeTruthy();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryAllByRole('switch')).toHaveLength(0);
+    expect(fake.session.attach).not.toHaveBeenCalled();
+  });
 });

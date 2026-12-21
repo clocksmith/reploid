@@ -12,14 +12,23 @@ function roomHref(path: string): string {
   if (room) url.searchParams.set('room', room);
   const implicit = (window as unknown as { REPLOID_POOL_ROOM_ID?: string }).REPLOID_POOL_ROOM_ID || DEFAULT_PEER_ROOM_ID;
   if (implicit === DEFAULT_PEER_ROOM_ID && url.searchParams.get('room') === DEFAULT_PEER_ROOM_ID) url.searchParams.delete('room');
+  return withServer(url.pathname + url.search);
+}
+
+/** Keeps the Node server this page asks (`?server=`) on a link to another route, so the next page asks it too. */
+function withServer(href: string): string {
+  const server = new URL(window.location.href).searchParams.get('server');
+  if (!server) return href;
+  const url = new URL(href, 'https://reploid.invalid');
+  url.searchParams.set('server', server);
   return url.pathname + url.search;
 }
 
 export const navigationApps = () => [
   { id: 'models', label: 'Models', href: roomHref('/models'), icon: 'model' },
   { id: 'improve', label: 'Changes', href: roomHref('/improve'), icon: 'activity' },
-  { id: 'examples', label: 'Examples', href: '/examples', icon: 'copy' },
-  { id: 'experiments', label: 'Experiments', href: '/experiments', icon: 'model' },
+  { id: 'examples', label: 'Examples', href: withServer('/examples'), icon: 'copy' },
+  { id: 'experiments', label: 'Experiments', href: withServer('/experiments'), icon: 'model' },
 ] as const;
 
 export async function pendingChanges(host: object): Promise<number> {

@@ -27,6 +27,7 @@ import type {
   SettingsSnapshot,
 } from '../domain/services';
 import { createBrowserSearchSettings, createWebSearchSettings } from './sections/SettingsAdvancedSection';
+import { createAnswererSection } from './sections/SettingsAnswererSection';
 import { createCreditsSection } from './sections/SettingsCreditsSection';
 import { createLocalDataSection } from './sections/SettingsLocalDataSection';
 import { createStorageSection } from './sections/SettingsStorageSection';
@@ -176,6 +177,7 @@ export function createSettingsPanel(
 ): ControlHandle<HTMLDivElement, SettingsPanelProps> {
   let props = initialProps;
   let localDataEntry: { scope: Scope; handle: ReturnType<typeof createLocalDataSection> } | null = null;
+  let answererEntry: { scope: Scope; handle: ReturnType<typeof createAnswererSection> } | null = null;
 
   const detailChoice = props.services.choices.technicalDetails;
   const saveError = createSlot();
@@ -193,6 +195,7 @@ export function createSettingsPanel(
   const routingSection = createRoutingSection(props.services, () => advancedSection.openNetwork());
   const storageSection = createStorageSection(scope, { services: props.services });
   const localDataSlot = createSlot();
+  const answererSlot = createSlot();
   const creditsSection = createCreditsSection(scope, { account: props.services.creditAccount, setting: props.services.choices.spendingLimit });
 
   const sync = (): void => {
@@ -206,17 +209,22 @@ export function createSettingsPanel(
       else localDataEntry.handle.update({ port: services.localData });
     } else if (localDataEntry) { localDataEntry.scope.dispose(); localDataEntry = null; setChildren(localDataSlot); }
     creditsSection.update({ account: services.creditAccount, setting: services.choices.spendingLimit });
+    if (services.answerer) {
+      if (!answererEntry) { const s = scope.child(); answererEntry = { scope: s, handle: createAnswererSection(s, { port: services.answerer }) }; setChildren(answererSlot, answererEntry.handle.element); }
+      else answererEntry.handle.update({ port: services.answerer });
+    } else if (answererEntry) { answererEntry.scope.dispose(); answererEntry = null; setChildren(answererSlot); }
     advancedSection.update(props);
   };
 
   const bindSnapshot = createStoreBinding(scope, sync);
   bindSnapshot(props.services.snapshot);
-  const children: DomChild[] = [appearanceSection.element, routingSection.element, storageSection.element, localDataSlot, creditsSection.element, advancedSection.element];
+  const children: DomChild[] = [appearanceSection.element, routingSection.element, storageSection.element, localDataSlot, creditsSection.element, answererSlot, advancedSection.element];
   return { element: Stack({ gap: 'xl', data: { 'data-settings': true }, children }), update(next) { props = next; bindSnapshot(next.services.snapshot); sync(); } };
 }
 
 /**
- * The Settings page: appearance, answer preference, storage and file sharing, this browser's data, credits, and
+ * The Settings page: appearance, answer preference, storage and file sharing, this browser's data, credits, who answers
+ * (the network or a chosen Node server), and
  * the advanced network answers, web search and engine information. Every effect is the host's; this screen reports it.
  */
 export function SettingsPanel(props: SettingsPanelProps, scope: Scope): HTMLDivElement {

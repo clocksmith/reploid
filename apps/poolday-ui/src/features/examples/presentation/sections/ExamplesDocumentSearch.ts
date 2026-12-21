@@ -267,8 +267,11 @@ function syncDocControls(
   handles.outputs.update(view);
 }
 
-/** Local document search: models, documents, the question and its options, an optional shared task, results. */
-export function createDocumentSearch(scope: Scope, props: { readonly documents: DocumentServices }) {
+/**
+ * Local document search: models, documents, the question and its options, an optional shared task, results. Sharing a
+ * task needs the network, so a page asking a Node server (`peerNetwork: false`) leaves it out.
+ */
+export function createDocumentSearch(scope: Scope, props: { readonly documents: DocumentServices; readonly peerNetwork?: boolean }) {
   let currentDocs = props.documents;
   const initial = currentDocs.getSnapshot();
   const filesBtn = createButton({ label: t.documents.chooseFiles });
@@ -312,7 +315,7 @@ export function createDocumentSearch(scope: Scope, props: { readonly documents: 
         handles.rerankToggle.element,
         handles.answerToggle.element,
         Row({ gap: 'sm', children: [handles.searchBtn.element, handles.cancelSlot, clearBtn.element] }),
-        handles.shareDisc.element,
+        props.peerNetwork === false ? null : handles.shareDisc.element,
         handles.outputs.answerSlot,
         handles.outputs.resultsSlot,
         handles.outputs.evidenceSlot,

@@ -1,8 +1,10 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { openNetworkInference } from '../../packages/reploid/src/inference/network.js';
-import { openRequestInference, openZeroHost } from '../../self/zero/request-inference.js';
-import { chosenServer } from '../../shared/capabilities/communication/chosen-server.js';
+import { openRequestInference, openZeroHost, SERVER_COPY } from '../../self/zero/request-inference.js';
+import { createZeroMesh } from '../../self/zero/mesh.js';
+import { createZeroProvider } from '../../self/zero/provider.js';
+import { chosenServer, serverAddress } from '../../shared/capabilities/communication/chosen-server.js';
 
 const identity = 'sha256:' + 'a'.repeat(64);
 const listing = async peers => {
@@ -93,5 +95,47 @@ describe('the Node server a page URL chooses', () => {
     await host.inference.listModels();
     expect(asked).toEqual([['http://127.0.0.1:8000/v1/reploid/inference/models', 'POST']]);
     expect(createTransport).not.toHaveBeenCalled();
+  });
+});
+
+describe('switching a page between the network and a Node server', () => {
+  const page = new URL('https://replo.id/?view=settings&room=r1');
+  it('adds only an origin chosenServer takes, normalized, and keeps the other parameters', () => {
+    const next = new URL(serverAddress(' http://127.0.0.1:8000/ ', page));
+    expect(next.searchParams.get('server')).toBe('http://127.0.0.1:8000');
+    expect(chosenServer(next)).toBe('http://127.0.0.1:8000');
+    expect([next.pathname, next.searchParams.get('view'), next.searchParams.get('room')]).toEqual(['/', 'settings', 'r1']);
+    expect(chosenServer(new URL(serverAddress('https://replo.id', page)))).toBe('https://replo.id');
+  });
+
+  it('refuses what chosenServer refuses, and an empty address', () => {
+    for (const named of ['', '   ', 'https://box.example', 'http://10.0.0.2:8000', 'ftp://127.0.0.1', 'http://127.0.0.1:8000/v1', 'not a url']) {
+      expect(() => serverAddress(named, page), named).toThrow(/Node server on this computer/);
+    }
+  });
+
+  it('goes back to the network by removing ?server= alone', () => {
+    const next = new URL(serverAddress(null, new URL('https://replo.id/models?server=http://127.0.0.1:8000&room=r1')));
+    expect([next.pathname, next.search]).toEqual(['/models', '?room=r1']);
+    expect(chosenServer(next)).toBeNull();
+  });
+});
+
+describe('Zero status line under ?server=', () => {
+  const server = 'http://127.0.0.1:8000';
+  it('names the chosen server, not the Reploid network', () => {
+    const provider = createZeroProvider({ getLocation: () => new URL('https://replo.id/zero?server=' + server) });
+    expect(provider.getConnectionInfo({ provider: 'reploid' })).toMatchObject({ label: SERVER_COPY.label(server), detail: SERVER_COPY.label(server) });
+    const network = createZeroProvider({ getLocation: () => new URL('https://replo.id/zero') });
+    expect(network.getConnectionInfo({ provider: 'reploid' })).toMatchObject({ label: 'Reploid network', detail: 'Reploid network' });
+  });
+
+  it('reports asking the server while it connects', async () => {
+    const statuses = [];
+    const mesh = createZeroMesh({ openHost: () => ({ server, inference: { listModels: async () => ({ models: [] }) } }), findMs: 0, preferMs: 0,
+      onStatus: status => statuses.push(status.detail) });
+    expect(mesh.getStatus().detail).toBe(SERVER_COPY.label(server));
+    await expect(mesh.generate({ models: [{ id: 'm', identity: 'sha256:' + 'a'.repeat(64), messages: [] }] })).rejects.toThrow();
+    expect(statuses).toEqual([SERVER_COPY.connecting(server), 'Finding a ready computer', SERVER_COPY.unavailable(server)]);
   });
 });

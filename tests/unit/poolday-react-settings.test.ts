@@ -13,7 +13,8 @@ import { SettingsPanel } from '../../apps/poolday-ui/src/features/settings/prese
 import type { AppearancePort, SettingsServices, SettingsSnapshot, Store } from '../../apps/poolday-ui/src/features/settings/domain/services';
 import { ConversationDetailsPanel } from '../../apps/poolday-ui/src/features/details/presentation/ConversationDetailsPanel';
 import { createDetailsServices } from '../../apps/poolday-ui/src/features/details/infrastructure/hostDetails';
-import { createSettingsServices } from '../../apps/poolday-ui/src/features/settings/infrastructure/hostSettings';
+import { answererPort, createSettingsServices } from '../../apps/poolday-ui/src/features/settings/infrastructure/hostSettings';
+import { chosenServerCopy } from '../../apps/poolday-ui/src/l10n/chosenServer';
 import {
   WEB_SETTINGS, changesAwaitingReview, projectCreditAccount, projectRoutePreference, projectSignIn, projectWebSearch, remoteAnswersText,
 } from '../../apps/poolday/host/decisions/settings.js';
@@ -189,6 +190,48 @@ const completedThread = () => {
   return { id: 't1', model: { id: 'm', name: 'Model', identity: 'sha256:x' }, messages: [{ id: 'u', role: 'user', content: 'Hi' }],
     attempts: [attempt('a1', 256, 768, 21700), attempt('a2', 45, 123, 3000)], grants: [] };
 };
+
+describe('Answered by', () => {
+  const page = (search = '') => ({ href: 'https://replo.id/' + search, origin: 'https://replo.id', assign: vi.fn() });
+
+  it('names the network, refuses an address the page would refuse, and reloads onto a server it takes', async () => {
+    const location = page('?view=settings');
+    renderPanel(services({ answerer: answererPort(null, location as unknown as Location) }));
+    const section = document.querySelector('[data-settings-answerer]') as HTMLElement;
+    expect(within(section).getByText(chosenServerCopy.network)).toBeTruthy();
+    expect(within(section).queryByRole('button', { name: chosenServerCopy.useNetwork })).toBeNull();
+    const field = within(section).getByRole('textbox', { name: chosenServerCopy.address });
+    await userEvent.type(field, 'http://10.0.0.2:8000');
+    await userEvent.click(within(section).getByRole('button', { name: chosenServerCopy.useServer }));
+    expect(within(section).getByText(/Node server on this computer/)).toBeTruthy();
+    expect(location.assign).not.toHaveBeenCalled();
+    await userEvent.clear(field);
+    await userEvent.type(field, 'http://127.0.0.1:8000/');
+    expect(within(section).queryByText(/Node server on this computer/)).toBeNull();
+    await userEvent.click(within(section).getByRole('button', { name: chosenServerCopy.useServer }));
+    expect(location.assign).toHaveBeenCalledWith('https://replo.id/?view=settings&server=http%3A%2F%2F127.0.0.1%3A8000');
+  });
+
+  it('names the chosen server and goes back to the network', async () => {
+    const location = page('?server=http%3A%2F%2F127.0.0.1%3A8000&view=settings');
+    expect(createSettingsServices({ host: {}, server: 'http://127.0.0.1:8000' }).answerer?.server).toBe('http://127.0.0.1:8000');
+    renderPanel(services({ answerer: answererPort('http://127.0.0.1:8000', location as unknown as Location) }));
+    const section = document.querySelector('[data-settings-answerer]') as HTMLElement;
+    expect(within(section).getByText(chosenServerCopy.server('http://127.0.0.1:8000'))).toBeTruthy();
+    await userEvent.click(within(section).getByRole('button', { name: chosenServerCopy.useNetwork }));
+    expect(location.assign).toHaveBeenCalledWith('https://replo.id/?view=settings');
+  });
+
+  it('leaves out sharing a model, which needs the network', () => {
+    const model = { id: 'fixture', name: 'Fixture model', identity: 'sha256:' + 'a'.repeat(64), provider: 'doppler' };
+    for (const server of [null, 'http://127.0.0.1:8000']) {
+      const models = createModelsServices({ host: { chat: { getState: () => ({ models: [model] }) } }, server }, { readSlug: () => model.id });
+      const page = render((scope) => { scope.onCleanup(models.dispose); return ModelsPage({ services: models }, scope); }).container;
+      expect(page.querySelector('[data-model-share]') !== null).toBe(server === null);
+      cleanup();
+    }
+  });
+});
 
 describe('Conversation details', () => {
   it('stays bound to a selected answer while later answers arrive', () => {

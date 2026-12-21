@@ -1,4 +1,5 @@
 import { createZeroMesh } from './mesh.js';
+import { namedServer, SERVER_COPY } from './request-inference.js';
 import { createExternalBrainProvider } from '../providers/external-brain.js';
 import { getCurrentReploidInstanceId } from '../../shared/instance.js';
 const MAX_BODY = 1024 * 1024;
@@ -239,13 +240,19 @@ async function chatDirectApi(fetchRequest, messages, tools, override, requestId,
   return { ...nativeEnvelope(text), provider, model };
 }
 
+/** What the status line names: the Node server `?server=` chose, or the Reploid network. */
+function answererName(location) {
+  const server = namedServer(location);
+  return server ? SERVER_COPY.label(server) : 'Reploid network';
+}
+
 /** Explicit provider selection; existing auth and loopback transports retain authority. */
 export function createZeroProvider({ fetch: fetchRequest = (...args) => globalThis.fetch(...args),
   getLocation = () => globalThis.location, createMesh = createZeroMesh, getSessionId = () => `zero:${getCurrentReploidInstanceId() || 'default'}` } = {}) {
   const external = createExternalBrainProvider({ fetch: fetchRequest, getLocation, getSessionId });
   const listeners = new Set();
   let mesh = null, override = null;
-  let liveStatus = { phase: 'idle', model: null, detail: 'Reploid network' };
+  let liveStatus = { phase: 'idle', model: null, detail: answererName(getLocation()) };
 
   const emitStatus = patch => {
     liveStatus = { ...liveStatus, ...patch };
@@ -264,7 +271,7 @@ export function createZeroProvider({ fetch: fetchRequest = (...args) => globalTh
       override = next ? normalizeDirectOverride(next) : null;
       emitStatus(override
         ? { phase: 'ready', model: override.model, detail: `${DIRECT_LABELS[override.provider]} override (${override.model})` }
-        : { phase: 'idle', model: null, detail: 'Reploid network' });
+        : { phase: 'idle', model: null, detail: answererName(getLocation()) });
       return override ? { provider: override.provider, model: override.model, baseUrl: override.baseUrl } : null;
     },
     getOverride() {
@@ -296,11 +303,11 @@ export function createZeroProvider({ fetch: fetchRequest = (...args) => globalTh
       if (config.provider === 'reploid') {
         return {
           mode: 'reploid',
-          label: 'Reploid network',
+          label: answererName(getLocation()),
           model: liveStatus.model || 'Auto model',
           audience: 'The answering computer can read this.',
           phase: liveStatus.phase,
-          detail: liveStatus.detail || 'Reploid network',
+          detail: liveStatus.detail || answererName(getLocation()),
           isOverride: false
         };
       }

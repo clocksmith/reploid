@@ -4,13 +4,13 @@ import { safeLocalStorage } from '../../../../../poolday/host/decisions/browser-
 import { createModelsController, type ModelsController } from '../../../../../poolday/host/decisions/models.js';
 import type { ModelDirectorySnapshot, ModelsServices } from '../domain/models';
 
-type Product = { readonly host: Parameters<typeof createModelsController>[0] };
+type Product = { readonly host: Parameters<typeof createModelsController>[0]; readonly server?: string | null };
 type ModelsOptions = { readonly readSlug?: (pathname: string) => string | null };
 
 function roomUrlFor(pathname: string): string {
   const url = new URL(pathname, window.location.origin);
   const currentParams = new URL(window.location.href).searchParams;
-  for (const key of ['swarm', 'swarmToken']) {
+  for (const key of ['swarm', 'swarmToken', 'server']) {
     const value = currentParams.get(key);
     if (value) url.searchParams.set(key, value);
   }
@@ -48,6 +48,8 @@ export function createModelsServices(product: Product, { readSlug = () => null }
 
   return {
     technicalDetails: technicalDetailsPreference,
+    // A page asking a Node server (?server=) cannot share a model: that needs the network.
+    peerNetwork: !product.server,
     getSnapshot: (): ModelDirectorySnapshot => controller.getSnapshot(),
     subscribe: (listener) => controller.subscribe(listener),
     dispose: () => {

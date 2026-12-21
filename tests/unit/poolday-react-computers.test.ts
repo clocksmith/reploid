@@ -12,6 +12,8 @@ import { localOffers } from '../fixtures/local-offers.js';
 import { createComputersServices } from '../../apps/poolday-ui/src/features/computers/infrastructure/hostComputers';
 import {
   ComputersPanel,
+  computersTabs,
+  shownComputersTab,
   type ComputersTab,
   PairingLinkDialog,
   createComputersPanel,
@@ -216,6 +218,24 @@ describe('Computers pane', () => {
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Public network' }).getAttribute('aria-checked')).toBe('true'));
     await userEvent.click(screen.getByRole('switch', { name: 'Public network' }));
     expect(fixture.chat.disconnect).toHaveBeenCalledOnce();
+  });
+
+  it('leaves out contributing and the network switch when the page asks a Node server', async () => {
+    expect(computersTabs()).toEqual(['network', 'contribute', 'devices']);
+    expect(computersTabs(false)).toEqual(['network', 'devices']);
+    expect([shownComputersTab('contribute', false), shownComputersTab('devices', false), shownComputersTab('contribute')]).toEqual(['network', 'devices', 'contribute']);
+    const fixture = fixtureHost({ network: { consumer: { connectionState: 'disconnected', peers: [] } } });
+    const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null), server: 'http://127.0.0.1:8000' });
+    expect(services.peerNetwork).toBe(false);
+    render((scope) => PooldayRoot({ children: ComputersPanel({ services, filter: null, tab: 'contribute', onClearFilter: () => undefined }, scope) }, scope));
+    expect(document.querySelector('[data-computers-tabs] input[value="contribute"]')).toBeNull();
+    expect((document.querySelector('[data-computers-tabs] input[value="network"]') as HTMLInputElement).checked).toBe(true);
+    expect(document.querySelector('[data-this-computer]')).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Public network' })).toBeNull();
+    expect(document.querySelector('[data-mesh-invite]')).toBeNull();
+    expect(document.querySelector('[data-insp-device-list]')).not.toBeNull();
+    expect(fixture.chat.connect).not.toHaveBeenCalled();
+    services.dispose();
   });
 
   it('keeps the same rows and open details as discovery reorders peers', async () => {

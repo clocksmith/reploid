@@ -65,7 +65,7 @@ function createModeContentController(scope: Scope, getServices: () => ExamplesSe
         policyHandle = createPolicyCompare(modeScope, { readFileText: services.readFileText });
         setChildren(slot, policyHandle.element);
       } else if (nextMode === 'documents' && documents) {
-        docHandle = createDocumentSearch(modeScope, { documents });
+        docHandle = createDocumentSearch(modeScope, { documents, peerNetwork: services.peerNetwork });
         setChildren(slot, docHandle.element);
       } else {
         seqHandle = createSequenceRun(modeScope, { run: services.run, recordsHref: services.recordsHref, onCopy: services.copyVector });
