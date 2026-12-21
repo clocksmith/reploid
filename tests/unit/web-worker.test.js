@@ -41,6 +41,18 @@ describe('reploid-web Worker: the site and its API on one origin', () => {
     expect(script).toEqual({ origin: null, path: '/api/x' });
   });
 
+  it('keeps an Origin the services know, and sends the fleet routes to the account service', async () => {
+    const env = { ...assets(), API: api(), FLEET: api() };
+    const listed = await (await handleSiteRequest(new Request('https://replo.id/api/landing-attribution', { method: 'POST', body: '{}', headers: { Origin: 'https://replo.id' } }), env)).json();
+    expect(listed.origin).toBe('https://replo.id');
+    const fleet = await (await handleSiteRequest(get('/v1/fleet/client', { headers: { Origin: SITE } }), env)).json();
+    expect(fleet).toEqual({ origin: null, path: '/v1/fleet/client' });
+    expect(env.FLEET.fetch).toHaveBeenCalledTimes(1);
+    expect((await handleSiteRequest(get('/v1/fleet/client', { headers: { Origin: 'https://evil.example' } }), env)).status).toBe(403);
+    expect((await handleSiteRequest(get('/v1/fleet/client'), assets())).status).toBe(503);
+    expect((await handleSiteRequest(get('/v1/fleetx'), assets())).status).toBe(404);
+  });
+
   it('answers 503 for the API when none is bound, and 405 for writes to pages', async () => {
     const env = assets();
     const down = await handleSiteRequest(get('/pool/status'), env);

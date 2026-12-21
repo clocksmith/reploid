@@ -11,6 +11,6 @@
   // files are served as they are named, with no added trailing slashes or .html stripping.
   "assets": { "directory": "../../.firebase-hosting/reploid", "binding": "ASSETS", "run_worker_first": true,
     "html_handling": "none", "not_found_handling": "none" },
-  "services": [{ "binding": "API", "service": "reploid-api" }],
+  "services": [{ "binding": "API", "service": "reploid-api" }, { "binding": "FLEET", "service": "reploid-ledger" }],
   "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 } }
 }

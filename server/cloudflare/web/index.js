@@ -3,29 +3,38 @@
  * can be served without Firebase Hosting (docs/deco-only-cutover.md, owner goals of 2026-12-21). It serves the same
  * packaged folder Firebase Hosting serves (`npm run package:hosting`, .firebase-hosting/reploid) with firebase.json's
  * redirects, rewrites and headers (hosting-routes.js) and its folder index pages, and passes the API's routes to
- * reploid-api through a service binding. A page on an origin not listed in shared/config/hosted-api.json calls its API
+ * reploid-api and the fleet account service through service bindings. A page on an origin not listed in shared/config/hosted-api.json calls its API
  * on its own origin, so this origin needs no CORS. Firebase sign-in is unchanged.
  */
 import firebase from '../../../firebase.json';
+import hostedApi from '../../../shared/config/hosted-api.json';
 import { createHostingRoutes } from './hosting-routes.js';
 
 const routes = createHostingRoutes([].concat(firebase.hosting).find((site) => site.target === 'reploid'));
-// reploid-api's routes (server/cloudflare/api/index.js ROUTE_PREFIXES), the room sockets included.
-const API_PREFIXES = ['/pool/', '/api/', '/change-control/'];
-const isApi = (pathname) => API_PREFIXES.some((prefix) => pathname === prefix.slice(0, -1) || pathname.startsWith(prefix));
+// The services behind this origin, by route: reploid-api (server/cloudflare/api/index.js ROUTE_PREFIXES, the room
+// sockets included) and the fleet account service, reploid-ledger (server/fleet/ledger-edge-worker.js).
+const SERVICES = [
+  { binding: 'API', prefixes: ['/pool/', '/api/', '/change-control/'] },
+  { binding: 'FLEET', prefixes: ['/v1/fleet/'] }
+];
+const serviceFor = (pathname) => SERVICES.find(({ prefixes }) => prefixes
+  .some((prefix) => pathname === prefix.slice(0, -1) || pathname.startsWith(prefix)))?.binding ?? null;
 
 /**
- * The API's routes, on this origin. A browser sends Origin on every WebSocket and on cross-site POSTs, with no
- * preflight for either: a request from another site is refused here, before the API, and one from this site goes on
- * without Origin, as a same-origin request needs no CORS. A request with no Origin (a script) goes on as it is.
+ * A service's routes, on this origin. A browser sends Origin on every WebSocket and on cross-site POSTs, with no
+ * preflight for either: a request from another site is refused here, before the service. One from this site keeps its
+ * Origin when the services know this origin (hosted-api.json's allowedOrigins, such as replo.id, whose own checks
+ * read it) and goes on without it otherwise, as a same-origin request needs no CORS. A request with no Origin (a
+ * script) goes on as it is.
  */
-function toApi(request, env, url) {
+function toService(request, service, url) {
   const origin = request.headers.get('Origin');
   if (origin && origin !== url.origin) return new Response('Origin not allowed', { status: 403 });
-  if (!env.API) return Response.json({ error: 'Service unavailable' }, { status: 503, headers: { 'Retry-After': '5' } });
+  if (!service) return Response.json({ error: 'Service unavailable' }, { status: 503, headers: { 'Retry-After': '5' } });
+  if (!origin || hostedApi.allowedOrigins.includes(origin)) return service.fetch(request);
   const headers = new Headers(request.headers);
   headers.delete('Origin');
-  return env.API.fetch(new Request(request, { headers }));
+  return service.fetch(new Request(request, { headers }));
 }
 
 const fetchAsset = (env, url, pathname, method = 'GET') => {
@@ -86,7 +95,8 @@ function redirectTo(location, status, url) {
 export async function handleSiteRequest(request, env) {
   const url = new URL(request.url);
   const { pathname } = url;
-  if (isApi(pathname)) return toApi(request, env, url);
+  const binding = serviceFor(pathname);
+  if (binding) return toService(request, env[binding], url);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   const configured = routes.redirect(pathname);
   if (configured) return redirectTo(configured.location, configured.status, url);

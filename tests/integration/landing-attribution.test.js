@@ -25,6 +25,26 @@ function send({ path = endpoint, method = 'POST', data = body, headers = {} } = 
     ...(method === 'POST' ? { body: data } : {}) });
 }
 
+describe('landing attribution on an API reached both ways (the Cloudflare one, also behind reploid-web)', () => {
+  it('takes same-origin and cross-site requests from the site, and still refuses same-site and other origins', async () => {
+    const app = express();
+    const both = vi.fn();
+    mountLandingAttribution(app, { write: both, crossOrigin: 'both' });
+    const other = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+    const at = `http://127.0.0.1:${other.address().port}${endpoint}`;
+    const post = (headers) => fetch(at, { method: 'POST', body, headers: { Origin: origin, 'Content-Type': 'application/json', ...headers } });
+    try {
+      expect((await post({ 'Sec-Fetch-Site': 'same-origin' })).status).toBe(204);
+      expect((await post({ 'Sec-Fetch-Site': 'cross-site' })).status).toBe(204);
+      expect((await post({ 'Sec-Fetch-Site': 'same-site' })).status).toBe(403);
+      expect((await post({ Origin: 'https://example.test', 'Sec-Fetch-Site': 'same-origin' })).status).toBe(403);
+      expect(both).toHaveBeenCalledTimes(2);
+    } finally {
+      await new Promise(resolve => other.close(resolve));
+    }
+  });
+});
+
 describe('landing attribution endpoint', () => {
   it('records one fixed-schema digest event and exposes no public read', async () => {
     const reply = await send({ headers: { 'Sec-Fetch-Site': 'same-origin',

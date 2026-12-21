@@ -50,7 +50,8 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
 
-  mountLandingAttribution(app, { crossOrigin: true });
+  // replo.id calls it on the API's own hostname today and on its own origin through reploid-web.
+  mountLandingAttribution(app, { crossOrigin: 'both' });
   installJsonBodyMiddleware(app, { poolBackendOnly: true, poolJsonLimit: env.POOL_JSON_LIMIT || '512kb' });
 
   const requireFirebaseAccess = async (req, res, next) => {
