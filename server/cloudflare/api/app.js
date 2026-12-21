@@ -67,8 +67,8 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
     turnEnv: env,
     releaseEnv: env,
     runtimeBundleIdentity,
-    // The check read process.env here before the engine owned these names; it still does.
-    engineSettings: dopplerDeploymentSettings(process.env)
+    // The Worker's vars, as for every other binding here; with nodejs_compat, process.env holds the same vars.
+    engineSettings: dopplerDeploymentSettings(env)
   }));
 
   if (env.REPLOID_CHANGE_CONTROL_ENABLED !== 'false') {
