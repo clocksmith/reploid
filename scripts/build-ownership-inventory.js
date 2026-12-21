@@ -97,6 +97,13 @@ const SHARED_NODES = Object.freeze({
   'config/ordered-participation.json': ['Browser tab host', 'ordered participation limits and the tab storage names they use'],
   'infrastructure/search-response.js': ['Library', 'the environment-neutral reader of search provider replies'],
   'capabilities/communication/chosen-server.js': ['Node server', 'the page address that names a Node server for Zero, X and Poolday to ask'],
+  'pool/peer-pack-job.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
+  'pool/pack-operation-checks.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
+  'pool/operation-acceptance.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
+  'pool/peer-assignment.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
+  'pool/peer-planning.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
+  'pool/peer-execution-offers.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
+  'pool/adapter-execution.js': ['Node server', 'the signed Pack job checks its durable jobs use, which Poolday\'s page loads too'],
   'core/verification-worker.js': ['Zero', 'the Verification Worker sandbox'],
   'core/vendor/acorn.js': ['Zero', 'the parser of the Verification Worker sandbox'],
   'favicon.svg': ['Poolday UI', 'the site icon that Zero and X pages also show']

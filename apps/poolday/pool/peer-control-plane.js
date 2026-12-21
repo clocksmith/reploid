@@ -38,7 +38,7 @@ export { createSignedJobIntent, createSignedProviderAdvert, verifyPeerRoleClaims
 export { buildPeerAssignmentPlan, validatePeerAssignmentForIntentAndAdvert } from './peer-assignment-planning.js';
 export { buildPeerReceiptAgreement } from './peer-receipt-agreement.js';
 export { createPackPeerJob as createSignedOperationJob, createPackProviderAdvert as createSignedOperationProviderAdvert,
-  planPackPeerProviders } from './peer-pack-job.js';
+  planPackPeerProviders } from '../../../shared/pool/peer-pack-job.js';
 
 export {
   PEER_CONTROL_BUS_VERSION,

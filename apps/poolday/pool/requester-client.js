@@ -10,7 +10,7 @@ import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { createAdapterUseApproval } from '../../../shared/pool/adapter-publication.js';
 import { createPackPeerRequester } from './peer-pack-requester.js';
-import { createPackPeerJob, createPackPeerConnection } from './peer-pack-job.js';
+import { createPackPeerJob, createPackPeerConnection } from '../../../shared/pool/peer-pack-job.js';
 import { snapshotPackOperationData } from './pack-operation.js';
 import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';
 import {

@@ -4,7 +4,7 @@ import { createForecastIntent, createForecastProviderAdvert, assignForecastJob, 
   createForecastReceipt, verifyForecastReceipt, acceptForecastAgreement, verifyForecastEpisode } from '../../apps/poolday/pool/complete-forecast.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { validateEnabledPoolModelContract } from '../../shared/pool/model-contract.js';
-import { sealPeerAssignmentIdentity } from '../../apps/poolday/pool/peer-assignment.js';
+import { sealPeerAssignmentIdentity } from '../../shared/pool/peer-assignment.js';
 
 const hash = c => 'sha256:' + c.repeat(64);
 async function identity() {

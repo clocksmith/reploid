@@ -22,7 +22,7 @@ import {
 
 import { PEER_MESSAGE_TYPES, createSignedPeerMessage, requirePeerString as requireString } from "../../../shared/pool/peer-protocol.js";
 
-import { peerIdForMessage } from "./peer-planning.js";
+import { peerIdForMessage } from "../../../shared/pool/peer-planning.js";
 
 export async function createSignedJobIntent({
   requesterId,

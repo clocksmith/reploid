@@ -3,16 +3,16 @@
  */
 
 import { assessExecutionOffers } from './peer-execution-offers.js';
-import { hashJson } from '../../../shared/pool/inference-receipt.js';
+import { hashJson } from './inference-receipt.js';
 import {
   effectiveTrustTierForRingSize,
   quorumForRingSize
-} from '../../../shared/pool/config.js';
-import { POOLDAY_MODEL_WORKLOADS } from '../../../shared/pool/model-contract.js';
-import { agreementFieldForWorkload } from '../../../shared/pool/sequence-workload.js';
-import { freezeOperationPolicy as snapshot } from '../../../shared/pool/pack-operation-policy.js';
-import { resolveProviderCapabilitySchema, resolvePeerAssignmentPolicy, validateProviderCapabilities, validateWorkRequirements } from '../../../shared/pool/peer-capabilities.js';
-import { projectPlacementBeliefs } from '../../../packages/reploid/src/mesh/index.js';
+} from './config.js';
+import { POOLDAY_MODEL_WORKLOADS } from './model-contract.js';
+import { agreementFieldForWorkload } from './sequence-workload.js';
+import { freezeOperationPolicy as snapshot } from './pack-operation-policy.js';
+import { resolveProviderCapabilitySchema, resolvePeerAssignmentPolicy, validateProviderCapabilities, validateWorkRequirements } from './peer-capabilities.js';
+import { projectPlacementBeliefs } from '../../packages/reploid/src/mesh/index.js';
 
 /** Host cohort scopes workload size/classification; pins and reported environment
  * prevent reusing a posterior for another execution context. This is not attestation. */
@@ -29,7 +29,7 @@ export async function planOperationProviders({ requirements: workInput, candidat
   if (!policy.history.enabled && observations !== null) throw new Error('Peer planning: historical selection is disabled by resolved policy');
   const history = policy.history.enabled ? snapshot(observations) : null;
   if (!Array.isArray(candidates) || candidates.length > policy.maxCandidates || !Number.isSafeInteger(now)) throw new Error('Peer planning: bounded candidates and explicit time required');
-  const lexical = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+  const lexical = (a, b) => Number(a > b) - Number(a < b);
   const latest = new Map();
   for (const candidate of candidates) {
     if (!/^sha256:[0-9a-f]{64}$/.test(candidate.providerId) || !/^sha256:[0-9a-f]{64}$/.test(candidate.advertHash)) throw new Error('Peer planning: verified candidate identity required');

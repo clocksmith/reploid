@@ -26,8 +26,8 @@ Outputs:
 - [Custody](../../../shared/pool/peer-pack-custody.js), [retrieval](document-search.js).
 - [Receipts](../../../shared/pool/inference-receipt.js), [state](research-cycle.js), [checkpoints](discovery-contract.js), [actions](discovery-candidate-action.js).
 - [Records](evidence-network.js), [campaign](protein-uncertainty-campaign.js), [adjudication](adjudication-north-star.js), [promotion](scientific-policy-promotion.js), [value](realized-action-value.js).
-- Forecasts reuse [assignments](peer-assignment.js)/signatures/acceptance; applications review, never admit.
-- [Jobs](peer-pack-job.js), [acceptance](peer-pack-episode.js): pins, public consent, bounds.
+- Forecasts reuse [assignments](../../../shared/pool/peer-assignment.js)/signatures/acceptance; applications review, never admit.
+- [Jobs](../../../shared/pool/peer-pack-job.js), [acceptance](peer-pack-episode.js): pins, public consent, bounds. The job, acceptance, planning and adapter checks live in [shared/pool](../../../shared/pool/pack-operation-checks.js), where a Node server reads the same files; this directory keeps local execution and the engine wiring.
 
 ## Invariants
 - Receipts prove signed records only.

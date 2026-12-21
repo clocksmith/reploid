@@ -4,7 +4,7 @@ import { createSignedAdapterPublication } from '../../shared/pool/adapter-public
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 import { sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { packPeerIdentity } from './peer-pack-operation.js';
-import { packPeerModel } from '../../apps/poolday/pool/peer-pack-job.js';
+import { packPeerModel } from '../../shared/pool/peer-pack-job.js';
 export async function peerAdapterFixture(modelInput, { runtimeVersion = '0.6.0', minimumVersion = '0.4.10' } = {}) {
   modelInput.runtimeVersion = runtimeVersion;
   const h = char => `sha256:${char.repeat(64)}`;

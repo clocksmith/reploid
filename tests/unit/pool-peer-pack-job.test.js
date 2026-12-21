@@ -13,7 +13,7 @@ import poolConfig from '../../shared/pool/pool-config.json' with { type: 'json' 
 import { createPackOperationRegistry, PACK_OPERATION_IMPLEMENTATIONS } from '../../shared/pool/pack-operation-adapters.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
-import { createPackPeerJob, createPackProviderAdvert, verifyPackPeerJob, signPackPeerMessage, verifyPackPeerMessage, PACK_CANCEL_SCHEMA, PACK_UPDATE_SCHEMA, packJobBytes } from '../../apps/poolday/pool/peer-pack-job.js';
+import { createPackPeerJob, createPackProviderAdvert, verifyPackPeerJob, signPackPeerMessage, verifyPackPeerMessage, PACK_CANCEL_SCHEMA, PACK_UPDATE_SCHEMA, packJobBytes } from '../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { createDopplerChoiceScoringAdapter } from '../../packages/engine-doppler/src/index.js';
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
@@ -652,8 +652,8 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
     const f = await setup('embed');
     let hold = deferred(), reached = deferred();
     const { createPackRequesterFactory } = await import('../../packages/reploid/src/mesh/jobs/index.js');
-    const ports = await import('../../apps/poolday/pool/peer-pack-job.js');
-    const acceptance = await import('../../apps/poolday/pool/operation-acceptance.js');
+    const ports = await import('../../shared/pool/peer-pack-job.js');
+    const acceptance = await import('../../shared/pool/operation-acceptance.js');
     const policyPorts = await import('../../shared/pool/peer-pack-job-policy.js');
     const operation = await import('../../apps/poolday/pool/pack-operation.js');
     const { DopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');

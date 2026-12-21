@@ -3,7 +3,7 @@ import { openIndependentUnitJournal, createIndependentUnitCoordinator } from '@r
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
-import { createPackPeerJob, packPeerModel } from '../../apps/poolday/pool/peer-pack-job.js';
+import { createPackPeerJob, packPeerModel } from '../../shared/pool/peer-pack-job.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 

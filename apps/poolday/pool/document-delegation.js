@@ -4,7 +4,7 @@ import config from '../../../shared/pool/pool-config.json' with { type: 'json' }
 import { createDocumentSearch } from './document-search.js';
 import { snapshotPackOperationData as snapshot } from './pack-operation.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
-import { packPeerModel, planPackPeerProviders } from './peer-pack-job.js';
+import { packPeerModel, planPackPeerProviders } from '../../../shared/pool/peer-pack-job.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
 import { validateWorkRequirements } from '../../../shared/pool/peer-capabilities.js';
 import { resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';

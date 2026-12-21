@@ -29,7 +29,7 @@ Outputs:
 - Host bridges accept runtime and policy ports; reusable execution lifecycle and device admission belong to `packages/reploid/src`, while browser storage and native filesystem decisions stay with their hosts.
 - A file keeps its served path and bytes when it moves between source roots.
 - A file used by only one side belongs to that side.
-- Modules under `pool/` keep the [Poolday Evidence Runtime](../apps/poolday/pool/CATSCAN.md) contracts.
+- Modules under `pool/` keep the [Poolday Evidence Runtime](../apps/poolday/pool/CATSCAN.md) contracts. The signed Pack job, acceptance, planning and adapter checks ([pack-operation-checks.js](pool/pack-operation-checks.js), [peer-pack-job.js](pool/peer-pack-job.js)) load no engine and no Poolday code, so a Node server composes the library requester from them ([the graph test](../tests/unit/pack-checks-node-graph.test.js)).
 
 ## Acceptance
 - Evidence: [boundary check](../scripts/verify-browser-boundaries.js), its [tests](../tests/unit/browser-boundaries.test.js) and `npm run verify:ownership-inventory`.

@@ -1,6 +1,6 @@
 /** Synthetic bytes and signed custody for transfer contract tests. */
 import { packPeerIdentity } from './peer-pack-operation.js';
-import { executionAdapterArtifactSet } from '../../apps/poolday/pool/adapter-execution.js';
+import { executionAdapterArtifactSet } from '../../shared/pool/adapter-execution.js';
 import { createPeerPackSupplier } from '../../shared/pool/peer-pack-custody.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 export async function adapterCustodyFixture(f) {

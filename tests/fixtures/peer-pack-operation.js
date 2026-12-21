@@ -1,4 +1,4 @@
-import { dopplerExecutionAdapterSet } from '../../apps/poolday/pool/adapter-execution.js';
+import { dopplerExecutionAdapterSet } from '../../shared/pool/adapter-execution.js';
 import { DOPPLER_GENERATION_CONTRACT } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { resolveDopplerExecutionContract } from '../../shared/config/doppler-execution-contracts.js';
 /** Synthetic operation outputs for protocol tests, never model qualification. */

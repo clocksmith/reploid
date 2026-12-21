@@ -6,7 +6,7 @@ import policy from '../../../shared/config/work-profile.json' with { type: 'json
 import { listPoolModels } from '../../../shared/pool/model-contract.js';
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { createPackOperationRegistry } from '../../../shared/pool/pack-operation-adapters.js';
-import { packPeerModel, planPackPeerProviders } from '../pool/peer-pack-job.js';
+import { packPeerModel, planPackPeerProviders } from '../../../shared/pool/peer-pack-job.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { validateWorkRequirements } from '../../../shared/pool/peer-capabilities.js';
 import { resolvePackJobPolicy } from '../../../shared/pool/peer-pack-job-policy.js';

@@ -1,5 +1,5 @@
 /** Pure configuration validation. No execution, networking, or inferred policy. */
-import { DOPPLER_GENERATION_CONTRACT } from '../infrastructure/doppler-runtime-service.js';
+import { GENERATION_CONTRACT as DOPPLER_GENERATION_CONTRACT } from '../config/doppler-generation-contract.js';
 const assert = (ok, message) => { if (!ok) throw new Error(`Pack operation policy: ${message}`); };
 const identifier = value => typeof value === 'string' && /^[a-zA-Z][a-zA-Z0-9_.-]*$/.test(value);
 const strings = value => Array.isArray(value) && value.every(identifier) && new Set(value).size === value.length;

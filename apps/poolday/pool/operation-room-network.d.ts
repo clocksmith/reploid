@@ -3,7 +3,7 @@ import type { CurrentPackJobPolicy } from '../../../shared/pool/peer-pack-job-po
 import type { PeerOperationRequesterClient } from './peer-room.js';
 import type { PackPeerProviderOptions, PackPeerProviderState } from './peer-pack-provider.js';
 import type { ProviderCapabilities, WorkRequirements } from '../../../shared/pool/peer-capabilities.js';
-import type { PackPeerLimits, createPackPeerConnection } from './peer-pack-job.js';
+import type { PackPeerLimits, createPackPeerConnection } from '../../../shared/pool/peer-pack-job.js';
 export interface OperationNetworkPolicy {
   schema: 'reploid.pool.operation-network-policy/v1'; discoveryMs: number; advertMs: number;
   advertLifetimeMs: number; connectionMs: number; maxConnections: 1; maxChannelBytes: number;

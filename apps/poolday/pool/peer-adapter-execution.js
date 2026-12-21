@@ -2,7 +2,7 @@
 import { openPeerPackCheckpoints } from '../../../shared/infrastructure/pack-transfer-storage.js';
 import { createPeerPackArtifactStore } from '../../../shared/pool/peer-pack-custody.js';
 import { executionAdapterArtifact, executionAdapterArtifactSet, normalizeExecutionAdapterSet,
-  resolveAdapterExecutionPolicy } from './adapter-execution.js';
+  resolveAdapterExecutionPolicy } from '../../../shared/pool/adapter-execution.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 
 const assert = (ok, message) => { if (!ok) throw new Error(`Peer adapter: ${message}`); };

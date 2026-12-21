@@ -7,7 +7,7 @@ import { createIndexedDbStore } from '@reploid/core/browser';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
-import { createPackPeerJob } from '../../apps/poolday/pool/peer-pack-job.js';
+import { createPackPeerJob } from '../../shared/pool/peer-pack-job.js';
 import { runPeerOperationJob, resumePeerOperationJob } from '../../apps/poolday/pool/peer-room.js';
 import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';

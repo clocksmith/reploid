@@ -4,7 +4,7 @@ import { createRoomSignaling, runPeerOperationJob, PEER_ROOM_VERSION } from './p
 import { createP2PTransport } from '../../../shared/pool/p2p-transport.js';
 import { createPackJobDataChannel } from './peer-pack-job-channel.js';
 import { createPackPeerProvider } from './peer-pack-provider.js';
-import { verifyPackPeerMessage, packPeerModel } from './peer-pack-job.js';
+import { verifyPackPeerMessage, packPeerModel } from '../../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
 import { hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { snapshotPackOperationData as snapshot } from './pack-operation.js';

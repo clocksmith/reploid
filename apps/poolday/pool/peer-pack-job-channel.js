@@ -1,5 +1,5 @@
 /** Dedicated reliable WebRTC channel for bounded signed complete-job messages. */
-import { PACK_JOB_MAX_WIRE_BYTES, requirePackJob } from './peer-pack-job.js';
+import { PACK_JOB_MAX_WIRE_BYTES, requirePackJob } from '../../../shared/pool/peer-pack-job.js';
 
 const SCHEMA = 'reploid.peer.pack_job_channel/v1';
 const FRAME_BYTES = 16 * 1024;

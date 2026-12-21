@@ -13,7 +13,7 @@ import {
   PARTICIPATION_CAPABILITIES,
   participationAllows
 } from '../../../shared/pool/participation-profile.js';
-import { intentWorkload } from './peer-planning.js';
+import { intentWorkload } from '../../../shared/pool/peer-planning.js';
 
 export const ARTIFACT_ROUTE_DECISION_SCHEMA = 'reploid.pool.artifact-route-decision/v1';
 export const ARTIFACT_LIFECYCLE = Object.freeze([

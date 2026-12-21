@@ -1,7 +1,13 @@
 /** Implementation functions bound to checked operation policy; no networking imports. */
 import poolConfig from './pool-config.json' with { type: 'json' };
 import { resolvePackOperationDefinitions, assertOperationFields } from './pack-operation-policy.js';
-import { validateDopplerGenerationRequest } from '../infrastructure/doppler-runtime-service.js';
+import { validateGenerationInput, resolveGenerationOptions } from '../config/doppler-generation-contract.js';
+
+/** Doppler's own generation rules, from the contract it publishes; no engine is loaded to check a request. */
+function validateDopplerGenerationRequest({ input, options }) {
+  validateGenerationInput(input);
+  return resolveGenerationOptions(options);
+}
 const requireValue = (value, message) => { if (!value) throw new Error(`Pack operation: ${message}`); };
 const text = (value) => typeof value === 'string' && value.trim().length > 0;
 const vector = (value) => Array.isArray(value) && value.length > 0 && value.every(Number.isFinite);

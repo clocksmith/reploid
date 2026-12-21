@@ -1,4 +1,4 @@
-import { dopplerExecutionAdapterSet } from './adapter-execution.js';
+import { dopplerExecutionAdapterSet } from '../../../shared/pool/adapter-execution.js';
 import { assertPackSession, hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { validateOperationModel } from '../../../shared/pool/operation-model.js';
 import { assertPackOperationRequest, runPackOperation, snapshotPackOperationData } from './pack-operation.js';

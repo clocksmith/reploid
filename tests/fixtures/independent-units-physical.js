@@ -4,7 +4,7 @@ import { openPackReleaseCheckpoints } from '../../shared/infrastructure/pack-rel
 import { prepareLocalPackRelease } from '../../shared/pool/pack-release-policy.js';
 import { hashDopplerEvidence, assertPackSession } from '../../shared/pool/executable-pack.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
-import { packPeerModel } from '../../apps/poolday/pool/peer-pack-job.js';
+import { packPeerModel } from '../../shared/pool/peer-pack-job.js';
 import { openCapsule } from '/src/client/doppler-api.browser.js';
 import { getCapsuleIdentity } from '/src/capsule.js';
 import { resolveEmbeddingBatchSemantics } from '/src/capsule-runtime.js';

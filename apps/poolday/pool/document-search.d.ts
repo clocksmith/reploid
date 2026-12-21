@@ -1,6 +1,6 @@
 import type { JsonValue } from '../../../shared/pool/pack-operation-adapters.js';
 import type { LocalPackExecutor } from './local-pack-executor.js';
-import type { PackPeerModel } from './peer-pack-job.js';
+import type { PackPeerModel } from '../../../shared/pool/peer-pack-job.js';
 type JsonObject = Readonly<Record<string, JsonValue>>;
 export interface DocumentModels {
   schema: 'reploid.document-models/v1'; queryPrefix: string; embedding: PackPeerModel;
