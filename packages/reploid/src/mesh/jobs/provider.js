@@ -36,6 +36,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
   };
   const descriptor = record => ({ requesterId: record.requesterId, jobId: record.jobId,
     attemptId: record.attemptId, jobHash: record.job.messageHash, expiresAt: record.expiresAt,
+    ...(record.job ? { job: record.job } : {}),
     binding: { requestHash: record.requestHash, assignmentId: record.job.body.assignment.assignmentId,
       operation: record.job.body.request.operation, model: record.job.body.intent.model,
       adapterSet: record.job.body.intent.adapterSet, attemptNumber: record.job.body.intent.attemptNumber } });
@@ -138,7 +139,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       && record.bytes <= record.job.body.intent.limits.maxStreamBytes && retainedBytes + record.bytes <= maxRetainedBytes, 'restored stream exceeds limits');
     requirePackJob(terminal ? saved.status === policy.persistence.outcomeStates[terminal]
       : ['accepted', 'running', 'interrupted', 'cancelled'].includes(saved.status), 'restored terminal state mismatch');
-    retainedBytes += record.bytes;
+    retainedBytes += record.bytes; record.retained = true;
     record.status = saved.status;
     // Restore the complete prefix before extending it with an interruption.
     for (const response of record.updates) await bus.send(response);
@@ -206,6 +207,32 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     }
   }
 
+  /**
+   * A provider that restarted holds the attempt only in its journal. It answers the withdrawal from there: the stored job
+   * is verified and authorized again, its stored responses are checked and sent again in order (restore), and an attempt
+   * that had not ended gets its signed cancellation. Nothing is executed and the job is never started again.
+   */
+  async function answerFromJournal(key, cancel, saved) {
+    const job = await verifyPackPeerJob(saved.job, { providerId: identity.keyId, models, registry, policy,
+      now: Date.parse(saved.job.createdAt) });
+    requirePackJob(job.messageHash === cancel.body.jobHash && job.fromPeerId === cancel.fromPeerId
+      && job.body.intent.jobId === cancel.body.jobId && job.body.intent.attemptId === cancel.body.attemptId, 'stored job differs from the cancellation');
+    requirePackJob(!closed && Date.now() < Date.parse(job.expiresAt), 'attempt expired');
+    const record = { job, requesterId: job.fromPeerId, jobId: job.body.intent.jobId, attemptId: job.body.intent.attemptId,
+      status: 'cancelled', controller: new AbortController(), expiresAt: Date.parse(job.expiresAt),
+      requestHash: await hashEvidence(job.body.request), bytes: 0, updates: [], eventIndex: 0, previousEventDigest: null };
+    record.controller.abort(new Error('requester cancelled'));
+    // Authorized again before anything is sent; restore then replays the stored stream and ends an unfinished one.
+    await admitted(job);
+    records.set(key, record);
+    try { await restore(record, saved); } catch (error) {
+      // A replay that failed part way leaves nothing behind: the next cancellation reloads the journal and ends it.
+      if (records.get(key) === record) records.delete(key);
+      if (record.retained) retainedBytes -= record.bytes;
+      throw error;
+    }
+  }
+
   async function receive(message) {
     if (closed || message?.toPeerId !== identity.keyId) return;
     const schema = message.body?.schema;
@@ -230,8 +257,10 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
         records.set(key, { requesterId: cancel.fromPeerId, jobId: cancel.body.jobId, attemptId: cancel.body.attemptId,
           status: 'cancelled', bytes: 0, updates: [], expiresAt: Date.now() + policy.limits.maxJobMs });
       }
-      await (await storage()).cancel({ requesterId: cancel.fromPeerId, jobId: cancel.body.jobId,
+      const saved = await (await storage()).cancel({ requesterId: cancel.fromPeerId, jobId: cancel.body.jobId,
         attemptId: cancel.body.attemptId, jobHash: cancel.body.jobHash, expiresAt: Date.now() + policy.limits.maxJobMs, binding: null }, writer);
+      // Only a record that holds the job can answer; a bare cancellation lease left by an earlier try must not hide the journal.
+      if (!records.get(key)?.job && saved?.job) await answerFromJournal(key, cancel, saved);
       return;
     }
     const job = await verifyPackPeerJob(message, { providerId: identity.keyId, models, registry, policy });

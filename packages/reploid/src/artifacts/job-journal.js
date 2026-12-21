@@ -39,8 +39,12 @@ export async function openPackJobJournal({ providerId, policy: policyInput, name
     assert(value.binding === null || (value.binding && digest(value.binding.requestHash)
       && typeof value.binding.assignmentId === 'string' && Number.isSafeInteger(value.binding.attemptNumber)
       && value.binding.attemptNumber > 0 && value.binding.operation && value.binding.model && Array.isArray(value.binding.adapterSet)), 'explicit immutable attempt binding required');
+    // The signed job itself, when given, is kept with its attempt: a provider that restarts can authorize it again and
+    // answer a withdrawal from what it stored. It must be the very envelope the attempt names.
+    assert(value.job === undefined || (value.job?.messageHash === value.jobHash && value.job.fromPeerId === value.requesterId),
+      'retained job must be the attempt\'s own signed envelope');
     return { requesterId: value.requesterId, jobId: value.jobId, attemptId: value.attemptId,
-      jobHash: value.jobHash, expiresAt: value.expiresAt, binding: value.binding };
+      jobHash: value.jobHash, expiresAt: value.expiresAt, binding: value.binding, ...(value.job ? { job: value.job } : {}) };
   };
   const opening = indexedDB.open(`${name}:${providerId}`, policy.databaseVersion);
   const db = await new Promise((resolve, reject) => {
@@ -180,7 +184,8 @@ export async function openPackJobJournal({ providerId, policy: policyInput, name
           assert(prior.jobHash === value.jobHash, 'attempt was already observed with a different signed envelope');
           assert(prior.status !== 'expired', 'attempt expired');
           assert(prior.binding === null || bindingIdentity(prior.binding) === bindingIdentity(value.binding), 'immutable attempt binding changed');
-          prior = { ...prior, binding: value.binding, expiresAt: value.expiresAt };
+          // A cancellation that came before the job left no envelope; the job now keeps it for a later restart.
+          prior = { ...prior, binding: value.binding, expiresAt: value.expiresAt, ...(value.job && !prior.job ? { job: value.job } : {}) };
           if (['accepted', 'running'].includes(prior.status) && prior.owner !== owner) {
             prior = { ...prior, owner, status: 'interrupted', outcome: 'provider-replaced' };
           }

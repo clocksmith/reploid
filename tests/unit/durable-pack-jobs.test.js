@@ -37,8 +37,10 @@ function memoryJournal() {
     },
     async cancel(value, owner) {
       const prior = records.get(key(value));
-      if (prior?.updates.at(-1)?.body.status === 'completed') return;
-      records.set(key(value), { ...value, owner, ...prior, status: 'cancelled', updates: prior?.updates || [] });
+      if (prior?.updates.at(-1)?.body.status === 'completed') return structuredClone(prior);
+      const record = { ...value, owner, ...prior, status: 'cancelled', updates: prior?.updates || [] };
+      records.set(key(value), record);
+      return structuredClone(record);
     },
     close() {}
   };
@@ -52,10 +54,14 @@ async function setup(name = 'generate') {
   const responses = [];
   const serverBus = { subscribe(fn) { toServer.add(fn); return () => toServer.delete(fn); },
     async send(message) { for (const fn of toProvider) fn(structuredClone(message)); } };
+  const faults = { providerSend: 0 };
   const providerBus = { subscribe(fn) { toProvider.add(fn); return () => toProvider.delete(fn); },
-    async send(message) { responses.push(message); for (const fn of toServer) fn(structuredClone(message)); } };
-  const provider = createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model], executor: f.executor,
-    registry, journal: memoryJournal(), authorize: () => true, onError: error => errors.push(`provider: ${error.message}`) });
+    async send(message) { if (faults.providerSend > 0) { faults.providerSend--; throw new Error('transport down'); } responses.push(message); for (const fn of toServer) fn(structuredClone(message)); } };
+  const journal = memoryJournal();
+  const startProvider = () => createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model], executor: f.executor,
+    registry, journal, authorize: () => true, onError: error => errors.push(`provider: ${error.message}`) });
+  const providers = [startProvider()];
+  const provider = providers[0];
   const limits = { maxInputBytes: 10000, maxOutputBytes: 10000, maxStreamBytes: 200000, maxEvents: 32, maxJobMs: 30000 };
   const advert = await provider.createAdvert({ limits, capabilities: await operationCapabilities(f.model), expiresAt: Date.now() + 30000 });
   const request = { advert, model: f.model, input: f.input, options: f.options, limits: { ...limits, deadlineAt: Date.now() + 30000 },
@@ -71,8 +77,10 @@ async function setup(name = 'generate') {
     hosts.push(host);
     return { host, executor };
   };
-  closers.push(async () => { for (const host of hosts) host.close(); await provider.close(); store.close(); });
-  return { f, registry, provider, request, store, server, responses, errors, serverIdentity };
+  closers.push(async () => { for (const host of hosts) host.close(); for (const each of providers) await each.close(); store.close(); });
+  /** The provider process restarts: the old one stops, a new one with the same key and journal holds nothing in memory. */
+  const restartProvider = async () => { await providers.at(-1).close(); const next = startProvider(); providers.push(next); return next; };
+  return { f, registry, provider, request, store, server, responses, errors, serverIdentity, restartProvider, faults };
 }
 
 /** Holds the provider after its first signed update, until the test lets it finish. */
@@ -206,5 +214,48 @@ describe('durable signed Pack jobs on a Node server', () => {
     const early = { ...receipt.update, createdAt: new Date(Date.parse(stored.envelope.job.createdAt) - 1000).toISOString() };
     const backdated = { update: early, updates: [...receipt.updates.slice(0, -1), early] };
     await expect(executor.verifyTerminal(stored.envelope, ending(backdated), { updates: stored.updates })).rejects.toThrow('outside the job');
+  });
+
+  it('withdraws from a provider that restarted and holds the attempt only in its journal', async () => {
+    const { f, request, store, server, responses, restartProvider } = await setup();
+    const gate = holdAfterFirst(f);
+    const { host } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    gate.resolve();
+    await restartProvider();
+    const before = responses.length;
+    await host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'ending from the journal');
+    const done = await host.read('caller-1', { jobId: submitted.jobId });
+    const answered = responses.slice(before).map(message => [message.body.updateIndex, message.body.status]);
+    // The journal held what the old provider kept; the new one replays it and adds only an ending it signs now.
+    expect(answered[0]).toEqual([0, 'partial']);
+    expect(answered).toEqual([[0, 'partial'], [1, 'cancelled']]);
+    expect(f.calls()).toBe(1);
+    expect(done.unresolved).toBeUndefined();
+  });
+
+  it('ends a journal-only attempt on a later cancellation when the first replay failed to send', async () => {
+    const { f, request, store, server, responses, restartProvider, faults } = await setup();
+    const gate = holdAfterFirst(f);
+    const first = server();
+    const submitted = await first.host.submit('caller-1', { requestId: 'r1', request });
+    await until(() => store.get(submitted.jobId).updates.length === 1, 'first update');
+    first.host.close();
+    gate.resolve();
+    await restartProvider();
+    const { host, executor } = server();
+    faults.providerSend = 1;
+    const kept = store.get(submitted.jobId);
+    const lost = executor.withdraw(kept.envelope, { updates: kept.updates });
+    lost.settled.catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 150));
+    lost.detach();
+    expect(responses.filter(message => message.body.status === 'cancelled')).toHaveLength(0);
+    await host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'ending after the retried cancellation');
+    expect(responses.filter(message => message.body.status === 'cancelled')).toHaveLength(1);
+    expect(f.calls()).toBe(1);
   });
 });
