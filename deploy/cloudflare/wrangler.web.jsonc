@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // The public site from Cloudflare alone: the Hosting package and its rules, with the API on the same origin.
+  // Not deployed; Firebase Hosting still serves replo.id. Package first: npm run package:hosting.
+  "name": "reploid-web",
+  "main": "../../server/cloudflare/web/index.js",
+  "compatibility_date": "2026-09-26",
+  "workers_dev": true,
+  "preview_urls": false,
+  // Every request runs the Worker first, so firebase.json's redirects, rewrites and headers apply as on Firebase;
+  // files are served as they are named, with no added trailing slashes or .html stripping.
+  "assets": { "directory": "../../.firebase-hosting/reploid", "binding": "ASSETS", "run_worker_first": true,
+    "html_handling": "none", "not_found_handling": "none" },
+  "services": [{ "binding": "API", "service": "reploid-api" }],
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false, "head_sampling_rate": 1 } }
+}
