@@ -32,27 +32,34 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     record.signal?.removeEventListener('abort', record.abort);
     error ? record.reject(error) : record.resolve(result);
   }
-  async function sendCancellation(record) {
-    if (!record.job || Date.now() >= record.deadlineAt) return;
+  /**
+   * Signs and sends the job's cancellation. Nothing goes out once the deadline has passed, signing included, or once
+   * `live()` says the caller stopped waiting for it.
+   */
+  async function sendWithdrawal(job, deadlineAt, live = () => true) {
+    if (!job || !Number.isSafeInteger(deadlineAt) || Date.now() >= deadlineAt) return;
     const cancellation = await signPackPeerMessage({ identity, policy, type: PEER_MESSAGE_TYPES.HEARTBEAT,
-      recipient: record.job.toPeerId, expiresAt: record.deadlineAt,
-      body: { schema: PACK_CANCEL_SCHEMA, jobHash: record.job.messageHash,
-        jobId: record.job.body.intent.jobId, attemptId: record.job.body.intent.attemptId } });
+      recipient: job.toPeerId, expiresAt: deadlineAt,
+      body: { schema: PACK_CANCEL_SCHEMA, jobHash: job.messageHash, jobId: job.body.intent.jobId, attemptId: job.body.intent.attemptId } });
+    if (Date.now() >= deadlineAt || !live()) return;
     await bus.send(cancellation);
   }
+  const sendCancellation = record => sendWithdrawal(record.job, record.deadlineAt);
   function cancel(record, error) {
     if (active !== record) return;
     record.controller.abort(error);
     finish(record, error);
-    sendCancellation(record).catch(onError);
+    // A withdrawal sends its one cancellation itself; failing, it ends without sending another.
+    if (!record.withdrawing) sendCancellation(record).catch(onError);
   }
   async function deliver(record) {
     current(record);
+    if (record.withdrawing) return;
     record.deliveries++;
     record.sentBytes += packJobBytes(record.job);
     await bus.send(record.job);
     current(record);
-    if (record.deliveries < maxDeliveries) record.retryTimer = setTimeout(() => {
+    if (record.deliveries < maxDeliveries && !record.withdrawing) record.retryTimer = setTimeout(() => {
       deliver(record).catch(error => { if (active === record) cancel(record, error); });
     }, retryMs);
   }
@@ -65,6 +72,22 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     requirePackJob(body.schema === PACK_UPDATE_SCHEMA && body.jobHash === record.job.messageHash
       && body.requestHash === record.requestHash && update.expiresAt === record.job.expiresAt, 'response binding mismatch');
     const bytes = packJobBytes(update);
+    if (record.withdrawing && body.updateIndex > record.updates.length) {
+      const kept = record.kept;
+      // A provider that does not replay, as reploid 0.2.14's does not, ends right after the updates this host kept.
+      if (record.updates.length === 0 && body.updateIndex === kept.length && body.status === 'cancelled' && body.event === null
+        && body.previousUpdateHash === (kept.at(-1) ?? null)) {
+        record.receivedBytes += bytes;
+        await record.onUpdate?.({ index: body.updateIndex, hash: update.messageHash, status: body.status });
+        current(record);
+        finish(record, null, snapshot({ status: 'cancelled', job: record.job, update, updates: [update] }));
+        return;
+      }
+      // Otherwise an update ahead of the chain waits for the replay of the ones before it.
+      requirePackJob(record.ahead.size < policy.limits.maxInboxMessages, 'requester inbox limit');
+      record.ahead.set(body.updateIndex, message);
+      return;
+    }
     record.receivedBytes += bytes;
     requirePackJob(record.receivedBytes <= record.job.body.intent.limits.maxStreamBytes, 'received stream budget exhausted');
     if (body.updateIndex < record.updates.length) {
@@ -74,7 +97,16 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     requirePackJob(body.updateIndex === record.updates.length
       && body.previousUpdateHash === (record.updates.at(-1)?.messageHash ?? null), 'response stream gap or reordering');
     requirePackJob(record.updates.length < record.job.body.intent.limits.maxEvents, 'response event limit exceeded');
+    requirePackJob(body.updateIndex >= record.kept.length || record.kept[body.updateIndex] === update.messageHash, 'replayed update differs from the kept one');
     record.updates.push(update);
+    // A job being withdrawn ends with the provider's signed cancellation, which carries no event.
+    if (body.status === 'cancelled' && record.withdrawing) {
+      requirePackJob(body.event === null, 'invalid cancellation response');
+      await record.onUpdate?.({ index: body.updateIndex, hash: update.messageHash, status: body.status });
+      current(record);
+      finish(record, null, snapshot({ status: 'cancelled', job: record.job, update, updates: record.updates }));
+      return;
+    }
     requirePackJob(['partial', 'completed'].includes(body.status), `provider ${body.status}`);
     requirePackJob(body.event?.status === body.status, 'event status mismatch');
     await assertPackOperationEvent({ binding: record.model.executablePack, request: record.job.body.request,
@@ -82,9 +114,13 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       previousEventDigest: record.previousEventDigest, registry, streamAccumulator: record.streamAccumulator });
     current(record);
     record.eventIndex++; record.previousEventDigest = body.event.eventDigest;
+    await record.onUpdate?.({ index: body.updateIndex, hash: update.messageHash, status: body.status });
+    current(record);
     if (body.status === 'partial') {
       await record.onPartial?.(body.event);
       current(record);
+      const next = record.ahead.get(record.updates.length);
+      if (next) { record.ahead.delete(record.updates.length); await receive(record, next); }
       return;
     }
     record.streamAccumulator?.finish();
@@ -98,7 +134,7 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       body: { schema: 'reploid.peer.pack_acceptance/v1', jobHash: record.job.messageHash,
         finalUpdateHash: update.messageHash, assessment } });
     current(record);
-    finish(record, null, snapshot({ job: record.job, execution, assessment, acceptance, updates: record.updates,
+    finish(record, null, snapshot({ ...(record.withdrawing ? { status: 'completed' } : {}), job: record.job, execution, assessment, acceptance, updates: record.updates,
       accounting: { deliveries: record.deliveries, sentBytes: record.sentBytes, receivedBytes: record.receivedBytes } }));
   }
   const unsubscribe = bus.subscribe(message => {
@@ -123,9 +159,9 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     record.controller.abort(error);
     finish(record, error);
   });
-  function start(input, prepared = false) {
+  function start(input, prepared = false, withdrawing = false) {
       if (closed || active) return Promise.reject(new Error('Peer Pack requester is closed or busy'));
-      const { signal = null, onPartial = null, reference, ...options } = input;
+      const { signal = null, onPartial = null, onUpdate = null, kept = [], reference, ...options } = input;
       let data;
       try {
         if (prepared) { options.model = options.job.body.intent.model; options.limits = options.job.body.intent.limits; }
@@ -134,7 +170,10 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       const deadlineAt = data.options.limits?.deadlineAt;
       if (!Number.isSafeInteger(deadlineAt) || deadlineAt <= Date.now() || deadlineAt - Date.now() > policy.limits.maxJobMs) return Promise.reject(new Error('Bounded future deadline required'));
       return new Promise((resolve, reject) => {
-        const record = { resolve, reject, controller: new AbortController(), signal, onPartial, deadlineAt,
+        const record = { resolve, reject, controller: new AbortController(), signal, onPartial, onUpdate, deadlineAt, withdrawing,
+          kept, ahead: new Map(),
+          // Known before setup ends, so a withdrawal that arrives during setup finds this attempt.
+          jobHash: prepared ? data.options.job?.messageHash ?? null : null,
           reference: data.reference, model: data.options.model, job: null, deliveries: 0, sentBytes: 0, receivedBytes: 0,
           updates: [], eventIndex: 0, previousEventDigest: null, queued: 0, queuedBytes: 0, incoming: Promise.resolve() };
         active = record;
@@ -154,7 +193,8 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
             job.body.request, record.model.runtimeVersion, runtimeService);
           current(record);
           record.job = job;
-          await deliver(record);
+          if (record.withdrawing) await sendWithdrawal(job, record.deadlineAt, () => active === record);
+          else await deliver(record);
         })().catch(error => { if (active === record) cancel(record, error); });
       });
   }
@@ -162,7 +202,55 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     run: input => start(input),
     runPrepared: input => start(input, true),
     cancel() { if (active) cancel(active, new Error('requester cancelled')); },
+    /**
+     * Stops listening to the current attempt and withdraws nothing: the provider keeps the job, and a host that kept
+     * the signed job can send the same bytes again with runPrepared. A send already under way is not followed by
+     * another delivery or by a cancellation.
+     */
+    detach() {
+      if (!active) return;
+      const record = active, error = Object.assign(new Error('requester detached'), { code: 'PACK_DETACHED' });
+      record.controller.abort(error);
+      finish(record, error);
+    },
+    /**
+     * Withdraws a job this requester signed: sends only its signed cancellation, never the job, and listens until the
+     * provider's signed ending. Resolves { status: 'cancelled', job, update, updates }, or the completed result with
+     * status 'completed' when the job finished first; rejects when the cancellation cannot be sent or the deadline
+     * passes. For the live attempt, that attempt's run rejects with PACK_WITHDRAWN and this promise takes its ending.
+     */
+    withdraw({ job, reference = null, signal = null, onUpdate = null, updates = [] } = {}) {
+      try {
+        requirePackJob(Array.isArray(updates) && updates.every(hash => typeof hash === 'string' && hash.length > 0 && hash.length <= 256), 'kept update hashes required');
+        requirePackJob(!closed, 'Peer Pack requester is closed');
+        requirePackJob(job?.fromPeerId === identity.keyId, 'prepared job belongs to another requester');
+        const intent = job.body?.intent;
+        requirePackJob(typeof job.messageHash === 'string' && typeof job.toPeerId === 'string' && typeof intent?.jobId === 'string'
+          && typeof intent.attemptId === 'string' && Number.isSafeInteger(intent.limits?.deadlineAt), 'signed job with a bounded deadline required');
+      } catch (error) { return Promise.reject(error); }
+      const record = active;
+      if (record && (record.jobHash ?? record.job?.messageHash) === job.messageHash) {
+        // A second withdrawal of the same attempt waits for the first; it sends nothing more.
+        if (record.withdrawing) return record.withdrawal;
+        // The live attempt becomes the withdrawal: it stops delivering, and its ending is this promise's.
+        return record.withdrawal = new Promise((resolve, reject) => {
+          const replaced = record.reject;
+          record.withdrawing = true; clearTimeout(record.retryTimer);
+          record.onUpdate = onUpdate ?? record.onUpdate;
+          record.resolve = resolve; record.reject = reject;
+          replaced(Object.assign(new Error('requester withdrew this attempt'), { code: 'PACK_WITHDRAWN' }));
+          if (Date.now() >= record.deadlineAt) { cancel(record, new Error('remote job deadline exceeded')); return; }
+          if (signal?.aborted) { cancel(record, signal.reason || new Error('withdrawal cancelled')); return; }
+          signal?.addEventListener('abort', () => cancel(record, signal.reason || new Error('withdrawal cancelled')), { once: true });
+          if (record.job) sendWithdrawal(record.job, record.deadlineAt, () => active === record).catch(error => { if (active === record) cancel(record, error); });
+        });
+      }
+      const withdrawal = start({ job, reference, signal, onUpdate, kept: [...updates] }, true, true);
+      if (active?.jobHash === job.messageHash) active.withdrawal = withdrawal;
+      return withdrawal;
+    },
     getState() { return { closed, active: !!active, deliveries: active?.deliveries ?? 0 }; },
+    // Closing cancels the current attempt; a host that keeps jobs across restarts calls detach() first.
     close() { closed = true; if (active) cancel(active, new Error('requester closed')); unsubscribe(); disconnected?.(); }
   };
 }

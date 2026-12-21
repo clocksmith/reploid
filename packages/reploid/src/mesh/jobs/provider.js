@@ -63,6 +63,15 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     'application did not authorize public delegation');
   };
 
+  /**
+   * Sends one job's messages in the order they were kept: a replay and a newly signed update never cross on the wire,
+   * and one failed send does not stop the next.
+   */
+  function sendInOrder(record, message) {
+    const sent = (record.outbox ?? Promise.resolve()).then(() => bus.send(message));
+    record.outbox = sent.catch(() => {});
+    return sent;
+  }
   async function update(record, status, event = null) {
     if (status === 'partial' || status === 'completed') current(record);
     const message = await signPackPeerMessage({ identity, policy, type: PEER_MESSAGE_TYPES.EXECUTION_RESULT,
@@ -79,7 +88,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     // A transport failure cannot rewrite an already committed terminal result.
     if (status !== 'partial') record.status = status;
     if (status === 'partial' || status === 'completed') current(record);
-    await bus.send(message);
+    await sendInOrder(record, message);
   }
 
   async function restore(record, saved) {
@@ -193,6 +202,9 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       if (record) {
         requirePackJob(record.jobId === cancel.body.jobId && record.attemptId === cancel.body.attemptId, 'cancellation attempt mismatch');
         if (['accepted', 'running'].includes(record.status)) { record.status = 'cancelled'; record.controller.abort(new Error('requester cancelled')); }
+        // The requester that withdraws may be a new one: it gets every signed response kept for the job, in order,
+        // before any new ending. The job itself is never sent or started again.
+        if (record.job && Date.now() < record.expiresAt) for (const response of [...record.updates]) sendInOrder(record, response).catch(onError);
       } else {
         requirePackJob(records.size < maxAttempts, 'attempt retention exhausted');
         // A short cancellation lease cannot allow a still-live delayed job to restart.

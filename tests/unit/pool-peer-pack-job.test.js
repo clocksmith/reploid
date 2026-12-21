@@ -497,6 +497,268 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
     } finally { gate.resolve(); await f.close(); }
   });
 
+  it('detaches without withdrawing, even with a send under way, and resumes the same signed attempt', async () => {
+    const f = await setup('embed'), hold = deferred(), send = f.requesterBus.send;
+    try {
+      f.requesterBus.send = async message => { f.sent.push(message); await hold.promise; };
+      const pending = f.requester.run(f.args);
+      await until(() => f.sent.length === 1);
+      f.requester.detach();
+      await expect(pending).rejects.toMatchObject({ code: 'PACK_DETACHED' });
+      hold.resolve();
+      await new Promise(resolve => setTimeout(resolve, 250));
+      expect(f.sent).toHaveLength(1);
+      expect(f.sent.some(message => message.body?.schema === PACK_CANCEL_SCHEMA)).toBe(false);
+      expect(f.requester.getState()).toMatchObject({ active: false, closed: false });
+      f.requesterBus.send = send;
+      const job = f.sent[0];
+      const result = await f.requester.runPrepared({ job, reference: f.output });
+      expect(result.job).toEqual(job);
+      expect(f.sent.every(message => message.messageHash === job.messageHash)).toBe(true);
+      expect(f.calls()).toBe(1);
+    } finally { hold.resolve(); await f.close(); }
+  });
+
+  it('withdraws a kept job with its signed cancellation alone and waits for the provider\'s signed ending', async () => {
+    const gate = deferred(), f = await setup('embed');
+    f.before(() => gate.promise);
+    try {
+      const pending = f.requester.run(f.args);
+      await until(() => f.calls() === 1);
+      f.requester.detach();
+      await expect(pending).rejects.toMatchObject({ code: 'PACK_DETACHED' });
+      const job = f.sent[0], before = f.sent.length, seen = [];
+      const ending = f.requester.withdraw({ job, reference: f.output, onUpdate: update => { seen.push(update); } });
+      await until(() => f.sent.length > before);
+      const withdrawal = f.sent.slice(before);
+      expect(withdrawal).toHaveLength(1);
+      expect(withdrawal[0].body).toEqual({ schema: PACK_CANCEL_SCHEMA, jobHash: job.messageHash,
+        jobId: job.body.intent.jobId, attemptId: job.body.intent.attemptId });
+      await until(() => f.provider.getState().draining);
+      gate.resolve();
+      const settled = await ending;
+      expect(settled).toMatchObject({ status: 'cancelled', job: { messageHash: job.messageHash } });
+      expect(settled.update.body).toMatchObject({ status: 'cancelled', jobHash: job.messageHash, event: null });
+      expect(seen).toEqual([{ index: settled.update.body.updateIndex, hash: settled.update.messageHash, status: 'cancelled' }]);
+      expect(f.responses.some(message => message.body.status === 'completed')).toBe(false);
+      expect(f.sent.filter(message => message.messageHash === job.messageHash)).toHaveLength(1);
+    } finally { gate.resolve(); await f.close(); }
+  });
+
+  it('turns the live attempt into its withdrawal, and refuses a job it did not sign or one without a deadline', async () => {
+    const gate = deferred(), f = await setup('embed');
+    f.before(() => gate.promise);
+    try {
+      const pending = f.requester.run(f.args);
+      await until(() => f.calls() === 1);
+      const job = f.sent[0];
+      const ending = f.requester.withdraw({ job });
+      await expect(pending).rejects.toMatchObject({ code: 'PACK_WITHDRAWN' });
+      await until(() => f.provider.getState().draining);
+      gate.resolve();
+      expect(await ending).toMatchObject({ status: 'cancelled' });
+      expect(f.sent.map(message => message.body?.schema === PACK_CANCEL_SCHEMA ? 'cancel' : 'job')).toEqual(['job', 'cancel']);
+
+      const { reference, ...args } = f.args;
+      const foreign = await createPackPeerJob({ ...args, identity: f.providerIdentity });
+      await expect(f.requester.withdraw({ job: foreign })).rejects.toThrow('another requester');
+      const unbounded = structuredClone(job);
+      delete unbounded.body.intent.limits.deadlineAt;
+      await expect(f.requester.withdraw({ job: unbounded })).rejects.toThrow('bounded deadline');
+    } finally { gate.resolve(); await f.close(); }
+  });
+
+  it('never delivers a prepared job after its withdrawal, whichever setup step the withdrawal arrives in', async () => {
+    const f = await setup('embed');
+    try {
+      const { reference, ...args } = f.args;
+      for (const waits of [0, 1, 2, 3, 5, 8, 13, 40]) {
+        const job = await createPackPeerJob({ ...args, identity: f.requesterIdentity }), before = f.sent.length;
+        const run = f.requester.runPrepared({ job, reference });
+        const runEnded = run.catch(error => error);
+        for (let i = 0; i < waits; i++) await Promise.resolve();
+        const ending = f.requester.withdraw({ job, reference }).catch(error => error);
+        await until(() => f.sent.slice(before).some(message => message.body?.schema === PACK_CANCEL_SCHEMA));
+        await new Promise(resolve => setTimeout(resolve, 30));
+        const wire = f.sent.slice(before).map(message => message.body?.schema === PACK_CANCEL_SCHEMA ? 'cancel' : 'job');
+        expect(wire.slice(wire.indexOf('cancel'))).not.toContain('job');
+        expect(await runEnded).toMatchObject({ code: 'PACK_WITHDRAWN' });
+        f.requester.detach();
+        await ending;
+      }
+      // A withdrawal of another job leaves the pending one alone.
+      const kept = await createPackPeerJob({ ...args, identity: f.requesterIdentity });
+      const other = await createPackPeerJob({ ...args, identity: f.requesterIdentity });
+      const run = f.requester.runPrepared({ job: kept, reference });
+      await expect(f.requester.withdraw({ job: other, reference })).rejects.toThrow('busy');
+      expect((await run).job.messageHash).toBe(kept.messageHash);
+    } finally { await f.close(); }
+  });
+
+  it('ends a withdrawal whose cancellation could not be sent, without sending another', async () => {
+    const f = await setup('embed'), send = f.requesterBus.send;
+    let refused = 0;
+    try {
+      f.requesterBus.send = async message => {
+        if (message.body?.schema === PACK_CANCEL_SCHEMA && refused++ === 0) throw new Error('no route');
+        return send(message);
+      };
+      const { reference, ...args } = f.args;
+      const job = await createPackPeerJob({ ...args, identity: f.requesterIdentity });
+      await expect(f.requester.withdraw({ job, reference })).rejects.toThrow('no route');
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(refused).toBe(1);
+      expect(f.sent).toEqual([]);
+      expect(f.requester.getState()).toMatchObject({ active: false });
+
+      const gate = deferred();
+      f.before(() => gate.promise);
+      refused = 0;
+      const live = f.requester.run(f.args).catch(error => error);
+      await until(() => f.calls() === 1);
+      await expect(f.requester.withdraw({ job: f.sent[0] })).rejects.toThrow('no route');
+      expect(await live).toMatchObject({ code: 'PACK_WITHDRAWN' });
+      await new Promise(resolve => setTimeout(resolve, 50));
+      expect(refused).toBe(1);
+      expect(f.sent.filter(message => message.body?.schema === PACK_CANCEL_SCHEMA)).toEqual([]);
+      gate.resolve();
+    } finally { f.requesterBus.send = send; await f.close(); }
+  });
+
+  it('sends no withdrawal whose deadline passed, or whose caller stopped waiting, while it was being signed', async () => {
+    const f = await setup('embed');
+    let hold = deferred(), reached = deferred();
+    const { createPackRequesterFactory } = await import('../../packages/reploid/src/mesh/jobs/index.js');
+    const ports = await import('../../apps/poolday/pool/peer-pack-job.js');
+    const acceptance = await import('../../apps/poolday/pool/operation-acceptance.js');
+    const policyPorts = await import('../../shared/pool/peer-pack-job-policy.js');
+    const operation = await import('../../apps/poolday/pool/pack-operation.js');
+    const { DopplerRuntimeService } = await import('../../shared/infrastructure/doppler-runtime-service.js');
+    const { createPackPeerRequester: create } = createPackRequesterFactory({ ...acceptance, ...policyPorts, PEER_MESSAGE_TYPES,
+      createPackOperationRegistry, snapshot: operation.snapshotPackOperationData, assertPackOperationEvent: operation.assertPackOperationEvent,
+      createPackOperationStream: operation.createPackOperationStream, hashEvidence: hashDopplerEvidence, engineService: DopplerRuntimeService,
+      ...ports, async signPackPeerMessage(input) {
+        const message = await ports.signPackPeerMessage(input);
+        if (input.body?.schema === PACK_CANCEL_SCHEMA) { reached.resolve(); await hold.promise; }
+        return message;
+      } });
+    const requester = create({ identity: f.requesterIdentity, bus: f.requesterBus, models: [f.model], registry: f.registry });
+    try {
+      const { reference, ...args } = f.args;
+      const job = await createPackPeerJob({ ...args, identity: f.requesterIdentity });
+      const ending = requester.withdraw({ job, reference }).catch(error => error);
+      await reached.promise;
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(job.body.intent.limits.deadlineAt);
+      hold.resolve();
+      for (let i = 0; i < 20; i++) await Promise.resolve();
+      clock.mockRestore();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(f.sent).toEqual([]);
+      requester.detach();
+      await ending;
+
+      hold = deferred(); reached = deferred();
+      const detached = requester.withdraw({ job, reference }).catch(error => error);
+      await reached.promise;
+      requester.detach();
+      expect(await detached).toMatchObject({ code: 'PACK_DETACHED' });
+      hold.resolve();
+      await new Promise(resolve => setTimeout(resolve, 20));
+      expect(f.sent).toEqual([]);
+    } finally { hold.resolve(); requester.close(); await f.close(); }
+  });
+
+  it('lets a new requester withdraw after a partial update, from the provider\'s replay or an older provider\'s bare ending', async () => {
+    for (const older of [false, true]) {
+      const gate = deferred();
+      let replaying = false;
+      const f = await setup('generate', undefined, { dropResponse: message => older && replaying && message.body.status === 'partial' });
+      f.alter(events => (async function* () { yield events[0]; await gate.promise; yield events[1]; })());
+      try {
+        const kept = [];
+        const run = f.requester.run({ ...f.args, onUpdate: update => { kept.push(update.hash); } }).catch(error => error);
+        await until(() => kept.length === 1);
+        f.requester.detach();
+        expect(await run).toMatchObject({ code: 'PACK_DETACHED' });
+        const fresh = createPackPeerRequester({ identity: f.requesterIdentity, bus: f.requesterBus, models: [f.model] }), seen = [];
+        replaying = true;
+        const job = f.sent[0];
+        const ending = fresh.withdraw({ job, reference: f.output, updates: kept, onUpdate: update => { seen.push(update); } });
+        await until(() => f.provider.getState().draining);
+        gate.resolve();
+        const settled = await ending;
+        expect(settled).toMatchObject({ status: 'cancelled' });
+        expect(settled.update.body).toMatchObject({ updateIndex: 1, previousUpdateHash: kept[0], status: 'cancelled' });
+        expect(seen.map(update => update.index)).toEqual(older ? [1] : [0, 1]);
+        if (!older) expect(seen[0].hash).toBe(kept[0]);
+        expect(f.sent.filter(message => message.messageHash === job.messageHash)).toHaveLength(1);
+        expect(f.calls()).toBe(1);
+        fresh.close();
+      } finally { gate.resolve(); await f.close(); }
+    }
+  });
+
+  it('holds a bare ending that does not follow the kept updates, and recovers a lost completion by withdrawing', async () => {
+    let lose = true;
+    const f = await setup('generate', undefined, { dropResponse: message => lose && message.body.status === 'completed' });
+    try {
+      const kept = [];
+      const run = f.requester.run({ ...f.args, onUpdate: update => { kept.push(update.hash); } }).catch(error => error);
+      await until(() => f.responses.some(message => message.body.status === 'completed'));
+      f.requester.detach();
+      await run;
+      lose = false;
+      const job = f.sent[0];
+      const recovered = await f.requester.withdraw({ job, reference: f.output, updates: kept });
+      expect(recovered).toMatchObject({ status: 'completed', job: { messageHash: job.messageHash } });
+      expect(recovered.assessment.accepted).toBe(true);
+      expect(recovered.updates.map(update => update.messageHash).slice(0, kept.length)).toEqual(kept);
+      expect(f.calls()).toBe(1);
+      expect(f.sent.filter(message => message.messageHash === job.messageHash)).toHaveLength(1);
+
+      const mismatch = await f.requester.withdraw({ job, reference: f.output, updates: ['sha256:' + '0'.repeat(64)] }).catch(error => error);
+      expect(mismatch.message).toMatch('replayed update differs');
+    } finally { await f.close(); }
+  });
+
+  it('answers a repeat withdrawal of the live attempt with the first, and ends an aborted or expired one at once', async () => {
+    const gate = deferred(), f = await setup('embed');
+    f.before(() => gate.promise);
+    try {
+      const live = f.requester.run(f.args).catch(error => error);
+      await until(() => f.calls() === 1);
+      const job = f.sent[0];
+      const first = f.requester.withdraw({ job }), second = f.requester.withdraw({ job });
+      expect(second).toBe(first);
+      expect(await live).toMatchObject({ code: 'PACK_WITHDRAWN' });
+      await until(() => f.provider.getState().draining);
+      gate.resolve();
+      expect(await first).toMatchObject({ status: 'cancelled' });
+      expect(f.sent.filter(message => message.body?.schema === PACK_CANCEL_SCHEMA)).toHaveLength(1);
+    } finally { gate.resolve(); await f.close(); }
+
+    const hold = deferred(), g = await setup('embed');
+    g.before(() => hold.promise);
+    try {
+      const aborted = g.requester.run(g.args).catch(error => error);
+      await until(() => g.calls() === 1);
+      const controller = new AbortController();
+      controller.abort(new Error('caller left'));
+      await expect(g.requester.withdraw({ job: g.sent[0], signal: controller.signal })).rejects.toThrow('caller left');
+      await aborted;
+      expect(g.sent.filter(message => message.body?.schema === PACK_CANCEL_SCHEMA)).toEqual([]);
+
+      const late = g.requester.runPrepared({ job: g.sent[0], reference: g.output }).catch(error => error);
+      await until(() => g.requester.getState().deliveries === 1);
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(g.sent[0].body.intent.limits.deadlineAt);
+      try {
+        await expect(g.requester.withdraw({ job: g.sent[0] })).rejects.toThrow('deadline');
+      } finally { clock.mockRestore(); }
+      await late;
+      expect(g.sent.filter(message => message.body?.schema === PACK_CANCEL_SCHEMA)).toEqual([]);
+    } finally { hold.resolve(); await g.close(); }
+  });
+
   it('records cancellation arriving before its job and never starts that delayed job', async () => {
     const f = await setup('embed');
     try {
