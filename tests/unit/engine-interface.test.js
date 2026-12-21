@@ -139,6 +139,17 @@ describe('the engine boundary check', () => {
     expect(counted("export { DOPPLER_PACKAGE_TARBALL_URL } from '../engine/doppler-urls.js';")).toHaveLength(1);
     expect(counted("export { DOPPLER_MODULE_URL } from './elsewhere.js';")).toHaveLength(1);
     expect(engineBoundary([['apps/h.js', forward]]).browserUrls).toEqual(['apps/h.js']);
+    // Reaching every address at once names none, and still counts; so does any other read of an address leaf.
+    for (const whole of ["export * from '../engine/doppler-urls.js';", "import * as urls from '../engine/doppler-urls.js';",
+      "import urls from '../../shared/engine/doppler-urls.js';", "const urls = await import('../engine/doppler-asset-base.js');",
+      "export * as rule from '../engine/doppler-asset-base.js';"]) {
+      expect(counted(whole)).toHaveLength(1);
+      expect(engineBoundary([['server/i.js', whole]]).browserUrls).toEqual(['server/i.js']);
+    }
+    expect(engineBoundary([['server/j.js', "import { readStoredDopplerBase } from '../shared/engine/doppler-asset-base.js';"]]).browserUrls)
+      .toEqual(['server/j.js']);
+    expect(engineBoundary([['server/k.js', "import { dopplerDeploymentSettings } from './engine/doppler-deployment.js';"]]).browserUrls)
+      .toEqual([]);
   });
 
   it('forwards from the catalog the six addresses reploid@0.2.14 read there, with the same values', async () => {

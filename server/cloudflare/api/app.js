@@ -22,6 +22,7 @@ import { createGitHubChangeControlAdapters } from '../../change-control/effects.
 import { createGitHubAppClient } from '../../change-control/github.js';
 import createChangeControlRouter from '../../change-control/routes.js';
 import { createChangeControlService } from '../../change-control/service.js';
+import { dopplerDeploymentSettings } from '../../engine/doppler-deployment.js';
 import { createFirebaseIdTokenVerifier } from './firebase-tokens.js';
 import { bearerToken } from '../../pool/http-admission.js';
 
@@ -65,7 +66,9 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
     createAdapterDownloadUrl: createR2AdapterSigner(env),
     turnEnv: env,
     releaseEnv: env,
-    runtimeBundleIdentity
+    runtimeBundleIdentity,
+    // The check read process.env here before the engine owned these names; it still does.
+    engineSettings: dopplerDeploymentSettings(process.env)
   }));
 
   if (env.REPLOID_CHANGE_CONTROL_ENABLED !== 'false') {

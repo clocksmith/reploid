@@ -17,15 +17,19 @@ const RECORD = 'scripts/engine-boundary.json';
 export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'server/engine/doppler-gpu-needs.js',
   'shared/engine/doppler-loader.js', 'shared/engine/doppler-page.js', 'shared/engine/doppler-pool-loader.js', 'packages/engine-doppler/src/index.js']);
 // The engine's address rule and addresses: they may name where Doppler is served, and may not load it.
-export const ADDRESSES = Object.freeze(['shared/engine/doppler-asset-base.js', 'shared/engine/doppler-urls.js']);
-// Old paths that images saved from reploid@0.2.14 still import by name. Each may forward exactly these address names
-// from the engine, without an alias; any other use of an address in the file still counts.
+export const ADDRESSES = Object.freeze(['server/engine/doppler-deployment.js', 'shared/engine/doppler-asset-base.js',
+  'shared/engine/doppler-urls.js']);
+// Old paths that images saved from reploid@0.2.14 still import by name. Each may forward, by name and without an alias,
+// from each listed engine file, and of addresses only those listed; any other use of an address in the file still counts.
 export const FORWARDS = Object.freeze({
-  'shared/config/doppler-asset-base.js': { from: '../engine/doppler-asset-base.js', names: ['DOPPLER_BROWSER_RELEASE_BASE_URL'] },
-  'shared/config/doppler-local-models.js': { from: '../engine/doppler-urls.js', names: ['DOPPLER_KERNEL_BASE_URL', 'DOPPLER_MODULE_URL',
-    'DOPPLER_PARTITIONS_MODULE_URL', 'DOPPLER_STORAGE_TOOLING_URL', 'DOPPLER_TOOLING_URL', 'DOPPLER_TRAINING_URL'] }
+  'shared/config/doppler-asset-base.js': { '../engine/doppler-asset-base.js': ['DOPPLER_BROWSER_RELEASE_BASE_URL'] },
+  'shared/config/doppler-local-models.js': { '../engine/doppler-asset-base.js': [], '../engine/doppler-urls.js': ['DOPPLER_KERNEL_BASE_URL',
+    'DOPPLER_MODULE_URL', 'DOPPLER_PARTITIONS_MODULE_URL', 'DOPPLER_STORAGE_TOOLING_URL', 'DOPPLER_TOOLING_URL', 'DOPPLER_TRAINING_URL'] }
 });
 const FORWARD = /^export\s*\{([^}]*)\}\s*from\s*(['"])([^'"\n]+)\2;?/gm;
+// Only the adapters and address owners read the browser address leaves; any other import, re-export or dynamic import of
+// one counts, named or whole, except the forwards FORWARDS allows.
+const ADDRESS_LEAF = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"`])[^'"`\n]*engine\/doppler-(?:urls|asset-base)\.js\1/;
 const MODULE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bresolve\(\s*)(['"])dopplerx(?:\/[^'"\n]*)?\1/;
 // Any constant or global that names where Doppler is served, whatever its prefix.
 const BROWSER_URL = /DOPPLER_[A-Z_]*(?:URL|BASE_PATH__)(?![A-Za-z0-9_])/;
@@ -38,8 +42,8 @@ export function withoutForwards(file, text) {
   return text.replace(FORWARD, (statement, list, quote, from) => {
     const names = list.split(',').map(name => name.trim()).filter(Boolean);
     const plain = names.every(name => /^[A-Za-z_$][\w$]*$/.test(name));
-    return from === allowed.from && plain && names.filter(name => BROWSER_URL.test(name)).every(name => allowed.names.includes(name))
-      ? '' : statement;
+    const addresses = Object.hasOwn(allowed, from) ? allowed[from] : null;
+    return addresses && plain && names.filter(name => BROWSER_URL.test(name)).every(name => addresses.includes(name)) ? '' : statement;
   });
 }
 
@@ -47,7 +51,8 @@ export function withoutForwards(file, text) {
 export function engineBoundary(files) {
   const outside = files.filter(([file]) => !ADAPTERS.includes(file) && !SKIPPED.test(file));
   const modules = outside.filter(([, text]) => MODULE.test(text)).map(([file]) => file).sort();
-  const browserUrls = outside.filter(([file, text]) => !ADDRESSES.includes(file) && BROWSER_URL.test(withoutForwards(file, text)))
+  const browserUrls = outside.filter(([file, text]) => !ADDRESSES.includes(file)
+    && [BROWSER_URL, ADDRESS_LEAF].some(pattern => pattern.test(withoutForwards(file, text))))
     .map(([file]) => file).sort();
   return { modules, browserUrls };
 }

@@ -115,7 +115,11 @@ export function registerPoolMetadataRoutes(router, { turnEnv, store, authOptions
   }));
 }
 
-export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBundleIdentity, verifyAuthToken, authPolicy, createAdapterDownloadUrl, releaseEnv, turnEnv, rateLimits, authOptions, requireAuth, allowCanaryCreation }) {
+/**
+ * `engineSettings` says, by name, which deployment settings of the page engine the composer found, such as
+ * `{ dopplerModule: true }`. A readiness requirement `requires<Name>Configuration` with no true setting is not ready.
+ */
+export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBundleIdentity, verifyAuthToken, authPolicy, createAdapterDownloadUrl, releaseEnv, turnEnv, rateLimits, authOptions, requireAuth, allowCanaryCreation, engineSettings = {} }) {
   router.get('/metrics', asyncRoute(async (req, res) => {
     if (req.poolAuth?.verified && !hasCoordinatorClaim(req.poolAuth)) {
       return res.status(403).json({ error: 'pool metrics require coordinator authorization' });
@@ -131,12 +135,6 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
     const authVerifierConfigured = typeof verifyAuthToken === 'function';
     const authRequired = authPolicy.required;
     const modelArtifactBaseConfigured = Boolean(configuredEnvValue('REPLOID_POOL_MODEL_BASE_URL', 'POOL_MODEL_BASE_URL'));
-    const dopplerModuleConfigured = Boolean(configuredEnvValue('REPLOID_DOPPLER_MODULE_URL', 'POOL_DOPPLER_MODULE_URL'));
-    const dopplerStorageModuleConfigured = Boolean(configuredEnvValue(
-      'REPLOID_DOPPLER_STORAGE_MODULE_URL',
-      'POOL_DOPPLER_STORAGE_MODULE_URL'
-    ));
-    const dopplerKernelBaseConfigured = Boolean(configuredEnvValue('REPLOID_DOPPLER_KERNEL_BASE_URL', 'POOL_DOPPLER_KERNEL_BASE_URL'));
     const privateAdapterDeliveryConfigured = typeof createAdapterDownloadUrl === 'function';
     const releaseSourceRevision = configuredReleaseValue(releaseEnv, 'REPLOID_RELEASE_SOURCE_REVISION');
     const releaseSourceRevisionValid = /^[a-f0-9]{40}$/.test(releaseSourceRevision || '');
@@ -147,6 +145,10 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
     const turn = getPublicTurnServiceStatus(turnEnv);
     const configValidation = validatePoolConfig();
     const readinessConfig = POOL_CONFIG.deployment || {};
+    const engineRequirements = Object.keys(readinessConfig).map(key => /^requires(.+)Configuration$/.exec(key))
+      .filter(match => match && readinessConfig[match[0]]).map(match => match[1][0].toLowerCase() + match[1].slice(1));
+    const engineFields = Object.fromEntries(engineRequirements.flatMap(name => [
+      [`${name}Configured`, engineSettings[name] === true], [`${name}Env`, engineSettings[name] === true ? 'configured' : 'missing']]));
     const commitRevealSupported = typeof store.saveAssignmentCommitment === 'function'
       && typeof store.getAssignmentCommitment === 'function'
       && typeof store.saveAssignmentReveal === 'function'
@@ -159,9 +161,7 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
       && (!readinessConfig.requiresFirebaseAuthVerifier || authVerifierConfigured)
       && (!readinessConfig.requiresAuthForNonDiscoveryRoutes || authRequired)
       && (!readinessConfig.requiresOffloadedModelArtifactBase || modelArtifactBaseConfigured)
-      && (!readinessConfig.requiresDopplerModuleConfiguration || dopplerModuleConfigured)
-      && (!readinessConfig.requiresDopplerStorageModuleConfiguration || dopplerStorageModuleConfigured)
-      && (!readinessConfig.requiresDopplerKernelBaseConfiguration || dopplerKernelBaseConfigured)
+      && engineRequirements.every(name => engineSettings[name] === true)
       && (!readinessConfig.requiresPrivateAdapterDeliverySigner || privateAdapterDeliveryConfigured)
       && (!readinessConfig.requiresCommitRevealStore || commitRevealSupported)
       && turn.configured
@@ -197,12 +197,7 @@ export function registerPoolDeploymentRoutes(router, { store, resolveRuntimeBund
         authRequired,
         modelArtifactBaseConfigured,
         modelArtifactBaseEnv: modelArtifactBaseConfigured ? 'configured' : 'missing',
-        dopplerModuleConfigured,
-        dopplerModuleEnv: dopplerModuleConfigured ? 'configured' : 'missing',
-        dopplerStorageModuleConfigured,
-        dopplerStorageModuleEnv: dopplerStorageModuleConfigured ? 'configured' : 'missing',
-        dopplerKernelBaseConfigured,
-        dopplerKernelBaseEnv: dopplerKernelBaseConfigured ? 'configured' : 'missing',
+        ...engineFields,
         adapterDelivery: {
           configured: privateAdapterDeliveryConfigured,
           provider: privateAdapterDeliveryConfigured ? createAdapterDownloadUrl.providerId || 'gcs-v4-generation-pinned' : null

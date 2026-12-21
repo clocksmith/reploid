@@ -36,6 +36,7 @@ import { createGitHubChangeControlAdapters } from './change-control/effects.js';
 import { createGitHubAppClient } from './change-control/github.js';
 import createChangeControlRouter from './change-control/routes.js';
 import { createChangeControlService } from './change-control/service.js';
+import { dopplerDeploymentSettings } from './engine/doppler-deployment.js';
 import { createMemoryChangeControlStore } from './change-control/store.js';
 import {
   createPublicInferenceConfig,
@@ -429,7 +430,8 @@ app.use('/pool', createPoolRouter({
   allowUnauthenticatedLocal: process.env.POOL_ALLOW_UNAUTHENTICATED_LOCAL === 'true',
   allowCanaryCreation: process.env.POOL_ALLOW_BROWSER_CANARY_CREATE === 'true',
   allowPlaintextJobPrompts: process.env.POOL_ALLOW_PLAINTEXT_JOB_PROMPTS === 'true',
-  createAdapterDownloadUrl: configuredAdapterOriginSigner
+  createAdapterDownloadUrl: configuredAdapterOriginSigner,
+  engineSettings: dopplerDeploymentSettings(process.env)
 }));
 
 if (configuredChangeControl) {

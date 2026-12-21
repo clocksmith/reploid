@@ -378,6 +378,21 @@ describe('pool coordinator routes', () => {
     expect((await dispatchJson(router, '/jobs', { method: 'POST', body: {} })).status).toBe(401);
   });
 
+  it('reports the engine settings its composer found, by name, and is not ready without them', async () => {
+    const { dopplerDeploymentSettings } = await import('../../server/engine/doppler-deployment.js');
+    const settings = dopplerDeploymentSettings({ REPLOID_DOPPLER_MODULE_URL: '/m.js', POOL_DOPPLER_STORAGE_MODULE_URL: '/s.js',
+      REPLOID_DOPPLER_KERNEL_BASE_URL: '<required-kernels>', POOL_DOPPLER_KERNEL_BASE_URL: '  ' });
+    expect(settings).toEqual({ dopplerModule: true, dopplerStorageModule: true, dopplerKernelBase: false });
+    const check = async engineSettings => (await dispatchJson(createPoolRouter({ store, engineSettings }), '/deployment/check')).body.store;
+    const fields = store => Object.fromEntries(Object.entries(store).filter(([key]) => /^doppler/.test(key)));
+    expect(fields(await check(settings))).toEqual({ dopplerModuleConfigured: true, dopplerModuleEnv: 'configured',
+      dopplerStorageModuleConfigured: true, dopplerStorageModuleEnv: 'configured',
+      dopplerKernelBaseConfigured: false, dopplerKernelBaseEnv: 'missing' });
+    // No settings from the composer reads as all missing, and the values never appear.
+    expect(Object.values(fields(await check(undefined))).filter(value => value === true || value === 'configured')).toEqual([]);
+    expect(JSON.stringify(await check(settings))).not.toContain('/m.js');
+  });
+
   it('reports the explicit local exception without granting remote anonymous access', async () => {
     router = createPoolRouter({ store, allowUnauthenticatedLocal: true });
     expect((await dispatchJson(router, '/status')).body.auth).toMatchObject({ required: true, localDevelopmentAllowed: true });

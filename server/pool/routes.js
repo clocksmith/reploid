@@ -73,7 +73,8 @@ export function createPoolRouter({
   createAdapterDownloadUrl = null,
   turnEnv = process.env,
   releaseEnv = process.env,
-  runtimeBundleIdentity = null
+  runtimeBundleIdentity = null,
+  engineSettings = {}
 } = {}) {
   const router = express.Router();
   const rateLimits = resolvePoolRateLimits(POOL_CONFIG.admission?.rateLimits);
@@ -112,7 +113,7 @@ export function createPoolRouter({
     relayPageResponse
   });
 
-  registerPoolDeploymentRoutes(router, { store, resolveRuntimeBundleIdentity, verifyAuthToken, authPolicy, createAdapterDownloadUrl, releaseEnv, turnEnv, rateLimits, authOptions, requireAuth, allowCanaryCreation });
+  registerPoolDeploymentRoutes(router, { store, resolveRuntimeBundleIdentity, verifyAuthToken, authPolicy, createAdapterDownloadUrl, releaseEnv, turnEnv, rateLimits, authOptions, requireAuth, allowCanaryCreation, engineSettings });
 
   registerProviderRoutes(router, {
     store,
