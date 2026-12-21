@@ -8,12 +8,17 @@ import { createRoomSignaling, postRoomMessage } from './room-signaling.js';
 import { createP2PTransport } from './p2p-transport.js';
 import { createPackJobDataChannel } from './peer-pack-job-channel.js';
 
+const CLOCK_SKEW_MS = 30000;
 const assert = (ok, message) => { if (!ok) throw new Error(`Operation room: ${message}`); };
 
-/** One side of an assignment's channel. `install(bus)` runs once the channel opens. */
-export function openOperationConnection({ channel, roomId, assignmentId, localPeerId, remotePeerId, initiator, rtcConfig, policy,
-  install, RTCPeerConnectionImpl }) {
-  const signaling = createRoomSignaling({ roomId, sessionId: assignmentId, localPeerId, remotePeerId, sharedChannel: channel });
+/**
+ * One side of an assignment's channel. `install(bus)` runs once the channel opens. `sessionId` keys its signaling: the
+ * connection ticket's hash, new for each connection, so a reconnect for the same assignment never takes the earlier
+ * connection's signals, which the room relay may deliver again. Without one it is the assignment (older pages).
+ */
+export function openOperationConnection({ channel, roomId, assignmentId, sessionId = assignmentId, localPeerId, remotePeerId, initiator,
+  rtcConfig, policy, install, RTCPeerConnectionImpl }) {
+  const signaling = createRoomSignaling({ roomId, sessionId, localPeerId, remotePeerId, sharedChannel: channel });
   let bus;
   const transport = createP2PTransport({ signaling, initiator, rtcConfig, dataChannelLabel: policy.dataChannelLabel,
     dataChannelOptions: { ordered: true }, maxPendingRemoteIceCandidates: policy.maxPendingIce, pendingRemoteIceTtlMs: policy.pendingIceMs,
@@ -39,7 +44,8 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
   signal, RTCPeerConnectionImpl, currentAdvert = false, verifyAdvert = null }) {
   assert(typeof roomBusFactory === 'function' && typeof createTicket === 'function' && rtcConfig, 'room, ticket signer and RTC configuration required');
   assert(!currentAdvert || typeof verifyAdvert === 'function', 'a current advert needs its signature checked');
-  const channel = roomBusFactory({ roomId, role: 'requester', localPeerId: assignment.requesterId });
+  // This connection's handshake is all it reads: a relay bus skips the room's earlier messages (allowing for clock skew).
+  const channel = roomBusFactory({ roomId, role: 'requester', localPeerId: assignment.requesterId, since: Date.now() - CLOCK_SKEW_MS });
   let peer, timer, handler, rejectAcknowledgement, closed = false;
   const close = () => {
     if (closed) return;
@@ -54,23 +60,29 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
     const advertHash = currentAdvert ? await latestAdvert(channel, roomId, providerId, policy.connectionMs, signal, verifyAdvert) : assignment.providerAdvertHash;
     const ticket = await createTicket({ assignment: { ...assignment, providerAdvertHash: advertHash } });
     signal?.throwIfAborted();
+    let session = assignment.assignmentId;
     const acknowledged = new Promise((resolve, reject) => {
       rejectAcknowledgement = reject;
       timer = setTimeout(() => reject(new Error('Other computer did not connect')), policy.connectionMs);
       handler = event => {
         const message = event.data;
-        if (message?.roomId === roomId && message.type === 'peer-run-accepted'
-          && message.body?.schema === 'reploid.peer.operation-ready/v1'
-          && message.body.assignmentId === assignment.assignmentId && message.body.providerId === providerId) resolve();
+        const body = message?.body;
+        if (message?.roomId !== roomId || message.type !== 'peer-run-accepted' || body?.schema !== 'reploid.peer.operation-ready/v1'
+          || body.assignmentId !== assignment.assignmentId || body.providerId !== providerId) return;
+        // A provider that names the ticket accepted this one; an acceptance of an earlier ticket is not this one's.
+        if (body.ticketHash !== undefined && body.ticketHash !== ticket.messageHash) return;
+        if (body.session === 'ticket' && body.ticketHash === ticket.messageHash) session = ticket.messageHash;
+        resolve();
       };
       channel.addEventListener('message', handler);
     });
     acknowledged.catch(() => {});
-    await postRoomMessage(channel, roomId, 'peer-run-request', { schema: 'reploid.peer.operation-connect/v1', requesterId: assignment.requesterId, ticket });
+    await postRoomMessage(channel, roomId, 'peer-run-request', { schema: 'reploid.peer.operation-connect/v1', requesterId: assignment.requesterId,
+      ticket, session: 'ticket' });
     await acknowledged;
     signal?.throwIfAborted();
     clearTimeout(timer); channel.removeEventListener('message', handler);
-    peer = openOperationConnection({ channel, roomId, assignmentId: assignment.assignmentId, localPeerId: assignment.requesterId,
+    peer = openOperationConnection({ channel, roomId, assignmentId: assignment.assignmentId, sessionId: session, localPeerId: assignment.requesterId,
       remotePeerId: providerId, initiator: true, rtcConfig, policy, RTCPeerConnectionImpl });
     await peer.transport.connect();
     signal?.throwIfAborted();
@@ -92,7 +104,11 @@ function latestAdvert(channel, roomId, providerId, timeoutMs, signal, verifyAdve
     };
     const heard = event => {
       const advert = event.data?.roomId === roomId && event.data.type === 'provider-advert' ? event.data.body?.advert : null;
-      if (advert?.fromPeerId !== providerId || typeof advert.messageHash !== 'string' || !(Date.parse(advert.expiresAt) > Date.now())) return;
+      // More than half its lifetime left, as the provider's answer to this request has: an earlier advert the room
+      // delivers again may lapse before the provider reads the ticket.
+      const lifetime = Date.parse(advert?.expiresAt) - Date.parse(advert?.createdAt);
+      if (advert?.fromPeerId !== providerId || typeof advert.messageHash !== 'string'
+        || !(Date.parse(advert.expiresAt) - Date.now() > lifetime / 2)) return;
       Promise.resolve(verifyAdvert(advert)).then(() => finish(null, advert.messageHash), () => {});
     };
     const aborted = () => finish(signal.reason);

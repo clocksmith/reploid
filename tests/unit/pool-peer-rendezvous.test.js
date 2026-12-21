@@ -182,6 +182,20 @@ describe('pool peer rendezvous', () => {
     vi.useRealTimers();
   });
 
+  it('starts a relay bus at a given time instead of at the room\'s earlier messages', async () => {
+    const calls = [];
+    const sdk = { publishPeerRoomMessage: vi.fn(async () => ({})),
+      listPeerRoomMessages: vi.fn(async (roomId, query) => { calls.push(query); return { messages: [] }; }) };
+    for (const since of [undefined, 1797800000000]) {
+      calls.length = 0;
+      const bus = createSdkPeerRoomRelayBus({ sdk, roomId: 'since-room', localPeerId: 'requester_1', pollIntervalMs: 5, since });
+      bus.addEventListener('message', () => {});
+      await vi.waitFor(() => expect(calls.length).toBeGreaterThan(0));
+      expect(calls[0].after).toBe(since ?? 0);
+      bus.close();
+    }
+  });
+
   it('bounds a stalled relay publish so provider startup can fail visibly', async () => {
     vi.useFakeTimers();
     const statuses = [];

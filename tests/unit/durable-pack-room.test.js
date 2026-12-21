@@ -115,8 +115,12 @@ describe('a durable Pack job over a peer room and native WebRTC', () => {
     await until(() => advert !== null, 'provider advert');
     discovery.close();
     // Anyone in the room sees each connection request; this one keeps copies to replay.
-    const spy = roomBusFactory({ roomId, role: 'requester' }), requests = [];
-    spy.addEventListener('message', event => { if (event.data?.type === 'peer-run-request') requests.push(structuredClone(event.data)); });
+    const spy = roomBusFactory({ roomId, role: 'requester' }), requests = [], sessions = new Set(), accepted = [];
+    spy.addEventListener('message', event => {
+      if (event.data?.type === 'peer-run-request') requests.push(structuredClone(event.data));
+      if (event.data?.type === 'webrtc-signal') sessions.add(event.data.body.sessionId);
+      if (event.data?.type === 'peer-run-accepted') accepted.push(event.data.body);
+    });
     closers.push(() => spy.close());
 
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-durable-room-'));
@@ -150,6 +154,10 @@ describe('a durable Pack job over a peer room and native WebRTC', () => {
     expect(configs).toBe(2);
     // The test's fixed capabilities say idle, so a periodic advert during the long-held job is refused; that is all else.
     expect(errors.filter(error => !error.includes('advertised load differs'))).toEqual(['provider: Operation room: connection ticket already used']);
+    // Each connection signals under its own ticket, and each acceptance names the ticket it accepted.
+    const tickets = requests.map(request => request.body.ticket.messageHash);
+    expect([...sessions].sort()).toEqual(tickets.slice(0, 2).sort());
+    expect(accepted.map(body => [body.ticketHash, body.session])).toEqual(tickets.slice(0, 2).map(hash => [hash, 'ticket']));
   }, 60000);
 
   it('withdraws an attempt after its host and its provider both restarted, through the provider\'s current advert', async () => {

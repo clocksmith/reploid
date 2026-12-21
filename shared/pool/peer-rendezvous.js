@@ -194,7 +194,9 @@ export function createSdkPeerRoomRelayBus({
   pendingAcknowledgementStorage = globalThis.sessionStorage,
   relayAckSigner = null,
   onStatus = null,
-  now = () => Date.now()
+  now = () => Date.now(),
+  // A bus that only needs what is said from now on (one connection's handshake) starts here, not at the room's history.
+  since = 0
 } = {}) {
   if (!sdk || typeof sdk.publishPeerRoomMessage !== 'function' || typeof sdk.listPeerRoomMessages !== 'function') {
     throw new TypeError('sdk must provide publishPeerRoomMessage() and listPeerRoomMessages()');
@@ -231,7 +233,7 @@ export function createSdkPeerRoomRelayBus({
   };
   let cursor = {
     sequence: null,
-    createdAt: 0,
+    createdAt: Number.isSafeInteger(since) && since > 0 ? since : 0,
     messageId: ''
   };
   let timer = null;
@@ -665,7 +667,8 @@ export function createPeerRoomBusFactory({
         relayTtlMs,
         publishTimeoutMs,
         relayAckSigner: options.relayAckSigner,
-        onStatus: options.onStatus
+        onStatus: options.onStatus,
+        since: options.since
       });
     }
     return createBroadcastPeerRoomBus({ roomId: options.roomId });

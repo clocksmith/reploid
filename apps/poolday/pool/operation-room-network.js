@@ -108,7 +108,9 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     if (!connections.has(body.assignmentId)) {
       assert(connections.size < policy.maxConnections, 'connection limit reached');
       let timer;
-      const peer = connection({ channel, roomId, assignmentId: body.assignmentId, localPeerId: identity.keyId,
+      // A requester that asks for it signals under this ticket's hash; an older page under the assignment.
+      const sessionId = message.body.session === 'ticket' ? ticket.messageHash : body.assignmentId;
+      const peer = connection({ channel, roomId, assignmentId: body.assignmentId, sessionId, localPeerId: identity.keyId,
         remotePeerId: ticket.fromPeerId, initiator: false, rtcConfig, policy, install(bus) {
           clearTimeout(timer); bus.subscribe(value => { for (const fn of listeners) fn(value); });
           bus.onDisconnect(() => { peer.close(); });
@@ -125,13 +127,16 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
       };
       peer.requesterId = ticket.fromPeerId;
       peer.ticketHash = ticket.messageHash;
+      peer.sessionId = sessionId;
       peer.ticketCreatedAt = Date.parse(ticket.createdAt);
       const ticketExpiresAt = Date.parse(ticket.expiresAt);
       connections.set(body.assignmentId, peer);
       timer = setTimeout(() => peer.close(), policy.connectionMs);
       void peer.transport.connect().catch(error => { clearTimeout(timer); peer.close(); onError(error); });
     }
-    await post(channel, roomId, 'peer-run-accepted', { schema: 'reploid.peer.operation-ready/v1', assignmentId: body.assignmentId, providerId: identity.keyId });
+    const current = connections.get(body.assignmentId);
+    await post(channel, roomId, 'peer-run-accepted', { schema: 'reploid.peer.operation-ready/v1', assignmentId: body.assignmentId,
+      providerId: identity.keyId, ticketHash: ticket.messageHash, ...(current?.sessionId === ticket.messageHash ? { session: 'ticket' } : {}) });
   };
   const handler = event => { void receive(event).catch(onError); };
   const close = async () => {
