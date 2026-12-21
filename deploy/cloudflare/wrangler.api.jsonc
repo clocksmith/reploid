@@ -15,8 +15,9 @@
   "define": { "import.meta.url": "\"file:///reploid/server/cloudflare/api/index.js\"" },
   // The JSON routes accept only UTF-8 bodies; this replaces iconv-lite's Node stream wrappers.
   "alias": { "iconv-lite": "../../server/cloudflare/api/iconv-lite-utf8.js" },
-  "durable_objects": { "bindings": [{ "name": "COORDINATOR", "class_name": "ReploidCoordinator" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ReploidCoordinator"] }],
+  // Each peer room's relay is an object of its own (PeerRoom); everything else is the one coordinator.
+  "durable_objects": { "bindings": [{ "name": "COORDINATOR", "class_name": "ReploidCoordinator" }, { "name": "PEER_ROOMS", "class_name": "PeerRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ReploidCoordinator"] }, { "tag": "v2", "new_sqlite_classes": ["PeerRoom"] }],
   // The one TURN credential issuer stays reploid-swarm.
   "services": [{ "binding": "SWARM", "service": "reploid-swarm" }],
   "vars": {

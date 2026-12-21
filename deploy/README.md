@@ -36,7 +36,7 @@ The path and manifest checks are the same; the coordinator's identity is not
 read and the browser smoke skips its pool check, so the release record says
 the pool's features are unverified. Run the pool smoke again once the pool is
 back. On 2026-12-21, with the hosted coordinator down, the packaged Hosting
-folder served with no pool passed `npm run smoke:pool -- <url> --quick
+folder served locally with no pool or API passed `npm run smoke:pool -- <url> --quick
 --without-pool`: the pages loaded and the pool requests failed without
 breaking them.
 
