@@ -1,7 +1,7 @@
 // How a requester picks the provider's advert in a room that also replays earlier messages: the answer naming its
 // discovery request wins; a newer advert signed before the connection is accepted gets a ticket of its own.
 import { describe, expect, it } from 'vitest';
-import { connectOperationProvider } from '../../shared/pool/operation-room-connect.js';
+import { connectOperationProvider, requestProviderAdvert } from '../../shared/pool/operation-room-connect.js';
 
 const roomId = 'room-connect-1', providerId = 'sha256:' + 'a'.repeat(64);
 const iso = offset => new Date(Date.now() + offset).toISOString();
@@ -184,5 +184,14 @@ describe('choosing the provider advert in a replaying room', () => {
     await until(() => channel.requests().length === 1, 'ticket');
     expect(named(channel.requests()[0])).toBe('back');
     controller.abort(new Error('done'));
+  });
+
+  it('opens no channel to read an advert when it is already cancelled', async () => {
+    let opened = 0;
+    const controller = new AbortController();
+    controller.abort(new Error('cancelled first'));
+    await expect(requestProviderAdvert({ roomId, roomBusFactory: () => { opened += 1; return room().bus; }, providerId,
+      verifyAdvert: async () => true, timeoutMs: 1000, signal: controller.signal })).rejects.toThrow('cancelled first');
+    expect(opened).toBe(0);
   });
 });

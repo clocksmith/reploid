@@ -26,6 +26,20 @@ frontend manifest, changed and critical files, key browser routes, and the
 original coordinator identity. The expected coordinator identity comes from the
 already-deployed service, not from hashing the new frontend checkout.
 
+When the pool is unavailable, a browser-only patch can still ship:
+
+```bash
+npm run deploy -- --hosting-from <full-live-frontend-sha> --without-pool
+```
+
+The path and manifest checks are the same; the coordinator's identity is not
+read and the browser smoke skips its pool check, so the release record says
+the pool's features are unverified. Run the pool smoke again once the pool is
+back. On 2026-12-21, with the hosted coordinator down, the packaged Hosting
+folder served with no pool passed `npm run smoke:pool -- <url> --quick
+--without-pool`: the pages loaded and the pool requests failed without
+breaking them.
+
 The release log records elapsed seconds for preparation, publication, and live
 verification separately. Keep the two release identities in the release log.
 Use one release owner: the live checks detect drift but do not lock Firebase

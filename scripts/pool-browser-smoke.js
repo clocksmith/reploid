@@ -5,6 +5,9 @@ import { workspaceNavigationIssue } from './deploy-surface-layout.js';
 
 const args = process.argv.slice(2);
 const allowLocal = args.includes('--allow-local') || process.env.REPLOID_POOL_SMOKE_ALLOW_LOCAL === '1';
+// A static release whose changes do not depend on the pool: the pages and their checks run, the pool's do not, and
+// the result says the pool's features are unverified. The pages must still load while the pool is unavailable.
+const withoutPool = args.includes('--without-pool');
 const positionalUrl = args.find((arg) => !arg.startsWith('-'));
 const baseUrl = (positionalUrl || process.env.REPLOID_POOL_SMOKE_URL || '').replace(/\/+$/, '');
 
@@ -256,7 +259,8 @@ try {
   failures.push(`conversation browser smoke failed: ${error.message}`);
 }
 
-try {
+if (withoutPool) console.log('[pool-smoke] deployment check not run (--without-pool): pool features unverified');
+else try {
   console.log('[pool-smoke] deployment check');
   await gotoRoute(page, '/');
   const deployment = await page.evaluate(async endpoint => {
@@ -290,4 +294,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`Application browser smoke passed for ${baseUrl}; no model execution asserted`);
+console.log(`Application browser smoke passed for ${baseUrl}; no model execution asserted${withoutPool ? '; pool not checked, its features unverified' : ''}`);

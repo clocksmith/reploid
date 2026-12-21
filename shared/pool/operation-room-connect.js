@@ -132,6 +132,8 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
  */
 export async function requestProviderAdvert({ roomId, roomBusFactory, providerId, verifyAdvert, localPeerId, timeoutMs, signal }) {
   assert(typeof roomBusFactory === 'function' && typeof verifyAdvert === 'function' && typeof providerId === 'string', 'room, provider and advert check required');
+  // Before the channel exists: opening a relay bus starts its first poll.
+  signal?.throwIfAborted();
   const channel = roomBusFactory({ roomId, role: 'requester', localPeerId, since: Date.now() - CLOCK_SKEW_MS });
   const adverts = watchProviderAdverts(channel, roomId, providerId, verifyAdvert);
   try { return await adverts.discover(timeoutMs, signal); } finally { adverts.stop(); channel.close(); }

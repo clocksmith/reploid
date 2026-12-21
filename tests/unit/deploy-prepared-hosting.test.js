@@ -78,7 +78,7 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
     } finally { await rm(root, { recursive: true, force: true }); }
   });
 
-  for (const scenario of ['pass', 'stale', 'coupled', 'backend-drift']) {
+  for (const scenario of ['pass', 'stale', 'coupled', 'backend-drift', 'without-pool', 'without-pool-coupled', 'without-pool-no-base']) {
     it('uses only Firebase Hosting and fails closed on ' + scenario, async () => {
       const root = await mkdtemp(path.join(tmpdir(), 'reploid-hosting-routing-'));
       try {
@@ -96,6 +96,11 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
           "let checks = 0;",
           "globalThis.fetch = async url => {",
           SERVE_BUILD_RECORD,
+          // With the pool down, its check answers 503 and is counted: a release without the pool reads it never.
+          "  if (url.pathname.includes('/pool/') && process.env.CASE.startsWith('without-pool')) {",
+          "    fs.appendFileSync(process.env.FIXTURE_TRACE, JSON.stringify({command:'fetch',args:[url.pathname]})+'\\n');",
+          "    return new Response('unavailable', { status: 503 });",
+          "  }",
           "  if (url.pathname.includes('browser-bundle-manifest')) {",
           "    return Response.json(process.env.CASE === 'stale' ? {} : JSON.parse(fs.readFileSync('manifest.json')));",
           "  }",
@@ -114,7 +119,7 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
           "if (command === 'git') {",
           "  if (args[0] === 'rev-parse') console.log('b'.repeat(40));",
           "  if (args[0] === 'show') process.stdout.write(fs.readFileSync('manifest.json'));",
-          "  if (args[0] === 'diff' && process.env.CASE === 'coupled') process.stdout.write('packages/reploid/src/chat/workspace.js\\0');",
+          "  if (args[0] === 'diff' && process.env.CASE.endsWith('coupled')) process.stdout.write('packages/reploid/src/chat/workspace.js\\0');",
           "  if (args.includes('checkout')) { fs.copyFileSync(process.env.FIXTURE_CONFIG, 'firebase.json'); " + PREPARE_CHECKOUT + " }",
           '}',
           "fs.appendFileSync(process.env.FIXTURE_TRACE, JSON.stringify({command,args})+'\\n');",
@@ -123,15 +128,25 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
           await writeFile(path.join(root, 'bin', file), executable, { mode: 0o755 });
         }
         const trace = path.join(root, 'trace.jsonl');
-        const result = spawnSync(process.execPath, ['--import', './mock.mjs', 'scripts/deploy.js', '--hosting-from', 'a'.repeat(40)], {
+        const deployArgs = { 'without-pool': ['--hosting-from', 'a'.repeat(40), '--without-pool'],
+          'without-pool-coupled': ['--hosting-from', 'a'.repeat(40), '--without-pool'], 'without-pool-no-base': ['--without-pool'] }[scenario]
+          ?? ['--hosting-from', 'a'.repeat(40)];
+        const result = spawnSync(process.execPath, ['--import', './mock.mjs', 'scripts/deploy.js', ...deployArgs], {
           cwd: root, encoding: 'utf8', timeout: 15000,
           env: { ...process.env, PATH: path.join(root, 'bin') + path.delimiter + process.env.PATH, CASE: scenario,
             FIXTURE_CONFIG: path.join(root, 'firebase.json'), FIXTURE_TRACE: trace }
         });
-        const events = (await readFile(trace, 'utf8')).trim().split('\n').map(JSON.parse);
+        const events = (await readFile(trace, 'utf8').catch(() => '')).trim().split('\n').filter(Boolean).map(JSON.parse);
         expect(events.some(event => event.command === 'gcloud')).toBe(false);
         const firebase = events.filter(event => event.command === 'firebase');
-        if (scenario === 'pass') {
+        if (scenario === 'without-pool') {
+          expect(result.status, result.stderr).toBe(0);
+          expect(firebase).toHaveLength(1);
+          expect(events.filter(event => event.command === 'fetch')).toEqual([]);
+          expect(events.some(event => event.args.includes('--without-pool') && event.args.includes('smoke:pool'))).toBe(true);
+          expect(result.stdout).toContain('"pool":"unverified: not checked by this release"');
+          expect(result.stdout).toContain('live-verified');
+        } else if (scenario === 'pass') {
           expect(result.status, result.stderr).toBe(0);
           expect(firebase).toHaveLength(1);
           expect(firebase[0].args.slice(-3)).toEqual(['--only', 'hosting:reploid', '--non-interactive']);
@@ -146,6 +161,8 @@ if (command === 'npm' && args.join(' ') === 'run prepare:hosting' && process.env
             stale: /does not match the live Hosting manifest/,
             coupled: /coordinated release required/,
             'backend-drift': /backend identity or config changed/,
+            'without-pool-coupled': /coordinated release required/,
+            'without-pool-no-base': /--without-pool needs --hosting-from/,
           }[scenario]);
         }
       } finally { await rm(root, { recursive: true, force: true }); }

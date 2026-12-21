@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Deploy and verify exactly origin/main, as fetched now, from an isolated, ordinary checkout.
-// Usage: node scripts/deploy.js [--ref <revision>] [--hosting-from <live Hosting SHA>]
+// Usage: node scripts/deploy.js [--ref <revision>] [--hosting-from <live Hosting SHA> [--without-pool]]
+// --without-pool: a Hosting-only release (browser-owned paths only, as --hosting-from checks) that qualifies while the
+// pool is unavailable. The pool's health and identity are not read and its smoke checks are not run; the release
+// record says the pool's features are unverified until a later smoke run against the live pool passes.
 import { spawn } from 'node:child_process';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
@@ -49,6 +52,14 @@ try {
   if (hostingOption >= 0 && !/^[0-9a-f]{40}$/.test(hostingBase ?? '')) {
     throw new Error('--hosting-from requires the exact live frontend SHA');
   }
+  const withoutPoolOption = args.indexOf('--without-pool');
+  const withoutPool = withoutPoolOption >= 0;
+  if (withoutPool) args.splice(withoutPoolOption, 1);
+  // Only a release that changes no pool-coupled path may skip the pool: that is what --hosting-from checks.
+  if (withoutPool && !hostingBase) throw new Error('--without-pool needs --hosting-from: only a Hosting-only release may skip the pool');
+  const backendIdentity = async () => withoutPool ? null
+    : readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN)));
+  const sameBackend = async () => { if (!withoutPool) assertSameBackend(backend, await backendIdentity()); };
   const { ref } = parseDeployArgs(args);
   const git = async args => (await exec('git', args, { cwd: root })).stdout;
   const revision = await resolveDeployRevision({ git, ref });
@@ -65,7 +76,7 @@ try {
     candidateManifest = JSON.parse(await git(['show', revision + ':' + MANIFEST_FILE]));
     hostingAssetDelta(priorManifest, candidateManifest);
     await verifyLiveBaseline();
-    backend = readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN)));
+    backend = await backendIdentity();
   }
   mark('resolve-release');
   console.log(`[deploy] deploying origin/main ${revision}`);
@@ -96,7 +107,7 @@ try {
   mark('hosting-prepare');
   if (hostingBase) {
     await verifyLiveBaseline();
-    assertSameBackend(backend, readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN))));
+    await sameBackend();
     mark('hosting-live-preflight');
   }
   await run('firebase', ['deploy', '--config', preparedConfig, '--project', 'reploid', '--only',
@@ -109,9 +120,10 @@ try {
     const baselinePath = resolve(checkout, 'hosting-baseline.json');
     await writeFile(baselinePath, JSON.stringify(priorManifest));
     await run('npm', ['run', 'verify:browser-bundle', '--', PRODUCTION_ORIGIN, '--baseline', baselinePath], checkout);
-    await run('npm', ['run', 'smoke:pool', '--', PRODUCTION_ORIGIN, '--channel=chrome', '--quick'], checkout);
-    assertSameBackend(backend, readBackendIdentity(await liveJson(hostedApiUrl('/pool/deployment/check', PRODUCTION_ORIGIN))));
-    console.log('[hosting-release]', JSON.stringify({ revision, hostingBase, browserBundleHash: candidateManifest.bundleHash, backend }));
+    await run('npm', ['run', 'smoke:pool', '--', PRODUCTION_ORIGIN, '--channel=chrome', '--quick', ...(withoutPool ? ['--without-pool'] : [])], checkout);
+    await sameBackend();
+    console.log('[hosting-release]', JSON.stringify({ revision, hostingBase, browserBundleHash: candidateManifest.bundleHash, backend,
+      ...(withoutPool ? { pool: 'unverified: not checked by this release' } : {}) }));
   } else {
     await run('npm', ['run', 'verify:browser-bundle', '--', PRODUCTION_ORIGIN], checkout);
     await run('npm', ['run', 'smoke:pool', '--', PRODUCTION_ORIGIN, '--channel=chrome', '--quick'], checkout);
