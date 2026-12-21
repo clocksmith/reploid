@@ -98,7 +98,7 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
       const replace = () => {
         replacing = replacing.then(async () => {
           const target = adverts.newest();
-          if (closed || accepted || !(Date.parse(target.createdAt) > Date.parse(ticketed.createdAt)) || replacements >= MAX_TICKET_REPLACEMENTS) return;
+          if (closed || accepted || !adverts.ahead(target, ticketed) || replacements >= MAX_TICKET_REPLACEMENTS) return;
           replacements += 1;
           const next = await createTicket({ assignment: { ...assignment, providerAdvertHash: target.messageHash } });
           if (closed || accepted) return;
@@ -128,12 +128,22 @@ export async function connectOperationProvider({ roomId, roomBusFactory, rtcConf
  * room delivers again may lapse before the provider reads the ticket). `discover` asks the room and resolves with
  * the advert that answers this request by its id, so one replayed from before a provider restart is not taken for
  * it; a provider on an older build names none, so after ECHO_GRACE_MS the newest heard is taken. `newest` is the
- * newest heard so far, and `onNewer` is called whenever a newer one arrives. Once the answer is heard, only adverts
- * that arrive after it count: the answer is newer than anything the room replayed before it, whatever their stamps.
+ * best heard so far, and `onNewer` is called whenever it changes. Adverts rank by their signed time, except that
+ * once the answer is heard nothing that arrived before it counts, whatever its stamp: the answer is newer than what
+ * the room replayed before it. Rank goes by arrival, not by when a verification finishes.
  */
 function watchProviderAdverts(channel, roomId, providerId, verifyAdvert) {
   const requestId = crypto.randomUUID();
   let stopped = false, newest = null, answer = null, answerAt = -1, arrivals = 0, onNewer = () => {}, onHeard = () => {};
+  const arrivedAt = new WeakMap();
+  const before = advert => answer !== null && advert !== answer && arrivedAt.get(advert) < answerAt;
+  // Whether `a` is to be preferred over `b`.
+  const ahead = (a, b) => {
+    if (!b) return true;
+    if (a === b || before(a)) return false;
+    if (before(b)) return true;
+    return Date.parse(a.createdAt) > Date.parse(b.createdAt);
+  };
   const heard = event => {
     const advert = event.data?.roomId === roomId && event.data.type === 'provider-advert' ? event.data.body?.advert : null;
     const lifetime = Date.parse(advert?.expiresAt) - Date.parse(advert?.createdAt);
@@ -142,17 +152,18 @@ function watchProviderAdverts(channel, roomId, providerId, verifyAdvert) {
     const answers = event.data.body?.requestId === requestId, arrival = arrivals++;
     Promise.resolve(verifyAdvert(advert)).then(() => {
       if (stopped) return;
-      if (answers && !answer) { answer = advert; answerAt = arrival; newest = advert; onHeard(); return; }
-      if (answer && arrival < answerAt) return;
-      const newer = !newest || Date.parse(advert.createdAt) > Date.parse(newest.createdAt);
-      if (newer) newest = advert;
+      arrivedAt.set(advert, arrival);
+      if (answers && !answer) { answer = advert; answerAt = arrival; }
+      const changed = ahead(advert, newest);
+      if (changed) newest = advert;
       onHeard();
-      if (newer) onNewer();
+      if (changed) onNewer();
     }, () => {});
   };
   channel.addEventListener('message', heard);
   return {
     newest: () => newest,
+    ahead,
     onNewer(fn) { onNewer = fn; },
     stop() { stopped = true; channel.removeEventListener('message', heard); },
     discover(timeoutMs, signal) {
@@ -168,7 +179,7 @@ function watchProviderAdverts(channel, roomId, providerId, verifyAdvert) {
         if (signal?.aborted) { reject(signal.reason); return; }
         const timer = setTimeout(() => finish(new Error('Other computer did not answer in the room')), timeoutMs);
         onHeard = () => {
-          if (answer) { finish(null, answer); return; }
+          if (answer) { finish(null, newest); return; }
           grace ??= setTimeout(() => finish(null, newest), ECHO_GRACE_MS);
         };
         signal?.addEventListener('abort', aborted, { once: true });

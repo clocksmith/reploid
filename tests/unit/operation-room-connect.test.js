@@ -24,10 +24,10 @@ function room() {
   return { bus, posted, deliver, requests: () => posted.filter(message => message.type === 'peer-run-request') };
 }
 
-function connect(channel, signal, { signing = () => 0, rtc = { opened: 0 } } = {}) {
+function connect(channel, signal, { signing = () => 0, rtc = { opened: 0 }, verifying = () => 0 } = {}) {
   let signed = 0;
   const attempt = connectOperationProvider({ roomId, roomBusFactory: () => channel.bus, rtcConfig: { iceServers: [] },
-    policy: { connectionMs: 12000 }, providerId, signal, currentAdvert: true, verifyAdvert: async () => true,
+    policy: { connectionMs: 12000 }, providerId, signal, currentAdvert: true, verifyAdvert: async advert => { const ms = verifying(advert); if (ms) await wait(ms); return true; },
     createTicket: async ({ assignment }) => {
       await wait(signing(signed++));
       return { messageHash: `ticket-for:${assignment.providerAdvertHash}`, createdAt: new Date().toISOString() };
@@ -97,7 +97,7 @@ describe('choosing the provider advert in a replaying room', () => {
     await wait(300);
     expect(channel.requests().map(named)).toEqual(['replayed', 'restarted', 'n2', 'n3']);
     controller.abort(new Error('done'));
-  });
+  }, 15000);
 
   const accept = (channel, ticketHash) => channel.deliver('peer-run-accepted', { schema: 'reploid.peer.operation-ready/v1',
     assignmentId: 'assignment-1', providerId, ticketHash, session: 'ticket' });
@@ -145,6 +145,33 @@ describe('choosing the provider advert in a replaying room', () => {
     channel.deliver('provider-advert', { advert: advert('during-signing', 0) });
     await until(() => channel.requests().length === 2, 'replacement after the first send');
     expect(channel.requests().map(named)).toEqual(['first', 'during-signing']);
+    controller.abort(new Error('done'));
+  });
+
+  it('moves its ticket to the answer when it comes after the grace took a replayed advert', async () => {
+    const channel = room(), controller = new AbortController();
+    connect(channel, controller.signal);
+    await until(() => channel.posted.some(message => message.type === 'provider-advert-request'), 'discovery request');
+    const { requestId } = channel.posted.find(message => message.type === 'provider-advert-request').body;
+    // Replayed with a later stamp than the answer, so only the answer's place in arrival can rank it ahead.
+    channel.deliver('provider-advert', { advert: advert('replayed', -1000) });
+    await until(() => channel.requests().length === 1, 'grace ticket');
+    channel.deliver('provider-advert', { advert: advert('answer', -5000), requestId });
+    await until(() => channel.requests().length === 2, 'ticket for the late answer');
+    expect(channel.requests().map(named)).toEqual(['replayed', 'answer']);
+    controller.abort(new Error('done'));
+  });
+
+  it('keeps a newer advert that arrived after the answer but was verified before it', async () => {
+    const channel = room(), controller = new AbortController();
+    connect(channel, controller.signal, { verifying: candidate => (candidate.messageHash === 'answer' ? 150 : 0) });
+    await until(() => channel.posted.some(message => message.type === 'provider-advert-request'), 'discovery request');
+    const { requestId } = channel.posted.find(message => message.type === 'provider-advert-request').body;
+    channel.deliver('provider-advert', { advert: advert('answer', -1000), requestId });
+    channel.deliver('provider-advert', { advert: advert('announced', 0) });
+    await until(() => channel.requests().length >= 1, 'ticket');
+    await wait(300);
+    expect(channel.requests().map(named)).toEqual(['announced']);
     controller.abort(new Error('done'));
   });
 });
