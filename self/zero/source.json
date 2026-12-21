@@ -4,8 +4,8 @@
   "files": [
     {
       "path": "capabilities/communication/chosen-server.js",
-      "bytes": 1227,
-      "sha256": "e4fe0efa770ee43fd1aa253e0243b0938449577ddf3871aea15998105c3274de"
+      "bytes": 1958,
+      "sha256": "9be3fd755af253e5aed149695665d39b9c01bd1a4afc8da2563bd82ee9835557"
     },
     {
       "path": "capabilities/communication/swarm-join-policy.js",
@@ -539,8 +539,8 @@
     },
     {
       "path": "zero/boot.js",
-      "bytes": 8408,
-      "sha256": "a51f5d979f485af14ce5598a7bbf33adf003c1b8fa2289ae9ba8281272912c92"
+      "bytes": 8548,
+      "sha256": "1a02dedec86fffbda99d6d8b441017381bbed0a88f0b5da76d74d414d2d5c32d"
     },
     {
       "path": "zero/config.json",
@@ -554,8 +554,8 @@
     },
     {
       "path": "zero/index.html",
-      "bytes": 589,
-      "sha256": "262963fc42a8aa9ad70aa5a28a5221731a7f59baf4edbebd95524a7382d19a9b"
+      "bytes": 1111,
+      "sha256": "a77678750a1083092ec74fce55bb97d96afc2e05a249f5583951d67ee4030119"
     },
     {
       "path": "zero/main.js",
@@ -564,18 +564,18 @@
     },
     {
       "path": "zero/mesh.js",
-      "bytes": 5314,
-      "sha256": "b8654afb29d96f5e8d2eab696d2eb018c66aaabe5dd8acf72d90a84dead12968"
+      "bytes": 5598,
+      "sha256": "b29ce11a95c99c9ac4bb9855f7fd6433b1dc75f1a1ee4a655e237beee36fc0e2"
     },
     {
       "path": "zero/provider.js",
-      "bytes": 16787,
-      "sha256": "39683bddfa0fe1c67a13ce36ce74e01013980006d1a55236557addcf36d05686"
+      "bytes": 17129,
+      "sha256": "65de774df96250ee4cc0e9db75f748dc897768f8e15cb6871fc3a38e1f44d822"
     },
     {
       "path": "zero/request-inference.js",
-      "bytes": 2212,
-      "sha256": "178f0085be32bc00f68e3a2eb4c580e6ab9f246b573a78ef0162251272e62e48"
+      "bytes": 2949,
+      "sha256": "4df131edc0e0c80bd121d38b389d6caa912fd8c8599d1d4330a615c19ef8de82"
     },
     {
       "path": "zero/store.js",
