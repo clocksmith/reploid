@@ -69,6 +69,30 @@ API features or the existing room-invitation format.
 
 ## Independence gates
 
+Owner, 2026-12-21, on the goals of this work: "add this to ghoals of this
+loop!~", "we can fallback on firebase on cloudflaure but it shoulve never
+block!!!!!!!!!!!!!" and "we can keep firebase for now fine but also". So:
+
+- **Owned fleet, no cloud.** From an installed or local bundle and computers
+  paired earlier, with both clouds and the public internet blocked:
+  discovery, reconnection, local journals, one execution, cancellation and
+  restart, with no shared coordinator or default room. A room a peer
+  serves itself is reported apart from no rendezvous at all.
+- **Public replo.id, no Firebase requirement.** It can be deployed without
+  Firebase, for example with Cloudflare serving the assets and API from
+  one origin; signaling uses one WebSocket room each instead of polling one
+  global coordinator; TURN and an artifact mirror stay optional; device
+  proofs replace Firebase sign-in once their permissions and identities
+  match. Mirrors and local paths keep working on their own.
+- **Fallback never blocks.** Firebase and Cloudflare may stay as fallbacks,
+  never as requirements. Firebase Hosting and sign-in stay for now. Only a
+  service that needs unavailable infrastructure degrades; nothing falls
+  back silently to an account, ledger, credential or paid service.
+- **Releases.** A static release whose changes do not depend on the pool
+  qualifies without live pool health; coupled changes keep their backend
+  checks, and public features read as unverified until their live checks
+  pass. Each cloud's outage is tested alone and together with the other.
+
 An owned fleet keeps working when every hosted service is gone. On
 2026-12-21 the Cloudflare free tier's Durable Object cap took the hosted
 coordinator down, and with it every room on replo.id. These three gates
@@ -130,7 +154,35 @@ which cannot be cut short, ended about 20 s after the first update, and the
 run stopped there without completing. That shows an early stop on the
 synthetic session only. Cancelling real GPU work, and how long its work
 drains after a signed cancellation, is still open; a withdrawal from a
-restarted provider's journal is covered by unit tests, not by a run here. Only host ICE
+restarted provider's journal is covered by unit tests, not by a run here.
+
+**Gate 2, 2026-12-21: the provider-hosted part passed on two owned
+computers, with the synthetic Pack session.** On Reploid `1e6f98592` with
+`REPLOID_DIRECT=1`, no coordinator ran anywhere: the provider served its own
+peer-room relay ([`server/pool/direct-room.js`](../server/pool/direct-room.js)) on a fixed address on the
+LAN, and the host kept the provider's contact (key id, that relay, the
+room) in its jobs folder ([`server/jobs/contacts.js`](../server/jobs/contacts.js)) and reached the
+provider only through it, with no default room. The same four orders as
+Gate 3 ran three times each, SIGKILL on both sides. A restarted provider
+came back with an empty relay, the same key and its journal:
+
+| Order | Ending, each run | Signed receipt | Provider runs per job |
+| --- | --- | --- | --- |
+| provider, then requester | failed: the provider stopped the job, settled | partial, failed | 1 |
+| requester, then provider 3.6 s later | failed: the provider stopped the job, settled | partial, failed | 1 |
+| requester only | completed, output matches | partial, completed | 1 |
+| requester only, cancelled on resume | cancelled, settled | partial, cancelled | 1, stopped early |
+
+While the provider was down, the requester asked again every 500 ms
+under the same deadline, so the requester-first order took about 12 s
+against 7 s with a coordinator. Only host ICE candidates were gathered and
+the egress guard refused nothing. This shows no third machine and no
+hosted service, not no rendezvous: signaling still polls a room, the
+provider's own. Still open: a cold submit from saved contacts alone (the
+fixture read the job's first advert from the provider's relay address it
+was given, then saved the contact), signaling with no room at all, a real
+fleet with both clouds and the public internet blocked, and Gate 1's
+strict isolation. Only host ICE
 candidates were gathered and the egress guard refused nothing. The restarted
 provider does not finish an interrupted job: its record ends it as failed,
 and the requester may submit again.
