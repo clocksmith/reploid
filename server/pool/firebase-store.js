@@ -608,17 +608,25 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         .filter((message) => !message.expiresAt || toEpochMs(message.expiresAt) >= Date.now());
       return { roomId: resolvedRoomId, nextSequence: Number((await readDoc(COLLECTIONS.peerRoomRelaySequences, resolvedRoomId))?.nextSequence || 0), messages };
     },
-    /** Takes over a room exported by another store, only if this store has not sequenced the room yet. */
+    /**
+     * Merges in a room exported by another store: adds the messages this store lacks, with their ids and sequences,
+     * and keeps counting above the highest sequence either store issued. Importing the same export twice adds nothing.
+     */
     async importPeerRoom(roomId, { nextSequence = 0, messages = [] } = {}) {
       const resolvedRoomId = String(roomId || '').trim();
       const sequenceRef = doc(COLLECTIONS.peerRoomRelaySequences, resolvedRoomId);
       return firestore.runTransaction(async (transaction) => {
-        if ((await transaction.get(sequenceRef)).exists) return 0;
-        const kept = messages.filter((message) => message?.roomId === resolvedRoomId && typeof message.relayId === 'string');
-        for (const message of kept) transaction.set(doc(COLLECTIONS.peerRoomMessages, `${resolvedRoomId}_${message.relayId}`), message);
-        const last = Math.max(Number(nextSequence) || 0, ...kept.map((message) => Number(message.relaySequence) || 0));
+        const kept = messages.filter((message) => message?.roomId === resolvedRoomId && typeof message.relayId === 'string'
+          && Number.isSafeInteger(message.relaySequence));
+        // Every read before any write, as Firestore transactions require.
+        const current = Number((await transaction.get(sequenceRef)).data()?.nextSequence || 0);
+        const refs = kept.map((message) => doc(COLLECTIONS.peerRoomMessages, `${resolvedRoomId}_${message.relayId}`));
+        const present = await Promise.all(refs.map(async (ref) => (await transaction.get(ref)).exists));
+        const missing = kept.filter((message, index) => !present[index]);
+        missing.forEach((message) => transaction.set(refs[kept.indexOf(message)], message));
+        const last = Math.max(current, Number(nextSequence) || 0, ...kept.map((message) => message.relaySequence));
         transaction.set(sequenceRef, { roomId: resolvedRoomId, nextSequence: last, updatedAt: nowIso() });
-        return kept.length;
+        return missing.length;
       });
     },
     async listPeerRooms({ limit = 50 } = {}) {

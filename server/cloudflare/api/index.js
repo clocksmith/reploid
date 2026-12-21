@@ -31,6 +31,9 @@ const ALLOW_HEADERS = 'Authorization, Content-Type, Cache-Control, Idempotency-K
 const PRUNE = [['rate_limits', 'expiresAt'], ['peer_room_messages', 'expiresAt']];
 // Room messages live two minutes; pruning often keeps each room's reads to its own recent messages.
 const PRUNE_EVERY_MS = 10 * 60 * 1000;
+// A room's object waits this long for the coordinator's copy of the room, well inside the relay clients' 5 s
+// request timeout (shared/pool/peer-rendezvous.js), then goes on without it.
+const TAKEOVER_TIMEOUT_MS = 1500;
 // Polled by room many times a second: read each poll's new messages from an index, not the whole collection.
 const INDEXES = { peer_room_messages: [['roomId', 'relaySequence'], ['roomId', 'createdAt']] };
 
@@ -134,9 +137,10 @@ export class ReploidCoordinator extends DurableObject {
  * rate limit and admission, over this room's own SQLite store. Room messages expire as on the coordinator; the alarm
  * runs only while records remain. Rate limits count per room here, not across rooms.
  *
- * Until PEER_ROOMS_DRAIN_UNTIL (an ISO time, set for a rollout), a room's object first takes over the room's
- * unexpired messages from the coordinator, so clients polling through the switch miss none. If the coordinator
- * cannot answer, the room starts empty rather than waiting: sequences still start above every old cursor.
+ * Until PEER_ROOMS_DRAIN_UNTIL (an ISO time each API deploy sets), a room's object first merges in the room's
+ * unexpired messages from the coordinator, once for each deploy's window, so clients polling through a switch, or
+ * back after a rollback, miss none. If the coordinator cannot answer, the room goes on with what it has rather than
+ * waiting (it waits at most TAKEOVER_TIMEOUT_MS), and tries again only from a fresh instance inside the same window: sequences still rise past old cursors.
  */
 export class PeerRoom extends DurableObject {
   constructor(ctx, env) {
@@ -154,18 +158,23 @@ export class PeerRoom extends DurableObject {
       remaining: async () => { for (const [collection] of PRUNE) if (!(await this.firestore.collection(collection).limit(1).get()).empty) return true; return false; } });
   }
 
-  // Once for each room object, and only during a rollout's drain window.
+  // Once for each deploy's drain window (recorded under its deadline), and once for each instance at most.
   takeOver(roomId) {
     this.handover ??= (async () => {
-      const until = Date.parse(this.env.PEER_ROOMS_DRAIN_UNTIL || '');
-      if (!(Date.now() < until) || await this.ctx.storage.get('handover')) return;
+      const window = this.env.PEER_ROOMS_DRAIN_UNTIL || '';
+      if (!(Date.now() < Date.parse(window)) || await this.ctx.storage.get('handover') === window) return;
       try {
-        const imported = await this.store.importPeerRoom(roomId, await this.env.COORDINATOR.getByName('coordinator').exportPeerRoom(roomId));
+        let timer;
+        const exported = await Promise.race([this.env.COORDINATOR.getByName('coordinator').exportPeerRoom(roomId),
+          new Promise((resolve, reject) => { timer = setTimeout(() => reject(new Error('coordinator export timed out')), TAKEOVER_TIMEOUT_MS); })])
+          .finally(() => clearTimeout(timer));
+        // A late answer is dropped: only an export that came in time is merged and recorded.
+        const imported = await this.store.importPeerRoom(roomId, exported);
+        await this.ctx.storage.put('handover', window);
         console.log(JSON.stringify({ event: 'peer-room-taken-over', imported }));
       } catch (error) {
         console.error(JSON.stringify({ event: 'peer-room-takeover-failed', error: String(error?.message || error) }));
       }
-      await this.ctx.storage.put('handover', new Date().toISOString());
     })();
     return this.handover;
   }

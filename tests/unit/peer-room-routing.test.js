@@ -97,4 +97,27 @@ describe('per-room relay routing (reploid-api PeerRoom)', () => {
     await rolledBack.appendPeerRoomMessage('alpha', message(6));
     expect(await newer(rolledBack, 'alpha', cursor)).toEqual([6]);
   });
+
+  it('merges what the coordinator accepted during a rollback when the room object returns', async () => {
+    let clock = Date.parse('2026-12-21T18:00:00Z');
+    const now = () => clock;
+    const floor = relaySequenceFloor(now);
+    const coordinator = createFirestorePoolStore({ firestore: createNodeSqliteFirestore().firestore, relaySequenceFloor: floor });
+    const room = createFirestorePoolStore({ firestore: createNodeSqliteFirestore().firestore, relaySequenceFloor: floor });
+    await coordinator.appendPeerRoomMessage('alpha', message('before'));
+    await room.importPeerRoom('alpha', await coordinator.exportPeerRoom('alpha'));
+    const a = await room.appendPeerRoomMessage('alpha', message('a'));
+    // Rolled back: the coordinator takes a message the room object never saw.
+    clock += 1;
+    await coordinator.appendPeerRoomMessage('alpha', message('pending'));
+    // The room object returns in a new deploy's window and merges the room again: only what it lacks, once.
+    clock += 1;
+    expect(await room.importPeerRoom('alpha', await coordinator.exportPeerRoom('alpha'))).toBe(1);
+    expect(await room.importPeerRoom('alpha', await coordinator.exportPeerRoom('alpha'))).toBe(0);
+    await room.appendPeerRoomMessage('alpha', message('b'));
+    const after = await room.listPeerRoomMessages('alpha', { afterSequence: a.relaySequence });
+    expect(after.map((record) => record.body.n)).toEqual(['pending', 'b']);
+    expect(after[0].relaySequence).toBeLessThan(after[1].relaySequence);
+    expect(after[0].relayId).toBe('relay-pending');
+  });
 });

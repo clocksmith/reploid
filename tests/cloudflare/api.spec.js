@@ -185,3 +185,46 @@ it('takes over a room\'s pending messages from the coordinator during a rollout,
   expect((await fromPage('/pool/peer/rooms/w-take/messages', roomMessage('w-take', 'r3'))).status).toBe(201);
   expect(await relayed(`/pool/peer/rooms/w-take/messages?afterSequence=${cursor}`)).toEqual(['c2', 'r3']);
 });
+
+it('merges messages the coordinator took during a rollback when the room object returns, and goes on without it', async () => {
+  const coordinator = env.COORDINATOR.getByName('coordinator');
+  const stub = env.PEER_ROOMS.getByName('room:w-back');
+  // Bodies are read: an object with an unread response stream cannot be evicted.
+  const status = async (pending) => { const response = await pending; await response.text(); return response.status; };
+  const toCoordinator = relayId => status(coordinator.fetch('https://coordinator.test/pool/peer/rooms/w-back/messages', roomMessage('w-back', relayId)));
+  expect(await toCoordinator('before')).toBe(201);
+  expect(await status(fromPage('/pool/peer/rooms/w-back/messages', roomMessage('w-back', 'a')))).toBe(201);
+  const cursor = (await (await fromPage('/pool/peer/rooms/w-back/messages')).json()).messages.at(-1).relaySequence;
+  // Rolled back: the coordinator accepts a send.
+  await evictDurableObject(stub);
+  expect(await toCoordinator('pending')).toBe(201);
+  // The next deploy brings the room object back with a new window.
+  await runInDurableObject(stub, obj => { obj.env = { ...obj.env, PEER_ROOMS_DRAIN_UNTIL: '2998-01-01T00:00:00.000Z' }; obj.handover = undefined; });
+  expect(await status(fromPage('/pool/peer/rooms/w-back/messages', roomMessage('w-back', 'b')))).toBe(201);
+  expect(await relayed(`/pool/peer/rooms/w-back/messages?afterSequence=${cursor}`)).toEqual(['pending', 'b']);
+  // In a later window with the coordinator unreachable, the room still answers.
+  await runInDurableObject(stub, obj => {
+    obj.env = { ...obj.env, PEER_ROOMS_DRAIN_UNTIL: '2997-01-01T00:00:00.000Z', COORDINATOR: { getByName: () => ({ exportPeerRoom: async () => { throw new Error('down'); } }) } };
+    obj.handover = undefined;
+  });
+  expect(await status(fromPage('/pool/peer/rooms/w-back/messages', roomMessage('w-back', 'c')))).toBe(201);
+  expect(await relayed(`/pool/peer/rooms/w-back/messages?afterSequence=${cursor}`)).toEqual(['pending', 'b', 'c']);
+});
+
+it('waits only briefly for a stalled coordinator, and never merges its late answer', async () => {
+  const stub = env.PEER_ROOMS.getByName('room:w-stall');
+  const late = { roomId: 'w-stall', nextSequence: 1, messages: [{ roomId: 'w-stall', relayId: 'late', relaySequence: 1, type: 'provider-advert',
+    createdAt: Date.now(), expiresAt: new Date(Date.now() + 60000).toISOString(), body: { n: 'late' } }] };
+  await runInDurableObject(stub, obj => {
+    obj.env = { ...obj.env, COORDINATOR: { getByName: () => ({ exportPeerRoom: () => new Promise(resolve => setTimeout(() => resolve(late), 3000)) }) } };
+    obj.handover = undefined;
+  });
+  const started = Date.now();
+  const sent = await fromPage('/pool/peer/rooms/w-stall/messages', roomMessage('w-stall', 'now'));
+  await sent.text();
+  expect(sent.status).toBe(201);
+  expect(Date.now() - started).toBeLessThan(2500);
+  await new Promise(resolve => setTimeout(resolve, 3200));
+  expect(await relayed('/pool/peer/rooms/w-stall/messages')).toEqual(['now']);
+  expect(await runInDurableObject(stub, obj => obj.ctx.storage.get('handover'))).toBeUndefined();
+});
