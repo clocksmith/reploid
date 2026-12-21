@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { handleSiteRequest } from '../../server/cloudflare/web/site.js';
 
 const SITE = 'https://site.example';
-const FILES = { '/index.html': 'home', '/zero/index.html': 'zero', '/design.html': 'design', '/browse.html': 'browse', '/404.html': 'missing' };
+const FILES = { '/pool/sdk.js': 'sdk', '/pool/pool-config.json': '{}', '/index.html': 'home', '/zero/index.html': 'zero', '/design.html': 'design', '/browse.html': 'browse', '/404.html': 'missing' };
 
 function assets(files = FILES) {
   const cancelled = [];
@@ -51,6 +51,23 @@ describe('reploid-web Worker: the site and its API on one origin', () => {
     expect((await handleSiteRequest(get('/v1/fleet/client', { headers: { Origin: 'https://evil.example' } }), env)).status).toBe(403);
     expect((await handleSiteRequest(get('/v1/fleet/client'), assets())).status).toBe(503);
     expect((await handleSiteRequest(get('/v1/fleetx'), assets())).status).toBe(404);
+  });
+
+  it('serves packaged files under the API prefix, API up or down, and gives the API everything else there', async () => {
+    for (const API of [api(), undefined]) {
+      const env = { ...assets(), ...(API ? { API } : {}) };
+      const sdk = await handleSiteRequest(get('/pool/sdk.js'), env);
+      expect([sdk.status, await sdk.text()]).toEqual([200, 'sdk']);
+      expect((await handleSiteRequest(get('/pool/pool-config.json', { method: 'HEAD' }), env)).status).toBe(200);
+      const status = await handleSiteRequest(get('/pool/status'), env);
+      expect(status.status).toBe(API ? 200 : 503);
+      if (API) expect(API.fetch).toHaveBeenCalledTimes(1);
+    }
+    const env = { ...assets(), API: api() };
+    // A write or a socket at a file's path is still the API's.
+    await handleSiteRequest(get('/pool/sdk.js', { method: 'POST', body: '{}' }), env);
+    await handleSiteRequest(get('/pool/sdk.js', { headers: { Upgrade: 'websocket' } }), env);
+    expect(env.API.fetch).toHaveBeenCalledTimes(2);
   });
 
   it('answers 503 for the API when none is bound, and 405 for writes to pages', async () => {

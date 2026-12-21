@@ -50,6 +50,7 @@ const exists = async (env, url, pathname) => {
   return response.ok;
 };
 const discard = async (response) => { await response.body?.cancel(); };
+const isRead = (request) => (request.method === 'GET' || request.method === 'HEAD') && !request.headers.has('Upgrade');
 
 /** The file Firebase would serve for a path, and the path it resolved to, or a redirect to the folder's slash path. */
 async function resolveFile(env, url, pathname) {
@@ -96,7 +97,10 @@ export async function handleSiteRequest(request, env) {
   const url = new URL(request.url);
   const { pathname } = url;
   const binding = serviceFor(pathname);
-  if (binding) return toService(request, env[binding], url);
+  // The packaged site also serves files under the services' prefixes (/pool/sdk.js, /pool/pool-config.json): a read
+  // of a file the package holds is the file, as on Firebase; anything else there, and every write or socket, is the
+  // service's. The check is the asset itself, so it always matches what this deploy serves.
+  if (binding && !(isRead(request) && await exists(env, url, pathname))) return toService(request, env[binding], url);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });
   const configured = routes.redirect(pathname);
   if (configured) return redirectTo(configured.location, configured.status, url);
