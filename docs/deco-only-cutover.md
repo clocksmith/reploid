@@ -66,3 +66,39 @@ API features or the existing room-invitation format.
    first client while the job stays on the host. No physical phone, native
    mobile app, or phone-specific service is required. This is not a substitute
    for the real peer hardware and transport checks above.
+
+## Independence gates
+
+An owned fleet keeps working when every hosted service is gone. On
+2026-12-21 the Cloudflare free tier's Durable Object cap took the hosted
+coordinator down, and with it every room on replo.id. These three gates
+come before any hosted endpoint is retired; each is reported on its own.
+
+1. **A local coordinator, no public traffic.** Two owned computers reach
+   each other through a Reploid Node server's `/pool` routes on one of them
+   (the room routes need no sign-in), with no STUN or TURN servers. A job
+   completes once, survives a requester restart and is cancelled. Pass:
+   every job runs once on the provider, and the processes open no socket
+   outside loopback, the LAN and the owned overlay network.
+2. **No rendezvous at all.** Previously paired computers reconnect after a
+   drop or a process restart, with no coordinator running, through saved
+   contacts and direct addresses, and run the same jobs.
+3. **Restart on both sides.** The provider restarts mid-job and recovers an
+   authoritative outcome from its own record under the same identity, with
+   no second execution. A signed cancellation and the provider's work
+   finishing are checked as separate outcomes.
+
+**Gate 1, 2026-12-21:** passed between two owned computers on Reploid
+`84a33159d` with [`tests/fixtures/durable-room-relay.js`](../tests/fixtures/durable-room-relay.js)
+(`REPLOID_RELAY_BASE_URL` at a Node server on the host machine,
+`REPLOID_ICE_SERVERS=none`, `REPLOID_EGRESS_ONLY=1`). There were 7 runs and 21 of 21 journeys
+passed (a job completes; the requester's jobs service closes and reopens
+mid-job and the job still completes; a job is cancelled). Every job ran once on the provider (matched by job and attempt id
+in the last 4 runs), and only host ICE candidates were gathered. Sampled
+sockets on both machines stayed on loopback, the LAN and the overlay
+network; the egress guard in the process refused nothing. The machines'
+network was not blocked at the operating system, so this shows the
+protocol makes no public request, not that the hosts had no route out.
+Separately, on one machine with outbound traffic limited to loopback, a
+requester process killed after a saved partial update and started again
+recovered the same job and attempt, with one provider run (2A's check).

@@ -7,7 +7,16 @@
  *
  * Journeys: (1) a job completes; (2) the host restarts after the first update and the job still completes, once;
  * (3) a job is cancelled after its first update and ends on the provider's signed cancellation. The provider holds
- * each job after its first update until 1.5 s have passed. Optional: REPLOID_RELAY_BASE_URL (default: the hosted API).
+ * each job after its first update until 1.5 s have passed. It logs to stderr each attempt it marks running (with its
+ * job and attempt ids), each execution the executor starts and how that execution ended (completed, or stopped
+ * early), and each process reports the ICE candidate types it gathered.
+ *
+ * Optional environment, for runs with no hosted service:
+ *   REPLOID_RELAY_BASE_URL   the relay's /pool base (default: the hosted API), such as a Node server's
+ *   REPLOID_ICE_SERVERS=none no STUN or TURN servers: peers connect on their own interface addresses
+ *   REPLOID_EGRESS_ONLY=1    refuse every fetch outside the relay base's origin, and every redirect; the report lists
+ *                            refused requests. This guards fetch only, not other sockets: a run that claims no
+ *                            public traffic also needs its sockets observed or blocked outside the process.
  */
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -25,11 +34,35 @@ import { operationFixture, operationCapabilities, operationResources, packPeerId
 
 const [role, roomId, providerId] = process.argv.slice(2);
 if (!['provider', 'host'].includes(role) || !roomId) throw new Error('usage: provider ROOM_ID | host ROOM_ID PROVIDER_ID');
-const RTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;
+const NativeRTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;
+// Counts the ICE candidate types this process gathers: with no ICE servers only host candidates can appear.
+const candidates = {};
+const RTC = class extends NativeRTC {
+  constructor(...args) {
+    super(...args);
+    this.addEventListener('icecandidate', event => {
+      const type = / typ (\w+)/.exec(event.candidate?.candidate || '')?.[1];
+      if (type) candidates[type] = (candidates[type] || 0) + 1;
+    });
+  }
+};
+const refused = [];
+if (process.env.REPLOID_EGRESS_ONLY === '1') {
+  const allowed = new URL(process.env.REPLOID_RELAY_BASE_URL).origin;
+  const fetchAllowed = globalThis.fetch;
+  globalThis.fetch = (input, init) => {
+    const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
+    if (url.origin === allowed) return fetchAllowed(input, { ...init, redirect: 'error' });
+    refused.push(url.origin);
+    console.error(JSON.stringify({ refusedRequest: url.origin }));
+    return Promise.reject(new Error(`egress refused: ${url.origin}`));
+  };
+}
 const sdk = createPoolSdk({ ...(process.env.REPLOID_RELAY_BASE_URL ? { baseUrl: process.env.REPLOID_RELAY_BASE_URL } : {}),
   authTokenProvider: async () => null });
 const roomBusFactory = createPeerRoomBusFactory({ sdk, relay: 'server' });
 const rtcConfig = structuredClone(DIRECT_RTC_CONFIG);
+if (process.env.REPLOID_ICE_SERVERS === 'none') rtcConfig.iceServers = [];
 const registry = createPackOperationRegistry();
 const f = await operationFixture('generate', registry);
 const until = async (check, label, ms = 60000) => {
@@ -40,7 +73,17 @@ const until = async (check, label, ms = 60000) => {
 
 if (role === 'provider') {
   globalThis.RTCPeerConnection = createNativeRtcAdapter({ RTCPeerConnection: RTC }, { safeClose: true }).RTCPeerConnection;
-  f.alter(events => (async function* () { yield events[0]; await new Promise(resolve => setTimeout(resolve, 1500)); yield* events.slice(1); })());
+  let executions = 0;
+  const log = entry => console.error(JSON.stringify({ ...entry, at: new Date().toISOString() }));
+  f.alter(events => (async function* () {
+    const execution = ++executions;
+    let ended = 'stopped';
+    log({ execution, event: 'started' });
+    try {
+      yield events[0]; await new Promise(resolve => setTimeout(resolve, 1500)); yield* events.slice(1);
+      ended = 'completed';
+    } finally { log({ execution, event: ended }); }
+  })());
   const records = new Map();
   const key = value => JSON.stringify([value.requesterId, value.jobId, value.attemptId]);
   const journal = {
@@ -50,7 +93,7 @@ if (role === 'provider') {
       records.set(key(value), record);
       return { created: !prior, record: structuredClone(record) };
     },
-    async markRunning(value) { records.get(key(value)).status = 'running'; },
+    async markRunning(value) { records.get(key(value)).status = 'running'; log({ event: 'running', jobId: value.jobId, attemptId: value.attemptId }); },
     async append(value, owner, message) { const record = records.get(key(value)); record.updates.push(structuredClone(message)); record.status = message.body.status; },
     async cancel(value, owner) { const record = { ...value, owner, ...records.get(key(value)), status: 'cancelled' }; record.updates ??= []; records.set(key(value), record); return structuredClone(record); },
     close() {}
@@ -64,7 +107,7 @@ if (role === 'provider') {
     onError: error => console.error(JSON.stringify({ providerError: error.message })) });
   await provider.start();
   console.log(JSON.stringify({ provider: identity.keyId }));
-  setInterval(() => console.error(JSON.stringify({ calls: f.calls(), ...provider.getState(), execution: undefined })), 10000);
+  setInterval(() => console.error(JSON.stringify({ calls: f.calls(), ...provider.getState(), execution: undefined, candidates })), 10000);
 } else {
   if (!providerId) throw new Error('host needs PROVIDER_ID');
   const started = Date.now();
@@ -95,16 +138,19 @@ if (role === 'provider') {
   let durable = await open();
   const read = jobId => durable.jobs.read('caller-1', { jobId });
   const report = { roomId, providerId, journeys: {} };
-  const timed = async (name, run) => { const t = Date.now(); const result = await run(); report.journeys[name] = { ...result, ms: Date.now() - t }; };
+  const ids = {};
+  const timed = async (name, run) => { const t = Date.now(); const result = await run(); report.journeys[name] = { ...ids[name], ...result, ms: Date.now() - t }; };
   try {
     await timed('complete', async () => {
       const job = await durable.jobs.submit('caller-1', await request('r1'));
+      ids.complete = { jobId: job.jobId, attemptId: job.attemptId };
       await until(async () => ['completed', 'failed', 'expired', 'cancelled'].includes((await read(job.jobId)).state), 'completion');
       const end = await read(job.jobId);
       return { state: end.state, outputMatches: JSON.stringify(end.result?.output) === JSON.stringify(f.output), unresolved: end.unresolved, reason: end.reason };
     });
     await timed('restart', async () => {
       const job = await durable.jobs.submit('caller-1', await request('r2'));
+      ids.restart = { jobId: job.jobId, attemptId: job.attemptId };
       await until(async () => (await read(job.jobId)).progress?.status === 'partial', 'first update');
       durable.close();
       durable = await open();
@@ -114,6 +160,7 @@ if (role === 'provider') {
     });
     await timed('cancel', async () => {
       const job = await durable.jobs.submit('caller-1', await request('r3'));
+      ids.cancel = { jobId: job.jobId, attemptId: job.attemptId };
       await until(async () => (await read(job.jobId)).progress?.status === 'partial', 'first update');
       await durable.jobs.cancel('caller-1', { jobId: job.jobId, attemptId: job.attemptId });
       await until(async () => ['completed', 'failed', 'expired', 'cancelled'].includes((await read(job.jobId)).state), 'cancellation');
@@ -123,7 +170,7 @@ if (role === 'provider') {
   } finally {
     durable.close();
     await fs.rm(directory, { recursive: true, force: true });
-    report.errors = errors; report.totalMs = Date.now() - started;
+    report.errors = errors; report.refusedRequests = refused; report.iceServers = rtcConfig.iceServers.length; report.candidates = candidates; report.totalMs = Date.now() - started;
     console.log(JSON.stringify(report));
   }
   process.exit(0);
