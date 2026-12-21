@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 654655,
-      "sha256": "sha256:cd9a8896f68de7f0e7303c9e0f5e45d3bd7b0d6eca4743f4c66fbe82d458e30d"
+      "sha256": "sha256:7caab3504a3727a58542faaa805c6477d085885d55f5136268e8438fc2dda3c8"
     },
     {
       "path": "config/module-registry.json",
@@ -3335,8 +3335,8 @@
     },
     {
       "path": "pool/operation-room-connect.js",
-      "byteLength": 13010,
-      "sha256": "sha256:6d64c5d42a83929400e6bbdb6066f66b286f66bdc354aa933a0361e8542099af"
+      "byteLength": 13113,
+      "sha256": "sha256:9ed96af471e25456d0f70883f8ce785622086fb69ac6d0e2ef456f1b122ddd9b"
     },
     {
       "path": "pool/operation-room-network.js",
@@ -13649,5 +13649,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:fe3954abac2c946614da461863a15ceacd5dfca7f518bf174765b76b19ad21f2"
+  "bundleHash": "sha256:955d0656c3dffe2016793c0da55ea62851bb2eeea36a3fb37e53bbc445dfecbd"
 }
