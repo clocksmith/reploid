@@ -10,6 +10,13 @@
  *
  * `sql` is anything with exec(query, ...bindings) returning { toArray() }: Durable Object SqlStorage,
  * or the node:sqlite adapter in tests. `atomically(fn)` runs fn as one SQLite transaction.
+ *
+ * A query reads its whole collection and filters in JavaScript, except through `indexes`
+ * ({ collection: [[keyField, rangeField], ...] }): a query with an equality filter on keyField (a
+ * string) reads only those documents, and only those past a `>` or `>=` filter on rangeField (a
+ * number) when it has one. Every filter, order, cursor and limit still runs in JavaScript; the index
+ * only narrows what is read. Durable Object storage counts each row read against a daily cap, so a
+ * collection polled often, such as peer_room_messages by room and sequence, needs this.
  */
 
 const SCHEMA = 'CREATE TABLE IF NOT EXISTS firestore_documents (path TEXT PRIMARY KEY, parent TEXT NOT NULL, id TEXT NOT NULL, data TEXT NOT NULL)';
@@ -92,10 +99,22 @@ function createQueue() {
   };
 }
 
-export function createSqliteFirestore({ sql, atomically = (fn) => fn() } = {}) {
+const FIELD_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const fieldExpression = (field) => `json_extract(data, '$.${field}')`;
+
+export function createSqliteFirestore({ sql, atomically = (fn) => fn(), indexes = {} } = {}) {
   if (typeof sql?.exec !== 'function') throw new TypeError('SQLite exec() is required');
   sql.exec(SCHEMA);
   sql.exec(PARENT_INDEX);
+  const indexed = new Map();
+  for (const [collection, pairs] of Object.entries(indexes)) {
+    assertSegment(collection, 'collection id');
+    for (const pair of pairs) {
+      if (pair.length !== 2 || !pair.every((field) => FIELD_NAME.test(field))) throw new TypeError(`Invalid index: ${pair}`);
+      sql.exec(`CREATE INDEX IF NOT EXISTS firestore_documents_${pair.join('_')} ON firestore_documents (parent, ${pair.map(fieldExpression).join(', ')})`);
+    }
+    indexed.set(collection, pairs);
+  }
   const enqueue = createQueue();
   const documentRefs = new WeakSet();
 
@@ -108,6 +127,32 @@ export function createSqliteFirestore({ sql, atomically = (fn) => fn() } = {}) {
     ref.path, ref.parent.path, ref.id, JSON.stringify(data));
   const deleteRow = (path) => sql.exec('DELETE FROM firestore_documents WHERE path = ?', path);
   const listRows = (parent) => sql.exec('SELECT id, data FROM firestore_documents WHERE parent = ? ORDER BY id', parent).toArray();
+  /** The rows an index can narrow a query to, or null when no index applies. Unordered unless the
+   * query is only the indexed key and range, ordered ascending by the range with a limit: then SQLite
+   * reads just that page (plus any rows tied with its last value). The query still filters, sorts and
+   * limits in JavaScript; an ORDER BY id here would make SQLite scan the parent index instead. */
+  const listIndexed = (parent, { filters, orders, cursor, max }) => {
+    let best = null;
+    for (const [keyField, rangeField] of indexed.get(parent) || []) {
+      const key = filters.find(({ field, operator, value }) => field === keyField && operator === '==' && typeof value === 'string');
+      if (!key) continue;
+      const range = filters.find(({ field, operator, value }) => field === rangeField && (operator === '>' || operator === '>=') && Number.isFinite(value));
+      if (!best || (range && !best.range)) best = { keyField, rangeField, key, range };
+    }
+    if (!best) return null;
+    const { keyField, rangeField, key, range } = best;
+    const keyed = `SELECT id, data FROM firestore_documents WHERE parent = ? AND ${fieldExpression(keyField)} = ?`;
+    if (!range) return sql.exec(keyed, parent, key.value).toArray();
+    const ranged = `${keyed} AND ${fieldExpression(rangeField)}`;
+    const paged = max !== null && !cursor && filters.length === 2
+      && orders.length === 1 && orders[0].field === rangeField && orders[0].direction === 'asc';
+    if (!paged) return sql.exec(`${ranged} ${range.operator} ?`, parent, key.value, range.value).toArray();
+    const rows = sql.exec(`${ranged} ${range.operator} ? ORDER BY ${fieldExpression(rangeField)} LIMIT ?`, parent, key.value, range.value, max).toArray();
+    if (rows.length < max || !rows.length) return rows;
+    const last = readField(JSON.parse(rows.at(-1).data), rangeField);
+    const seen = new Set(rows.map((row) => row.id));
+    return [...rows, ...sql.exec(`${ranged} = ?`, parent, key.value, last).toArray().filter((row) => !seen.has(row.id))];
+  };
 
   // Applies one write to the committed state. `current` is the stored value or undefined.
   const applyWrite = ({ kind, ref, data, options }) => {
@@ -148,7 +193,8 @@ export function createSqliteFirestore({ sql, atomically = (fn) => fn() } = {}) {
   function query(collection, { filters = [], orders = [], cursor = null, max = null } = {}) {
     const next = (change) => query(collection, { filters, orders, cursor, max, ...change });
     const run = () => {
-      let docs = listRows(collection.path).map((row) => ({ id: row.id, data: JSON.parse(row.data) }));
+      const rows = listIndexed(collection.path, { filters, orders, cursor, max }) || listRows(collection.path);
+      let docs = rows.map((row) => ({ id: row.id, data: JSON.parse(row.data) }));
       for (const { field, operator, value } of filters) {
         const test = OPERATORS[operator];
         if (!test) throw new Error(`Unsupported query operator: ${operator}`);

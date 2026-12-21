@@ -22,7 +22,10 @@ const ROUTE_PREFIXES = ['/pool/', '/api/', '/change-control/'];
 const ALLOW_HEADERS = 'Authorization, Content-Type, Cache-Control, Idempotency-Key, X-Firebase-AppCheck, X-Reploid-Client-Id';
 // Ephemeral collections the coordinator expires itself; Firestore kept them forever.
 const PRUNE = [['rate_limits', 'expiresAt'], ['peer_room_messages', 'expiresAt']];
-const PRUNE_EVERY_MS = 60 * 60 * 1000;
+// Room messages live two minutes; pruning often keeps each room's reads to its own recent messages.
+const PRUNE_EVERY_MS = 10 * 60 * 1000;
+// Polled by room many times a second: read each poll's new messages from an index, not the whole collection.
+const INDEXES = { peer_room_messages: [['roomId', 'relaySequence'], ['roomId', 'createdAt']] };
 
 const routed = (pathname) => ROUTE_PREFIXES.some((prefix) => pathname === prefix.replace(/\/$/, '') || pathname.startsWith(prefix));
 
@@ -71,7 +74,8 @@ const listener = httpServerHandler(createServer((req, res) => currentApp.getStor
 export class ReploidCoordinator extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    this.firestore = createSqliteFirestore({ sql: ctx.storage.sql, atomically: (fn) => ctx.storage.transactionSync(fn) });
+    this.firestore = createSqliteFirestore({ sql: ctx.storage.sql, atomically: (fn) => ctx.storage.transactionSync(fn),
+      indexes: INDEXES });
     this.app = createCoordinatorApp({
       firestore: this.firestore, env,
       runtimeBundleIdentity: { schema: 'poolday.coordinator_runtime_bundle/v1', runtimeBundleHash: env.REPLOID_RUNTIME_BUNDLE_HASH || null, files: [] },

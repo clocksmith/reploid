@@ -51,12 +51,10 @@ export function cursorForRelayRecord(record = {}, idField = 'id') {
 }
 
 export function compareRelayCursors(left = {}, right = {}) {
-  const leftSequence = Number(left.sequence);
-  const rightSequence = Number(right.sequence);
-  if (Number.isSafeInteger(leftSequence) && leftSequence >= 0
-    && Number.isSafeInteger(rightSequence) && rightSequence >= 0) {
-    return leftSequence - rightSequence;
-  }
+  // Sequences decide only when both sides have one; a cursor without one (a time) compares by time.
+  const leftSequence = toSequence(left.sequence);
+  const rightSequence = toSequence(right.sequence);
+  if (leftSequence !== null && rightSequence !== null) return leftSequence - rightSequence;
   const timestampDifference = toTimestamp(left.createdAt) - toTimestamp(right.createdAt);
   if (timestampDifference !== 0) return timestampDifference;
   return String(left.messageId || '').localeCompare(String(right.messageId || ''));

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { createFirestorePoolStore } from '../../server/pool/firebase-store.js';
 import { createPoolStore } from '../../server/pool/store.js';
@@ -156,6 +156,25 @@ describe('Pool coordinator store on SQLite matches the memory store', () => {
     expect(JSON.stringify(rooms)).toContain('room_a');
   });
 
+  it('starts a time-only read at that time in memory and in SQLite', async () => {
+    for (const store of [createPoolStore(), sqliteStore().store]) {
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now');
+      try {
+        const expiresAt = new Date(now + 120_000).toISOString();
+        clock.mockReturnValue(now - 46_000);
+        await store.appendPeerRoomMessage('room_t', { relayId: 'early', messageId: 'early', fromPeerId: 'peer', type: 'note', expiresAt });
+        clock.mockReturnValue(now - 1_000);
+        await store.appendPeerRoomMessage('room_t', { relayId: 'recent', messageId: 'recent', fromPeerId: 'peer', type: 'note', expiresAt });
+        clock.mockReturnValue(now);
+        expect((await store.listPeerRoomMessages('room_t', { after: now - 30_000 })).map((message) => message.relayId)).toEqual(['recent']);
+        expect((await store.listPeerRoomMessages('room_t', { afterSequence: 1 })).map((message) => message.relayId)).toEqual(['recent']);
+      } finally {
+        clock.mockRestore();
+      }
+    }
+  });
+
   it('keeps the same rate-limit window', async () => {
     const { store } = sqliteStore();
     const inputs = { key: 'k', maxRequests: 2, bucketMs: 5000, now: 1000 };
@@ -207,5 +226,59 @@ describe('Change Control store on SQLite', () => {
       .rejects.toMatchObject({ code: 'SEQUENCE_CONFLICT' });
     expect(await store.getEvents('passport:1')).toEqual([event(1), event(2)]);
     expect(await store.listPassportIds()).toEqual(['passport:1']);
+  });
+});
+
+describe('Indexed reads (Durable Object rows-read budget)', () => {
+  const ROOMS = { peer_room_messages: [['roomId', 'relaySequence'], ['roomId', 'createdAt']] };
+  const seeded = async () => {
+    const backing = createNodeSqliteFirestore();
+    const { createSqliteFirestore } = await import('../../server/cloudflare/api/sqlite-firestore.js');
+    let rowsRead = 0;
+    const queries = [];
+    const sql = { exec: (query, ...bindings) => {
+      const result = backing.sql.exec(query, ...bindings);
+      if (/^\s*SELECT/.test(query)) { rowsRead += result.toArray().length; queries.push({ query, bindings }); }
+      return result;
+    } };
+    const firestore = createSqliteFirestore({ sql, atomically: backing.atomically, indexes: ROOMS });
+    const store = createFirestorePoolStore({ firestore });
+    const expiresAt = new Date(Date.now() + 120000).toISOString();
+    for (let index = 0; index < 1000; index += 1) {
+      await store.appendPeerRoomMessage(index % 10 ? `other-${index % 7}` : 'target', { fromPeerId: 'peer', type: 'note', body: { index }, expiresAt });
+    }
+    // The plan SQLite chooses for each read since the last call, from the statements actually run.
+    const plans = () => queries.splice(0).map(({ query, bindings }) => backing.db.prepare(`EXPLAIN QUERY PLAN ${query}`).all(...bindings).map((row) => row.detail).join(' '));
+    return { backing, store, plans, reads: () => { const count = rowsRead; rowsRead = 0; return count; } };
+  };
+
+  it('reads only a room\'s messages past the cursor, through the room indexes', async () => {
+    const { store, reads, plans } = await seeded();
+    reads(); plans();
+    expect(await store.listPeerRoomMessages('target', { afterSequence: 100 })).toHaveLength(0);
+    expect(reads()).toBe(0);
+    expect(await store.listPeerRoomMessages('target', { afterSequence: 98 })).toHaveLength(2);
+    expect(reads()).toBe(2);
+    expect(await store.listPeerRoomMessages('target', { afterSequence: 10, limit: 5 })).toHaveLength(5);
+    // A full page also reads the rows tied with its last value: here only that row again.
+    expect(reads()).toBe(6);
+    for (const plan of plans()) expect(plan).toMatch(/USING INDEX firestore_documents_roomId_relaySequence/);
+    expect(await store.listPeerRoomMessages('target', { after: Date.now() + 1000 })).toHaveLength(0);
+    expect(reads()).toBe(0);
+    for (const plan of plans()) expect(plan).toMatch(/USING INDEX firestore_documents_roomId_createdAt/);
+    expect(await store.listPeerRoomMessages('target', { limit: 5 })).toHaveLength(5);
+    expect(reads()).toBe(100);
+  });
+
+  it('returns what an unindexed store over the same rows returns', async () => {
+    const { backing, store } = await seeded();
+    const { createSqliteFirestore } = await import('../../server/cloudflare/api/sqlite-firestore.js');
+    const plain = createFirestorePoolStore({ firestore: createSqliteFirestore({ sql: backing.sql, atomically: backing.atomically }) });
+    const strip = (messages) => messages.map(({ body, relaySequence }) => ({ body, relaySequence }));
+    for (const options of [{ afterSequence: 40, limit: 7 }, { limit: 3 }, { after: 0, limit: 200 }, { after: Date.now() - 60000, limit: 50 }]) {
+      const expected = strip(await plain.listPeerRoomMessages('target', options));
+      expect(expected.length).toBeGreaterThan(0);
+      expect(strip(await store.listPeerRoomMessages('target', options))).toEqual(expected);
+    }
   });
 });
