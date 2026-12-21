@@ -449,6 +449,7 @@
     "pool/peer-planning.js",
     "pool/peer-protocol.js",
     "pool/peer-rendezvous.js",
+    "pool/peer-room-wake.js",
     "pool/policy-validation.js",
     "pool/pool-config.json",
     "pool/public-relay-proof.js",
