@@ -88,17 +88,20 @@ come before any hosted endpoint is retired; each is reported on its own.
    no second execution. A signed cancellation and the provider's work
    finishing are checked as separate outcomes.
 
-**Gate 1, 2026-12-21:** passed between two owned computers on Reploid
-`84a33159d` with [`tests/fixtures/durable-room-relay.js`](../tests/fixtures/durable-room-relay.js)
-(`REPLOID_RELAY_BASE_URL` at a Node server on the host machine,
-`REPLOID_ICE_SERVERS=none`, `REPLOID_EGRESS_ONLY=1`). There were 7 runs and 21 of 21 journeys
-passed (a job completes; the requester's jobs service closes and reopens
-mid-job and the job still completes; a job is cancelled). Every job ran once on the provider (matched by job and attempt id
-in the last 4 runs), and only host ICE candidates were gathered. Sampled
-sockets on both machines stayed on loopback, the LAN and the overlay
-network; the egress guard in the process refused nothing. The machines'
-network was not blocked at the operating system, so this shows the
-protocol makes no public request, not that the hosts had no route out.
+**Gate 1, 2026-12-21: the functional part passed; strict isolation is
+still open.** Between two owned computers, on Reploid `84a33159d` with the
+fixture as updated in `63f97cfa1` ([`tests/fixtures/durable-room-relay.js`](../tests/fixtures/durable-room-relay.js),
+`REPLOID_RELAY_BASE_URL` at a Node server on the host machine,
+`REPLOID_ICE_SERVERS=none`, `REPLOID_EGRESS_ONLY=1`), 7 runs passed 21 of
+21 journeys (a job completes; the requester's jobs service closes and
+reopens mid-job and the job still completes; a job is cancelled). In the
+last 4 runs, which log job and attempt ids, each of the 12 jobs was marked
+running once and started once on the provider; the first 3 runs did not
+log ids. Only host ICE candidates were gathered, the egress guard refused
+nothing, and sampled sockets on both machines showed only loopback, the LAN
+and the overlay network. Sampling and a fetch guard show no public traffic
+was seen; they do not prove none was sent. Strict isolation needs outbound
+traffic blocked, or every socket accounted for, on both machines.
 Separately, on one machine with outbound traffic limited to loopback, a
 requester process killed after a saved partial update and started again
 recovered the same job and attempt, with one provider run (2A's check).
