@@ -37,4 +37,17 @@ describe('the durable job key', () => {
     await expect(openJobKey(file)).rejects.toThrow('not a durable job key');
     await expect(openJobKey('job-key.json')).rejects.toThrow('absolute');
   });
+
+  it('refuses a key file reached through a link, and one whose public half belongs to another key', async () => {
+    const file = await tempFile(), other = await tempFile();
+    await openJobKey(other);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.symlink(other, file);
+    await expect(openJobKey(file)).rejects.toMatchObject({ code: 'ELOOP' });
+    await fs.unlink(file);
+    await openJobKey(file);
+    const mine = JSON.parse(await fs.readFile(file, 'utf8')), theirs = JSON.parse(await fs.readFile(other, 'utf8'));
+    await fs.writeFile(file, JSON.stringify({ ...mine, publicKey: theirs.publicKey }));
+    await expect(openJobKey(file)).rejects.toThrow('not its private key');
+  });
 });

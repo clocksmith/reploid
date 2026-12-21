@@ -93,6 +93,16 @@
         "OPS-02",
         "OPS-03"
       ]
+    },
+    {
+      "id": "CUJ-09",
+      "spec": "tests/e2e/cuj-09-durable-jobs-handoff.spec.js",
+      "title": "Durable jobs handed between browsers on a Node server",
+      "ui": true,
+      "covers": [
+        "JOB-01",
+        "JOB-05"
+      ]
     }
   ],
   "uncovered": [

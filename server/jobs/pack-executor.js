@@ -125,7 +125,7 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
           && filled(request.advert) && filled(request.model) && filled(request.consent) && filled(request.resources)
           && request.input !== undefined && isObject(request.limits), 'a Pack job request names an advert, a model, input, consent, resources and limits');
         // A deadline already past is refused when the job would be signed: a retry of a job kept earlier still finds it.
-        requirePackJob(Number.isSafeInteger(deadlineAt) && left <= resolved.limits.maxJobMs, 'a bounded deadline is required');
+        requirePackJob(Number.isSafeInteger(deadlineAt) && deadlineAt > 0 && left <= resolved.limits.maxJobMs, 'a bounded deadline is required');
         return snapshot(request);
       } catch (error) { throw refused(error); }
     },

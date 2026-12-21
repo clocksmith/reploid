@@ -169,7 +169,7 @@ describe('durable signed Pack jobs on a Node server', () => {
   it('refuses a request it will not sign with 400 before anything is kept, and fails closed on an unknown ending', async () => {
     const { request, store, server } = await setup();
     const { host, executor } = server();
-    for (const bad of [{ ...request, advert: {} }, { ...request, limits: { ...request.limits, deadlineAt: Date.now() + 10 ** 9 } },
+    for (const bad of [{ ...request, advert: {} }, { ...request, limits: { ...request.limits, deadlineAt: Date.now() + 10 ** 9 } }, { ...request, limits: { ...request.limits, deadlineAt: 0 } },
       { ...request, consent: undefined }, { ...request, extra: 1 }]) {
       await expect(host.submit('caller-1', { requestId: 'bad', request: bad })).rejects.toMatchObject({ status: 400, code: 'JOB_REQUEST_INVALID' });
     }

@@ -28,6 +28,7 @@ export default defineConfig({
         'cuj-03-recovery-and-history.spec.js',
         'cuj-04-contribute.spec.js',
         'cuj-07-credits-and-settlement.spec.js',
+        'cuj-09-durable-jobs-handoff.spec.js',
       ],
   grep: process.env.REPLOID_UI_E2E_SPECS ? undefined : /@ui/,
   outputDir: '../test-results/ui',
