@@ -94,10 +94,11 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
    * Listens to one sending of a job. Every callback first checks that this listener is still the job's own on an open
    * host: a closed host, or one a later listener replaced, writes nothing.
    */
-  function watch(job, open) {
+  function watch(job, open, { fresh = false } = {}) {
     const prior = live.get(job.jobId);
     if (prior) { clearTimeout(prior.deadline); live.delete(job.jobId); prior.handle?.detach(); }
-    const entry = { handle: null, deadline: null };
+    // `fresh`: this process is sending the job for the first time; no earlier process sent it.
+    const entry = { handle: null, deadline: null, fresh };
     const current = () => !closed && live.get(job.jobId) === entry;
     live.set(job.jobId, entry);
     // A timer wakes at most every 24.8 days, and early after a clock step; it expires the job only once the clock agrees.
@@ -160,7 +161,7 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
         : { state: 'failed', reason: String(error?.message || 'The job failed').slice(0, 512), unresolved: true });
     }).catch(onError);
   }
-  const dispatch = job => watch(job, hooks => executor.dispatch(job.envelope, hooks));
+  const dispatch = (job, options) => watch(job, hooks => executor.dispatch(job.envelope, hooks), options);
   const withdraw = job => watch(job, hooks => executor.withdraw(job.envelope, hooks));
   /** Records that the job may have been sent, then sends it. A crash between the two still reads as possibly sent. */
   function send(job) {
@@ -169,7 +170,7 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
     if (running?.state !== 'running') return running;
     // The deadline may pass while the record is written; then nothing has gone out, and nothing will.
     if (lapsed(running)) return end(job.jobId, { state: 'expired', reason: 'The job reached its deadline before it was sent', sent: false, unresolved: false });
-    dispatch(running);
+    dispatch(running, { fresh: true });
     return store.get(job.jobId);
   }
 
@@ -238,7 +239,10 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
       if (cancelling?.state === 'cancelling' && lapsed(cancelling)) end(job.jobId, expiry);
       else if (cancelling?.state === 'cancelling') {
         const entry = live.get(job.jobId);
-        if (entry?.handle) {
+        // A first send whose job has not left this server yet (its connection still opening) is cancelled here.
+        if (entry?.fresh && entry.handle?.unsent?.() === true) {
+          end(job.jobId, { state: 'cancelled', sent: false, unresolved: false });
+        } else if (entry?.handle) {
           try { entry.handle.cancel(); } catch (error) { onError(error); }
         } else withdraw(cancelling);
       }

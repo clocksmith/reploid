@@ -116,7 +116,7 @@ try {
       "self/tool-runner.js",
       "self/core/response-parser.js",
       "shared/pool/p2p-transport.js",
-      "apps/poolday/pool/retry-policy.js",
+      "shared/pool/retry-policy.js",
       "self/receipt.js",
       "shared/identity.js",
       "self/core/improvement-episode.js",

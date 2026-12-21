@@ -4,7 +4,7 @@ import { createDopplerChoiceScoringAdapter } from '@reploid/engine-doppler';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
-import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
+import { createPackJobDataChannel } from '../../shared/pool/peer-pack-job-channel.js';
 import { createPackPeerJob } from '../../shared/pool/peer-pack-job.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
 import { createPackOperationRegistry, PACK_OPERATION_IMPLEMENTATIONS } from '../../shared/pool/pack-operation-adapters.js';

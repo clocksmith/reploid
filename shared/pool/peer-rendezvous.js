@@ -2,7 +2,7 @@
  * @fileoverview Peer-room rendezvous buses for Reploid browser peers.
  */
 
-import { verifyPeerMessage } from '../../../shared/pool/peer-protocol.js';
+import { verifyPeerMessage } from './peer-protocol.js';
 import { boundedRetryDelay, retryAfterMsFromError } from './retry-policy.js';
 
 export const PEER_ROOM_RELAY_VERSION = 'reploid_peer_room_relay/v1';
@@ -502,7 +502,8 @@ export function createSdkPeerRoomRelayBus({
         afterSequence: cursor.sequence,
         peerId: localPeerId || null
       }), pollTimeoutMs, 'peer-room relay poll timed out');
-      const messages = Array.isArray(result?.messages) ? result.messages : Array.isArray(result) ? result : [];
+      const listed = Array.isArray(result?.messages) ? result.messages : result;
+      const messages = Array.isArray(listed) ? listed : [];
       const relayTimestamps = messages
         .map((record) => Number(record?.createdAt || 0))
         .filter((createdAt) => Number.isFinite(createdAt) && createdAt > 0);

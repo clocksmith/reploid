@@ -2,7 +2,7 @@
 import { createChatWorkspace, createChatScheduler } from '../../packages/reploid/src/chat/index.js';
 import { createPeerPackSupplier, createPeerPackArtifactStore } from '../../shared/pool/peer-pack-custody.js';
 import { createPeerPackDataChannel } from '../../shared/pool/peer-pack-data-channel.js';
-import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
+import { createPackJobDataChannel } from '../../shared/pool/peer-pack-job-channel.js';
 import { openPeerPackCheckpoints } from '../../shared/infrastructure/pack-transfer-storage.js';
 import { createSigningKeyPair, exportPublicKey, sha256Hex } from '../../shared/pool/inference-receipt.js';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';

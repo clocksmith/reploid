@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest';
-import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
+import { createPackJobDataChannel } from '../../shared/pool/peer-pack-job-channel.js';
 import { channels } from '../helpers/memory-peer-network.js';
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));

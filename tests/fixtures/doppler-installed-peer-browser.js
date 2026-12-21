@@ -3,7 +3,7 @@ import * as api from 'dopplerx';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
 import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provider.js';
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
-import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
+import { createPackJobDataChannel } from '../../shared/pool/peer-pack-job-channel.js';
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';

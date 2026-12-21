@@ -68,13 +68,51 @@ export function normalizeNativeDrainEvents(channel) {
   add('close', dispose); add('error', dispose);
 }
 
-export function createNativeRtcAdapter(rtc) {
+const CONNECTION_HANDLERS = ['onicecandidate', 'ondatachannel', 'onconnectionstatechange', 'oniceconnectionstatechange',
+  'onicegatheringstatechange', 'onsignalingstatechange', 'onnegotiationneeded'];
+const CHANNEL_HANDLERS = ['onopen', 'onmessage', 'onerror', 'onclose', 'onbufferedamountlow'];
+export const NATIVE_CLOSE_DELAY_MS = 25;
+
+/**
+ * With `safeClose`, close() silences the connection's and its channels' handlers, closes the channels, and leaves the
+ * native close to a later macrotask: wrtc 0.10 was seen to end the process (exit 139) finalizing a channel closed in the
+ * same turn it opened. Its handlers stop at once.
+ */
+export function createNativeRtcAdapter(rtc, { safeClose = false } = {}) {
   class RTCPeerConnection extends rtc.RTCPeerConnection {
+    #channels = new Set();
+    #closing = false;
     constructor(...args) {
       super(...args);
-      this.addEventListener('datachannel', event => normalizeNativeDataChannel(event.channel));
+      this.addEventListener('datachannel', event => {
+        // A channel that arrives while the connection closes is closed with it.
+        if (this.#closing) {
+          for (const name of CHANNEL_HANDLERS) if (event.channel[name]) event.channel[name] = null;
+          try { event.channel.close(); } catch { /* already closed */ }
+          return;
+        }
+        this.#channels.add(event.channel);
+        normalizeNativeDataChannel(event.channel);
+      });
     }
-    createDataChannel(...args) { return normalizeNativeDataChannel(super.createDataChannel(...args)); }
+    createDataChannel(...args) {
+      const channel = normalizeNativeDataChannel(super.createDataChannel(...args));
+      this.#channels.add(channel);
+      return channel;
+    }
+    close() {
+      if (!safeClose) return super.close();
+      if (this.#closing) return undefined;
+      this.#closing = true;
+      for (const name of CONNECTION_HANDLERS) if (this[name]) this[name] = null;
+      for (const channel of this.#channels) {
+        for (const name of CHANNEL_HANDLERS) if (channel[name]) channel[name] = null;
+        try { channel.close(); } catch { /* already closed */ }
+      }
+      this.#channels.clear();
+      setTimeout(() => super.close(), NATIVE_CLOSE_DELAY_MS);
+      return undefined;
+    }
   }
   return { ...rtc, RTCPeerConnection };
 }

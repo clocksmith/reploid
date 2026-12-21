@@ -27,7 +27,7 @@ import {
 import {
   createInMemoryPeerRoomBusNetwork,
   createPeerRoomBusFactory
-} from '../../apps/poolday/pool/peer-rendezvous.js';
+} from '../../shared/pool/peer-rendezvous.js';
 
 const originalBroadcastChannel = globalThis.BroadcastChannel;
 

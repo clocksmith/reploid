@@ -4,7 +4,7 @@ import timing from '../config/peer-timing.json' with { type: 'json' };
 import { createP2PRequesterTransport } from "../../../shared/pool/p2p-transport.js";
 import {
   createBroadcastPeerRoomBus
-} from './peer-rendezvous.js';
+} from '../../../shared/pool/peer-rendezvous.js';
 import { P2P_PAYLOAD_TYPES, createP2PPayload, validateP2PPayload } from "./p2p-payload.js";
 import { buildPeerAssignmentPlan, buildPeerReceiptAgreement } from "./peer-control-plane.js";
 import { getPolicy } from '../../../shared/pool/config.js';

@@ -1,5 +1,5 @@
 import { DEFAULT_PEER_ROOM_ID } from '../pool/peer-room.js';
-import { createPeerRoomBusFactory } from '../pool/peer-rendezvous.js';
+import { createPeerRoomBusFactory } from '../../../shared/pool/peer-rendezvous.js';
 import { createPoolSdk } from '../../../shared/pool/sdk.js';
 import { LOCAL_DOPPLER_MODELS } from '../../../shared/config/doppler-local-models.js';
 import { isWorkOrderedModel } from '../../../shared/host/work-partition-plan.js';

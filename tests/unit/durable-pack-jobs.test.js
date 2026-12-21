@@ -70,8 +70,8 @@ async function setup(name = 'generate') {
   const store = await openJobStore(':memory:');
   const hosts = [];
   /** A server process: its own executor and host over the one store and bus, as after a restart. */
-  const server = () => {
-    const executor = createPackJobExecutor({ identity: serverIdentity, bus: serverBus, models: [f.model], registry,
+  const server = ({ connect = null } = {}) => {
+    const executor = createPackJobExecutor({ identity: serverIdentity, ...(connect ? { connect } : { bus: serverBus }), models: [f.model], registry,
       retryMs: 100, onError: error => errors.push(`requester: ${error.message}`) });
     const host = createDurableJobs({ store, executor, onError: error => errors.push(`host: ${error.message}`) });
     hosts.push(host);
@@ -80,7 +80,7 @@ async function setup(name = 'generate') {
   closers.push(async () => { for (const host of hosts) host.close(); for (const each of providers) await each.close(); store.close(); });
   /** The provider process restarts: the old one stops, a new one with the same key and journal holds nothing in memory. */
   const restartProvider = async () => { await providers.at(-1).close(); const next = startProvider(); providers.push(next); return next; };
-  return { f, registry, provider, request, store, server, responses, errors, serverIdentity, restartProvider, faults };
+  return { f, registry, provider, request, store, server, responses, errors, serverIdentity, restartProvider, faults, serverBus, providerIdentity };
 }
 
 /** Holds the provider after its first signed update, until the test lets it finish. */
@@ -257,5 +257,72 @@ describe('durable signed Pack jobs on a Node server', () => {
     await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'ending after the retried cancellation');
     expect(responses.filter(message => message.body.status === 'cancelled')).toHaveLength(1);
     expect(f.calls()).toBe(1);
+  });
+
+  it('opens one connection to each attempt\'s provider and closes it with the attempt', async () => {
+    const { request, server, serverBus, providerIdentity } = await setup();
+    const opened = [], closed = [];
+    const connect = async ({ providerId, assignment, signal }) => {
+      opened.push({ providerId, assignmentId: assignment?.assignmentId, signal: signal instanceof AbortSignal });
+      return { bus: serverBus, close: async () => { closed.push(providerId); } };
+    };
+    const { host } = server({ connect });
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'completed', 'completion');
+    await until(() => closed.length === 1, 'connection closed');
+    expect(opened).toEqual([{ providerId: providerIdentity.keyId, assignmentId: expect.any(String), signal: true }]);
+    expect(closed).toEqual([providerIdentity.keyId]);
+  });
+
+  it('refuses an executor given both a bus and a connector, or neither', async () => {
+    const { serverBus, serverIdentity, f, registry } = await setup();
+    expect(() => createPackJobExecutor({ identity: serverIdentity, bus: serverBus, connect: async () => ({}), models: [f.model], registry }))
+      .toThrow('a message bus or a provider connector is required, not both');
+    expect(() => createPackJobExecutor({ identity: serverIdentity, models: [f.model], registry })).toThrow('not both');
+  });
+
+  it('cancels here a fresh job cancelled while its connection opens: nothing is sent and nothing runs', async () => {
+    const { f, request, server, serverBus, responses } = await setup();
+    let open;
+    const opened = new Promise(resolve => { open = resolve; });
+    let entered;
+    const connecting = new Promise(resolve => { entered = resolve; });
+    const { host } = server({ connect: async () => { entered(); await opened; return { bus: serverBus, close: async () => {} }; } });
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await connecting;
+    await host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    const read = await host.read('caller-1', { jobId: submitted.jobId });
+    expect(read.state).toBe('cancelled');
+    expect(read.unresolved).not.toBe(true);
+    open();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(responses).toHaveLength(0);
+    expect(f.calls()).toBe(0);
+  });
+
+  it('cancels here a fresh job cancelled before its requester delivers it on the shared bus', async () => {
+    const { f, request, server, responses } = await setup();
+    const { host } = server();
+    const submitted = await host.submit('caller-1', { requestId: 'r1', request });
+    await host.cancel('caller-1', { jobId: submitted.jobId, attemptId: submitted.attemptId });
+    await until(async () => ['cancelled', 'cancelling'].includes((await host.read('caller-1', { jobId: submitted.jobId })).state), 'cancel');
+    await until(async () => (await host.read('caller-1', { jobId: submitted.jobId })).state === 'cancelled', 'ending', );
+    // Either it never left (nothing ran) or it had, and the provider's signed cancellation ended it.
+    expect(f.calls() === 0 ? responses.length : responses.at(-1).body.status).toBe(f.calls() === 0 ? 0 : 'cancelled');
+  });
+
+  it('settles a detached attempt as detached, not as a lost connection', async () => {
+    const { f, request, server, serverBus } = await setup();
+    const gate = holdAfterFirst(f);
+    closers.unshift(() => gate.resolve());
+    let closed = 0;
+    const { executor } = server({ connect: async () => ({ bus: serverBus, close: async () => { closed++; } }) });
+    const prepared = await executor.prepare({ request: executor.validate(request) });
+    const updates = [];
+    const handle = executor.dispatch(prepared.envelope, { onUpdate: update => updates.push(update) });
+    await until(() => updates.length === 1, 'first update');
+    handle.detach();
+    await expect(handle.settled).rejects.toMatchObject({ code: 'PACK_DETACHED' });
+    await until(() => closed === 1, 'connection closed');
   });
 });

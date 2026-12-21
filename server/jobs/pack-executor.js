@@ -1,6 +1,7 @@
 /**
- * The durable host's executor for signed Pack jobs. This server signs as the requester, sends over the bus it is given
- * and checks every ending offline against the job it signed. It composes the library's requester and episode verifier
+ * The durable host's executor for signed Pack jobs. This server signs as the requester, sends over the bus it is given,
+ * or over a connection it opens to each attempt's provider (`connect`), and checks every ending offline against the job
+ * it signed. It composes the library's requester and episode verifier
  * from the shared Pack checks; it loads no engine. The engine service, when given, rebuilds incremental streams; without
  * one, only formats that need none can run.
  *
@@ -24,10 +25,11 @@ const filled = value => isObject(value) && Object.keys(value).length > 0;
 const refused = error => Object.assign(new Error(String(error?.message || 'The Pack job request is invalid').slice(0, 512)),
   { status: 400, code: 'JOB_REQUEST_INVALID' });
 
-export function createPackJobExecutor({ identity, bus, models, registry = createPackOperationRegistry(), engineService = null,
+export function createPackJobExecutor({ identity, bus = null, connect = null, models, registry = createPackOperationRegistry(), engineService = null,
   policy = PACK_JOB_POLICY, retryMs, maxDeliveries, onError = () => {} }) {
   requirePackJob(typeof identity?.keyId === 'string' && identity.keyId.length > 0, 'a requester identity is required');
-  requirePackJob(typeof bus?.send === 'function' && typeof bus.subscribe === 'function', 'a message bus is required');
+  requirePackJob((typeof bus?.send === 'function' && typeof bus.subscribe === 'function') !== (typeof connect === 'function'),
+    'a message bus or a provider connector is required, not both');
   const ports = { assessPeerOperation, validateOperationReference, PACK_JOB_POLICY, resolvePackJobPolicy, PEER_MESSAGE_TYPES,
     createPackOperationRegistry, snapshot, assertPackOperationEvent, createPackOperationStream, hashEvidence, engineService,
     PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, createPackPeerJob, verifyPackPeerJob,
@@ -36,7 +38,7 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
   const { verifyPackPeerEpisode } = createPackEpisodeVerifier(ports);
   const resolved = resolvePackJobPolicy(policy);
   const pinned = snapshot(models);
-  const requester = () => createPackPeerRequester({ identity, bus, models: pinned, registry, policy,
+  const requester = on => createPackPeerRequester({ identity, bus: on, models: pinned, registry, policy,
     ...(retryMs === undefined ? {} : { retryMs }), ...(maxDeliveries === undefined ? {} : { maxDeliveries }), onError });
 
   /** What the host keeps of an ending: the verified output for the caller, and the signed messages that prove it. */
@@ -45,14 +47,32 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
     : { status: 'completed', result: { output: value.execution.output, receipt: value.execution.receipt, assessment: value.assessment },
       receipt: { acceptance: value.acceptance, updates: value.updates } };
 
+  /** The attempt's own connection to its provider, or the shared bus; a connection closes with its attempt. */
+  async function reach(job, signal) {
+    if (!connect) return { bus, close() {} };
+    const transport = await connect({ providerId: job.toPeerId, assignment: job.body.assignment, signal });
+    requirePackJob(typeof transport?.bus?.send === 'function' && typeof transport.bus.subscribe === 'function'
+      && typeof transport.close === 'function', 'a closable provider connection is required');
+    return transport;
+  }
+
   function open(envelope, { onUpdate, updates = [] } = {}, withdrawing) {
-    const client = requester(), { job, reference = null } = envelope;
+    const { job, reference = null } = envelope;
     const report = ({ index, hash, status }) => onUpdate?.({ index, hash, progress: { status } });
-    const withdraw = () => client.withdraw({ job, reference, onUpdate: report, updates: [...updates] });
-    let withdrawal = withdrawing ? withdraw() : null, done = false;
-    let current = withdrawal ?? client.runPrepared({ job, reference, kept: [...updates], onUpdate: report });
+    const lifetime = new AbortController();
+    let client = null, transport = null, withdrawal = null, wantWithdrawal = withdrawing, done = false;
+    const withdraw = () => {
+      withdrawal = client.withdraw({ job, reference, onUpdate: report, updates: [...updates] });
+      withdrawal.catch(() => {});
+      return withdrawal;
+    };
     const settled = (async () => {
       try {
+        transport = await reach(job, lifetime.signal);
+        lifetime.signal.throwIfAborted();
+        client = requester(transport.bus);
+        // A cancellation that came while the connection opened goes out as a withdrawal: an earlier process may have sent the job.
+        let current = wantWithdrawal ? withdraw() : client.runPrepared({ job, reference, kept: [...updates], onUpdate: report });
         for (;;) {
           try { return ending(await current); } catch (error) {
             // A live attempt that became a withdrawal hands its ending to the withdrawal.
@@ -60,15 +80,28 @@ export function createPackJobExecutor({ identity, bus, models, registry = create
             current = withdrawal;
           }
         }
-      } finally { done = true; client.close(); }
+      } finally { done = true; client?.close(); await transport?.close(); }
     })();
     return {
       settled,
-      detach() { if (!done) { done = true; client.detach(); client.close(); } },
+      /** True until the job can have left this server: its connection still opening, or its requester not yet delivering. */
+      unsent() {
+        if (done) return false;
+        if (!client) return true;
+        const state = client.getState();
+        return state.active && state.deliveries === 0;
+      },
+      detach() {
+        if (done) return;
+        done = true;
+        // The requester settles as detached before its connection closes under it.
+        client?.detach(); client?.close();
+        lifetime.abort(Object.assign(new Error('requester detached'), { code: 'PACK_DETACHED' }));
+      },
       cancel() {
-        if (done || withdrawal) return;
-        withdrawal = withdraw();
-        withdrawal.catch(() => {});
+        if (done || withdrawal || wantWithdrawal) return;
+        wantWithdrawal = true;
+        if (client) withdraw();
       }
     };
   }

@@ -7,7 +7,7 @@ import {
   createSdkPeerRoomRelayBus,
   parsePeerRoomInviteUrl,
   peerRoomMessageFromPeerId
-} from '../../apps/poolday/pool/peer-rendezvous.js';
+} from '../../shared/pool/peer-rendezvous.js';
 import { createSigningKeyPair, exportPublicKey } from '../../shared/pool/inference-receipt.js';
 import { createSignedPeerMessage, PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { memoryStorage } from '../helpers/memory-storage.js';

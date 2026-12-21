@@ -1,0 +1,38 @@
+/**
+ * How this Node server reaches a Pack job's provider: through a peer room, with a connection ticket it signs with its
+ * own requester key, over native WebRTC. The durable executor opens one connection per attempt (pack-executor.js).
+ */
+import config from '../../shared/pool/pool-config.json' with { type: 'json' };
+import { connectOperationProvider } from '../../shared/pool/operation-room-connect.js';
+import { createPackPeerConnection, verifyPackPeerMessage } from '../../shared/pool/peer-pack-job.js';
+import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
+import { createPeerRoomBusFactory } from '../../shared/pool/peer-rendezvous.js';
+import { createNativeRtcAdapter, NATIVE_CLOSE_DELAY_MS } from '../native-rtc-adapter.js';
+
+/**
+ * Room messages travel on `roomBusFactory`, or on the hosted relay `sdk` (shared/pool/sdk.js) reaches, as a page's do.
+ * `RTCPeerConnectionImpl` is native WebRTC, such as @roamhq/wrtc's.
+ */
+export function createProviderConnector({ identity, roomId, roomBusFactory = null, sdk = null, rtcConfig, RTCPeerConnectionImpl,
+  policy = config.operationNetwork, jobPolicy = config.peerJobs }) {
+  if (!roomBusFactory && sdk) roomBusFactory = createPeerRoomBusFactory({ sdk, relay: 'server' });
+  // Native WebRTC's channels are made standard here, at the host boundary: unset limits and drain events.
+  const NativePeerConnection = typeof RTCPeerConnectionImpl === 'function'
+    ? createNativeRtcAdapter({ RTCPeerConnection: RTCPeerConnectionImpl }, { safeClose: true }).RTCPeerConnection : RTCPeerConnectionImpl;
+  if (typeof identity?.keyId !== 'string' || typeof roomBusFactory !== 'function' || typeof RTCPeerConnectionImpl !== 'function'
+    || typeof roomId !== 'string' || !roomId) throw new TypeError('identity, room, room bus and native WebRTC are required');
+  const open = ({ providerId, assignment, signal }) => connectOperationProvider({ roomId, roomBusFactory, rtcConfig, policy,
+    // A durable attempt reconnects long after its advert, perhaps to a provider that restarted: ask for the current one.
+    providerId, assignment, signal, RTCPeerConnectionImpl: NativePeerConnection, currentAdvert: true,
+    verifyAdvert: advert => verifyPackPeerMessage(advert, { type: PEER_MESSAGE_TYPES.PROVIDER_ADVERT, sender: providerId, policy: jobPolicy }),
+    createTicket: ({ assignment: value }) => createPackPeerConnection({ assignment: value, policy: jobPolicy, identity }) });
+  // wrtc 0.10 ends the process (exit 139) when a connection is torn down in the turn its channel opened, as when a job is
+  // cancelled at once: once connected, the whole close waits one short macrotask. Nothing is sent meanwhile; the
+  // requester has already stopped.
+  return async options => {
+    const connection = await open(options);
+    let closing = null;
+    return { bus: connection.bus,
+      close: () => closing ??= new Promise(resolve => setTimeout(() => { connection.close(); resolve(); }, NATIVE_CLOSE_DELAY_MS)) };
+  };
+}

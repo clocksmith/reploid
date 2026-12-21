@@ -33,7 +33,7 @@ export const DEFAULT_PEER_ROOM_ID: string;
 export interface PeerRoomActivity { status: string; phase: string; roomId: string; [detail: string]: unknown }
 export interface PeerRoomOptions {
   roomId?: string;
-  roomBusFactory?: typeof import('./peer-rendezvous.js').createBroadcastPeerRoomBus;
+  roomBusFactory?: typeof import('../../../shared/pool/peer-rendezvous.js').createBroadcastPeerRoomBus;
   relayAckSigner?: ((message: unknown) => unknown | Promise<unknown>) | null;
   onActivity?: ((event: PeerRoomActivity) => void) | null;
   rtcConfigProvider?: ((...args: unknown[]) => RTCConfiguration | Promise<RTCConfiguration>) | null;

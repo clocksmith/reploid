@@ -1,8 +1,7 @@
 /** Complete operations reuse room rendezvous, signaling, transport and durable execution. */
 import config from '../../../shared/pool/pool-config.json' with { type: 'json' };
-import { createRoomSignaling, runPeerOperationJob, PEER_ROOM_VERSION } from './peer-room.js';
-import { createP2PTransport } from '../../../shared/pool/p2p-transport.js';
-import { createPackJobDataChannel } from './peer-pack-job-channel.js';
+import { runPeerOperationJob, PEER_ROOM_VERSION } from './peer-room.js';
+import { openOperationConnection as connection, connectOperationProvider } from '../../../shared/pool/operation-room-connect.js';
 import { createPackPeerProvider } from './peer-pack-provider.js';
 import { verifyPackPeerMessage, packPeerModel } from '../../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../../shared/pool/peer-protocol.js';
@@ -21,19 +20,6 @@ function settings(input) {
   assert(policy.maxConnections === 1, 'the complete-job provider supports one connection');
   return policy;
 }
-function connection({ channel, roomId, assignmentId, localPeerId, remotePeerId, initiator, rtcConfig, policy, install }) {
-  const signaling = createRoomSignaling({ roomId, sessionId: assignmentId, localPeerId, remotePeerId, sharedChannel: channel });
-  let bus;
-  const transport = createP2PTransport({ signaling, initiator, rtcConfig, dataChannelLabel: policy.dataChannelLabel,
-    dataChannelOptions: { ordered: true }, maxPendingRemoteIceCandidates: policy.maxPendingIce, pendingRemoteIceTtlMs: policy.pendingIceMs,
-    onDataChannel(dataChannel) {
-      const opened = () => { bus = createPackJobDataChannel({ channel: dataChannel, maxTransferBytes: policy.maxChannelBytes,
-        timeoutMs: policy.channelTimeoutMs }); install?.(bus); };
-      if (dataChannel.readyState === 'open') opened(); else dataChannel.addEventListener('open', opened, { once: true });
-    } });
-  return { transport, get bus() { return bus; }, close() { bus?.close(); transport.close(); signaling.close(); } };
-}
-
 export function createOperationRoomNetwork({ roomId, roomBusFactory, requesterClient, rtcConfig,
   policy: input = config.operationNetwork, jobPolicy = config.peerJobs }) {
   const policy = settings(input);
@@ -57,46 +43,16 @@ export function createOperationRoomNetwork({ roomId, roomBusFactory, requesterCl
     },
     run({ request, providerAdverts, signal, onPartial }) {
       return runPeerOperationJob({ requesterClient, request, providerAdverts, signal, onPartial, policy: jobPolicy,
-        connectTransport: async ({ providerId, assignment, signal }) => {
-          const channel = roomBusFactory({ roomId, role: 'requester', localPeerId: assignment.requesterId });
-          let peer, timer, handler, rejectAcknowledgement;
-          const close = () => { clearTimeout(timer); channel.removeEventListener('message', handler); signal.removeEventListener('abort', abort); peer?.close(); channel.close(); };
-          const abort = () => { rejectAcknowledgement?.(signal.reason); close(); };
-          signal.addEventListener('abort', abort, { once: true });
-          try {
-            const ticket = await requesterClient.createPeerOperationConnection({ assignment, policy: jobPolicy });
-            signal.throwIfAborted();
-            const acknowledged = new Promise((resolve, reject) => {
-              rejectAcknowledgement = reject;
-              timer = setTimeout(() => reject(new Error('Other computer did not connect')), policy.connectionMs);
-              handler = event => {
-                const message = event.data;
-                if (message?.roomId === roomId && message.type === 'peer-run-accepted'
-                  && message.body?.schema === 'reploid.peer.operation-ready/v1'
-                  && message.body.assignmentId === assignment.assignmentId && message.body.providerId === providerId) resolve();
-              };
-              channel.addEventListener('message', handler);
-            });
-            acknowledged.catch(() => {});
-            await post(channel, roomId, 'peer-run-request', { schema: 'reploid.peer.operation-connect/v1', requesterId: assignment.requesterId, ticket });
-            await acknowledged;
-            signal.throwIfAborted();
-            clearTimeout(timer);
-            peer = connection({ channel, roomId, assignmentId: assignment.assignmentId, localPeerId: assignment.requesterId,
-              remotePeerId: providerId, initiator: true, rtcConfig, policy });
-            await peer.transport.connect();
-            signal.throwIfAborted();
-            assert(peer.bus, 'operation channel did not open');
-            return { bus: peer.bus, close };
-          } catch (error) { close(); throw error; }
-        } });
+        connectTransport: ({ providerId, assignment, signal }) => connectOperationProvider({ roomId, roomBusFactory, rtcConfig,
+          policy, providerId, assignment, signal,
+          createTicket: ({ assignment: value }) => requesterClient.createPeerOperationConnection({ assignment: value, policy: jobPolicy }) }) });
     }
   });
 }
 
 /** Calling start is explicit provider participation. Discovery alone never enables execution. */
 export function createOperationRoomProvider({ roomId, roomBusFactory, identity, models, observeCapabilities, authorize,
-  adapterResolver = null, executor, rtcConfig, policy: input = config.operationNetwork, jobPolicy = config.peerJobs, onError = () => {} }) {
+  adapterResolver = null, executor, rtcConfig, journal, policy: input = config.operationNetwork, jobPolicy = config.peerJobs, onError = () => {} }) {
   const policy = settings(input);
   assert(typeof observeCapabilities === 'function' && typeof authorize === 'function', 'explicit observations and admission required');
   models = snapshot(models);
@@ -175,7 +131,9 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
       assert(closed, 'provider is already sharing'); closed = false;
       try {
       channel = roomBusFactory({ roomId, role: 'provider', localPeerId: identity.keyId });
-      provider = createPackPeerProvider({ identity, models, authorize, adapterResolver, executor, bus: hub, policy: jobPolicy, onError });
+      // The journal defaults to this page's IndexedDB; a host without one supplies its own.
+      provider = createPackPeerProvider({ identity, models, authorize, adapterResolver, executor, bus: hub, policy: jobPolicy, onError,
+        ...(journal ? { journal } : {}) });
       channel.addEventListener('message', handler);
       interval = setInterval(() => { void announce().catch(onError); }, policy.advertMs);
       await announce();

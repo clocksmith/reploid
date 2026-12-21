@@ -9,7 +9,7 @@
 import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { createProviderContributionSession } from '../provider-contribution-session.js';
 import { getPeerRoomId, getPeerRelayMode } from '../product-context.js';
-import { createPeerRoomInviteUrl } from '../../pool/peer-rendezvous.js';
+import { createPeerRoomInviteUrl } from '../../../../shared/pool/peer-rendezvous.js';
 import { LAUNCH_MODEL, getEnabledPoolModelContract } from '../../../../shared/pool/model-contract.js';
 import { readParticipationPreferences, writeParticipationPreferences } from '../../../../shared/pool/participation-profile.js';
 import { getContributionSnapshot, recordContributionReceipt, subscribeContributionState, updateContributionState } from '../../ui/pool-home/contribution-state.js';

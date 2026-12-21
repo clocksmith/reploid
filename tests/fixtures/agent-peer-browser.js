@@ -9,7 +9,7 @@ import { createPackPeerProvider } from '../../apps/poolday/pool/peer-pack-provid
 import { createPackPeerRequester } from '../../apps/poolday/pool/peer-pack-requester.js';
 import { createPackPeerJob } from '../../shared/pool/peer-pack-job.js';
 import { runPeerOperationJob, resumePeerOperationJob } from '../../apps/poolday/pool/peer-room.js';
-import { createPackJobDataChannel } from '../../apps/poolday/pool/peer-pack-job-channel.js';
+import { createPackJobDataChannel } from '../../shared/pool/peer-pack-job-channel.js';
 import { runPackOperation } from '../../apps/poolday/pool/pack-operation.js';
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
