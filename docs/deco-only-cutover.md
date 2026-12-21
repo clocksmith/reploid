@@ -105,3 +105,26 @@ traffic blocked, or every socket accounted for, on both machines.
 Separately, on one machine with outbound traffic limited to loopback, a
 requester process killed after a saved partial update and started again
 recovered the same job and attempt, with one provider run (2A's check).
+
+**Gate 3, 2026-12-21: passed on two owned computers.** On Reploid
+`11e678e0f` with the fixture's `submit` and `resume` roles (the provider
+with `REPLOID_PROVIDER_STATE`, the host with `REPLOID_HOST_STATE`, each job
+held 20 s after its first update, Gate 1's local coordinator and settings),
+each process was killed with SIGKILL after the first saved update and
+started again from its own state, three runs in each of four orders:
+
+| Order | Ending, each run | Signed receipt | Provider runs per job |
+| --- | --- | --- | --- |
+| provider killed and restarted, then the requester | failed: the provider stopped the job, settled | partial, failed | 1 |
+| requester killed, provider killed, requester resumes, provider back 3.6 s later | failed: the provider stopped the job, settled | partial, failed | 1 |
+| requester only | completed, output matches | partial, completed | 1 |
+| requester only, cancelled on resume | cancelled, settled | partial, cancelled | 1, stopped early |
+
+The restarted provider kept its identity, found the attempt in its journal,
+did not run it again, and answered with its signed record; the requester
+verified each ending before settling it. A cancellation took effect when
+the provider's held run stopped, about 20 s after the first update: it ends
+the job, it does not interrupt work already under way. Only host ICE
+candidates were gathered and the egress guard refused nothing. The restarted
+provider does not finish an interrupted job: its record ends it as failed,
+and the requester may submit again.

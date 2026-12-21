@@ -4,6 +4,15 @@
  *
  *   node tests/fixtures/durable-room-relay.js provider ROOM_ID          prints {"provider":ID} and serves until killed
  *   node tests/fixtures/durable-room-relay.js host ROOM_ID PROVIDER_ID  runs the journeys below, prints one JSON line
+ *   node tests/fixtures/durable-room-relay.js submit ROOM_ID PROVIDER_ID         with REPLOID_HOST_STATE: submits one job,
+ *                                                                                prints {"jobId","attemptId"} after its
+ *                                                                                first update and waits to be killed
+ *   node tests/fixtures/durable-room-relay.js resume ROOM_ID PROVIDER_ID JOB_ID [ATTEMPT_ID]
+ *                                    with REPLOID_HOST_STATE: reopens the jobs and prints the job's ending; given the
+ *                                    attempt id, it first cancels that attempt
+ *
+ * submit and resume let a caller kill either side mid-job (SIGKILL) and restart it, in either order, for the
+ * restart gate in docs/deco-only-cutover.md.
  *
  * Journeys: (1) a job completes; (2) the host restarts after the first update and the job still completes, once;
  * (3) a job is cancelled after its first update and ends on the provider's signed cancellation. The provider holds
@@ -17,6 +26,8 @@
  *   REPLOID_PROVIDER_STATE   provider only: an absolute folder for its identity and job journal
  *                            (server/jobs/provider-state.js), so a restarted provider is the same peer with its
  *                            attempts; without it the provider is new each start and keeps attempts in memory
+ *   REPLOID_PROVIDER_HOLD_MS provider only: how long each job is held after its first update (default 1500)
+ *   REPLOID_HOST_STATE       submit and resume: an absolute folder for the host's job store, kept between processes
  *   REPLOID_EGRESS_ONLY=1    refuse every fetch outside the relay base's origin, and every redirect; the report lists
  *                            refused requests. This guards fetch only, not other sockets: a run that claims no
  *                            public traffic also needs its sockets observed or blocked outside the process.
@@ -36,8 +47,11 @@ import { createPackOperationRegistry } from '../../shared/pool/pack-operation-ad
 import { createOperationRoomProvider } from '../../apps/poolday/pool/operation-room-network.js';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from './peer-pack-operation.js';
 
-const [role, roomId, providerId] = process.argv.slice(2);
-if (!['provider', 'host'].includes(role) || !roomId) throw new Error('usage: provider ROOM_ID | host ROOM_ID PROVIDER_ID');
+const [role, roomId, providerId, resumedJobId, cancelledAttemptId] = process.argv.slice(2);
+if (!['provider', 'host', 'submit', 'resume'].includes(role) || !roomId) {
+  throw new Error('usage: provider ROOM_ID | host ROOM_ID PROVIDER_ID | submit ROOM_ID PROVIDER_ID | resume ROOM_ID PROVIDER_ID JOB_ID');
+}
+if (['submit', 'resume'].includes(role) && !process.env.REPLOID_HOST_STATE) throw new Error(`${role} needs REPLOID_HOST_STATE`);
 const NativeRTC = wrtc.RTCPeerConnection ?? wrtc.default?.RTCPeerConnection;
 // Counts the ICE candidate types this process gathers: with no ICE servers only host candidates can appear.
 const candidates = {};
@@ -76,6 +90,7 @@ const until = async (check, label, ms = 60000) => {
 };
 
 if (role === 'provider') {
+  const HOLD_MS = Number(process.env.REPLOID_PROVIDER_HOLD_MS) || 1500;
   globalThis.RTCPeerConnection = createNativeRtcAdapter({ RTCPeerConnection: RTC }, { safeClose: true }).RTCPeerConnection;
   let executions = 0;
   const log = entry => console.error(JSON.stringify({ ...entry, at: new Date().toISOString() }));
@@ -84,7 +99,7 @@ if (role === 'provider') {
     let ended = 'stopped';
     log({ execution, event: 'started' });
     try {
-      yield events[0]; await new Promise(resolve => setTimeout(resolve, 1500)); yield* events.slice(1);
+      yield events[0]; await new Promise(resolve => setTimeout(resolve, HOLD_MS)); yield* events.slice(1);
       ended = 'completed';
     } finally { log({ execution, event: ended }); }
   })());
@@ -135,7 +150,9 @@ if (role === 'provider') {
   discovery.close();
   return advert;
   };
-  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-durable-relay-'));
+  const kept = role !== 'host';
+  const directory = kept ? process.env.REPLOID_HOST_STATE : await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-durable-relay-'));
+  if (kept) await fs.mkdir(directory, { recursive: true, mode: 0o700 });
   const errors = [];
   const room = { roomId, sdk, rtcConfig, RTCPeerConnectionImpl: RTC };
   const open = () => openDurablePackJobs({ directory, room, models: [f.model], registry, onError: error => errors.push(error.message) });
@@ -146,6 +163,32 @@ if (role === 'provider') {
   let durable = await open();
   const read = jobId => durable.jobs.read('caller-1', { jobId });
   const report = { roomId, providerId, journeys: {} };
+  const ending = async jobId => {
+    const end = await read(jobId);
+    return { state: end.state, reason: end.reason, unresolved: end.unresolved, outputMatches: JSON.stringify(end.result?.output) === JSON.stringify(f.output),
+      receiptStatuses: (end.receipt?.updates || []).map(update => update.body?.status), endingStatus: end.receipt?.update?.body?.status ?? null };
+  };
+  const terminal = ['completed', 'failed', 'expired', 'cancelled'];
+  if (role === 'submit') {
+    const job = await durable.jobs.submit('caller-1', await request('gate3-' + Date.now()));
+    await until(async () => (await read(job.jobId)).progress?.status === 'partial', 'first update');
+    console.log(JSON.stringify({ jobId: job.jobId, attemptId: job.attemptId, at: new Date().toISOString() }));
+    await new Promise(() => {}); // held until killed
+  }
+  if (role === 'resume') {
+    report.journeys.resume = null;
+    try {
+      if (cancelledAttemptId) await durable.jobs.cancel('caller-1', { jobId: resumedJobId, attemptId: cancelledAttemptId });
+      await until(async () => terminal.includes((await read(resumedJobId)).state), 'ending after restart', 110000);
+      report.journeys.resume = { jobId: resumedJobId, ...(await ending(resumedJobId)), ms: Date.now() - started };
+    } catch (error) {
+      report.journeys.resume = { jobId: resumedJobId, error: error.message, ...(await ending(resumedJobId)) };
+    }
+    durable.close();
+    report.errors = errors; report.refusedRequests = refused; report.candidates = candidates;
+    console.log(JSON.stringify(report));
+    process.exit(0);
+  }
   const ids = {};
   const timed = async (name, run) => { const t = Date.now(); const result = await run(); report.journeys[name] = { ...ids[name], ...result, ms: Date.now() - t }; };
   try {
