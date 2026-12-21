@@ -22,7 +22,7 @@ function closure(entry) {
 
 // The hosted ledger: the coordinator, its credit journal, placement and self-serve enrollment.
 // credit-shares.js and adapter-fee.js are shared verification arithmetic that the host also uses.
-const LEDGER = /^server\/fleet\/(service|credits|credit-evidence|credit-migration|credit-recovery|credit-statement|placement|self-serve[a-z-]*|invites|migrate-account-key|ledger-edge-worker)\.js$/;
+const LEDGER = /^server\/fleet\/(service|credits|credit-evidence|credit-migration|credit-recovery|credit-statement|placement|self-serve[a-z-]*|invites|migrate-account-key|ledger-edge-worker|ledger-edge-entry)\.js$/;
 
 describe('the Node host and the hosted ledger', () => {
   it.each(['server/fleet/native-host.js', 'server/fleet/join.js', 'server/native-node.js'])('%s loads no ledger file', entry => {

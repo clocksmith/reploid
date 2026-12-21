@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { handleSiteRequest } from '../../server/cloudflare/web/index.js';
+import { handleSiteRequest } from '../../server/cloudflare/web/site.js';
 
 const SITE = 'https://site.example';
 const FILES = { '/index.html': 'home', '/zero/index.html': 'zero', '/design.html': 'design', '/browse.html': 'browse', '/404.html': 'missing' };

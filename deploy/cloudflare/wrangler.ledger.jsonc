@@ -4,7 +4,7 @@
   // It is its own Worker: it shares nothing with reploid-fleet-api (different tunnel, VPC service and name).
   "name": "reploid-ledger",
   "account_id": "a83dfba998fd42d3dab5dc607e7c6b60",
-  "main": "../../server/fleet/ledger-edge-worker.js",
+  "main": "../../server/fleet/ledger-edge-entry.js",
   "compatibility_date": "2026-09-26",
   "workers_dev": true,
   "preview_urls": false,
