@@ -155,6 +155,9 @@ run stopped there without completing. That shows an early stop on the
 synthetic session only. Cancelling real GPU work, and how long its work
 drains after a signed cancellation, is still open; a withdrawal from a
 restarted provider's journal is covered by unit tests, not by a run here.
+Only host ICE candidates were gathered, here and in Gate 2 below, and the egress guard
+refused nothing. A restarted provider does not finish an interrupted job:
+its record ends it as failed, and the requester may submit again.
 
 **Gate 2, 2026-12-21: the provider-hosted part passed on two owned
 computers, with the synthetic Pack session.** On Reploid `1e6f98592` with
@@ -182,7 +185,4 @@ fixture saves the contact it is given, then reads the job's first advert
 at that relay and room; only resume relies on the stored contact alone),
 signaling with no room at all, a real
 fleet with both clouds and the public internet blocked, and Gate 1's
-strict isolation. Only host ICE
-candidates were gathered and the egress guard refused nothing. The restarted
-provider does not finish an interrupted job: its record ends it as failed,
-and the requester may submit again.
+strict isolation.
