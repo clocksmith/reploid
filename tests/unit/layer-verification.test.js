@@ -1,6 +1,7 @@
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { createDeepImportCounter, findDeepImportViolations } from '../../scripts/deep-library-imports.js';
+import { SERVER_LIBRARY_BOUNDARY } from '../../scripts/server-library-imports.js';
 import {
   classifyLayer,
   extractModuleSpecifiers,
@@ -127,11 +128,18 @@ describe('layer verification', () => {
   });
 
   it.each(['../packages/reploid/src/chat/index.js', '../packages/reploid/src/mesh/index.js',
-    '../packages/reploid/src/contracts/partition.js', '../packages/reploid/src/artifacts/signatures.js',
-    '../packages/reploid/src/chat/execution-policy.js'])(
-    'allows the hosted library contract %s', target => {
+    '../packages/reploid/src/execution/index.js', '../packages/reploid/src/artifacts/index.js'])(
+    'allows the published library entry %s', target => {
       expect(findLayerViolations({ repoRoot, sourcePath: path.join(repoRoot, 'server/entry.js'),
         source: `export * from '${target}';` })).toEqual([]);
+    });
+
+  // The server has no private library modules of its own: each of these is reached through a published entry.
+  it.each(['../packages/reploid/src/contracts/partition.js', '../packages/reploid/src/artifacts/signatures.js',
+    '../packages/reploid/src/chat/execution-policy.js'])(
+    'refuses the unpublished library module %s', target => {
+      expect(findLayerViolations({ repoRoot, sourcePath: path.join(repoRoot, 'server/entry.js'),
+        source: `export * from '${target}';` })).toEqual([expect.objectContaining({ reason: SERVER_LIBRARY_BOUNDARY })]);
     });
 
   it('parses real edges without interpreting comments or strings as imports', () => {
