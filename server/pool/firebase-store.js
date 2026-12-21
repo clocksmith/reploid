@@ -66,7 +66,11 @@ const stripUndefined = (value) => {
   );
 };
 
-export function createFirestorePoolStore({ firestore, collectionPrefix = '', kind = 'firestore' } = {}) {
+/**
+ * `relaySequenceFloor`, when given, returns the lowest relay sequence the next room message may take (see
+ * server/cloudflare/api/peer-room-routing.js); without it a room's sequences count from 1.
+ */
+export function createFirestorePoolStore({ firestore, collectionPrefix = '', kind = 'firestore', relaySequenceFloor = null } = {}) {
   if (!firestore?.collection) {
     throw new Error('Firestore instance with collection() is required');
   }
@@ -549,7 +553,7 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         const prior = resolveIdempotentRelay(existing.exists ? existing.data() : null, message, 'peer room relay');
         if (prior) return prior;
         const sequenceSnapshot = await transaction.get(sequenceRef);
-        const relaySequence = Number(sequenceSnapshot.data()?.nextSequence || 0) + 1;
+        const relaySequence = Math.max(Number(sequenceSnapshot.data()?.nextSequence || 0) + 1, relaySequenceFloor?.() ?? 0);
         const saved = createPeerRoomRelayRecord(message, { roomId: resolvedRoomId, relayId, relaySequence, now: Date.now(), receivedAt: nowIso() });
         transaction.set(messageRef, stripUndefined(saved));
         transaction.set(sequenceRef, {
@@ -594,6 +598,28 @@ export function createFirestorePoolStore({ firestore, collectionPrefix = '', kin
         return true;
       });
       return attachRelayPage(messages, scanned.length ? cursorForRelayRecord(scanned.at(-1), 'relayId') : null);
+    },
+    /** One room's unexpired messages and its last sequence, for handing the room to another store. */
+    async exportPeerRoom(roomId) {
+      const resolvedRoomId = String(roomId || '').trim();
+      const snapshot = await collection(COLLECTIONS.peerRoomMessages).where('roomId', '==', resolvedRoomId)
+        .orderBy('relaySequence', 'asc').get();
+      const messages = snapshot.docs.map((entry) => entry.data())
+        .filter((message) => !message.expiresAt || toEpochMs(message.expiresAt) >= Date.now());
+      return { roomId: resolvedRoomId, nextSequence: Number((await readDoc(COLLECTIONS.peerRoomRelaySequences, resolvedRoomId))?.nextSequence || 0), messages };
+    },
+    /** Takes over a room exported by another store, only if this store has not sequenced the room yet. */
+    async importPeerRoom(roomId, { nextSequence = 0, messages = [] } = {}) {
+      const resolvedRoomId = String(roomId || '').trim();
+      const sequenceRef = doc(COLLECTIONS.peerRoomRelaySequences, resolvedRoomId);
+      return firestore.runTransaction(async (transaction) => {
+        if ((await transaction.get(sequenceRef)).exists) return 0;
+        const kept = messages.filter((message) => message?.roomId === resolvedRoomId && typeof message.relayId === 'string');
+        for (const message of kept) transaction.set(doc(COLLECTIONS.peerRoomMessages, `${resolvedRoomId}_${message.relayId}`), message);
+        const last = Math.max(Number(nextSequence) || 0, ...kept.map((message) => Number(message.relaySequence) || 0));
+        transaction.set(sequenceRef, { roomId: resolvedRoomId, nextSequence: last, updatedAt: nowIso() });
+        return kept.length;
+      });
     },
     async listPeerRooms({ limit = 50 } = {}) {
       const messages = await listDocs(COLLECTIONS.peerRoomMessages);

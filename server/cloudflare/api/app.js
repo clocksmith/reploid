@@ -31,7 +31,18 @@ import { bearerToken } from '../../pool/http-admission.js';
  * `firestore` is the coordinator's document store (sqlite-firestore.js); `env` holds the Worker vars
  * and secrets. `rtcConfig(req)` answers /pool/rtc-config from the one TURN issuer (reploid-swarm).
  */
-export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rtcConfig = null, verifyIdToken = null }) {
+/** JSON 404 and errors, the same shape as Express's default without a stack trace. */
+export function installJsonErrors(app, event) {
+  app.use((req, res) => res.status(404).json({ error: 'Not found' }));
+  app.use((error, req, res, next) => {
+    if (res.headersSent) return next(error);
+    const status = Number(error?.status || error?.statusCode) || 500;
+    console.error(JSON.stringify({ event, path: req.path, status }));
+    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: status < 500 ? String(error.message || 'Bad request') : 'Internal error' });
+  });
+}
+
+export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rtcConfig = null, verifyIdToken = null, relaySequenceFloor = null }) {
   const projectId = env.FIREBASE_PROJECT_ID;
   const verifyAuthToken = verifyIdToken || createFirebaseIdTokenVerifier(projectId);
   const app = express();
@@ -57,7 +68,7 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
 
   if (rtcConfig) app.get('/pool/rtc-config', (req, res, next) => rtcConfig(req, res).catch(next));
   app.use('/pool', createPoolRouter({
-    store: createFirestorePoolStore({ firestore, collectionPrefix: env.POOL_FIRESTORE_PREFIX || '', kind: 'durable-object-sqlite' }),
+    store: createFirestorePoolStore({ firestore, collectionPrefix: env.POOL_FIRESTORE_PREFIX || '', kind: 'durable-object-sqlite', relaySequenceFloor }),
     verifyAuthToken,
     requireAuth: true,
     allowUnauthenticatedLocal: false,
@@ -91,13 +102,6 @@ export function createCoordinatorApp({ firestore, env, runtimeBundleIdentity, rt
   app.get('/api/health', (req, res) => res.json({ status: 'ok', providers: ['ollama', 'vllm'], primaryProvider: 'ollama',
     ollama: { status: 'unknown', endpoint: 'http://localhost:11434' }, ollamaStatus: 'unknown', timestamp: new Date().toISOString() }));
 
-  app.use((req, res) => res.status(404).json({ error: 'Not found' }));
-  // Same shape as Express's default, without a stack trace.
-  app.use((error, req, res, next) => {
-    if (res.headersSent) return next(error);
-    const status = Number(error?.status || error?.statusCode) || 500;
-    console.error(JSON.stringify({ event: 'coordinator-route-failed', path: req.path, status }));
-    return res.status(status >= 400 && status < 600 ? status : 500).json({ error: status < 500 ? String(error.message || 'Bad request') : 'Internal error' });
-  });
+  installJsonErrors(app, 'coordinator-route-failed');
   return app;
 }

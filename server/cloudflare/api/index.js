@@ -7,7 +7,8 @@
  * writer, like Cloud Run's one instance), so the store's transactions and the in-process rate limits
  * keep the meaning they have on Cloud Run. Each peer room's relay (`/pool/peer/rooms/<room>/messages|summary`) goes
  * instead to a Durable Object of its own (PeerRoom), so rooms do not share one object's reads and load; without that
- * binding they stay on the coordinator.
+ * binding they stay on the coordinator. Relay sequences in both start at the time (peer-room-routing.js), so a client
+ * keeps its cursor when its room moves between them.
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { createServer } from 'node:http';
@@ -16,7 +17,8 @@ import { httpServerHandler } from 'cloudflare:node';
 import hostedApi from '../../../shared/config/hosted-api.json';
 import { allowsSwarmOrigin as allowsHostedOrigin } from '../../swarm-protocol.js';
 import { createSqliteFirestore } from './sqlite-firestore.js';
-import { createCoordinatorApp } from './app.js';
+import { createCoordinatorApp, installJsonErrors } from './app.js';
+import { createPruneSchedule, peerRoomOf, relaySequenceFloor, targetOf } from './peer-room-routing.js';
 import express from 'express';
 import { createPeerRoomRouter } from '../../pool/routes.js';
 import { createFirestorePoolStore } from '../../pool/firebase-store.js';
@@ -32,8 +34,6 @@ const PRUNE_EVERY_MS = 10 * 60 * 1000;
 // Polled by room many times a second: read each poll's new messages from an index, not the whole collection.
 const INDEXES = { peer_room_messages: [['roomId', 'relaySequence'], ['roomId', 'createdAt']] };
 
-// One room's relay routes; the room id is one path segment.
-const PEER_ROOM_ROUTE = /^\/pool\/peer\/rooms\/([^/]+)\/(?:messages|summary)$/;
 const routed = (pathname) => ROUTE_PREFIXES.some((prefix) => pathname === prefix.replace(/\/$/, '') || pathname.startsWith(prefix));
 
 function corsHeaders(origin) {
@@ -58,11 +58,10 @@ export default {
     const headers = new Headers(request.headers);
     headers.set('X-Forwarded-For', request.headers.get('CF-Connecting-IP') || '0.0.0.0');
     const forwarded = new Request(request, { headers });
+    const target = targetOf(url.pathname, env);
+    if (target.error) return Response.json({ error: target.error }, { status: 400, headers: cors });
     try {
-      const room = PEER_ROOM_ROUTE.exec(url.pathname)?.[1];
-      // A room's relay is that room's own object when the binding exists; otherwise the coordinator serves it.
-      const target = room && env.PEER_ROOMS ? env.PEER_ROOMS.getByName(`room:${decodeURIComponent(room)}`) : env.COORDINATOR.getByName('coordinator');
-      const response = await target.fetch(forwarded);
+      const response = await target.stub.fetch(forwarded);
       const out = new Response(response.body, response);
       // The Worker owns CORS for responses from the coordinator.
       for (const name of ['Access-Control-Allow-Origin', 'Access-Control-Allow-Credentials', 'Access-Control-Allow-Methods', 'Access-Control-Allow-Headers']) out.headers.delete(name);
@@ -87,7 +86,7 @@ export class ReploidCoordinator extends DurableObject {
     this.firestore = createSqliteFirestore({ sql: ctx.storage.sql, atomically: (fn) => ctx.storage.transactionSync(fn),
       indexes: INDEXES });
     this.app = createCoordinatorApp({
-      firestore: this.firestore, env,
+      firestore: this.firestore, env, relaySequenceFloor: relaySequenceFloor(),
       runtimeBundleIdentity: { schema: 'poolday.coordinator_runtime_bundle/v1', runtimeBundleHash: env.REPLOID_RUNTIME_BUNDLE_HASH || null, files: [] },
       rtcConfig: (req, res) => this.rtcConfig(req, res)
     });
@@ -109,6 +108,12 @@ export class ReploidCoordinator extends DurableObject {
     return res.status(upstream.status).type('application/json').send(await upstream.text());
   }
 
+  /** A room's unexpired messages and last sequence, for the room's own object to take over (PeerRoom). */
+  exportPeerRoom(roomId) {
+    return createFirestorePoolStore({ firestore: this.firestore, collectionPrefix: this.env.POOL_FIRESTORE_PREFIX || '', kind: 'durable-object-sqlite' })
+      .exportPeerRoom(roomId);
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
     if (url.pathname.startsWith('/admin/')) return handleMigration(request, this.env, this.firestore);
@@ -126,33 +131,62 @@ export class ReploidCoordinator extends DurableObject {
 
 /**
  * One peer room's relay: the peer-room routes alone (server/pool/routes.js createPeerRoomRouter), behind the pool's
- * rate limit and admission, over this room's own SQLite store. Room messages expire as on the coordinator. Rate
- * limits count per room here, not across rooms.
+ * rate limit and admission, over this room's own SQLite store. Room messages expire as on the coordinator; the alarm
+ * runs only while records remain. Rate limits count per room here, not across rooms.
+ *
+ * Until PEER_ROOMS_DRAIN_UNTIL (an ISO time, set for a rollout), a room's object first takes over the room's
+ * unexpired messages from the coordinator, so clients polling through the switch miss none. If the coordinator
+ * cannot answer, the room starts empty rather than waiting: sequences still start above every old cursor.
  */
 export class PeerRoom extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
     this.firestore = createSqliteFirestore({ sql: ctx.storage.sql, atomically: (fn) => ctx.storage.transactionSync(fn), indexes: INDEXES });
+    this.store = createFirestorePoolStore({ firestore: this.firestore, collectionPrefix: env.POOL_FIRESTORE_PREFIX || '',
+      kind: 'durable-object-sqlite', relaySequenceFloor: relaySequenceFloor() });
     this.app = express();
     this.app.set('trust proxy', 1);
     this.app.disable('x-powered-by');
     this.app.use(express.json({ limit: env.POOL_JSON_LIMIT || '512kb' }));
-    this.app.use('/pool', createPeerRoomRouter({
-      store: createFirestorePoolStore({ firestore: this.firestore, collectionPrefix: env.POOL_FIRESTORE_PREFIX || '', kind: 'durable-object-sqlite' })
-    }));
-    ctx.blockConcurrencyWhile(async () => {
-      if (!await ctx.storage.getAlarm()) await ctx.storage.setAlarm(Date.now() + PRUNE_EVERY_MS);
-    });
+    this.app.use('/pool', createPeerRoomRouter({ store: this.store }));
+    installJsonErrors(this.app, 'peer-room-route-failed');
+    this.schedule = createPruneSchedule({ storage: ctx.storage, everyMs: PRUNE_EVERY_MS,
+      remaining: async () => { for (const [collection] of PRUNE) if (!(await this.firestore.collection(collection).limit(1).get()).empty) return true; return false; } });
+  }
+
+  // Once for each room object, and only during a rollout's drain window.
+  takeOver(roomId) {
+    this.handover ??= (async () => {
+      const until = Date.parse(this.env.PEER_ROOMS_DRAIN_UNTIL || '');
+      if (!(Date.now() < until) || await this.ctx.storage.get('handover')) return;
+      try {
+        const imported = await this.store.importPeerRoom(roomId, await this.env.COORDINATOR.getByName('coordinator').exportPeerRoom(roomId));
+        console.log(JSON.stringify({ event: 'peer-room-taken-over', imported }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: 'peer-room-takeover-failed', error: String(error?.message || error) }));
+      }
+      await this.ctx.storage.put('handover', new Date().toISOString());
+    })();
+    return this.handover;
   }
 
   async fetch(request) {
-    if (!PEER_ROOM_ROUTE.test(new URL(request.url).pathname)) return Response.json({ error: 'Not found' }, { status: 404 });
-    return currentApp.run(this.app, () => listener.fetch(request, this.env, this.ctx));
+    const room = peerRoomOf(new URL(request.url).pathname);
+    if (!room) return Response.json({ error: 'Not found' }, { status: 404 });
+    if (room.error) return Response.json({ error: room.error }, { status: 400 });
+    await this.takeOver(room.roomId);
+    try {
+      return await currentApp.run(this.app, () => listener.fetch(request, this.env, this.ctx));
+    } finally {
+      // Every request may write: a message, or a rate-limit count.
+      await this.schedule.touch();
+    }
   }
 
   async alarm() {
-    const now = new Date().toISOString();
-    for (const [collection, field] of PRUNE) await this.firestore.pruneBefore(collection, field, now);
-    await this.ctx.storage.setAlarm(Date.now() + PRUNE_EVERY_MS);
+    await this.schedule.fired(async () => {
+      const now = new Date().toISOString();
+      for (const [collection, field] of PRUNE) await this.firestore.pruneBefore(collection, field, now);
+    });
   }
 }

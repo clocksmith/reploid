@@ -124,3 +124,64 @@ it('delivers only the signed R2 object version before expiry', async () => {
   const check = await (await fromPage('/pool/deployment/check')).json();
   expect(check.store.adapterDelivery).toEqual({ configured: true, provider: 'r2-version-pinned' });
 });
+
+const roomMessage = (roomId, relayId) => ({ method: 'POST', headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ peerRoomVersion: 'reploid_peer_room/v1', roomId, type: 'provider-advert', fromPeerId: 'peer-a', relayId, body: { n: relayId } }) });
+const relayed = async (path) => (await (await fromPage(path)).json()).messages.map(record => record.relayId);
+const documents = (stub, parent) => runInDurableObject(stub, obj => obj.firestore.inventory().find(row => row.parent === parent)?.count ?? 0);
+
+it('serves each room from its own object, for every form of the room route, and never from the coordinator', async () => {
+  expect((await fromPage('/pool/peer/rooms/w-own/messages', roomMessage('w-own', 'one'))).status).toBe(201);
+  for (const path of ['/pool/peer/rooms/w-own/messages', '/pool/peer/rooms/w-own/messages/', '/pool/peer/rooms/w-own/MESSAGES']) {
+    expect(await relayed(path), path).toEqual(['one']);
+  }
+  expect((await (await fromPage('/pool/peer/rooms/w-own/summary/')).json()).typeCounts).toEqual({ 'provider-advert': 1 });
+  expect(await documents(env.PEER_ROOMS.getByName('room:w-own'), 'peer_room_messages')).toBe(1);
+  expect(await relayed('/pool/peer/rooms/w-other/messages')).toEqual([]);
+  const coordinatorRooms = await runInDurableObject(env.COORDINATOR.getByName('coordinator'),
+    obj => obj.firestore.collection('peer_room_messages').where('roomId', '==', 'w-own').get());
+  expect(coordinatorRooms.empty).toBe(true);
+});
+
+it('refuses room ids no store could hold, and answers errors as JSON', async () => {
+  for (const room of ['%E0%A4%A', 'a%2Fb', '..%2Ffoo', '%20foo%20']) {
+    const response = await fromPage(`/pool/peer/rooms/${room}/messages`, roomMessage('x', 'r'));
+    expect(response.status, room).toBe(400);
+    expect(await response.json(), room).toEqual({ error: 'Invalid room id' });
+    expect(response.headers.get('Access-Control-Allow-Origin'), room).toBe('https://replo.id');
+  }
+  const summaryPost = await fromPage('/pool/peer/rooms/w-json/summary', roomMessage('w-json', 'r'));
+  expect([summaryPost.status, await summaryPost.json()]).toEqual([404, { error: 'Not found' }]);
+  const badJson = await fromPage('/pool/peer/rooms/w-json/messages', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{' });
+  expect(badJson.status).toBe(400);
+  expect(badJson.headers.get('Content-Type')).toMatch(/application\/json/);
+});
+
+it('stops a room object\'s alarm once its records are gone, and starts it again on the next request', async () => {
+  const stub = env.PEER_ROOMS.getByName('room:w-alarm');
+  expect((await fromPage('/pool/peer/rooms/w-alarm/messages', roomMessage('w-alarm', 'a'))).status).toBe(201);
+  // The message is still live: pruning keeps the alarm.
+  expect(await runDurableObjectAlarm(stub)).toBe(true);
+  expect(await runDurableObjectAlarm(stub)).toBe(true);
+  await runInDurableObject(stub, async obj => {
+    for (const [collection] of [['rate_limits'], ['peer_room_messages']]) await obj.firestore.pruneBefore(collection, 'expiresAt', '2999-01-01T00:00:00.000Z');
+  });
+  expect(await runDurableObjectAlarm(stub)).toBe(true);
+  expect(await runDurableObjectAlarm(stub)).toBe(false);
+  // Warm instance, later request: armed again.
+  expect(await relayed('/pool/peer/rooms/w-alarm/messages')).toEqual([]);
+  expect(await runDurableObjectAlarm(stub)).toBe(true);
+});
+
+it('takes over a room\'s pending messages from the coordinator during a rollout, keeping their order and cursors', async () => {
+  const coordinator = env.COORDINATOR.getByName('coordinator');
+  for (const relayId of ['c1', 'c2']) {
+    const response = await coordinator.fetch('https://coordinator.test/pool/peer/rooms/w-take/messages', roomMessage('w-take', relayId));
+    expect(response.status).toBe(201);
+  }
+  const before = (await (await coordinator.fetch('https://coordinator.test/pool/peer/rooms/w-take/messages')).json()).messages;
+  // A client that has read c1 keeps polling with c1's cursor after the switch.
+  const cursor = before[0].relaySequence;
+  expect((await fromPage('/pool/peer/rooms/w-take/messages', roomMessage('w-take', 'r3'))).status).toBe(201);
+  expect(await relayed(`/pool/peer/rooms/w-take/messages?afterSequence=${cursor}`)).toEqual(['c2', 'r3']);
+});
