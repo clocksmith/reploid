@@ -35,8 +35,10 @@ const PRUNE_EVERY_MS = 10 * 60 * 1000;
 // A room's object waits this long for the coordinator's copy of the room, well inside the relay clients' 5 s
 // request timeout (shared/pool/peer-rendezvous.js), then goes on without it.
 const TAKEOVER_TIMEOUT_MS = 1500;
-// Push-hint sockets one room accepts; each hibernates while idle. Beyond it, clients poll.
+// Push-hint sockets one room accepts, and one address may hold there; each hibernates while idle. Beyond them,
+// clients poll.
 const MAX_ROOM_SOCKETS = 64;
+const MAX_ROOM_SOCKETS_PER_ADDRESS = 8;
 // Polled by room many times a second: read each poll's new messages from an index, not the whole collection.
 const INDEXES = { peer_room_messages: [['roomId', 'relaySequence'], ['roomId', 'createdAt']] };
 
@@ -206,9 +208,13 @@ export class PeerRoom extends DurableObject {
     if (request.method !== 'GET' || request.headers.get('Upgrade')?.toLowerCase() !== 'websocket') {
       return Response.json({ error: 'WebSocket required' }, { status: 426 });
     }
-    if (this.ctx.getWebSockets().length >= MAX_ROOM_SOCKETS) return Response.json({ error: 'Room socket capacity reached' }, { status: 429 });
+    // The Worker sets X-Forwarded-For to the connecting address; the tag keeps the count through hibernation.
+    const address = `address:${request.headers.get('X-Forwarded-For') || '0.0.0.0'}`;
+    if (this.ctx.getWebSockets().length >= MAX_ROOM_SOCKETS || this.ctx.getWebSockets(address).length >= MAX_ROOM_SOCKETS_PER_ADDRESS) {
+      return Response.json({ error: 'Room socket capacity reached' }, { status: 429 });
+    }
     const [client, server] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(server);
+    this.ctx.acceptWebSocket(server, [address]);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -222,7 +228,9 @@ export class PeerRoom extends DurableObject {
 
   // Clients send nothing: anything they send closes their socket, so a socket never runs the room on demand.
   webSocketMessage(socket) { socket.close(1003, 'This socket only sends'); }
-  webSocketClose(socket, code) { try { socket.close(code === 1005 ? 1000 : code); } catch { /* already closed */ } }
+  // Answer a close with a code a server may send, and release an errored socket's place.
+  webSocketClose(socket, code) { try { socket.close(code === 1000 || (code >= 3000 && code <= 4999) ? code : 1000); } catch { /* already closed */ } }
+  webSocketError(socket) { try { socket.close(1011); } catch { /* already closed */ } }
 
   async alarm() {
     await this.schedule.fired(async () => {

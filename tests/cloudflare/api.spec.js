@@ -258,3 +258,31 @@ it('pushes a hint on a room socket for each new message, and nothing else', asyn
   expect([plain.status, await plain.json()]).toEqual([426, { error: 'WebSocket required' }]);
   expect((await fromPage('/pool/peer/rooms/a%2Fb/socket', { headers: { Upgrade: 'websocket' } })).status).toBe(400);
 });
+
+it('limits room sockets per address and per room, and refuses other origins', async () => {
+  const open = (room, address, origin = 'https://replo.id') => api(`/pool/peer/rooms/${room}/socket`,
+    { headers: { Upgrade: 'websocket', Origin: origin, 'CF-Connecting-IP': address } });
+  const held = [];
+  for (let i = 0; i < 8; i += 1) {
+    const response = await open('w-cap', '198.51.100.1');
+    expect(response.status).toBe(101);
+    response.webSocket.accept();
+    held.push(response.webSocket);
+  }
+  const ninth = await open('w-cap', '198.51.100.1');
+  expect([ninth.status, await ninth.json()]).toEqual([429, { error: 'Room socket capacity reached' }]);
+  for (let address = 2; held.length < 64; address += 1) {
+    const response = await open('w-cap', `198.51.100.${address}`);
+    expect(response.status).toBe(101);
+    response.webSocket.accept();
+    held.push(response.webSocket);
+  }
+  expect((await open('w-cap', '203.0.113.9')).status).toBe(429);
+  // Another room has its own places.
+  const elsewhere = await open('w-cap-other', '198.51.100.1');
+  expect(elsewhere.status).toBe(101);
+  elsewhere.webSocket.accept();
+  elsewhere.webSocket.close(1000);
+  expect((await open('w-cap-other', '198.51.100.1', 'https://evil.example')).status).toBe(403);
+  for (const socket of held) socket.close(1000);
+});

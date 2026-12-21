@@ -43,26 +43,36 @@ export function openPeerRoomWake({
     if (closed) return;
     let opened = false;
     let openedAt = 0;
-    try { socket = new WebSocketImpl(url); } catch { socket = null; return dropped(false); }
-    socket.addEventListener('open', () => { opened = true; openedAt = Date.now(); onState('open'); });
-    socket.addEventListener('message', (event) => {
+    let ended = false;
+    let current;
+    try { current = new WebSocketImpl(url); } catch { socket = null; return dropped(false); }
+    socket = current;
+    // A socket ends once, by close or by error (Node's WebSocket reports a refused handshake only as an error), and
+    // only the current socket's end counts.
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      if (socket !== current) return;
+      if (opened && Date.now() - openedAt >= HEALTHY_OPEN_MS) failures = 0;
+      dropped(opened);
+    };
+    current.addEventListener('open', () => { if (closed) return; opened = true; openedAt = Date.now(); onState('open'); });
+    current.addEventListener('message', (event) => {
+      if (closed) return;
       let hint;
       try { hint = JSON.parse(String(event.data)); } catch { return; }
       if (hint?.type !== PEER_ROOM_WAKE_TYPE) return;
       failures = 0;
       onWake({ sequence: Number.isSafeInteger(hint.sequence) ? hint.sequence : null, from: typeof hint.from === 'string' ? hint.from : null });
     });
-    socket.addEventListener('close', () => {
-      if (opened && Date.now() - openedAt >= HEALTHY_OPEN_MS) failures = 0;
-      dropped(opened);
-    });
-    // A failed handshake also closes; the close handler counts it.
-    socket.addEventListener('error', () => {});
+    current.addEventListener('close', end);
+    // No close() here: on a socket still connecting, Node reports that as another error.
+    current.addEventListener('error', end);
   };
   const dropped = (wasOpen) => {
     socket = null;
-    if (wasOpen) onState('closed');
     if (closed) return;
+    if (wasOpen) onState('closed');
     failures += 1;
     if (failures >= Math.max(1, maxFailures)) return;
     retry = globalThis.setTimeout(connect, retryMs * failures);

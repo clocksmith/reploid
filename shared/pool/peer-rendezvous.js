@@ -19,8 +19,14 @@ export const DEFAULT_RELAY_PUBLISH_TIMEOUT_MS = 5000;
 export const DEFAULT_RELAY_FAILURE_THRESHOLD = 3;
 export const DEFAULT_RELAY_BACKOFF_BASE_MS = 1000;
 export const DEFAULT_RELAY_BACKOFF_MAX_MS = 30000;
-// While the room's push hints arrive (peer-room-wake.js), the bus reads on each hint and polls only this often.
-export const DEFAULT_RELAY_PUSHED_POLL_INTERVAL_MS = 15000;
+// While the room's push hints arrive (peer-room-wake.js), the bus reads on each hint and polls only this often, so a
+// lost hint costs at most this long, well inside a connection's 15 s handshake budget.
+export const DEFAULT_RELAY_PUSHED_POLL_INTERVAL_MS = 5000;
+// After the bus sends something that is answered, it polls at the normal interval this long even while hints
+// arrive, so a lost answer hint costs no more than without hints. Periodic adverts and acknowledgements are not
+// answered, so an idle provider keeps the slow poll.
+export const DEFAULT_RELAY_ANSWER_WINDOW_MS = 10000;
+const UNANSWERED_TYPES = new Set(['provider-advert', 'relay-ack']);
 
 const requireString = (value, label) => {
   const normalized = String(value || '').trim();
@@ -201,6 +207,7 @@ export function createSdkPeerRoomRelayBus({
   // Optional push hints: (`{ roomId, onWake, onState }`) => `{ close }`, as openPeerRoomWake. Without it the bus polls.
   wake = null,
   pushedPollIntervalMs = DEFAULT_RELAY_PUSHED_POLL_INTERVAL_MS,
+  answerWindowMs = DEFAULT_RELAY_ANSWER_WINDOW_MS,
   // A bus that only needs what is said from now on (one connection's handshake) starts here, not at the room's history.
   since = 0
 } = {}) {
@@ -250,6 +257,8 @@ export function createSdkPeerRoomRelayBus({
   let pushed = false;
   let wakeWanted = false;
   let wakeSource = null;
+  let lastPublishedAt = -Infinity;
+  let timerDueAt = 0;
   let circuitState = 'closed';
   let consecutivePollFailures = 0;
   let consecutiveDispatchFailures = 0;
@@ -475,7 +484,9 @@ export function createSdkPeerRoomRelayBus({
   const nextPollDelay = (retryAfterMs = 0) => {
     const consecutiveFailures = Math.max(consecutivePollFailures, consecutiveDispatchFailures);
     if (consecutiveFailures === 0) {
-      const interval = pushed ? Math.max(Number(pollIntervalMs || 0), Number(pushedPollIntervalMs || 0)) : Number(pollIntervalMs || 0);
+      const awaitingAnswer = now() - lastPublishedAt < Number(answerWindowMs || 0);
+      const interval = pushed && !awaitingAnswer
+        ? Math.max(Number(pollIntervalMs || 0), Number(pushedPollIntervalMs || 0)) : Number(pollIntervalMs || 0);
       return Math.max(interval, Number(retryAfterMs || 0));
     }
     return boundedRetryDelay({
@@ -495,6 +506,7 @@ export function createSdkPeerRoomRelayBus({
   };
   const schedulePoll = (delay) => {
     if (closed || timer) return;
+    timerDueAt = Date.now() + Math.max(0, Number(delay || 0));
     timer = globalThis.setTimeout(() => {
       timer = null;
       void poll();
@@ -503,7 +515,6 @@ export function createSdkPeerRoomRelayBus({
   const poll = async () => {
     if (closed || polling) return;
     polling = true;
-    let scheduledPollDelay = nextPollDelay();
     prunePendingAcks();
     if (circuitState === 'open') {
       circuitState = 'half_open';
@@ -585,7 +596,6 @@ export function createSdkPeerRoomRelayBus({
       const threshold = Math.max(1, Number(failureThreshold || 1));
       lastPollRetryAfterMs = retryAfterMsFromError(error, { maxDelayMs: pollBackoffMaxMs });
       const retryDelayMs = nextPollDelay(lastPollRetryAfterMs);
-      scheduledPollDelay = retryDelayMs;
       emitStatus('relay-poll-failed', {
         error: String(error?.message || error),
         consecutivePollFailures,
@@ -600,19 +610,29 @@ export function createSdkPeerRoomRelayBus({
       }
     } finally {
       polling = false;
-      // A hint that came while reading is read at once, unless the relay is failing and backing off.
-      const woken = wakeWanted && consecutivePollFailures === 0;
+      // A hint that came while reading is read at once, unless the relay is failing and backing off. The delay is
+      // worked out now, not when the read began: the hint socket may have opened or dropped meanwhile.
+      const woken = wakeWanted && !failing();
       wakeWanted = false;
-      schedulePoll(woken ? 0 : scheduledPollDelay);
+      schedulePoll(woken ? 0 : nextPollDelay(lastPollRetryAfterMs));
     }
   };
+  const failing = () => consecutivePollFailures > 0 || consecutiveDispatchFailures > 0;
   const readNow = () => {
     if (closed) return;
     if (polling) { wakeWanted = true; return; }
-    if (consecutivePollFailures > 0) return;
+    if (failing()) return;
     if (timer) globalThis.clearTimeout(timer);
     timer = null;
     void poll();
+  };
+  // Brings a pending slow poll forward to the current interval after a send; never puts a due poll later.
+  const reschedule = () => {
+    if (closed || polling || failing() || !timer) return;
+    if (Date.now() + nextPollDelay() >= timerDueAt) return;
+    globalThis.clearTimeout(timer);
+    timer = null;
+    schedulePoll(nextPollDelay());
   };
   const startWake = () => {
     if (wakeSource || typeof wake !== 'function') return;
@@ -628,9 +648,9 @@ export function createSdkPeerRoomRelayBus({
       onState: (state) => {
         pushed = state === 'open';
         emitStatus(pushed ? 'relay-push-open' : 'relay-push-closed');
-        // Opening: read what came before the socket did. Closing: back to the normal poll interval.
-        if (pushed) readNow();
-        else if (!polling && consecutivePollFailures === 0) readNow();
+        // Opening: read what came before the socket did. Closing: read now, then at the normal interval; a read in
+        // flight works out its next delay when it ends.
+        readNow();
       }
     }) || null;
   };
@@ -667,6 +687,10 @@ export function createSdkPeerRoomRelayBus({
           expiresAt: relayTtlMs === null ? null : createdAt + relayTtlMs
         }
       };
+      if (!UNANSWERED_TYPES.has(data?.type)) {
+        lastPublishedAt = now();
+        reschedule();
+      }
       await publish(message);
       return message;
     },
