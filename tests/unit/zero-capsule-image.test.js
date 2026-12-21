@@ -75,15 +75,20 @@ describe('compact Zero source image', () => {
         replace: url => calls.push(['replace', url]) };
       const load = async path => {
         calls.push(['import', path]);
-        return { bootZero: () => calls.push(['boot']) };
+        return { bootZero: async ({ onLegacy } = {}) => { calls.push(['boot']); await onLegacy?.(); } };
       };
+      const fetch = async url => { calls.push(['fetch', url]); return { ok: true, text: async () => '<p>legacy entry</p>' }; };
+      const document = { open: () => calls.push(['open']), write: html => calls.push(['write', html]), close: () => calls.push(['close']) };
       // Evaluate the actual entry script with only its dynamic-import host port replaced.
       const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
       const script = page.querySelector('script[type="module"]').textContent.replace(/\bimport\(/g, 'load(');
-      await new AsyncFunction('location', 'load', script)(location, load);
+      await new AsyncFunction('location', 'load', 'fetch', 'document', script)(location, load, fetch, document);
+      // The entry does not wait for boot; let an older instance's hand-over finish.
+      await new Promise(resolve => setTimeout(resolve, 0));
       expect(calls).toEqual(pathname === '/' || pathname === '/index.html'
         ? [['replace', '/zero?instance=copy&mode=local#source']]
-        : [['import', '/zero/boot.js'], ['boot']]);
+        // An older instance found by the directory index Hosting serves for /zero opens the /zero.html page at the same address.
+        : [['import', '/zero/boot.js'], ['boot'], ['fetch', '/zero.html'], ['open'], ['write', '<p>legacy entry</p>'], ['close']]);
       const entry = descriptor.files.find(({ path }) => path === 'zero/index.html');
       expect(entry).toMatchObject({ bytes: Buffer.byteLength(html), sha256: digest(html) });
     });

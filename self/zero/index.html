@@ -14,7 +14,14 @@
       location.replace('/zero' + location.search + location.hash);
     } else {
       const { bootZero } = await import('/zero/boot.js');
-      bootZero();
+      // Hosting answers /zero with this directory index (/zero/), not /zero.html. An older instance opens here the way
+      // /zero opens it: the /zero.html page replaces this document at the same address, so the tab keeps its instance.
+      bootZero({ onLegacy: async () => {
+        const page = await fetch('/zero.html', { cache: 'no-store' });
+        if (!page.ok) throw new Error('The Zero page is unavailable');
+        const html = await page.text();
+        document.open(); document.write(html); document.close();
+      } });
     }
   </script>
 </body>
