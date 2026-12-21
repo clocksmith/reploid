@@ -145,4 +145,30 @@ describe('a provider reached at its own relay with no coordinator', () => {
     // Other pool routes are not there: admission refuses them, or nothing answers.
     for (const route of ['/jobs', '/providers', '/receipts', '/health']) expect([401, 404]).toContain((await fetch(`${direct.baseUrl}${route}`)).status);
   });
+
+  it('sends a hint on the room socket for each message it accepts, as the hosted relay does', async () => {
+    const direct = await openDirectRoom();
+    closers.push(() => direct.close());
+    const socketUrl = direct.baseUrl.replace(/^http/, 'ws') + '/peer/rooms/direct-room-3/socket';
+    const socket = new WebSocket(socketUrl);
+    const hints = [];
+    socket.addEventListener('message', event => hints.push(JSON.parse(event.data)));
+    await new Promise((resolve, reject) => { socket.addEventListener('open', resolve); socket.addEventListener('error', reject); });
+    const post = (roomId) => fetch(`${direct.baseUrl}/peer/rooms/${roomId}/messages`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ peerRoomVersion: 'reploid_peer_room/v1', roomId, type: 'provider-advert-request', fromPeerId: 'peer-a', body: {} }) });
+    expect((await post('direct-room-3')).status).toBe(201);
+    expect((await post('direct-room-other')).status).toBe(201);
+    await until(() => hints.length === 1, 'hint');
+    await new Promise(resolve => setTimeout(resolve, 50));
+    expect(hints).toEqual([{ type: 'relay-wake', sequence: 1, from: 'peer-a' }]);
+    const closed = new Promise(resolve => socket.addEventListener('close', event => resolve(event.code)));
+    socket.send('hello');
+    expect(await closed).toBe(1003);
+    // A bad room id or another path is refused before any socket opens.
+    for (const room of ['a%2Fb/socket', 'direct-room-3/messages']) {
+      const refused = new WebSocket(direct.baseUrl.replace(/^http/, 'ws') + '/peer/rooms/' + room);
+      const outcome = await new Promise(resolve => { refused.addEventListener('open', () => resolve('open')); refused.addEventListener('error', () => resolve('refused')); });
+      expect(outcome, room).toBe('refused');
+    }
+  });
 });
