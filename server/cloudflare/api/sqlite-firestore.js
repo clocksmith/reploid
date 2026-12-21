@@ -141,9 +141,11 @@ export function createSqliteFirestore({ sql, atomically = (fn) => fn(), indexes 
     }
     if (!best) return null;
     const { keyField, rangeField, key, range } = best;
-    const keyed = `SELECT id, data FROM firestore_documents WHERE parent = ? AND ${fieldExpression(keyField)} = ?`;
+    // json_type keeps SQLite's coercions out: JSON true reads as 1, and text sorts above every number.
+    const keyed = `SELECT id, data FROM firestore_documents WHERE parent = ? AND ${fieldExpression(keyField)} = ?
+      AND json_type(data, '$.${keyField}') = 'text'`;
     if (!range) return sql.exec(keyed, parent, key.value).toArray();
-    const ranged = `${keyed} AND ${fieldExpression(rangeField)}`;
+    const ranged = `${keyed} AND json_type(data, '$.${rangeField}') IN ('integer', 'real') AND ${fieldExpression(rangeField)}`;
     const paged = max !== null && !cursor && filters.length === 2
       && orders.length === 1 && orders[0].field === rangeField && orders[0].direction === 'asc';
     if (!paged) return sql.exec(`${ranged} ${range.operator} ?`, parent, key.value, range.value).toArray();

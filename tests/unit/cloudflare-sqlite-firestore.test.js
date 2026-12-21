@@ -270,6 +270,31 @@ describe('Indexed reads (Durable Object rows-read budget)', () => {
     expect(reads()).toBe(100);
   });
 
+  it('matches an unindexed read when the key or range holds other JSON types', async () => {
+    const backing = createNodeSqliteFirestore();
+    const { createSqliteFirestore } = await import('../../server/cloudflare/api/sqlite-firestore.js');
+    const indexed = createSqliteFirestore({ sql: backing.sql, atomically: backing.atomically, indexes: { items: [['group', 'score']] } });
+    const plain = createSqliteFirestore({ sql: backing.sql, atomically: backing.atomically });
+    const rows = { d1: { group: 'g', score: true }, d2: { group: 'g', score: 2 }, d3: { group: 'g', score: 'hello' },
+      d4: { group: ['g'], score: 3 }, d5: { group: 'g', score: false }, d6: { group: 'g', score: 2 }, d7: { group: 'g', score: 5 } };
+    for (const [id, data] of Object.entries(rows)) await plain.collection('items').doc(id).set(data);
+    const ids = async (firestore, max) => (await firestore.collection('items').where('group', '==', 'g').where('score', '>', 0)
+      .orderBy('score', 'asc').limit(max).get()).docs.map((doc) => doc.id);
+    for (const max of [1, 2, 3, 10]) expect(await ids(indexed, max)).toEqual(await ids(plain, max));
+    expect(await ids(indexed, 10)).toEqual(['d2', 'd6', 'd7']);
+    // An array or object key reads as its JSON text in SQLite; it must not take a page from a text key.
+    await plain.collection('items').doc('z1').set({ group: [], score: 1 });
+    await plain.collection('items').doc('z2').set({ group: { a: 1 }, score: 1 });
+    await plain.collection('items').doc('t1').set({ group: '[]', score: 2 });
+    await plain.collection('items').doc('t2').set({ group: '{"a":1}', score: 2 });
+    for (const key of ['[]', '{"a":1}']) {
+      const page = async (firestore) => (await firestore.collection('items').where('group', '==', key).where('score', '>', 0)
+        .orderBy('score', 'asc').limit(1).get()).docs.map((doc) => doc.id);
+      expect(await page(indexed)).toEqual(await page(plain));
+      expect(await page(indexed)).toHaveLength(1);
+    }
+  });
+
   it('returns what an unindexed store over the same rows returns', async () => {
     const { backing, store } = await seeded();
     const { createSqliteFirestore } = await import('../../server/cloudflare/api/sqlite-firestore.js');
