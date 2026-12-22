@@ -13,13 +13,15 @@ import path from 'node:path';
 import { openPrivateDatabase } from '../jobs/job-store.js';
 import { openJobKey } from '../jobs/job-key.js';
 import { holdProviderDirectory } from '../jobs/provider-hold.js';
-import { CHECK_SCHEMA, checkedRun, ENDED, hasExactly, requireCheck, signCheck, verifyCheck } from './check-messages.js';
+import { CHECK_SCHEMA, checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, MAX_CHECK_MS, requireCheck, signCheck, verifyCheck } from './check-messages.js';
 import { startCheck } from './check-runner.js';
 import { offeredSuites } from './suites.js';
 
 const MAX_REQUEST_BYTES = 64 * 1024;
 const MAX_CONNECTIONS = 64;
 const WAIT_MS = 20_000;
+// How long a question may take to arrive; an answer may wait longer.
+const ARRIVE_MS = 10_000;
 const KEPT_MS = 30 * 24 * 60 * 60_000;
 const refusal = (status, message) => Object.assign(new Error(message), { status });
 
@@ -53,6 +55,8 @@ async function readQuestion(request) {
 
 /** Why this computer does not run `body`, or null. */
 function mismatch(body, { suite, computer }) {
+  const left = body.deadlineAt - Date.now();
+  if (left <= 0 || left > MAX_CHECK_MS + CLOCK_SKEW_MS) return 'Its deadline has passed or is too far away';
   if (!suite) return `This computer does not run ${body.suite} of ${body.repository}`;
   if (body.needs.os !== null && body.needs.os !== computer.os) return `This computer runs ${computer.os}, not ${body.needs.os}`;
   if (!suite.gpu) return body.needs.gpu === null ? null : `${body.suite} does not use the GPU`;
@@ -72,7 +76,9 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
     const identity = await openJobKey(path.join(directory, 'job-key.json'));
     journal = await openJournal(path.join(directory, 'checks.sqlite'));
     // Only this computer writes here and none of it is running now, so what a killed server left behind goes.
-    await fs.rm(path.join(directory, 'work'), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    for (const name of await fs.readdir(path.join(directory, 'work')).catch(() => [])) {
+      if (name.startsWith('check-')) await fs.rm(path.join(directory, 'work', name), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+    }
 
     /** Signs and keeps the next update about `job`, one at a time and in order, then answers whoever waits for it. */
     const tell = (job, progress) => {
@@ -141,7 +147,7 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
       if (!allowed.has(message.from)) throw refusal(403, 'this computer does not answer that one');
       return answers[message.kind](message, { gone });
     };
-    server = http.createServer(async (request, response) => {
+    server = http.createServer({ headersTimeout: ARRIVE_MS, requestTimeout: ARRIVE_MS, connectionsCheckingInterval: 2000 }, async (request, response) => {
       const left = new AbortController();
       response.once('close', () => left.abort());
       let status = 200, value;

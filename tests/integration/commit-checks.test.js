@@ -69,7 +69,7 @@ function reploid(args, { computer = MAC } = {}) {
   return child;
 }
 
-const suite = (steps, more = {}) => ({ minutes: 1, gpu: true, steps, checked: ['gpu.mjs'], skipped: ['skipped ('], ...more });
+const suite = (steps, more = {}) => ({ minutes: 1, gpu: true, steps, checked: [{ script: 'gpu.mjs', says: 'answers match', work: 3 }], skipped: ['skipped ('], ...more });
 /** An asking computer paired with one provider for each of `computers`. */
 async function paired(computers, pids = '') {
   const root = path.join(base, String(made += 1)), asker = ['--state', path.join(root, 'asker')];
@@ -116,7 +116,7 @@ describe('checks of one commit on paired computers', () => {
     expect(await outcome('other')).toMatchObject({ code: 1, outcome: 'unverified' });
     expect(await outcome('software')).toMatchObject({ code: 1, outcome: 'unverified' });
     expect(await outcome('unknown')).toMatchObject({ code: 1, outcome: 'unverified' });
-    expect(await outcome('silent')).toMatchObject({ code: 1, outcome: 'unverified', reasons: ['gpu.mjs did not finish work on the physical GPU and exit cleanly'] });
+    expect(await outcome('silent')).toMatchObject({ code: 1, outcome: 'unverified', reasons: ['gpu.mjs was not seen to finish 3 pieces of work on the physical GPU and exit cleanly', 'gpu.mjs did not report: answers match'] });
     expect(await outcome('skips')).toMatchObject({ code: 1, outcome: 'unverified', reasons: ['1 lines of output report a skipped test'] });
     expect(await outcome('broken')).toMatchObject({ code: 1, outcome: 'failed', reasons: ['node -e process.exit(3) ended with 3'] });
     const plain = await run('plain').ended, { file } = plain.lines.at(-1);

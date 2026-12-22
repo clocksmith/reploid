@@ -1,8 +1,9 @@
 /**
  * Preloaded into every Node process of a check (NODE_OPTIONS): writes down the GPU adapter that process really opened,
- * how much work it submitted and saw finish, and how the process ended. It watches the native WebGPU module as Node
- * loads it, so it needs nothing from the code under test. A process that is killed leaves its last counts and no exit.
- * It records what honest code did; code that wants to can write these files itself.
+ * the backend it asked for, how much work it submitted and saw finish, and how the process ended. It watches the native
+ * WebGPU module as Node loads it, so it needs nothing from the code under test. A process that is killed leaves its last
+ * counts and no exit; work it never saw finish is only that, unseen. It records what honest code did; code that wants to
+ * can write these files itself.
  */
 const fs = require('node:fs');
 const path = require('node:path');
@@ -15,32 +16,50 @@ function scriptName() {
   try { return path.relative(fs.realpathSync(process.cwd()), fs.realpathSync(process.argv[1])).split(path.sep).join('/'); } catch { return null; }
 }
 
-function watch({ GPUAdapter, GPUQueue }) {
+/** The backend named in Dawn's own arguments (`backend=metal`); null when the caller left the choice to Dawn. */
+const askedBackend = flags => (Array.isArray(flags) ? flags : []).map(flag => /^backend=(\w+)$/.exec(flag)?.[1]).find(Boolean) ?? null;
+
+function watch(native) {
+  const { GPU, GPUAdapter, GPUQueue } = native.globals;
   const file = path.join(directory, `${process.pid}-${process.hrtime.bigint()}.jsonl`);
   const write = event => { try { fs.appendFileSync(file, `${JSON.stringify(event)}\n`); } catch { /* The check has ended and its folder is gone. */ } };
-  const script = scriptName();
-  let submitted = 0, finished = 0, asked = false, written = '';
+  const script = scriptName(), backends = new WeakMap(), queues = new WeakMap();
+  let submitted = 0, finished = 0, written = '';
   const count = () => {
     const now = `${submitted}/${finished}`;
     if (now !== written) { written = now; write({ submitted, finished }); }
   };
-  const { requestDevice } = GPUAdapter.prototype, { submit } = GPUQueue.prototype;
+  const { create } = native;
+  native.create = flags => { const gpu = create(flags); backends.set(gpu, askedBackend(flags)); return gpu; };
+  const { requestAdapter } = GPU.prototype, { requestDevice } = GPUAdapter.prototype, { submit } = GPUQueue.prototype;
+  GPU.prototype.requestAdapter = async function (...args) {
+    const adapter = await requestAdapter.apply(this, args);
+    if (adapter) backends.set(adapter, backends.get(this) ?? null);
+    return adapter;
+  };
   GPUAdapter.prototype.requestDevice = function (...args) {
     const { vendor, architecture, device, description, isFallbackAdapter } = this.info;
     // `fallback` stays null when the module does not say: unknown is not the same as physical.
-    write({ script, adapter: { vendor, architecture, device, description }, fallback: isFallbackAdapter ?? this.isFallbackAdapter ?? null });
+    write({ script, adapter: { vendor, architecture, device, description }, backend: backends.get(this) ?? null, fallback: isFallbackAdapter ?? this.isFallbackAdapter ?? null });
     return requestDevice.apply(this, args);
   };
-  GPUQueue.prototype.submit = function (...args) {
-    const result = submit.apply(this, args);
-    const reached = submitted += 1;
-    if (reached === 1) { count(); setInterval(count, EVERY_MS).unref(); }
-    // One question at a time, so a check that submits thousands of times is not slowed. A lost queue never answers for
-    // its work, which then stays unfinished here.
-    if (!asked) {
-      asked = true;
-      this.onSubmittedWorkDone().then(() => { finished = reached; asked = false; }, () => { asked = false; });
-    }
+  /** Asks one queue what it finished, again as long as more was submitted meanwhile. A lost queue never answers for its work. */
+  const ask = (queue, seen) => {
+    const reached = seen.submitted;
+    seen.asked = true;
+    queue.onSubmittedWorkDone().then(() => {
+      finished += reached - seen.finished; seen.finished = reached; seen.asked = false;
+      if (seen.submitted > reached) ask(queue, seen);
+    }, () => { seen.asked = false; });
+  };
+  GPUQueue.prototype.submit = function (buffers) {
+    const result = submit.call(this, buffers);
+    if (!buffers?.length) return result;
+    const seen = queues.get(this) ?? { submitted: 0, finished: 0, asked: false };
+    queues.set(this, seen);
+    seen.submitted += 1; submitted += 1;
+    if (submitted === 1) { count(); setInterval(count, EVERY_MS).unref(); }
+    if (!seen.asked) ask(this, seen);
     return result;
   };
   process.on('exit', exit => { count(); write({ exit }); });
@@ -50,8 +69,8 @@ if (directory) {
   const { dlopen } = process;
   process.dlopen = function (module, ...rest) {
     const result = dlopen.call(this, module, ...rest);
-    const globals = module.exports?.globals;
-    if (globals?.GPUAdapter && globals.GPUQueue) watch(globals);
+    const { create, globals } = module.exports ?? {};
+    if (typeof create === 'function' && globals?.GPUAdapter && globals.GPUQueue) watch(module.exports);
     return result;
   };
 }

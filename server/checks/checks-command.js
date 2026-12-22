@@ -48,7 +48,7 @@ function line(job) {
   const { needs, commit, suite, repository } = job.envelope.body, last = job.receipt?.body.progress;
   return { runId: runOf(job), need: needText(needs), computer: job.providerId, repository, commit, suite, state: job.state,
     ...(job.state === 'completed' ? { outcome: job.result.outcome, ...(job.result.reasons.length ? { reasons: job.result.reasons } : {}) } : {}),
-    ...(last?.reason || job.reason ? { reason: last?.reason ?? job.reason } : {}), ...(last?.leftBehind ? { leftBehind: last.leftBehind } : {}),
+    ...(last?.reason || job.reason ? { reason: last?.reason ?? job.reason } : {}),
     ...(!TERMINAL_STATES.includes(job.state) && job.progress ? { progress: job.progress } : {}), ...(job.unresolved ? { unresolved: true } : {}) };
 }
 

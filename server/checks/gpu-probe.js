@@ -2,6 +2,7 @@
  * Prints, as one JSON line, the physical GPUs of this computer by backend: `[{ backend, adapters }]`. It runs in a
  * process of its own, so asking leaves no GPU open and a driver that crashes does not take the Node server with it.
  */
+import { isPhysicalGpu } from './check-verdict.js';
 import { ensureWindowsVulkanLoader, nativeGpuBackends, nativeGpuCreateArgs } from '../native-gpu-host.js';
 
 const gpus = [];
@@ -13,7 +14,8 @@ for (const backend of create ? nativeGpuBackends() : []) {
     const found = await gpu.requestAdapter(options).catch(() => null);
     if (!found) continue;
     const { vendor, architecture, device, description, isFallbackAdapter } = found.info;
-    if ((isFallbackAdapter ?? found.isFallbackAdapter) === false) adapters.set(JSON.stringify([vendor, architecture, device, description]), { vendor, architecture, device, description });
+    const adapter = { vendor, architecture, device, description };
+    if (isPhysicalGpu(adapter, isFallbackAdapter ?? found.isFallbackAdapter)) adapters.set(JSON.stringify(adapter), adapter);
   }
   if (adapters.size) gpus.push({ backend, adapters: [...adapters.values()] });
 }

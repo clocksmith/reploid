@@ -21,9 +21,10 @@ async function gone(pid, ms) {
 }
 
 /**
- * Starts `command` with `args` in `cwd` with exactly `env`; `onOutput(chunk)` gets both its streams. `ended` resolves,
- * once nothing of the group is left, with the command's exit code or the signal or error that ended it. `stop()` ends the
- * group early.
+ * Starts `command` with `args` in `cwd` with exactly `env`; `onOutput(chunk)` gets both its streams. `ended` resolves with
+ * `{ ended, clear }`: the command's exit code, or the signal or error that ended it, and whether nothing of the group was
+ * left. `stop()` asks the group to end, gives it a few seconds, then ends it. On Windows only the process tree that is
+ * still linked can be reached, so there `clear` says no more than that its root is gone.
  */
 export function startGroup(command, args, { cwd, env, onOutput }) {
   const child = spawn(process.execPath, [GUARD, command, ...args], { cwd, env, detached: !onWindows, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
@@ -32,14 +33,14 @@ export function startGroup(command, args, { cwd, env, onOutput }) {
   child.on('message', message => { reported = message.ended; });
   const closed = new Promise(resolve => child.once('close', resolve));
   const ended = new Promise(resolve => {
-    child.once('error', error => resolve(error.message));
+    child.once('error', error => resolve({ ended: error.message, clear: true }));
     child.once('exit', async (code, signal) => {
       // A command may leave something running behind it; that ends with it, and lets go of the output.
       signalGroup(child.pid, 'SIGKILL');
-      await gone(child.pid, STOP_MS);
+      const clear = await gone(child.pid, STOP_MS);
       await Promise.race([closed, delay(STOP_MS, undefined, { ref: false })]);
       child.stdout.destroy(); child.stderr.destroy();
-      resolve(reported ?? signal ?? code);
+      resolve({ ended: reported ?? signal ?? code, clear });
     });
   });
   return { pid: child.pid, ended, async stop() {

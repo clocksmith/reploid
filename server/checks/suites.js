@@ -6,10 +6,11 @@
  *   { "schema": "reploid.check-suites/v1", "repositories": { "doppler": {
  *       "source": "https://github.com/clocksmith/doppler.git", "ref": "refs/heads/main",
  *       "suites": { "gpu": { "minutes": 30, "gpu": true, "steps": [["npm", "ci", "--ignore-scripts"], ["node", "tests/run.js"]],
- *         "checked": ["tests/kernels/known-answer.test.js"], "skipped": ["skipped ("] } } } } }
+ *         "checked": [{ "script": "tests/known-answer.test.js", "says": "ok 1 - adds two numbers", "work": 10 }], "skipped": ["skipped ("] } } } } }
  *
- * `checked` names the scripts that compare a GPU result with a known answer: a pass needs each to have finished work on
- * the physical GPU, in its own process, and to have exited cleanly. A line of output with one of the `skipped` texts says
+ * `checked` names the scripts that compare a GPU result with a known answer. A pass needs each of them to print a line that
+ * starts with `says`, and in its own process to finish at least `work` submissions on the physical GPU, more than starting the
+ * GPU takes, and to exit cleanly. A line of output with one of the `skipped` texts says
  * a test did not run, so the check is not a pass.
  */
 import fs from 'node:fs/promises';
@@ -19,12 +20,15 @@ const SCHEMA = 'reploid.check-suites/v1';
 const REF = /^refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;
 const need = (value, message) => { if (!value) throw new Error(`Suites file: ${message}`); };
 const isText = value => typeof value === 'string' && value.length > 0;
+const isChecked = value => hasExactly(value, ['script', 'says', 'work']) && isText(value.script) && isText(value.says) && value.says === value.says.trim()
+  && Number.isSafeInteger(value.work) && value.work > 1;
 const areTexts = value => Array.isArray(value) && value.every(isText);
 
 function checkedSuite(name, suite) {
   need(isName(name) && hasExactly(suite, ['minutes', 'gpu', 'steps', 'checked', 'skipped']), `suite ${name} takes minutes, gpu, steps, checked and skipped`);
   need(Number.isFinite(suite.minutes) && suite.minutes > 0 && suite.minutes * 60_000 <= MAX_CHECK_MS, `suite ${name} takes up to ${MAX_CHECK_MS / 60_000} minutes`);
-  need(typeof suite.gpu === 'boolean' && areTexts(suite.checked) && areTexts(suite.skipped), `suite ${name} has an invalid gpu, checked or skipped`);
+  need(typeof suite.gpu === 'boolean' && areTexts(suite.skipped), `suite ${name} has an invalid gpu or skipped`);
+  need(Array.isArray(suite.checked) && suite.checked.every(isChecked), `suite ${name} takes checked as { script, says, work }, with work above 1`);
   need(Array.isArray(suite.steps) && suite.steps.length > 0 && suite.steps.every(step => areTexts(step) && step.length > 0), `suite ${name} needs steps, each a list of arguments`);
   need(!suite.gpu || suite.checked.length > 0, `suite ${name} uses the GPU, so it names the scripts that check its answers`);
 }

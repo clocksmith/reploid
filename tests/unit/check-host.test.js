@@ -8,6 +8,9 @@ import path from 'node:path';
 import { openCheckHost } from '../../server/checks/check-host.js';
 import { signCheck, verifyUpdate } from '../../server/checks/check-messages.js';
 import { startCheck } from '../../server/checks/check-runner.js';
+import { composeReport, verifyReport } from '../../server/checks/check-report.js';
+import { judgeCheck } from '../../server/checks/check-verdict.js';
+import { startGroup } from '../../server/checks/process-group.js';
 import { checkedSuites } from '../../server/checks/suites.js';
 import { openJobKey } from '../../server/jobs/job-key.js';
 
@@ -86,23 +89,86 @@ it('refuses a suites file that says less or more than it means', () => {
   const file = suite => ({ schema: 'reploid.check-suites/v1', repositories: { app: { ...repositories.app, suites: { all: suite } } } });
   expect(checkedSuites(file(terms))).toEqual(repositories);
   expect(() => checkedSuites(file({ ...terms, gpu: true }))).toThrow('names the scripts that check its answers');
+  for (const checked of [['x.js'], [{ script: 'x.js', says: 'ok 1 - x', work: 1 }], [{ script: 'x.js', says: '', work: 5 }]]) expect(() => checkedSuites(file({ ...terms, gpu: true, checked }))).toThrow('{ script, says, work }');
   expect(() => checkedSuites(file({ ...terms, steps: ['node x.js'] }))).toThrow('each a list of arguments');
   expect(() => checkedSuites(file({ ...terms, extra: 1 }))).toThrow('takes minutes');
   expect(() => checkedSuites({ schema: 'reploid.check-suites/v1', repositories: { app: { ...repositories.app, source: '--upload-pack=x' } } })).toThrow('needs a source');
 });
 
-it('writes down the adapter each process opened, its finished work and its exit, and unknown as unknown', async () => {
+it('passes only a named test that said so after real work on a known physical GPU', () => {
+  const gpu = { vendor: 'intel', architecture: 'gen-12lp', device: 'uhd', description: 'Mesa' };
+  const judge = ({ adapter = gpu, fallback = false, inventory = adapter, said = ['ok 1 - adds'], skipped = 0, ...process } = {}) => judgeCheck({ steps: [{ command: 'node', ended: 0 }], skipped, said,
+    processes: [{ script: 'x.js', adapters: [{ adapter, fallback }], finished: 5, exit: 0, ...process }], gpus: [{ backend: 'vulkan', adapters: [inventory] }], backend: 'vulkan',
+    checked: [{ script: 'x.js', says: 'ok 1 - adds', work: 5 }] }).outcome;
+  expect(judge()).toBe('passed');
+  const blank = { vendor: '', architecture: '', device: '', description: '' };
+  for (const wrong of [{ fallback: null }, { fallback: true }, { adapter: blank }, { adapter: { ...gpu, vendor: 'google', device: 'SwiftShader Device' } }, { adapter: { ...gpu, description: 'llvmpipe (LLVM 19)' } },
+    { adapter: { ...gpu, vendor: 'microsoft', device: 'Microsoft Basic Render Driver' } }, { inventory: { ...gpu, device: 'other' } }, { finished: 1 }, { exit: null }, { exit: 1 }, { script: 'y.js' }, { said: [] }, { skipped: 1 }]) {
+    expect([wrong, judge(wrong)]).toEqual([wrong, 'unverified']);
+  }
+});
+
+it('knows one GPU listed under two backends only by the backend the process asked for', () => {
+  const gpu = { vendor: 'amd', architecture: 'gcn', device: 'radeon', description: 'driver 32' };
+  const judge = (asked, backends = ['d3d12', 'vulkan']) => judgeCheck({ steps: [], skipped: 0, said: ['ok'], backend: 'd3d12', checked: [{ script: 'x.js', says: 'ok', work: 2 }],
+    processes: [{ script: 'x.js', adapters: [{ adapter: gpu, backend: asked, fallback: false }], finished: 2, exit: 0 }], gpus: backends.map(backend => ({ backend, adapters: [gpu] })) }).outcome;
+  expect([judge('d3d12'), judge('vulkan'), judge(null), judge(null, ['d3d12']), judge('d3d12', ['vulkan'])]).toEqual(['passed', 'unverified', 'unverified', 'passed', 'unverified']);
+});
+
+it('judges a report by its evidence, not by what a computer signed about it', async () => {
+  const provider = stranger, job = await sign('run', run(), { to: provider.keyId });
+  const evidence = { repository: 'app', commit: run().commit, suite: 'all', backend: null, computer: { os: 'linux', gpus: [] }, checked: [], processes: [], said: [], skipped: { count: 0 }, steps: [{ command: 'node x.js', ended: 0 }], outcome: 'passed', reasons: [] };
+  const ending = report => signCheck(provider, { kind: 'update', to: asker.keyId, body: { jobHash: job.hash, index: 0, previous: null, progress: { status: 'completed', report } } });
+  const report = async (...ends) => composeReport(asker, await Promise.all(ends.map(async more => ({ job, ending: more && await ending({ ...evidence, ...more }) }))));
+  expect(await verifyReport(await report({}))).toMatchObject({ passed: true, checks: [{ passed: true, reasons: [] }] });
+  expect(await verifyReport(await report(null))).toMatchObject({ passed: false, checks: [{ status: 'no signed ending' }] });
+  expect(await verifyReport(await report({ steps: [{ command: 'node x.js', ended: 1 }], outcome: 'failed' }))).toMatchObject({ passed: false });
+  for (const lie of [{ steps: [{ command: 'node x.js', ended: 1 }] }, { skipped: { count: 5 } }]) await expect(report(lie)).rejects.toThrow("an ending claims passed where its evidence shows");
+  await expect(report({ commit: 'b'.repeat(40) })).rejects.toThrow('describes another check');
+  const whole = await report({}), signed = body => signCheck(asker, { kind: 'report', to: asker.keyId, body });
+  await expect(verifyReport(await signed({ ...whole.body, passed: false }))).rejects.toThrow('another outcome');
+  await expect(verifyReport(await signed({ ...whole.body, note: 'x' }))).rejects.toThrow('other fields');
+  await expect(verifyReport(await signed({ ...whole.body, checks: [...whole.body.checks, ...whole.body.checks] }))).rejects.toThrow('listed twice');
+});
+
+it('answers a job whose deadline has passed or is out of reach without starting it', async () => {
+  for (const deadlineAt of [Date.now() - 1, Date.now() + 24 * 60 * 60_000]) {
+    const late = await sign('run', run(`late-${deadlineAt}`, { deadlineAt }));
+    await post(late);
+    expect((await post(await sign('read', { jobHash: late.hash, after: 0 }))).updates[0].body.progress).toEqual({ status: 'failed', reason: 'Its deadline has passed or is too far away' });
+  }
+  expect(started).toEqual([]);
+});
+
+it.runIf(process.platform !== 'win32')('gives a stopped command time to end by itself, and says that nothing is left', async () => {
+  const note = path.join(directory, 'ended.txt'), ready = Promise.withResolvers();
+  const script = `process.on('SIGTERM', () => setTimeout(() => { require('fs').writeFileSync(${JSON.stringify(note)}, 'by itself'); process.exit(0); }, 200)); setInterval(() => {}, 1000); console.log('ready');`;
+  const group = startGroup(process.execPath, ['-e', script], { cwd: directory, env: process.env, onOutput: () => ready.resolve() });
+  await ready.promise; await group.stop();
+  expect(await group.ended).toEqual({ ended: 0, clear: true });
+  expect(await fs.readFile(note, 'utf8')).toBe('by itself');
+});
+
+it('writes down the adapter and backend each process opened, all its finished work and its exit, and unknown as unknown', async () => {
   const receipts = path.join(directory, 'receipts'), fake = path.join(directory, 'fake.cjs'), script = path.join(directory, 'work.cjs');
   await fs.mkdir(receipts);
-  // Stands in for the native module: a loader that fills in what dawn.node exports.
-  await fs.writeFile(fake, `process.dlopen = module => { class GPUAdapter { constructor(info) { this.info = info; } requestDevice() { return 'device'; } }
-    class GPUQueue { submit() {} async onSubmittedWorkDone() {} } module.exports = { globals: { GPUAdapter, GPUQueue } }; };`);
-  await fs.writeFile(script, `const native = {}; process.dlopen(native, 'x.node'); const { GPUAdapter, GPUQueue } = native.exports.globals;
-    for (const isFallbackAdapter of [false, true, undefined]) new GPUAdapter({ vendor: 'v', architecture: 'a', device: 'd', description: 'n', isFallbackAdapter }).requestDevice();
-    const queue = new GPUQueue(); queue.submit([]); setTimeout(() => { queue.submit([]); setTimeout(() => process.exit(4), 20); }, 20);`);
+  // Stands in for the native module: a loader that fills in what dawn.node exports. Each queue answers a little later.
+  await fs.writeFile(fake, `process.dlopen = module => {
+    class GPUAdapter { constructor(isFallbackAdapter) { this.info = { vendor: 'v', architecture: 'a', device: 'd', description: 'n', isFallbackAdapter }; } async requestDevice() { return { queue: new GPUQueue() }; } }
+    class GPUQueue { submit() {} onSubmittedWorkDone() { return new Promise(done => setTimeout(done, 20)); } }
+    class GPU { async requestAdapter(value) { return new GPUAdapter(value); } }
+    module.exports = { create: () => new GPU(), globals: { GPU, GPUAdapter, GPUQueue } }; };`);
+  await fs.writeFile(script, `const native = {}; process.dlopen(native, 'x.node'); const { create } = native.exports;
+    (async () => {
+      const queues = [];
+      for (const [flags, fallback] of [[['backend=vulkan'], false], [[], true], [undefined, undefined]]) queues.push((await (await create(flags).requestAdapter(fallback)).requestDevice()).queue);
+      for (let i = 0; i < 6; i++) queues[i % 2].submit([{}]);
+      queues[0].submit([]); setTimeout(() => process.exit(4), 120);
+    })();`);
   const preload = path.resolve('server/checks/gpu-receipt.cjs');
   try { execFileSync(process.execPath, ['--require', fake, '--require', preload, script], { cwd: directory, env: { ...process.env, REPLOID_GPU_RECEIPTS: receipts } }); } catch (error) { expect(error.status).toBe(4); }
   const [name] = await fs.readdir(receipts), events = (await fs.readFile(path.join(receipts, name), 'utf8')).trim().split('\n').map(text => JSON.parse(text));
   const adapter = { vendor: 'v', architecture: 'a', device: 'd', description: 'n' };
-  expect(events).toEqual([...[false, true, null].map(fallback => ({ script: 'work.cjs', adapter, fallback })), { submitted: 1, finished: 0 }, { submitted: 2, finished: 2 }, { exit: 4 }]);
+  expect(events).toEqual([...[['vulkan', false], [null, true], [null, null]].map(([backend, fallback]) => ({ script: 'work.cjs', adapter, backend, fallback })),
+    { submitted: 1, finished: 0 }, { submitted: 6, finished: 6 }, { exit: 4 }]);
 });
