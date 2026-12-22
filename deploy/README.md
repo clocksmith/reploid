@@ -57,6 +57,23 @@ the full browser manifest. Both release modes generate a Firebase config with
 only the Reploid Hosting target. Cloudflare Workers have separate releases via
 `npm run deploy:api-cloudflare` and `npm run deploy:swarm-cloudflare`.
 
+### The site from Cloudflare alone
+
+`reploid-web` serves the same packaged site without Firebase. It is not
+deployed; its first release creates a new public address. Rehearse it on this
+computer, which publishes nothing:
+
+```bash
+npm run rehearse:web-cloudflare
+```
+
+It packages the site from a clean checkout whose packages are installed, serves
+it with wrangler on 127.0.0.1, compares every file and runs the browser smoke
+without the pool. `npm run deploy:web-cloudflare` does the same for the fetched
+tip of `origin/main`, publishes only if that passed, and repeats the checks,
+the pool's included, at the published address; `--without-pool` leaves those
+out and says so. It installs nothing and does not touch replo.id.
+
 Keep API endpoints in `shared/config/hosted-api.json`. Publish and check the
 Worker before publishing a browser build that needs a new API capability.
 

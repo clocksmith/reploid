@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // The public site from Cloudflare alone: the Hosting package and its rules, with the API on the same origin.
-  // Not deployed; Firebase Hosting still serves replo.id. Package first: npm run package:hosting.
+  // Not deployed; Firebase Hosting still serves replo.id. Release: npm run deploy:web-cloudflare.
   "name": "reploid-web",
   "main": "../../server/cloudflare/web/index.js",
   "compatibility_date": "2026-09-26",

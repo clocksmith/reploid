@@ -24,6 +24,8 @@
     "verify:swarm-cloudflare": "vitest run --config tests/cloudflare/vitest.config.js",
     "build:api-cloudflare": "node scripts/cloudflare/deploy-api.js --dry-run",
     "deploy:api-cloudflare": "node scripts/cloudflare/deploy-api.js",
+    "rehearse:web-cloudflare": "node scripts/cloudflare/deploy-web.js --rehearse",
+    "deploy:web-cloudflare": "node scripts/cloudflare/deploy-web.js",
     "build:swarm-cloudflare": "wrangler deploy --config deploy/cloudflare/wrangler.jsonc --dry-run",
     "deploy:swarm-cloudflare": "wrangler deploy --config deploy/cloudflare/wrangler.jsonc",
     "smoke:swarm-bootstrap": "node scripts/verify-swarm-runtime.js",
