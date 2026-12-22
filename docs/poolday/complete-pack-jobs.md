@@ -175,7 +175,10 @@ withdrawing remote execution authorization. A host can reconnect and resume the
 saved attempt. Explicit cancellation sends a signed withdrawal requesting
 cooperation; it does not prove immediate
 GPU termination. The execution slot stays busy during runtime cleanup. A
-cancellation that arrives before its delayed job leaves a bounded tombstone.
+cancellation that arrives before its delayed job leaves a bounded tombstone, and
+that job then never runs. When there is no room for the tombstone the provider
+refuses the cancellation and keeps nothing, so the delayed job can still run. Only
+the provider's signed ending shows that a job was cancelled.
 The provider now persists attempt claims, cancellation tombstones and signed
 responses in native IndexedDB. The v2 journal records `accepted`, `running`,
 `completed`, `cancelled`, `interrupted` and `expired`. Its immutable binding names
@@ -198,6 +201,9 @@ old GPU stopped. Only a currently active requester can accept output.
 The checked-in `pool-config.json.peerJobs` policy declares retry count, retry
 delay, message bounds, record count, saved bytes, retention and storage deadlines.
 Its persistence policy permits 128 attempts and 64 MiB of serialized records.
+Cancellations for jobs the provider has not seen may use at most a quarter of the
+attempts, rounded down, since anyone who can reach the provider can send one. A limit
+below four keeps none of them.
 Access marks expired records, retaining them for 300,000 ms after their deadline
 before deletion. Application limits can tighten these bounds.
 `provider.getJournalStats()` exposes byte and per-state accounting. Legacy

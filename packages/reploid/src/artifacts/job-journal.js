@@ -11,6 +11,9 @@ const request = operation => new Promise((resolve, reject) => {
 });
 const keyFor = value => JSON.stringify([value.requesterId, value.jobId, value.attemptId]);
 
+// One attempt in this many, rounded down, may be a cancellation for a job never seen here: it needs no authorization, so
+// anyone can send one. The rest is always left for jobs.
+const UNSEEN_JOB_SHARE = 4;
 // `storage` names what backs `indexedDB` in getStats: a browser's own, or a Node file (server/jobs/sqlite-indexeddb.js).
 const STORAGE_LABELS = [{ storage: 'indexeddb', persistence: 'browser-managed' }, { storage: 'sqlite', persistence: 'node-file' }];
 
@@ -228,6 +231,8 @@ export async function openPackJobJournal({ providerId, policy: policyInput, name
       return transact(async (records, save, stream) => {
         const key = keyFor(value), prior = records.find(record => record.key === key);
         assert(!prior || prior.jobHash === value.jobHash, 'cancellation differs from retained attempt');
+        assert(prior || records.filter(record => record.binding === null).length < Math.floor(maxAttempts / UNSEEN_JOB_SHARE),
+          'too many cancellations for jobs not seen here');
         if (prior?.status === 'expired' || ['completed', 'failed', 'busy', 'cancelled'].includes(prior?._stream.lastStatus)) return stream.snapshot(prior);
         return save({ schema: policy.recordSchema, key, ...value, updates: [], ...prior, owner, status: 'cancelled',
           outcome: 'requester-cancelled', retainUntil: Math.max(prior?.retainUntil ?? 0, value.expiresAt + policy.retentionMs) });

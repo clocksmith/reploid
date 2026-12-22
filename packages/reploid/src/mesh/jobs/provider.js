@@ -86,7 +86,6 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
    * authorization and, for an adapted job, a current adapter publication. A refused replay leaves the withdrawal recorded.
    */
   function replayKept(record) {
-    if (!record.job) return;
     // The responses kept when the withdrawal arrived; later ones go out through the same order on their own.
     const kept = [...record.updates];
     const replayed = (record.outbox ?? Promise.resolve()).then(async () => {
@@ -233,6 +232,7 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
     requirePackJob(job.messageHash === cancel.body.jobHash && job.fromPeerId === cancel.fromPeerId
       && job.body.intent.jobId === cancel.body.jobId && job.body.intent.attemptId === cancel.body.attemptId, 'stored job differs from the cancellation');
     requirePackJob(!closed && Date.now() < Date.parse(job.expiresAt), 'attempt expired');
+    requirePackJob(records.size < maxAttempts, 'attempt retention exhausted');
     const record = { job, requesterId: job.fromPeerId, jobId: job.body.intent.jobId, attemptId: job.body.intent.attemptId,
       status: 'cancelled', controller: new AbortController(), expiresAt: Date.parse(job.expiresAt),
       requestHash: await hashEvidence(job.body.request), bytes: 0, updates: [], eventIndex: 0, previousEventDigest: null };
@@ -277,23 +277,19 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
         // The requester that withdraws may be a new one: it gets every signed response kept for the job, in order,
         // before any new ending. The job itself is never sent or started again.
         replayKept(record);
-      } else {
-        requirePackJob(records.size < maxAttempts, 'attempt retention exhausted');
-        // A short cancellation lease cannot allow a still-live delayed job to restart.
-        records.set(key, { requesterId: cancel.fromPeerId, jobId: cancel.body.jobId, attemptId: cancel.body.attemptId,
-          status: 'cancelled', bytes: 0, updates: [], expiresAt: Date.now() + policy.limits.maxJobMs });
       }
+      // A cancellation for a job this provider has not seen is kept in the journal alone, where a job that arrives later
+      // is always checked. The journal gives such cancellations a small share, so a stranger cannot use up the jobs' room.
       const saved = await (await storage()).cancel({ requesterId: cancel.fromPeerId, jobId: cancel.body.jobId,
         attemptId: cancel.body.attemptId, jobHash: cancel.body.jobHash, expiresAt: Date.now() + policy.limits.maxJobMs, binding: null }, writer);
-      // Only a record that holds the job can answer; a bare cancellation lease left by an earlier try must not hide the journal.
-      if (!records.get(key)?.job && saved?.job) await answerFromJournal(key, cancel, saved);
+      if (!record && saved?.job) await answerFromJournal(key, cancel, saved);
       return;
     }
     const job = await verifyPackPeerJob(message, { providerId: identity.keyId, models, registry, policy });
     const key = keyFor(job.fromPeerId, job.messageHash);
     const prior = records.get(key);
     await admitted(job);
-    if (prior?.job) {
+    if (prior) {
       // Byte-identical delivery repeats evidence; it never starts execution again. Every kept response is queued now,
       // and only then is an absent requester attached again, so a new update follows the replay.
       // Gone again since this repeat arrived: its next repeat replays everything kept.
@@ -304,7 +300,6 @@ function createPackPeerProvider({ identity, bus, models, authorize, adapterResol
       if (failed) throw failed.reason;
       return;
     }
-    if (prior) records.delete(key); // The durable cancellation will restore a signed terminal response.
     requirePackJob(![...records.values()].some(record => record.requesterId === job.fromPeerId
       && record.jobId === job.body.intent.jobId && record.attemptId === job.body.intent.attemptId),
     'attempt was already observed with a different signed envelope');

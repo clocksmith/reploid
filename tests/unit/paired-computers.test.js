@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import wrtc from '@roamhq/wrtc';
 import { contactLink, openPairedJobs, openPairedProvider, parseContactLink } from '../../server/jobs/paired-computers.js';
 import { createProviderConnector } from '../../server/jobs/operation-connect.js';
@@ -14,6 +15,7 @@ import { PACK_JOB_POLICY } from '../../shared/pool/peer-pack-job-policy.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { operationFixture, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
 
+const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 const providerId = 'sha256:' + 'a'.repeat(64);
 
 describe('pairing links', () => {
@@ -66,7 +68,7 @@ describe('a running provider', () => {
       return open({ providerId: contact.providerId, signal, assignment: { assignmentId: crypto.randomUUID(), requesterId: identity.keyId,
         providerId: contact.providerId, providerAdvertHash: advert.messageHash, model: packPeerModel(f.model), expiresAt: new Date(Date.now() + 60000).toISOString() } });
     };
-    return { f, jobs, provider, contact, member, connect, refused };
+    return { f, jobs, provider, contact, member, connect, refused, root };
   }
 
   it('gives a requester that was not named no connection, no record and no place from one that was', async () => {
@@ -85,7 +87,7 @@ describe('a running provider', () => {
   }, 30000);
 
   it('takes from a connection only what its own requester signed', async () => {
-    const { provider, contact, member, connect } = await setup();
+    const { provider, contact, member, connect, root } = await setup();
     const connection = await connect(member);
     closers.push(() => connection.close());
     const cancellation = (identity, jobId) => signPackPeerMessage({ identity, policy: PACK_JOB_POLICY, type: PEER_MESSAGE_TYPES.HEARTBEAT,
@@ -94,8 +96,18 @@ describe('a running provider', () => {
     await connection.bus.send(await cancellation(await packPeerIdentity(), 'of-a-stranger'));
     // Sent after it on the same ordered channel: once this one is kept, the other was dropped.
     await connection.bus.send(await cancellation(member, 'its-own'));
-    await until(() => provider.getState().execution.attempts > 0, 'the requester\'s own cancellation');
+    const kept = async () => {
+      const journal = path.join(root, 'providing', 'journal'), file = (await fs.readdir(journal).catch(() => [])).find(name => name.endsWith('.sqlite'));
+      if (!file) return [];
+      const db = new DatabaseSync(path.join(journal, file), { readOnly: true });
+      try { return db.prepare("SELECT key FROM records WHERE store = 'attempts'").all().map(row => row.key); } catch { return []; } finally { db.close(); }
+    };
+    await until(async () => (await kept()).length > 0, 'the requester\'s own cancellation');
     await new Promise(resolve => setTimeout(resolve, 100));
-    expect(provider.getState().execution.attempts).toBe(1);
+    const keys = await kept();
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).toContain('its-own');
+    // It names a job this provider never saw, so it takes none of the room kept for jobs.
+    expect(provider.getState().execution.attempts).toBe(0);
   }, 30000);
 });

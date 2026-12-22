@@ -6,6 +6,11 @@ import { createAdapterRegistry } from '../../shared/pool/adapter-registry.js';
 import { createAdapterRevocation } from '../../shared/pool/adapter-publication.js';
 import { createPeerAdapterResolver } from '../../apps/poolday/pool/peer-adapter-execution.js';
 // @vitest-environment node
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { createSqliteIndexedDB } from '../../server/jobs/sqlite-indexeddb.js';
+import { openPackJobJournal } from '../../packages/reploid/src/mesh/jobs/index.js';
 import { describe, it, expect, vi } from 'vitest';
 import { operationFixture, operationCapabilities, operationResources, packPeerIdentity } from '../fixtures/peer-pack-operation.js';
 import fifthDefinition from '../fixtures/pack-operation-fifth.json' with { type: 'json' };
@@ -19,6 +24,7 @@ import { createDopplerChoiceScoringAdapter } from '../../packages/engine-doppler
 import { verifyPackPeerEpisode } from '../../apps/poolday/pool/peer-pack-episode.js';
 import { runPeerOperationJob, resumePeerOperationJob } from '../../shared/pool/peer-room.js';
 
+const hash = digit => `sha256:${digit.repeat(64)}`;
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 // Under a parallel run the first update of a held job can take longer than `until` waits.
 const waitFor = async check => { const end = Date.now() + 10000; while (!check()) { if (Date.now() > end) throw new Error('condition did not settle'); await new Promise(resolve => setTimeout(resolve, 5)); } };
@@ -78,7 +84,7 @@ async function setup(name, registry, tweaks = {}) {
     async send(message) { responses.push(message); if (tweaks.dropResponse?.(message, responses.length)) return;
       for (const fn of requestListeners) fn(structuredClone(message)); } };
   const provider = createPackPeerProvider({ identity: providerIdentity, bus: providerBus, models: [f.model],
-    executor: f.executor, registry, adapterResolver: f.adapterResolver, journal: tweaks.journal || memoryJournal(), authorize: tweaks.authorize || (() => true), onError: error => errors.push(error.message),
+    executor: f.executor, registry, adapterResolver: f.adapterResolver, journal: tweaks.journal || await tweaks.openJournal?.(providerIdentity.keyId) || memoryJournal(), ...(tweaks.maxAttempts ? { maxAttempts: tweaks.maxAttempts } : {}), authorize: tweaks.authorize || (() => true), onError: error => errors.push(error.message),
     ...(tweaks.reconnectGraceMs !== undefined ? { reconnectGraceMs: tweaks.reconnectGraceMs } : {}) });
   const requester = createPackPeerRequester({ identity: requesterIdentity, bus: requesterBus, models: [f.model], registry,
     maxDeliveries: tweaks.maxDeliveries ?? 3, retryMs: 100, onError: error => errors.push(error.message) });
@@ -524,6 +530,44 @@ describe('signed remote Pack jobs with synthetic model outputs', () => {
       expect(f.responses.some(message => message.body.status === 'completed')).toBe(false);
       expect((await f.requester.run(f.args)).assessment.accepted).toBe(true);
     } finally { gate.resolve(); await f.close(); }
+  });
+
+  it('keeps room for jobs however many cancellations strangers send, and never starts a job cancelled before it came', async () => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-unseen-cancellations-'));
+    const f = await setup('embed', undefined, { maxAttempts: 8, openJournal: providerId => openPackJobJournal({ providerId, maxAttempts: 8,
+      policy: poolConfig.peerJobs.persistence, indexedDB: createSqliteIndexedDB(directory), storage: { storage: 'sqlite', persistence: 'node-file' } }) });
+    const cancel = (identity, { jobHash, jobId, attemptId }) => signPackPeerMessage({ identity, type: PEER_MESSAGE_TYPES.HEARTBEAT, recipient: f.providerIdentity.keyId,
+      expiresAt: Date.now() + 30000, body: { schema: PACK_CANCEL_SCHEMA, jobHash, jobId, attemptId } });
+    try {
+      const { reference, ...args } = f.args;
+      const early = await createPackPeerJob({ ...args, identity: f.requesterIdentity });
+      f.deliverToProvider(await cancel(f.requesterIdentity, { jobHash: early.messageHash, jobId: early.body.intent.jobId, attemptId: early.body.intent.attemptId }));
+      for (let i = 0; i < 20; i++) f.deliverToProvider(await cancel(await packPeerIdentity(), { jobHash: `sha256:${'b'.repeat(64)}`, jobId: `job-${i}`, attemptId: 'attempt' }));
+      await waitFor(() => f.provider.getState().queued === 0);
+      expect(await f.provider.getJournalStats()).toMatchObject({ attempts: 2, maxAttempts: 8 });
+      expect(f.errors.filter(message => message.includes('too many cancellations'))).toHaveLength(19);
+
+      f.deliverToProvider(early);
+      await waitFor(() => f.responses.length > 0);
+      expect(f.responses.map(message => [message.body.jobHash, message.body.status])).toEqual([[early.messageHash, 'cancelled']]);
+      expect(f.calls()).toBe(0);
+      for (let i = 0; i < 3; i++) expect((await f.requester.run(f.args)).assessment.accepted).toBe(true);
+      expect(f.calls()).toBe(3);
+    } finally { await f.close(); await fs.rm(directory, { recursive: true, force: true }); }
+  });
+
+  it.each([1, 3])('a journal of %i leaves all its room to jobs, and a job it holds can still be cancelled', async maxAttempts => {
+    const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-small-journal-'));
+    const journal = await openPackJobJournal({ providerId: hash('a'), maxAttempts, policy: poolConfig.peerJobs.persistence,
+      indexedDB: createSqliteIndexedDB(directory), storage: { storage: 'sqlite', persistence: 'node-file' } });
+    const attempt = (digit, binding) => ({ requesterId: hash(digit), jobId: `job-${digit}`, attemptId: 'attempt', jobHash: hash(digit), expiresAt: Date.now() + 30000, binding });
+    const binding = { requestHash: hash('c'), assignmentId: 'assignment', operation: 'embed', model: {}, adapterSet: [], attemptNumber: 1 };
+    try {
+      for (const digit of ['1', '2', '3']) await expect(journal.cancel(attempt(digit, null), 'writer')).rejects.toThrow('too many cancellations');
+      for (const digit of ['4', '5', '6'].slice(0, maxAttempts)) expect(await journal.claim(attempt(digit, binding), 'writer')).toMatchObject({ created: true });
+      expect(await journal.cancel(attempt('4', null), 'writer')).toMatchObject({ status: 'cancelled', binding });
+      expect(await journal.getStats()).toMatchObject({ attempts: maxAttempts });
+    } finally { journal.close(); await fs.rm(directory, { recursive: true, force: true }); }
   });
 
   it('detaches without withdrawing, even with a send under way, and resumes the same signed attempt', async () => {
