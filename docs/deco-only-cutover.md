@@ -69,6 +69,9 @@ API features or the existing room-invitation format.
 
 ## Independence gates
 
+These gates qualify one half of the [ideal state](../GOALS.md#ideal-state): a mesh of
+your own computers that needs no cloud.
+
 Owner, 2026-12-21, on the goals of this work: "add this to ghoals of this
 loop!~", "we can fallback on firebase on cloudflaure but it shoulve never
 block!!!!!!!!!!!!!" and "we can keep firebase for now fine but also". So:
@@ -203,6 +206,11 @@ cancels. [Tests](../tests/integration/paired-jobs-cli.test.js) run it between
 processes on one computer with the synthetic session: a requester killed
 mid-job, a provider killed mid-job, a cancellation and a drain, one provider
 run per job. The provider's room no longer needs Express or the coordinator, so
-the npm package can carry it. Not shown: this command across two computers, a
-real model on a GPU, or any chat model, none of which has a signed binding. The
-one model that has, ESM-2 35M, is accepted only against a known answer.
+the npm package can carry it. Not shown: a real
+model's answer, or a job cancelled while a GPU works on it. At `8928bd8c6` the
+command ran between two owned computers, one providing its physical GPU:
+pairing, the signed job, its signed failure and the drain worked, and Doppler
+refused the model. ESM-2 35M, the one enabled model with a signed binding, is
+qualified for browsers and not for a Node server, so `provide` now refuses it at
+startup. That proof stays open until a model is signed for Node, or a paired
+browser tab provides it.

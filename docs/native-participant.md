@@ -247,11 +247,17 @@ it did not, 2 for a wrong command and 130 when interrupted.
   from a state folder.
 - State is in `~/.reploid/jobs` (`--state` moves it), readable only by you.
 
-Only models with a signed binding can run this way. Today that is one
-protein-sequence model, ESM-2 35M; no chat model has one. Its results are
-accepted only by comparison with a known answer, so `job.json` also needs
-`"reference"` and `"comparison"`. The command is tested between processes with a
-synthetic model; it has not yet run a real model on a GPU.
+**No enabled model can run this way on a Node server yet.** Only models with a
+signed binding can, and today one is enabled: the protein-sequence model ESM-2 35M
+(`esm2-t12-35m-ur50d-f32-af32`), which is signed for browsers alone. `provide`
+refuses it when it starts, without fetching anything. No chat model has a signed
+binding. ESM-2's results are accepted only by comparison with a known answer, so
+`job.json` also needs `"reference"` and `"comparison"`.
+
+The command is tested between processes with a synthetic model. On 2026-12-21 it also
+ran between two computers: pairing, a signed job and its signed failure worked and the
+provider opened its real GPU, but the model was refused there and no answer was
+computed.
 
 ## Managed upgrades
 

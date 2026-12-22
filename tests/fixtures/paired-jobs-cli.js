@@ -30,6 +30,7 @@ f.alter(events => (async function* () {
 })());
 process.exitCode = await runJobsCommand(process.argv.slice(2), { host: {
   models: async () => [f.model],
+  assertRunsHere() {},
   peerConnection: async () => wrtc.RTCPeerConnection,
   engineService: async () => null,
   executor: async () => ({ close: async () => {}, executor: { ...f.executor,

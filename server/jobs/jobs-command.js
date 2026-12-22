@@ -14,6 +14,7 @@ import { createPackOperationRegistry } from '../../shared/pool/pack-operation-ad
 import { jobSnapshot } from './durable-jobs.js';
 import { openJobKey } from './job-key.js';
 import { openJobStore, TERMINAL_STATES } from './job-store.js';
+import { assertRunsOnNode } from './node-model-check.js';
 import { jobsHelp } from './jobs-help.js';
 import { checkProviderTerms, openPairedJobs, openPairedProvider } from './paired-computers.js';
 
@@ -28,8 +29,11 @@ const thisComputer = {
     const { default: wrtc } = await import('@roamhq/wrtc');
     return wrtc.RTCPeerConnection;
   },
+  assertRunsHere: assertRunsOnNode,
   engineService: async () => (await import('../engine/index.js')).engine.wholeModel(),
   async executor({ directory, registry }) {
+    // Doppler reports on the console; stdout carries only this command's JSON lines.
+    console.log = console.info = console.debug = console.error;
     const [{ createLocalPackExecutor }, { prepareLocalPackRelease }, { openPackReleaseCheckpoints }, { createSqliteIndexedDB }, { createNativeGpuHost, withGpuMemoryCheck }] = await Promise.all([
       import('../../shared/pool/local-pack-executor.js'), import('../../shared/pool/pack-release-policy.js'),
       import('../../shared/infrastructure/pack-release-storage.js'), import('./sqlite-indexeddb.js'), import('../native-gpu-host.js')]);
@@ -99,6 +103,7 @@ const subcommands = {
       try { checkProviderTerms({ requesters: values.allow, host: values.host }); } catch (error) { throw usage(error.message); }
       const registry = createPackOperationRegistry();
       const model = choose(await host.models(), values.model, item => item.modelId, 'model');
+      host.assertRunsHere(model);
       const local = await host.executor({ directory: providing, registry });
       try {
         const provider = await openPairedProvider({ directory: providing, host: values.host, port, model, registry, executor: local.executor,
@@ -160,7 +165,7 @@ const aborted = signal => new Promise(resolve => {
 
 /** Runs one `reploid jobs` command and resolves with its exit code. `host` is this computer's models, GPU and WebRTC. */
 export async function runJobsCommand(argv, { host = thisComputer, home = os.homedir(), signals = process,
-  print = value => console.log(JSON.stringify(value)), warn = message => console.error(`reploid: ${message}`) } = {}) {
+  print = value => process.stdout.write(`${JSON.stringify(value)}\n`), warn = message => console.error(`reploid: ${message}`) } = {}) {
   const [name, ...rest] = argv;
   const command = Object.hasOwn(subcommands, name ?? '') ? subcommands[name] : null;
   // The first interrupt asks a command to stop in its own way; the second does not wait.
