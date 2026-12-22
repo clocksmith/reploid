@@ -9,14 +9,14 @@ describe('selectVerification (shadow mode)', () => {
     expect(res.fallbackToAll).toBe(false);
     expect(res.alwaysRun).toEqual(['verify:cuj-map', 'verify:poolday-ui', 'test:poolday-ui']);
     expect(res.wouldRun).toEqual(['tests/e2e/cuj-02-ask-and-models.spec.js']);
-    expect(res.wouldSkip).toHaveLength(7);
+    expect(res.wouldSkip).toHaveLength(8);
   });
 
   it('skips E2E specs for docs-only edits while keeping alwaysRun gates', () => {
     const res = selectVerification({ files: ['docs/architecture.md'] });
     expect(res.fallbackToAll).toBe(false);
     expect(res.wouldRun).toEqual([]);
-    expect(res.wouldSkip).toHaveLength(8);
+    expect(res.wouldSkip).toHaveLength(9);
   });
 
   it('selects all UI specs when conversation-controller changes', () => {
@@ -30,7 +30,7 @@ describe('selectVerification (shadow mode)', () => {
     const res = selectVerification({ files: ['shared/config/doppler-local-models.js'] });
     expect(res.fallbackToAll).toBe(true);
     expect(res.wouldSkip).toEqual([]);
-    expect(res.wouldRun).toHaveLength(8);
+    expect(res.wouldRun).toHaveLength(9);
   });
 });
 
@@ -87,12 +87,12 @@ describe('buildVerificationPlan and command builder', () => {
     expect(plan.fallbackToAll).toBe(true);
     expect(plan.unitMode).toBe('all');
     expect(plan.runHeavy).toBe(false);
-    expect(plan.e2eSpecs).toHaveLength(5);
+    expect(plan.e2eSpecs).toHaveLength(6);
   });
 
   it('enables heavy checks when full verification is requested', () => {
     const plan = buildVerificationPlan({ files: ['docs/architecture.md'], full: true });
     expect(plan).toMatchObject({ mode: 'full', fallbackToAll: true, unitMode: 'all', runHeavy: true });
-    expect(plan.e2eSpecs).toHaveLength(5);
+    expect(plan.e2eSpecs).toHaveLength(6);
   });
 });

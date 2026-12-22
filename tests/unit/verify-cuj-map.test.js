@@ -149,6 +149,7 @@ describe('verify-cuj-map', () => {
         'cuj-03-recovery-and-history.spec.js',
         'cuj-04-contribute.spec.js',
         'cuj-07-credits-and-settlement.spec.js',
+        'cuj-09-durable-jobs-handoff.spec.js',
       ],
     });
 
@@ -160,6 +161,7 @@ describe('verify-cuj-map', () => {
         'cuj-03-recovery-and-history.spec.js',
         'cuj-04-contribute.spec.js',
         'cuj-07-credits-and-settlement.spec.js',
+        'cuj-09-durable-jobs-handoff.spec.js',
       ],
     });
   });
