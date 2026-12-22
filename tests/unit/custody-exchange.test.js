@@ -59,6 +59,21 @@ async function fixture({ hash = hashDopplerEvidence, afterCheckpoint = () => {},
   return { owners, opened, callbacks, file, bytes, reads, receipts, stores, requests, deliveries, close: () => owners.forEach(owner => owner.close()) };
 }
 
+it('checks an announced inventory once, not on every state read, and a new announcement replaces the record', async () => {
+  const f = await fixture({ prefix: 'peer-' }), [a, b] = f.owners;
+  try {
+    b.offer([f.file]);
+    await vi.waitFor(() => expect(a.getState().offers).toHaveLength(1));
+    const [first] = a.getState().offers;
+    expect(a.getState().offers[0]).toBe(first);
+    // Shared between reads, so no reader can change what the next one sees.
+    expect([first, first.scope, first.scope.files, first.scope.files[0]].every(Object.isFrozen)).toBe(true);
+    b.offer([f.file, { ...f.file, path: 'second.bin', hash: 'a'.repeat(64) }]);
+    await vi.waitFor(() => expect(a.getState().offers[0].scope.files).toHaveLength(2));
+    expect(first.scope.files).toHaveLength(1);
+  } finally { await f.close(); }
+});
+
 it('cannot renew the supply allowance by refreshing inventory or stopping and restarting', async () => {
   const f = await fixture({ maxSupplyBytes: 5 }), [a, b] = f.owners;
   try {

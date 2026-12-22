@@ -49,6 +49,12 @@ import { openCanonicalChatHistory } from './chat-history.js';
 export { openChatHistory } from './chat-history.js';
 
 const copy = value => structuredClone(value);
+/**
+ * The file-sharing state for a screen: who offers files and whether each is ready, without the thousands of file hashes
+ * in each offer. No screen reads those, and every refresh would copy them twice.
+ */
+const withoutFileLists = state => (state?.offers ? { ...state,
+  offers: state.offers.map(offer => (offer.scope?.files ? { ...offer, scope: { ...offer.scope, files: [] } } : offer)) } : state);
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
 const STORAGE_KEY = 'reploid.chat-workspace:v1';
@@ -624,7 +630,7 @@ export function createChatSession({
     // long the history is: nothing below copies a conversation that did not change.
     const { threads: savedThreads, ...workspaceState } = workspace.view();
     const fileState = swarm?.getFileState?.() || null;
-    const files = fileSharingFailure && !fileState?.error ? { ...fileState, error: fileSharingFailure } : fileState;
+    const files = withoutFileLists(fileSharingFailure && !fileState?.error ? { ...fileState, error: fileSharingFailure } : fileState);
     const network = copy({ ...(swarm?.getState?.() || { sharing: false, consumer: null }), files,
       ...(externalInference ? { introductionState: served.state } : {}) });
     // Only active execution metadata is ephemeral. Text and terminal states

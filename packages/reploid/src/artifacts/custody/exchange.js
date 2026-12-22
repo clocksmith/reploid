@@ -41,6 +41,18 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   const offerWaiters = new Set(), outstandingBytes = new Map(), issued = new Map(), demand = new Map();
   // Per peer, the paged inventory still arriving: { epoch, pages, received }.
   const paging = new Map();
+  // An inventory can list thousands of files, and is replaced, never edited: each is checked once, when first read,
+  // and not on every state read. The record is shared between reads, so it is frozen.
+  const offerRecords = new WeakMap();
+  const offerRecord = (peer, artifacts) => {
+    if (!offerRecords.has(artifacts)) {
+      let record = null;
+      try { record = weightSupplyOfferFromInventory(artifacts, { connectionId: peer }); } catch { /* A malformed inventory offers nothing. */ }
+      if (record) for (const part of [...record.scope.files, record.scope.files, record.scope, record]) Object.freeze(part);
+      offerRecords.set(artifacts, record);
+    }
+    return offerRecords.get(artifacts);
+  };
   let ownDemand = [], servedBytes = 0, servedTransfers = 0, offerEpoch = 0;
   // The other party's computer, only when the host verified the certificate bound to its grant key.
   const verifiedParticipant = async certificate => {
@@ -502,7 +514,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       // Peers whose latest announced inventory is non-empty: an empty announcement withdraws the offer.
       offering: [...peers].filter(([, artifacts]) => artifacts.length > 0).map(([peer]) => peer),
       // The same announcements as weight-supply offer records, one per offering connection.
-      offers: [...peers].map(([peer, artifacts]) => { try { return weightSupplyOfferFromInventory(artifacts, { connectionId: peer }); } catch { return null; } }).filter(Boolean) }; },
+      offers: [...peers].map(([peer, artifacts]) => offerRecord(peer, artifacts)).filter(Boolean) }; },
     has: artifact => candidates(artifact).length > 0,
     findAdapter({ hash, sizeBytes }) {
       for (const peer of connected()) {

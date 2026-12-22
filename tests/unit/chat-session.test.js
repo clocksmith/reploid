@@ -703,3 +703,15 @@ it('settles discovery only on a model the automatic first-visit path accepts, no
     expect(phase()).toBe('observed');
   } finally { await session.close(); vi.useRealTimers(); }
 });
+
+it('tells the screens who offers files and how ready each is, without copying every file hash', () => {
+  const offer = Object.freeze({ kind: 'weight-supply', connectionId: 'peer-1', readiness: 'ready', paused: false,
+    scope: Object.freeze({ modelIdentities: [], pieceIndexDigests: [], maxStorageBytes: null, files: Object.freeze([{ hash: 'a'.repeat(64), hashAlgorithm: 'sha256', sizeBytes: 5 }]) }) });
+  const fileState = { sharing: true, offers: [offer] };
+  const session = createChatSession({ storage: null, models: [], swarm: { getState: () => ({ consumer: { peers: [] } }), getFileState: () => fileState } });
+  const { files } = session.getState().network;
+  expect(files.sharing).toBe(true);
+  expect(files.offers).toEqual([{ ...offer, scope: { ...offer.scope, files: [] } }]);
+  // The exchange's own record is untouched: peers are still matched by its files.
+  expect(fileState.offers[0].scope.files).toHaveLength(1);
+});
