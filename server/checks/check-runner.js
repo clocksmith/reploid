@@ -7,7 +7,6 @@
  */
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
-import { createWriteStream } from 'node:fs';
 import { finished } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -34,8 +33,10 @@ async function cleanEnvironment(folder, { npmCache }) {
 }
 
 /** Everything the steps print: kept whole in `file`, with its hash, its last lines and how many of them say a test was skipped. */
-function openLog(file, { skipped }) {
-  const hash = createHash('sha256'), stream = createWriteStream(file, { mode: 0o600 }), found = [];
+async function openLog(file, { skipped }) {
+  const hash = createHash('sha256'), stream = (await fs.open(file, 'wx', 0o600)).createWriteStream(), found = [];
+  // A full disk fails this check when the log closes; it does not end the server.
+  stream.on('error', () => {});
   let bytes = 0, count = 0, tail = Buffer.alloc(0), line = '';
   const scan = text => {
     const lines = (line + text).split('\n');
@@ -76,15 +77,16 @@ const program = ([name, ...args]) => {
 const stopped = (status, reason) => Object.assign(new Error(reason), { ending: { status, reason } });
 
 /**
- * Starts `job` (a checked run's body) as `repository` and `suite` say. `ended` resolves with { status, reason?, report? } once
+ * Starts `job` (a checked run's body) as `repository` and `suite` say. `id` is this computer's own name for it, one word used
+ * for its log; nothing the asking computer chose names a file here. `ended` resolves with { status, reason?, report? } once
  * nothing of the check is running and its folder is gone; `cancel()` asks for that early. `onProgress` hears of each step
  * and of work on the GPU.
  */
-export function startCheck({ job, repository, suite, computer, directory, onProgress }) {
+export function startCheck({ id, job, repository, suite, computer, directory, onProgress }) {
   const stop = new AbortController(), startedAt = Date.now();
-  const folder = path.join(directory, 'work', job.attemptId), source = path.join(folder, 'source'), receipts = path.join(folder, 'gpu');
   const store = path.join(directory, 'repositories', `${job.repository}-${createHash('sha256').update(repository.source).digest('hex').slice(0, 12)}.git`);
-  let env = null;
+  // Set once this check has made its own new folder: the only one it may remove.
+  let folder = null, source, receipts, env;
 
   async function run(command, args, { cwd, onOutput, extra = {} }) {
     stop.signal.throwIfAborted();
@@ -141,12 +143,15 @@ export function startCheck({ job, repository, suite, computer, directory, onProg
     return steps;
   }
   async function check() {
-    await fs.mkdir(receipts, { recursive: true, mode: 0o700 });
+    await fs.mkdir(path.join(directory, 'work'), { recursive: true, mode: 0o700 });
+    folder = await fs.mkdtemp(path.join(directory, 'work', 'check-'));
+    source = path.join(folder, 'source'); receipts = path.join(folder, 'gpu');
+    await fs.mkdir(receipts);
     env = await cleanEnvironment(folder, { npmCache: path.join(directory, 'npm-cache') });
     onProgress({ status: 'running', step: 0, of: suite.steps.length, command: 'check out' });
     await checkOut();
     await fs.mkdir(path.join(directory, 'logs'), { recursive: true, mode: 0o700 });
-    const log = openLog(path.join(directory, 'logs', `${job.attemptId}.log`), { skipped: suite.skipped });
+    const log = await openLog(path.join(directory, 'logs', `${id}.log`), { skipped: suite.skipped });
     let steps, kept;
     try { steps = await runSteps(log); } finally { kept = await log.close(); }
     const processes = await readReceipts(receipts), skipped = log.skipped();
@@ -160,7 +165,7 @@ export function startCheck({ job, repository, suite, computer, directory, onProg
     try { ending = await check(); } catch (error) { ending = error.ending ?? { status: 'failed', reason: error.message.slice(0, 1000) }; }
     clearTimeout(limit);
     // Windows keeps a folder that a process still uses, so one that cannot be removed is reported rather than hidden.
-    try { await fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { ending = { ...ending, leftBehind: `The check's folder could not be removed: ${error.code}` }; }
+    try { if (folder) await fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { ending = { ...ending, leftBehind: `The check's folder could not be removed: ${error.code}` }; }
     return ending;
   })();
   return { ended, cancel: () => stop.abort(stopped('cancelled', 'The asking computer cancelled the check')), halt: reason => stop.abort(stopped('failed', reason)) };

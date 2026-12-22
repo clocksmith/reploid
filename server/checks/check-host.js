@@ -7,6 +7,7 @@
  * reads on where it stopped, and a check that this computer's own restart cut off is told as failed, never run twice.
  * Messages are signed, not encrypted: serve them on a network you own.
  */
+import fs from 'node:fs/promises';
 import http from 'node:http';
 import path from 'node:path';
 import { openPrivateDatabase } from '../jobs/job-store.js';
@@ -70,6 +71,8 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
   try {
     const identity = await openJobKey(path.join(directory, 'job-key.json'));
     journal = await openJournal(path.join(directory, 'checks.sqlite'));
+    // Only this computer writes here and none of it is running now, so what a killed server left behind goes.
+    await fs.rm(path.join(directory, 'work'), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 
     /** Signs and keeps the next update about `job`, one at a time and in order, then answers whoever waits for it. */
     const tell = (job, progress) => {
@@ -92,7 +95,7 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
       const refused = draining ? 'This computer is stopping' : mismatch(body, { suite, computer });
       if (refused) return tell(job, { status: 'failed', reason: refused });
       if (current) return tell(job, { status: 'failed', reason: 'busy' });
-      const check = start({ job: body, repository, suite, computer, directory, onProgress: progress => tell(job, progress) });
+      const check = start({ id: job.hash.slice('sha256:'.length), job: body, repository, suite, computer, directory, onProgress: progress => tell(job, progress) });
       const mine = current = { hash: job.hash, check, ended: check.ended.then(async ending => { await tell(job, ending); if (current === mine) current = null; }) };
       return undefined;
     };

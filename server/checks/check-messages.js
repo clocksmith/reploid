@@ -47,7 +47,7 @@ export async function verifyCheck(message, { kinds, from, to, now = Date.now() }
 }
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-const ID = /^[A-Za-z0-9._:-]{1,128}$/;
+const ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,127}$/;
 export const isName = value => typeof value === 'string' && NAME.test(value);
 export const isCommit = value => typeof value === 'string' && /^([0-9a-f]{40}|[0-9a-f]{64})$/.test(value);
 export const MAX_CHECK_MS = 2 * 60 * 60_000;

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { openCheckHost } from '../../server/checks/check-host.js';
 import { signCheck, verifyUpdate } from '../../server/checks/check-messages.js';
+import { startCheck } from '../../server/checks/check-runner.js';
 import { checkedSuites } from '../../server/checks/suites.js';
 import { openJobKey } from '../../server/jobs/job-key.js';
 
@@ -44,7 +45,7 @@ it('takes nothing that is not signed for it by a computer its owner named', asyn
   expect(await post(await sign('update', {}))).toMatchObject({ status: 400 });
   expect(await post(good, { 'Content-Type': 'text/plain' })).toMatchObject({ status: 415 });
   expect(await post(JSON.stringify('x'.repeat(70_000)))).toMatchObject({ status: 413 });
-  for (const wrong of [{ commit: 'main' }, { suite: '../x' }, { command: ['rm'] }]) expect(await post(await sign('run', run('bad', wrong)))).toMatchObject({ status: 400 });
+  for (const wrong of [{ commit: 'main' }, { suite: '../x' }, { command: ['rm'] }, { attemptId: '..' }, { attemptId: 'a/b' }, { jobId: '../../x' }]) expect(await post(await sign('run', run('bad', wrong)))).toMatchObject({ status: 400 });
   expect(started).toEqual([]);
 });
 
@@ -63,6 +64,22 @@ it('takes a job once, runs one at a time, and shows it to its own asker alone', 
   await post(await sign('cancel', { job: unsent })); await post(unsent);
   expect((await read(unsent))[0].body.progress.status).toBe('cancelled');
   expect(started).toEqual(['first']);
+});
+
+it('names its own folders and logs, and removes nothing else, whatever ids a job carries', async () => {
+  const repository = path.join(directory, 'repository'), state = path.join(directory, 'state'), beside = path.join(state, 'keep.txt');
+  const git = (...args) => execFileSync('git', ['-C', repository, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' }).trim();
+  await fs.mkdir(repository); await fs.mkdir(state); await fs.writeFile(beside, 'kept');
+  git('init', '--quiet', '--initial-branch=main'); git('commit', '--quiet', '--allow-empty', '-m', 'one');
+  const suite = { ...terms, steps: [['node', '-e', 'console.log(1)']] }, job = { ...run('x', { attemptId: '..' }), commit: git('rev-parse', 'HEAD') };
+  const check = id => startCheck({ id, job, repository: { source: repository, ref: 'refs/heads/main', suites: {} }, suite, computer: { gpus: [] }, directory: state, onProgress() {} }).ended;
+  expect((await check('one')).report.outcome).toBe('passed');
+  expect((await check('two')).report.outcome).toBe('passed');
+  // The same log is never written twice.
+  expect(await check('one')).toMatchObject({ status: 'failed', reason: expect.stringContaining('EEXIST') });
+  expect((await fs.readdir(state)).sort()).toEqual(['keep.txt', 'logs', 'repositories', 'work']);
+  expect((await fs.readdir(path.join(state, 'logs'))).sort()).toEqual(['one.log', 'two.log']);
+  expect(await fs.readdir(path.join(state, 'work'))).toEqual([]);
 });
 
 it('refuses a suites file that says less or more than it means', () => {
