@@ -8,7 +8,7 @@ a standalone checkout does not require the Deco workspace.
 
 ## Product and component references
 
-Journey acceptance lives in [docs/critical-user-journeys.md](docs/critical-user-journeys.md) (`npm run verify:journeys`). The detailed validation register stays private in `../ouroboros/docs/projects/reploid/roadmap.md` in the deco workspace; never copy private roadmap, pricing, or business-plan content into this repository. Public product authority lives in [product-specification.md](docs/product-specification.md) and [open-mesh-architecture.md](docs/open-mesh-architecture.md).
+Journey acceptance lives in [docs/critical-user-journeys.md](docs/critical-user-journeys.md) (`npm run verify:journeys`). The private roadmap and the detailed validation register are `../ouroboros/docs/projects/reploid/roadmap.md` and `acceptance-register.md` beside it, in the deco workspace; never copy private roadmap, pricing, or business-plan content into this repository. Public product authority lives in [product-specification.md](docs/product-specification.md) and [open-mesh-architecture.md](docs/open-mesh-architecture.md).
 
 Where each surface keeps its owner docs:
 
