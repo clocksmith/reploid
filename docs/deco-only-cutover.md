@@ -45,7 +45,10 @@ These three come before any hosted endpoint is retired.
   no socket outside loopback, the LAN and the owned overlay network.
   - Done 2026-12-21: [the functional part](evidence/independence-runs/README.md#gate-1-a-local-coordinator-no-public-traffic),
     21 of 21 journeys on two owned computers.
-  - Open: strict isolation, with outbound traffic blocked or every socket accounted for on both machines.
+  - Done 2026-12-22: [every socket accounted for](evidence/independence-runs/README.md#gate-1-a-local-coordinator-no-public-traffic)
+    on two owned Linux computers. No data went anywhere else.
+  - Open: the WebRTC library points a UDP socket at a public address to learn its own, and sends nothing on it. By this
+    gate's words that is a socket outside.
 - [ ] **Gate 2. No rendezvous at all.** Previously paired computers reconnect after a drop or a process restart, with no
   coordinator running, through saved contacts and direct addresses, and run the same jobs.
   - Done 2026-12-21: [the part where the provider serves its own room](evidence/independence-runs/README.md#gate-2-no-rendezvous-at-all),

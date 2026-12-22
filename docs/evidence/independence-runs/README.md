@@ -116,6 +116,32 @@ its record ends it as failed, and the requester may submit again.
 
 ## Gate 1: a local coordinator, no public traffic
 
+**Gate 1, 2026-12-22: every socket accounted for on both machines; nothing was
+sent outside, and the gate's own words are not met.** On Reploid `1ea03e42c`,
+between two owned Linux computers, with the synthetic Pack session (no model, no
+GPU): the coordinator (`server/proxy.js`) and the requesters on one, the
+providers on the other, with the settings of the run below. `strace` followed all
+ten processes from their first instruction and recorded every network call and
+every write to a socket. `io_uring`, which `strace` cannot see into, was
+refused to them, so nothing could go around it.
+
+- Three pairs ran the three journeys side by side, 9 of 9 as expected, and a
+  requester process killed after its first update (SIGKILL) recovered its job when
+  started again. The providers started each of the 10 jobs once.
+- Every address a process exchanged data with belongs to one of the two computers.
+  No name server was asked.
+- **The exception.** Each of the nine processes that use WebRTC, 3 to 12 times,
+  points a UDP socket at the public address `8.8.8.8`, reads which local address
+  the system would use, and closes it. Nothing was sent on any of these sockets. It
+  tries the same with an IPv6 address, and here the system had no route. This is
+  in the native WebRTC library, and we know of no setting that turns it off. The
+  coordinator does not do it.
+
+The gate says the processes "open no socket outside loopback, the LAN and the
+owned overlay network", so it stays open. Two earlier traced runs the same day
+gave the same endings and the same exception; they left `io_uring` in use.
+macOS was not traced: it has no such tool without administrator rights.
+
 **Gate 1, 2026-12-21: the functional part passed; strict isolation is
 still open.** Between two owned computers, on Reploid `84a33159d` with the
 fixture as updated in `63f97cfa1` ([`tests/fixtures/durable-room-relay.js`](../../../tests/fixtures/durable-room-relay.js),
