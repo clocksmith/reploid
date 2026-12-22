@@ -19,8 +19,9 @@ separately.
 ## Which page comes first
 
 **Mesh first, since 2026-12-22.** The direction reached this repository through the
-coordinating session, which reported it as the owner's; it has not been confirmed here
-in the owner's own words. It replaces chat as the landing page. Chat is one application
+coordinating session. That day the owner was asked whether these pages, opening on Mesh,
+could go live on replo.id, and answered "yes"; they were released from `65f6e769d`. It
+replaces chat as the landing page. Chat is one application
 beside Jobs and Settings, and the decisions below still govern it.
 
 ## Who it is for

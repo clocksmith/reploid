@@ -1,4 +1,4 @@
-/** The Jobs page's fixed labels; each job's words come from this browser's own records. OWNER COPY PLACEHOLDER: `scope`, `empty`, `unread` and `about`. */
+/** The Jobs page's fixed labels; each job's words come from this browser's own records. The owner approved `scope` on 2026-12-22. OWNER COPY PLACEHOLDER: `empty`, `unread` and `about`. */
 export const jobs = {
   title: 'Jobs',
   running: 'Running',

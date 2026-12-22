@@ -65,7 +65,7 @@ The checks a contributor runs are listed in [AGENTS.md](../AGENTS.md#poolday-des
 
 **Direction since 2026-12-22: Mesh first.** Every address that names no page opens Mesh: your computers,
 then the public network. Chat is one application beside it. `/work` still opens Chat, and so does a guest link,
-whose Join button is there. The direction reached this repository through the coordinating session; it replaces
+whose Join button is there. The owner approved its release that day ([intent](../apps/poolday-ui/INTENT.md#which-page-comes-first)); it replaces
 chat as the landing page and leaves the rules inside Chat as they were.
 
 - Four destinations, the same on every page: Mesh, Jobs, Chat, Settings. Phones have them along the bottom
