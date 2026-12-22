@@ -9,12 +9,20 @@
  * room accepts, so paired computers read on a hint instead of polling every second (shared/pool/peer-room-wake.js).
  * Its relay sequences start at the time, as the hosted relay's do, so a paired computer polling through a restart of
  * this relay keeps its cursor.
+ *
+ * It answers a room's own routes and nothing else, over plain node:http: this relay ships in the npm package, which
+ * carries neither Express nor the coordinator.
  */
-import express from 'express';
+import http from 'node:http';
 import { WebSocketServer } from 'ws';
+import { resolvePoolRateLimits } from '../../shared/pool/config-contract.js';
+import { POOL_CONFIG } from './config.js';
+import { createPoolRateLimiter } from './http-admission.js';
+import { registerPeerRoomRelay } from './peer-room-relay.js';
 import { peerRoomOf, relaySequenceFloor } from './peer-room-route.js';
-import { createPeerRoomRouter } from './routes.js';
-import { createPoolStore } from './store.js';
+import { createPeerRoomStore, createRateLimitCounter } from './peer-room-store.js';
+
+const MAX_REQUEST_BYTES = 512 * 1024;
 
 // The hosted relay's limits for one room's sockets, and for one address there.
 const MAX_ROOM_SOCKETS = 64;
@@ -35,19 +43,63 @@ function createRoomHints(store) {
   return { rooms, store: hinting };
 }
 
+const roomMemory = () => ({ ...createRateLimitCounter(), ...createPeerRoomStore({ relaySequenceFloor: relaySequenceFloor() }) });
+const refusal = (status, message) => Object.assign(new Error(message), { status });
+
+/** The JSON a request carries, as Express's reader takes it: another content type, or no body, reads as an empty object. */
+async function readJson(request) {
+  if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] || '')) return {};
+  const chunks = [];
+  let bytes = 0;
+  for await (const chunk of request) {
+    bytes += chunk.length;
+    if (bytes > MAX_REQUEST_BYTES) throw refusal(413, 'request entity too large');
+    chunks.push(chunk);
+  }
+  if (!bytes) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw refusal(400, 'invalid JSON'); }
+}
+
+/** Answers one room's routes, behind the pool's per-address rate limit. */
+function createRoomHandler(store) {
+  const routes = new Map();
+  const keep = method => (route, handler) => routes.set(`${method} ${route.split('/').at(-1)}`, handler);
+  registerPeerRoomRelay({ get: keep('GET'), post: keep('POST') }, { store });
+  const limited = createPoolRateLimiter({ store, scope: 'address', limits: resolvePoolRateLimits(POOL_CONFIG.admission?.rateLimits).address });
+  const answer = async (request, response) => {
+    let url;
+    try { url = new URL(request.url, 'http://relay'); } catch { throw refusal(400, 'invalid request address'); }
+    const room = peerRoomOf(url.pathname);
+    if (room?.error) throw refusal(400, room.error);
+    const handler = room && routes.get(`${request.method} ${room.route}`);
+    if (!handler) throw refusal(404, 'not found');
+    Object.assign(request, { path: url.pathname, ip: request.socket.remoteAddress, params: { roomId: room.roomId }, query: Object.fromEntries(url.searchParams) });
+    let admitted = false;
+    await limited(request, response, () => { admitted = true; });
+    if (!admitted) return;
+    request.body = request.method === 'POST' ? await readJson(request) : {};
+    await new Promise((resolve, reject) => { response.once('close', resolve); handler(request, response, reject); });
+  };
+  return (request, response) => {
+    response.status = code => { response.statusCode = code; return response; };
+    response.json = body => { response.setHeader('Content-Type', 'application/json; charset=utf-8'); response.end(JSON.stringify(body)); return response; };
+    answer(request, response).catch(error => {
+      if (response.headersSent) { response.destroy(); return; }
+      // What is left of a refused request is not read: the connection closes after the answer.
+      response.setHeader('Connection', 'close');
+      response.status(error.status || 500).json({ error: error.status ? error.message : 'room relay failed' });
+    });
+  };
+}
+
 /**
  * Starts the relay on `host`:`port` (0 picks a free port) and resolves with its /pool base URL, the bound port and a
  * close. Each relay keeps its own messages, which end with it.
  */
-export async function openDirectRoom({ host = '127.0.0.1', port = 0, store = createPoolStore({ relaySequenceFloor: relaySequenceFloor() }) } = {}) {
+export async function openDirectRoom({ host = '127.0.0.1', port = 0, store = roomMemory() } = {}) {
   const hints = createRoomHints(store);
-  const app = express();
-  app.disable('x-powered-by');
-  app.use(express.json({ limit: '512kb' }));
-  app.use('/pool', createPeerRoomRouter({ store: hints.store }));
-  const server = await new Promise((resolve, reject) => {
-    const listening = app.listen(port, host, () => resolve(listening)).once('error', reject);
-  });
+  const server = http.createServer(createRoomHandler(hints.store));
+  await new Promise((resolve, reject) => { server.once('error', reject).listen(port, host, resolve); });
   const sockets = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const roomSockets = (roomId) => hints.rooms.get(roomId) || new Set();
   server.on('upgrade', (request, socket, head) => {

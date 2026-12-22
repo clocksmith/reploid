@@ -13,7 +13,6 @@ import { getPolicy } from './policy-router.js';
 import { verifyReceipt } from './verifier.js';
 import { penalizeProvider } from './points.js';
 import { recordRejectedReceipt } from './reputation.js';
-import { hashJson } from './hash.js';
 import { POOL_CONFIG, POOL_CONFIG_HASH, POOL_CONFIG_VERSION } from './config.js';
 import { buildCoordinatorRuntimeBundle } from './release-identity.js';
 import { buildCommitmentHash, revealMatchesCommitment, validateCommitmentInput, validateRevealInput } from './commit-reveal.js';
@@ -37,10 +36,9 @@ import { registerAdapterRoutes } from './routes/adapters.js';
 import { registerAuditRoutes } from './routes/audits.js';
 import { registerCommitRevealRoutes } from './routes/commit-reveal.js';
 import { registerJobRoutes } from './routes/jobs.js';
-import { registerPeerRoomRoutes, relayPageResponse } from './routes/peer-rooms.js';
+import { registerPeerRoomRelay } from './peer-room-relay.js';
 import { registerProviderRoutes } from './routes/providers.js';
 import { registerReceiptRoutes } from './routes/receipts.js';
-
 
 
 // Reporting and enforcement use the same exceptions. The legacy requireAuth
@@ -48,32 +46,13 @@ import { registerReceiptRoutes } from './routes/receipts.js';
 
 const activeAssignmentStatuses = new Set(['assigned', 'running', 'commit_submitted', 'reveal_open', 'reveal_submitted']);
 const finalizedJobStatuses = new Set(['accepted', 'acceptance_processing', 'rejected_by_requester']);
-const deploymentSignalingConfig = POOL_CONFIG.deployment?.signaling || {};
-const MAX_PEER_ROOM_PAYLOAD_BYTES = Number(process.env.POOL_MAX_PEER_ROOM_PAYLOAD_BYTES || deploymentSignalingConfig.maxPeerRoomPayloadBytes || 64 * 1024);
-const MAX_PEER_ROOM_MESSAGES_PER_POLL = Number(process.env.POOL_MAX_PEER_ROOM_MESSAGES_PER_POLL || deploymentSignalingConfig.maxPeerRoomMessagesPerPoll || 100);
-const MAX_PEER_ROOM_MESSAGE_TTL_MS = Number(process.env.POOL_PEER_ROOM_MESSAGE_TTL_MS || deploymentSignalingConfig.peerRoomMessageTtlMs || 2 * 60 * 1000);
-const PEER_ROOM_MESSAGE_TYPES = new Set([
-  'provider-advert-request',
-  'provider-advert',
-  'peer-run-request',
-  'peer-run-accepted',
-  'webrtc-signal',
-  'relay-ack'
-]);
 
-const jsonByteLength = (value) => Buffer.byteLength(JSON.stringify(value ?? null), 'utf8');
-
-/**
- * Only the peer-room relay, behind the same rate limit and admission as the full router: what one computer serves so
- * that computers it was paired with can signal to it directly, with no coordinator (server/pool/direct-room.js).
- */
+/** Only the peer-room relay, behind the same rate limit and admission as the full router: what a hosted room object serves. */
 export function createPeerRoomRouter({ store = poolStore } = {}) {
   const router = express.Router();
   const authOptions = Object.freeze({ allowUnauthenticatedLocal: false, verifierConfigured: false });
   registerPoolAdmission(router, { store, rateLimits: resolvePoolRateLimits(POOL_CONFIG.admission?.rateLimits), authOptions, verifyAuthToken: null });
-  registerPeerRoomRoutes(router, { store, asyncRoute, peerRoomMessageTypes: PEER_ROOM_MESSAGE_TYPES,
-    maxPeerRoomPayloadBytes: MAX_PEER_ROOM_PAYLOAD_BYTES, maxPeerRoomMessagesPerPoll: MAX_PEER_ROOM_MESSAGES_PER_POLL,
-    maxPeerRoomMessageTtlMs: MAX_PEER_ROOM_MESSAGE_TTL_MS, jsonByteLength, hashJson, relayPageResponse });
+  registerPeerRoomRelay(router, { store });
   return router;
 }
 
@@ -115,17 +94,7 @@ export function createPoolRouter({
     createAdapterDownloadUrl
   });
 
-  registerPeerRoomRoutes(router, {
-    store,
-    asyncRoute,
-    peerRoomMessageTypes: PEER_ROOM_MESSAGE_TYPES,
-    maxPeerRoomPayloadBytes: MAX_PEER_ROOM_PAYLOAD_BYTES,
-    maxPeerRoomMessagesPerPoll: MAX_PEER_ROOM_MESSAGES_PER_POLL,
-    maxPeerRoomMessageTtlMs: MAX_PEER_ROOM_MESSAGE_TTL_MS,
-    jsonByteLength,
-    hashJson,
-    relayPageResponse
-  });
+  registerPeerRoomRelay(router, { store });
 
   registerPoolDeploymentRoutes(router, { store, resolveRuntimeBundleIdentity, verifyAuthToken, authPolicy, createAdapterDownloadUrl, releaseEnv, turnEnv, rateLimits, authOptions, requireAuth, allowCanaryCreation, engineSettings });
 

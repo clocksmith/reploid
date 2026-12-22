@@ -4,7 +4,7 @@
 
 import {
   assignmentRecord, auditChallengeRecord, commitmentRecord, defaultReputation,
-  makeId, nowIso, providerRegistration, revealRecord, toEpochMs
+  makeId, nowIso, providerRegistration, revealRecord
 } from './store-records.js';
 import { poolStoreMetrics } from './store-metrics.js';
 import { prepareReceiptSettlement, validateSettlementSnapshot } from './services/acceptance-settlement.js';
@@ -26,32 +26,7 @@ import {
   projectProviderReputation,
   reputationEventIdFor
 } from './reputation-projection.js';
-import {
-  attachRelayPage,
-  createPeerRoomRelayRecord,
-  resolveIdempotentRelay,
-  compareRelayCursors,
-  cursorForRelayRecord,
-  isAfterRelayCursor,
-  normalizeRelayCursor
-} from './relay.js';
-
-function pruneExpiredRateLimits(rateLimits, now) {
-  if (rateLimits.size <= 1024) return;
-  for (const [candidateKey, candidate] of rateLimits) {
-    if (candidate.resetAt <= now) rateLimits.delete(candidateKey);
-  }
-}
-
-function appendBoundedPeerRoomMessage(peerRoomMessages, peerRoomMessageById, roomId, saved) {
-  const messages = peerRoomMessages.get(roomId) || [];
-  messages.push(saved);
-  while (messages.length > 500) {
-    const evicted = messages.shift();
-    if (evicted?.relayId) peerRoomMessageById.delete(`${roomId}:${evicted.relayId}`);
-  }
-  peerRoomMessages.set(roomId, messages);
-}
+import { createPeerRoomStore, createRateLimitCounter } from './peer-room-store.js';
 
 /** `relaySequenceFloor`, when given, is the lowest relay sequence the next room message may take (peer-room-route.js). */
 export function createPoolStore({ relaySequenceFloor = null } = {}) {
@@ -67,12 +42,8 @@ export function createPoolStore({ relaySequenceFloor = null } = {}) {
   const pointsLedger = [];
   const reputationState = new Map();
   const auditChallenges = new Map();
-  const peerRoomMessages = new Map();
-  const peerRoomRelaySequences = new Map();
-  const peerRoomMessageById = new Map();
   const adapterPublications = new Map();
   const adapterCanaryPublications = new Map();
-  const rateLimits = new Map();
 
   const settlementMaps = { providers, jobs, assignments, receipts, receiptAcceptances,
     commitmentEvents, revealEvents, reputationState };
@@ -86,6 +57,8 @@ export function createPoolStore({ relaySequenceFloor = null } = {}) {
   };
   const api = {
     kind: 'memory',
+    ...createRateLimitCounter(),
+    ...createPeerRoomStore({ relaySequenceFloor }),
     getSettlementRecord(collection, id) {
       return structuredClone(readSettlementRecord(collection, id));
     },
@@ -115,30 +88,6 @@ export function createPoolStore({ relaySequenceFloor = null } = {}) {
           if (error.code !== 'settlement_evidence_changed' || attempt === 2) throw error;
         }
       }
-    },
-    consumeRateLimit({
-      key,
-      maxRequests = 30,
-      bucketMs = 10000,
-      now = Date.now()
-    } = {}) {
-      const normalizedKey = String(key || 'unknown');
-      const bucketStart = Math.floor(Number(now) / bucketMs) * bucketMs;
-      const bucketKey = `${normalizedKey}:${bucketStart}`;
-      pruneExpiredRateLimits(rateLimits, now);
-      if (!rateLimits.has(bucketKey) && rateLimits.size >= 10000) {
-        return { allowed: false, count: maxRequests + 1, limit: maxRequests,
-          resetAt: bucketStart + bucketMs };
-      }
-      const previous = rateLimits.get(bucketKey) || { count: 0, resetAt: bucketStart + bucketMs };
-      const count = previous.count + 1;
-      rateLimits.set(bucketKey, { count, resetAt: previous.resetAt });
-      return {
-        allowed: count <= maxRequests,
-        count,
-        limit: maxRequests,
-        resetAt: previous.resetAt
-      };
     },
     registerProvider(input = {}) {
       const { record, session } = providerRegistration(input);
@@ -368,68 +317,6 @@ export function createPoolStore({ relaySequenceFloor = null } = {}) {
       events = this.listPoolEventsForProvider(providerId);
       return this.updateReputation(providerId, projectProviderReputation(providerId, events, latest),
         { expectedEvidenceRevision: Number(latest.evidenceRevision || 0) });
-    },
-    appendPeerRoomMessage(roomId, message = {}) {
-      const resolvedRoomId = String(roomId || '').trim();
-      if (!resolvedRoomId) return null;
-      const relayId = message.relayId || makeId('peer_room');
-      const messageKey = `${resolvedRoomId}:${relayId}`;
-      const existing = peerRoomMessageById.get(messageKey);
-      const prior = resolveIdempotentRelay(existing, message, 'peer room relay');
-      if (prior) return prior;
-      const relaySequence = Math.max((peerRoomRelaySequences.get(resolvedRoomId) || 0) + 1, relaySequenceFloor?.() ?? 0);
-      const saved = createPeerRoomRelayRecord(message, { roomId: resolvedRoomId, relayId, relaySequence, now: Date.now(), receivedAt: nowIso() });
-      appendBoundedPeerRoomMessage(peerRoomMessages, peerRoomMessageById, resolvedRoomId, saved);
-      peerRoomRelaySequences.set(resolvedRoomId, relaySequence);
-      peerRoomMessageById.set(messageKey, saved);
-      return saved;
-    },
-    listPeerRoomMessages(roomId, {
-      after = 0,
-      afterId = '',
-      afterSequence = null,
-      notBefore = 0,
-      peerId = null,
-      limit = 100
-    } = {}) {
-      const cursor = normalizeRelayCursor({
-        after: Math.max(Number(after || 0), Number(notBefore || 0)),
-        afterId,
-        afterSequence
-      });
-      const messages = [];
-      let nextCursor = null;
-      const ordered = (peerRoomMessages.get(String(roomId || '').trim()) || [])
-        .filter((message) => isAfterRelayCursor(message, cursor, 'relayId'))
-        .sort((left, right) => compareRelayCursors(
-          cursorForRelayRecord(left, 'relayId'),
-          cursorForRelayRecord(right, 'relayId')
-        ));
-      for (const message of ordered) {
-        nextCursor = cursorForRelayRecord(message, 'relayId');
-        if (message.expiresAt && toEpochMs(message.expiresAt) < Date.now()) continue;
-        if (peerId && message.fromPeerId === peerId) continue;
-        messages.push(message);
-        if (messages.length >= Number(limit || 100)) break;
-      }
-      return attachRelayPage(messages, nextCursor);
-    },
-    listPeerRooms({ limit = 50 } = {}) {
-      const rooms = [];
-      for (const [roomId, messages] of peerRoomMessages.entries()) {
-        const liveMessages = messages.filter((message) => !message.expiresAt || toEpochMs(message.expiresAt) >= Date.now());
-        if (liveMessages.length === 0) continue;
-        const peers = new Set(liveMessages.map((message) => message.fromPeerId).filter(Boolean));
-        rooms.push({
-          roomId,
-          messageCount: liveMessages.length,
-          peerCount: peers.size,
-          lastMessageAt: Math.max(...liveMessages.map((message) => Number(message.createdAt || 0)))
-        });
-      }
-      return rooms
-        .sort((left, right) => Number(right.lastMessageAt || 0) - Number(left.lastMessageAt || 0))
-        .slice(0, Number(limit || 50));
     },
     saveAdapterPublication(publication = {}) {
       const packHash = publication.packHash;
