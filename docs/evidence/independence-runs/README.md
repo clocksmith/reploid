@@ -58,9 +58,30 @@ more rounds of the four orders across the same two computers, also started
 cold from a saved contact, gave the same endings and receipts, with no errors
 and host candidates only: provider then requester settled in 0.7 s (3.4 s
 before), requester then provider in 7.8 to 8.1 s (12.4 s), requester only at
-19.8 s and cancel on resume at 19.7 to 19.8 s, the held run. Still open: signaling with no room at all, a real
-fleet with both clouds and the public internet blocked, and Gate 1's
-strict isolation.
+19.8 s and cancel on resume at 19.7 to 19.8 s, the held run.
+
+**Gate 2, 2026-12-22: passed with no room at all on two owned computers, with
+the synthetic Pack session (no model, no GPU).** On Reploid `39d553aac`, two
+`reploid jobs` processes ([the fixture](../../../tests/fixtures/paired-jobs-cli.js)) ran on two
+computers of one LAN, the provider on Linux and the requester on macOS. The
+requester knew only the provider's key id and address, saved by a separate
+`pair` process. Three runs in each of the four orders, each job held after its
+first update, SIGKILL on the processes named:
+
+| Order | Ending, each run | Signed receipt | Provider runs per job | From the kill to the end |
+| --- | --- | --- | --- | --- |
+| provider, then requester | failed: the provider stopped the job, settled | partial, failed | 1 | 2.7 to 3.7 s |
+| requester, then provider 3.6 s later | failed: the provider stopped the job, settled | partial, failed | 1 | 5.0 to 5.4 s |
+| requester only | completed | partial, completed | 1 | 2.5 to 2.9 s, held 1.5 s of it |
+| requester only, cancelled on resume | cancelled, settled | partial, cancelled | 1, stopped early | 1.8 to 2.0 s |
+
+In every run the provider answered room paths with 404, came back from a
+restart with the same link, and both sides gathered host addresses only and
+asked for no other origin (the fixture refuses and reports any other `fetch`).
+At the first update, every TCP connection of the provider went to the
+requester's computer; UDP was not observed from outside the process, and the
+internet was reachable. Still open: a real fleet with both clouds and the public
+internet blocked, and Gate 1's strict isolation.
 
 ## Gate 3: restart on both sides
 

@@ -50,12 +50,13 @@ These three come before any hosted endpoint is retired.
   coordinator running, through saved contacts and direct addresses, and run the same jobs.
   - Done 2026-12-21: [the part where the provider serves its own room](evidence/independence-runs/README.md#gate-2-no-rendezvous-at-all),
     with the synthetic session.
-  - Done 2026-12-22, on one computer only: no room at all. Two `reploid jobs` processes, with the synthetic session, know
+  - Done 2026-12-22, [between two owned computers](evidence/independence-runs/README.md#gate-2-no-rendezvous-at-all):
+    no room at all. Two `reploid jobs` processes, with the synthetic session, know
     only a key ID and an address, and connect with one signed offer and one signed answer. After SIGKILL on both sides
     (either one back first) or on the requester alone (completing, or cancelling when back), each job ran once and ended on
     signed evidence, with local addresses only ([test](../tests/integration/paired-no-room.test.js),
     [refusals](../tests/unit/direct-connection.test.js)). It replaces the room the provider served itself.
-  - Open: the same between two owned computers, and a real fleet with both clouds and the public internet blocked.
+  - Open: a real fleet with both clouds and the public internet blocked.
 - [x] **Gate 3. Restart on both sides.** The provider restarts mid-job and recovers an authoritative outcome from its own
   record under the same identity, with no second execution. A signed cancellation and the provider's work finishing are
   checked as separate outcomes.
