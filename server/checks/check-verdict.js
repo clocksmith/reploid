@@ -2,7 +2,7 @@
  * @fileoverview What the evidence of one check allows: `passed`, `failed`, or `unverified` when the commands succeeded but
  * did not show the work happened on this computer's physical GPU. Nothing unknown counts as a pass.
  */
-const SOFTWARE = /swift\s*shader|llvmpipe|lavapipe|softpipe|software\s*(rasteri[sz]er|render|adapter|device)|basic\s*render|\bwarp\b/i;
+const SOFTWARE = /swift[\s-]*shader|llvmpipe|lavapipe|softpipe|software[\s-]*(rasteri[sz]er|render|adapter|device)|basic[\s-]*render|\bwarp\b/i;
 const GPU_FIELDS = ['vendor', 'architecture', 'device', 'description'];
 const named = value => typeof value === 'string' && value.trim() !== '';
 

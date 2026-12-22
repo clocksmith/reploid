@@ -102,7 +102,7 @@ it('passes only a named test that said so after real work on a known physical GP
     checked: [{ script: 'x.js', says: 'ok 1 - adds', work: 5 }] }).outcome;
   expect(judge()).toBe('passed');
   const blank = { vendor: '', architecture: '', device: '', description: '' };
-  for (const wrong of [{ fallback: null }, { fallback: true }, { adapter: blank }, { adapter: { ...gpu, vendor: 'google', device: 'SwiftShader Device' } }, { adapter: { ...gpu, description: 'llvmpipe (LLVM 19)' } }, { adapter: { ...gpu, description: 'Software Rasterizer' } },
+  for (const wrong of [{ fallback: null }, { fallback: true }, { adapter: blank }, { adapter: { ...gpu, vendor: 'google', device: 'SwiftShader Device' } }, { adapter: { ...gpu, description: 'llvmpipe (LLVM 19)' } }, { adapter: { ...gpu, description: 'Software Rasterizer' } }, { adapter: { ...gpu, device: 'software-renderer' } },
     { adapter: { ...gpu, vendor: 'microsoft', device: 'Microsoft Basic Render Driver' } }, { inventory: { ...gpu, device: 'other' } }, { finished: 1 }, { exit: null }, { exit: 1 }, { script: 'y.js' }, { said: [] }, { skipped: 1 },
     // The words came from another process, or from one that did too little work.
     { said: [], others: [{ script: 'y.js', adapters: [], finished: 0, exit: 0, said: ['ok 1 - adds'] }] }, { said: [], others: [{ script: 'x.js', adapters: [{ adapter: gpu, fallback: false }], finished: 1, exit: 0, said: ['ok 1 - adds'] }] }]) {
