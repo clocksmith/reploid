@@ -30,7 +30,7 @@ export const signAnswer = (identity, request, answer) => say(identity, request.f
 /** `sdp`, once it is whole and names only its computer's own addresses: no candidate from a STUN or TURN server. */
 export function hostOnly(sdp) {
   const candidates = typeof sdp === 'string' ? sdp.split(/\r?\n/).filter(line => line.startsWith('a=candidate:')) : [];
-  if (!candidates.length || candidates.length > network.maxPendingIce || !candidates.every(line => / typ host( |$)/.test(line))) {
+  if (!candidates.length || candidates.length > network.maxPendingIce || !candidates.every(line => /^a=candidate:(\S+ ){6}typ host( |$)/.test(line))) {
     throw refusal(400, 'a connection names 1 to 64 addresses of its own computer and no other');
   }
   return sdp;

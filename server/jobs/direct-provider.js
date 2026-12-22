@@ -91,14 +91,14 @@ export function createDirectProvider({ host, port, identity, models, journal, ob
   const answer = async (message, { gone }) => {
     const { request, connects } = await readRequest(message, { identity, admits: admitRequester });
     if (closed) throw refusal(503, 'this computer is stopping');
-    if (!connects) return advertise();
     if (gone.aborted) throw refusal(409, 'the asker hung up');
-    // Nothing waits from here until the connection is this request's, so of two copies one is refused.
-    const { advertHash, assignmentId } = request.body;
+    // Nothing waits from here until the request is kept as used, or its connection is made, so of two copies one is refused.
     if (used.has(request.messageHash)) throw refusal(403, 'this request was used before');
     // Its used hash may be dropped from now on, so one that ran out while it was checked is refused too.
     if (Date.parse(request.expiresAt) <= Date.now()) throw refusal(400, 'peer message expired');
     keep(used, request.messageHash, request.expiresAt);
+    if (!connects) return advertise();
+    const { advertHash, assignmentId } = request.body;
     if (!(adverts.get(advertHash) > Date.now())) throw refusal(409, 'the advert it names is not a current one of this computer');
     // The requester connecting again for the same job replaces its connection: the earlier one is dead on its side.
     const again = current?.requesterId === request.fromPeerId && current.assignmentId === assignmentId;

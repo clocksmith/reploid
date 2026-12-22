@@ -98,12 +98,22 @@ describe('a provider that answers one named computer', () => {
     await refused(connect({ offer: bare }), 400, 'addresses of its own computer');
     await refused(connect({ offer: `${offer}a=candidate:1 1 udp 1 192.0.2.9 9 typ srflx raddr 0.0.0.0 rport 0\r\n` }), 400, 'addresses of its own computer');
     await refused(connect({ offer: `${offer}a=candidate:1 1 udp 1 192.0.2.9 9 typ relay raddr 0.0.0.0 rport 0\r\n` }), 400, 'addresses of its own computer');
+    await refused(connect({ offer: `${offer}a=candidate:1 1 udp 1 192.0.2.9 9 typ relay raddr 0.0.0.0 rport 0 typ host\r\n` }), 400, 'addresses of its own computer');
     await refused(connect({ offer: offer + 'a=x\r\n'.repeat(20_000) }), 413, 'too large');
     await refused('{', 400, 'not JSON');
     expect((await post(await connect(), { 'Content-Type': 'text/plain' })).status).toBe(415);
     for (const path of ['/pool/peer/rooms/any/messages', '/', '/jobs/']) expect((await post(await connect(), undefined, new URL(path, provider.address))).status).toBe(404);
     expect((await fetch(provider.address)).status).toBe(404);
     expect(count.connections).toBe(0);
+  });
+
+  it('gives its advert once for each question, so a copied one makes it sign nothing more', async () => {
+    const question = await signAdvertRequest(asker, identity.keyId), both = await Promise.all([post(question), post(question)]);
+    expect(both.map(({ status }) => status).sort()).toEqual([200, 403]);
+    // As many copies as would push an advert a connection still names out of the provider's memory.
+    const waiting = await connect();
+    for (let copy = 0; copy < 70; copy += 1) await refused(question, 403, 'used before');
+    expect((await post(waiting)).status).toBe(200);
   });
 
   it('takes a request once: a repeat is refused, and so is the second of two that arrive together', async () => {
