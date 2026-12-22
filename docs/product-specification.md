@@ -14,6 +14,10 @@ in versioned policy records that quotes and offers bind, not in this contract. [
 hold Reploid's direction and invariants, and the [architecture](open-mesh-architecture.md)
 describes the mechanisms.
 
+These terms are for inference. The [ideal state](../GOALS.md#ideal-state) also covers
+training, builds and tests on real hardware; this version sets no terms for them, and
+nothing here changes for a quote or receipt already made.
+
 MUST denotes a requirement, not implementation or economic proof. Credit quotes,
 rewards, redemption and solvency remain unimplemented or unproven unless separately
 evidenced. Resource allowances and signed execution do not establish a credit economy.

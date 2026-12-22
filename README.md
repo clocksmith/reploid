@@ -15,6 +15,8 @@ Reploid turns participating computers into shared inference capacity. The [publi
   <img src="docs/diagrams/readme-whole-model.svg" alt="Reploid checks permission and waits for the peer to accept the request before sending the prompt. The peer can read it, runs the full model with Doppler and streams the answer back.">
 </picture>
 
+**Where it is going:** a mesh of your own computers that needs no cloud, and an open marketplace where any computer can offer its CPU, GPU, operating system and environment for inference, training, builds and tests on real hardware. Inference is what works today; the [ideal state](GOALS.md#ideal-state) says where each part stands.
+
 ## Try it
 
 ### Browser tab (zero weight downloads)

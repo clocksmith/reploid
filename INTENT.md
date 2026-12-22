@@ -4,12 +4,18 @@ Parent: none
 
 ## Need
 
-Humans and agents need intelligence beyond one participating device's practical
-capacity without surrendering control of their data, devices, or evolving software.
+Humans and agents need intelligence, and computers of a kind they do not have, beyond
+one participating device's practical capacity without surrendering control of their data, devices, or evolving software.
 
 ## Target
 
-An inference exchange: participating computers serve exact models for one another,
+A compute mesh and an open marketplace, as the [ideal state](GOALS.md#ideal-state)
+defines: computers offer their CPU, GPU, operating system and environment for
+inference, training, builds and tests on real hardware. A person's own computers do
+this for each other with no cloud; an open marketplace extends it to people they do
+not know. Each kind of work is qualified on its own.
+
+The inference exchange is its first service: participating computers serve exact models for one another,
 earn credits by serving, and spend them on pooled capacity no single computer of
 theirs supplies, over routes their participants can see and control (see
 [GOALS](GOALS.md)). Independent operation remains possible; the collaborating
@@ -49,6 +55,13 @@ for every request.
   Failed thresholds or exhausted exposure caps close that cell without implicit
   expansion. Actual-use acceptance precedes transaction experiments; promised
   hardware alone establishes no supply. Preserve already accepted obligations.
+- A computer advertises an operating system, architecture or GPU backend only after
+  checking it there. A missing, software or unchecked GPU is reported as that, never
+  as a pass.
+- Each kind of work is a separate permission. A computer that answers inference has
+  not agreed to run code. A code job names a repository, a commit and a check that the
+  computer's owner approved, and never carries a command. Code from people the owner
+  does not know waits for isolation qualified for it.
 - Participation provides an otherwise unavailable capability, better results,
   greater reliability, or lower total resource cost. Each participant controls
   its contribution, disclosures, and adoption of changes, and can stop contributing.

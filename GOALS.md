@@ -1,7 +1,44 @@
 # Reploid Goals
 
-Reploid's **long-term product goal (north star)** is **confidential split
-inference paid for with earned compute credits**. The unique value is **pooled
+## Ideal state
+
+Reploid is **a compute mesh and an open marketplace**. Every participating computer
+offers what it really has: its CPU, GPU, operating system and environment. It does
+the kinds of work its owner allows: inference, training, builds, and tests on real
+hardware.
+
+- **A mesh of your own computers.** They find each other, share work and recover
+  with no cloud service, account or coordinator.
+- **A marketplace with everyone else's.** Owners may offer their computers to people
+  they do not know, and use computers those people offer, for credits or quoted
+  terms. Public discovery and relays help when they are there. Nothing requires
+  them, and no single service can stop the network.
+- **Inference is one kind of work among several.** It is what Reploid does today.
+- **What a computer offers is observed, never assumed.** The operating system,
+  architecture and GPU backend come from a check on that computer. Anything not
+  checked is reported as unknown.
+- **The owner of each computer stays in control.** Every kind of work is its own
+  permission, and work from strangers needs isolation from the owner's files and
+  credentials.
+- **Every result is signed.** It says which computer ran what, on which hardware. A
+  signature identifies who said so; it does not prove the work was done correctly.
+- **One interface**, mesh first, for people, command lines and agents.
+
+Owner decision, 2026-12-21.
+
+**This is a target.** Where each part stands:
+
+| Kind of work | Between your own computers | With people you do not know |
+| --- | --- | --- |
+| Inference | Whole models run; split routes are in the [route table](docs/product-specification.md#5-contribution-and-execution). Signed [jobs with no coordinator](docs/native-participant.md#signed-jobs-between-paired-computers) pair, send and stop, and have not yet returned a real model's answer from a Node server | The first launch: whole-model service, readable by the computer that serves it |
+| Tests on real hardware | **The current step:** one commit tested on Windows, macOS and Linux GPUs, with one signed report. Own computers and trusted code only | Later: needs isolation that does not exist yet |
+| Builds | After hardware tests | Later, with the same isolation |
+| Training | Not started as shared work | Not started |
+
+## The hard bar for inference
+
+Within the ideal state, Reploid's **long-term goal for inference (north star)** is
+**confidential split inference paid for with earned compute credits**. The unique value is **pooled
 capacity without pooled trust**: run a model no participating GPU can fit
 alone, across independently operated machines, without giving their operators
 the prompt, intermediate state, or answer; pay for it with compute you
@@ -34,7 +71,7 @@ claim about independence.
 
 ## Operating mission
 
-**One hard bar for the long-term product goal (missing today).** A rented
+**One hard bar for the long-term inference goal (missing today).** A rented
 enclave demo, a slow encrypted toy, and a plaintext split are stepping
 stones—none proves the combined capability. Before freezing the test, **pin the
 signed terms for the acceptance run**. One end-to-end run must establish all four
@@ -71,8 +108,8 @@ conditions together in the same request:
   deadline with no double charge, double reward, or stranded hold, and reports
   any host cleanup it could not verify.
 
-This is the unified bar for the long-term product goal, not the minimum bar for
-every route or for the first launch. The
+This is the unified bar for the long-term inference goal, not the minimum bar for
+every route, for the first launch or for other kinds of work. The
 [product contract](docs/product-specification.md#5-contribution-and-execution)
 defines the four routes and their qualification: local solo, remote solo, local +
 peer split, and remote-only split. Solo failure for a measured memory reason is
@@ -212,7 +249,9 @@ adoption; those remain application and operator controls.
 ## Current sequence
 
 The owner's private roadmap owns the capped validation sequence and exposure
-limits. Marketplaces, cash payouts, speculative blocks, broad model support and
+limits. The current step is in the [ideal state](#ideal-state) table: tests on real
+hardware between the owner's own computers. The open marketplace is a target, not
+current work: marketplaces, cash payouts, speculative blocks, broad model support and
 self-improving placement are paused. Nothing in the research track below
 authorizes concurrent work. User obligations and necessary correctness and security
 repairs are governed separately.
@@ -262,5 +301,5 @@ Authority and qualification: [INTENT.md](INTENT.md), [CATSCAN.md](CATSCAN.md), t
 [product contract](docs/product-specification.md) and the
 [claim index](docs/status/surface-claim-index.json).
 
-*Last updated: November 2026. Folds in the owner's clarifications of 30 October,
-4, 6, 10 and 22 November 2026; earlier wording is in git history.*
+*Last updated: December 2026. Folds in the owner's clarifications of 30 October,
+4, 6, 10 and 22 November and 21 December 2026; earlier wording is in git history.*
