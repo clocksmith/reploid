@@ -4,6 +4,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -65,7 +66,7 @@ async function pairedComputers({ held = false, operation = 'generate' } = {}) {
   await fs.writeFile(input, JSON.stringify({ input: { prompt: 'question' }, options: { maxTokens: 2, maxSeqLen: 16, temperature: 0, topP: 1,
     topK: 1, repetitionPenalty: 1, repetitionPenaltyWindow: 8, useChatTemplate: false } }));
   const { lines: [{ requesterId }] } = await reploid(['id', ...asker]).ended;
-  const provide = () => reploid(['provide', '--allow', requesterId, ...owner], { hold, operation });
+  const provide = (extra = []) => reploid(['provide', '--allow', requesterId, ...owner, ...extra], { hold, operation });
   const provider = provide();
   const { link, providerId } = await provider.line(providing);
   expect(await reploid(['pair', link, ...asker], { operation }).ended).toMatchObject({ code: 0, lines: [{ event: 'paired', providerId, requesterId }] });
@@ -109,11 +110,13 @@ describe('reploid jobs between two processes', () => {
     expect((await reploid(['pair', link, ...stranger]).ended).code).toBe(0);
     const refused = submit(stranger);
     const { jobId } = await refused.line(line => line.event === 'job');
-    await provider.warned('did not authorize');
+    await provider.warned('requester not admitted');
+    // Still asking, the stranger takes nothing from the computer that was named.
+    expect((await submit().ended).code).toBe(0);
     refused.kill('SIGINT');
     expect(await refused.ended).toMatchObject({ code: 130 });
     expect((await reploid(['read', jobId, ...stranger]).ended).lines[0].result).toBeUndefined();
-    expect(executions(provider)).toEqual([]);
+    expect(executions(provider)).toEqual(['started', 'completed']);
   }, 60000);
 
   it('finishes a job whose requester was killed: the restarted one replays it, and it ran once', async () => {
@@ -153,6 +156,27 @@ describe('reploid jobs between two processes', () => {
     expect(executions(restarted)).toEqual([]);
   }, 60000);
 
+  it('refuses a second provider on the same folder, whatever its port, and leaves the first one and its job alone', async () => {
+    const { asker, provider, provide, link, release, root, submit } = await pairedComputers({ held: true });
+    const room = path.join(root, 'owner', 'providing', 'room.json'), saved = await fs.readFile(room, 'utf8');
+    const asking = submit();
+    await asking.line(firstUpdate);
+    for (const extra of [[], ['--port', '8799']]) {
+      const { code, lines, errors } = await provide(extra).ended;
+      expect({ code, lines }).toEqual({ code: 1, lines: [] });
+      expect(errors).toContain('already running from this folder');
+      expect(await fs.readFile(room, 'utf8')).toBe(saved);
+    }
+    await release();
+    const { code, lines } = await asking.ended;
+    expect({ code, state: lines.at(-1).state }).toEqual({ code: 0, state: 'completed' });
+    expect(executions(provider)).toEqual(['started', 'completed']);
+    // Killed, the first no longer holds the folder.
+    provider.kill('SIGKILL'); await provider.ended;
+    expect((await provide().line(providing)).link).toBe(link);
+    expect((await submit(asker).ended).code).toBe(0);
+  }, 60000);
+
   it('cancels an interrupted job on the provider\'s signed answer', async () => {
     const { asker, submit, provider } = await pairedComputers({ held: true });
     const first = submit();
@@ -187,6 +211,57 @@ describe('reploid jobs between two processes', () => {
     again.kill('SIGINT');
     expect(await again.ended).toMatchObject({ code: 0 });
     expect(executions(again)).toEqual(['started', 'stopped']);
+  }, 60000);
+
+  it('leaves a waiting job at once on an interrupt although the provider\'s address no longer answers', async () => {
+    const { asker, link, provide, provider, release, submit } = await pairedComputers({ held: true });
+    const asking = submit();
+    const { jobId } = await asking.line(firstUpdate);
+    for (const each of [asking, provider]) { each.kill('SIGKILL'); await each.ended; }
+    let asked = () => {};
+    const question = new Promise(resolve => { asked = resolve; });
+    const silent = http.createServer(() => asked());
+    await new Promise(resolve => { silent.listen(Number(new URL(link).port), '127.0.0.1', resolve); });
+    try {
+      const reading = reploid(['read', jobId, '--wait', ...asker]);
+      await question;
+      const interrupted = Date.now();
+      reading.kill('SIGINT');
+      const { code, lines } = await reading.ended;
+      expect({ code, last: lines.at(-1) }).toEqual({ code: 130, last: { event: 'left-running', jobId } });
+      expect(Date.now() - interrupted).toBeLessThan(4000);
+    } finally { silent.closeAllConnections(); await new Promise(resolve => { silent.close(resolve); }); }
+    // The job is still there, and the provider, back at its address, ends it.
+    await release();
+    await provide().line(providing);
+    expect((await reploid(['read', jobId, '--wait', ...asker]).ended).lines.at(-1)).toMatchObject({ jobId, state: 'failed' });
+  }, 60000);
+
+  it('keeps the working contact, or none, when pairing is interrupted before the provider answers', async () => {
+    const { asker, link, root, submit } = await pairedComputers();
+    const saved = state => fs.readFile(path.join(root, state, 'asking', 'contacts.json'), 'utf8').catch(error => error.code);
+    const working = await saved('asker');
+    // Another address that takes the question and never answers it.
+    let asked = () => {};
+    const silent = http.createServer(() => asked());
+    await new Promise(resolve => { silent.listen(0, '127.0.0.1', resolve); });
+    const elsewhere = link.replace(/:\d+\/pool/, `:${silent.address().port}/pool`);
+    try {
+      // A kill, and an interrupt, which must also end the command soon although its questions are still unanswered.
+      for (const [state, signal, code, kept] of [['asker', 'SIGKILL', 'SIGKILL', working], ['asker', 'SIGINT', 130, working],
+        ['newcomer', 'SIGKILL', 'SIGKILL', 'ENOENT'], ['newcomer', 'SIGINT', 130, 'ENOENT']]) {
+        const question = new Promise(resolve => { asked = resolve; });
+        const pairing = reploid(['pair', elsewhere, '--state', path.join(root, state)]);
+        await question;
+        expect(await saved(state), `${state} while asking`).toBe(kept);
+        const interrupted = Date.now();
+        pairing.kill(signal);
+        expect((await pairing.ended).code).toBe(code);
+        expect(Date.now() - interrupted).toBeLessThan(4000);
+        expect(await saved(state), `${state} after ${signal}`).toBe(kept);
+      }
+    } finally { silent.closeAllConnections(); silent.close(); }
+    expect((await submit(asker).ended).lines.at(-1)).toMatchObject({ state: 'completed' });
   }, 60000);
 
   it('saves no contact for an address that does not answer', async () => {

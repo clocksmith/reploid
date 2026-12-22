@@ -80,7 +80,8 @@ async function requestJson(path, {
   authorizationProvider = null,
   clientId = null,
   redirect = 'follow',
-  requireAuth = false
+  requireAuth = false,
+  signal = null
 } = {}) {
   const headers = body ? { 'Content-Type': 'application/json' } : {};
   const effectiveClientId = normalizeClientId(
@@ -98,7 +99,8 @@ async function requestJson(path, {
     method,
     headers,
     redirect,
-    body: body ? JSON.stringify(body) : null
+    body: body ? JSON.stringify(body) : null,
+    ...(signal ? { signal } : {})
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -129,12 +131,13 @@ const createRtcAuthorizationProvider = (relayProofProvider, targetUrl) => async 
   }
 };
 
+/** `signal` ends every request of this SDK still waiting for an answer, and every later one. */
 export function createPoolSdk(options = {}) {
-  const { baseUrl = DEFAULT_BASE_URL, authTokenProvider = getPoolAuthToken, clientId = null,
+  const { baseUrl = DEFAULT_BASE_URL, authTokenProvider = getPoolAuthToken, clientId = null, signal = null,
     rtcConfigUrl = baseUrl === DEFAULT_BASE_URL ? swarmPolicy.rtcConfigUrl : null } = options;
   // Default browser callers sign short-lived device-root relay proofs locally (zero Google dependency).
   const relayProofProvider = defaultRelayProofProvider(options);
-  const request = (path, requestOptions = {}) => requestJson(path, { baseUrl, authTokenProvider, clientId, ...requestOptions });
+  const request = (path, requestOptions = {}) => requestJson(path, { baseUrl, authTokenProvider, clientId, signal, ...requestOptions });
   return {
     policies() {
       return request('/policies');

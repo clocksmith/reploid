@@ -28,6 +28,8 @@ export function createOperationRoomNetwork(options: OperationRoomOptions & {
 export function createOperationRoomProvider(options: OperationRoomOptions & Pick<PackPeerProviderOptions,
   'identity' | 'models' | 'authorize' | 'adapterResolver' | 'executor' | 'onError'> & {
   observeCapabilities(state: PackPeerProviderState): ProviderCapabilities | Promise<ProviderCapabilities>;
+  /** Decides, before anything opens for its connection ticket, whether a requester is answered. Omitted: any is. */
+  admitRequester?(peerId: string): boolean;
   /** The WebRTC implementation for a host with no global one, such as a Node server's native module. */
   RTCPeerConnectionImpl?: typeof RTCPeerConnection;
 }): { start(): Promise<void>; close(): Promise<void>;

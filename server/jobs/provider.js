@@ -1,7 +1,8 @@
 /**
  * @fileoverview A Node server as a Pack provider: the providing side of openDurablePackJobs (compose.js). One private
  * directory holds its signing identity and job journal (provider-state.js), so a provider that restarts with the same
- * directory signs as the same peer and answers from the attempts it recorded. It signals in a peer `room`,
+ * directory signs as the same peer and answers from the attempts it recorded. The caller runs one at a time on a directory
+ * (provider-hold.js): a second would report the first one's running job as stopped. It signals in a peer `room`,
  * { roomId, sdk | roomBusFactory, rtcConfig, RTCPeerConnectionImpl }, the room's own hosted relay (`sdk`) or a room this
  * server serves (server/pool/direct-room.js), and connects to each requester over the native WebRTC module it passes
  * (@roamhq/wrtc's RTCPeerConnection), made standard here as operation-connect.js does for the requester. The entry
@@ -14,7 +15,7 @@ import { createNativeRtcAdapter } from '../native-rtc-adapter.js';
 import { openPackProviderState } from './provider-state.js';
 
 export async function openDurablePackProvider({ directory, room, models, executor, observeCapabilities, authorize,
-  adapterResolver = null, onError = () => {} }) {
+  admitRequester, adapterResolver = null, onError = () => {} }) {
   const { roomId, sdk = null, rtcConfig, RTCPeerConnectionImpl } = room || {};
   let { roomBusFactory = null } = room || {};
   if (typeof roomId !== 'string' || !roomId) throw new TypeError('A provider needs the room it signals in');
@@ -28,7 +29,7 @@ export async function openDurablePackProvider({ directory, room, models, executo
   let provider;
   try {
     provider = createOperationRoomProvider({ roomId, roomBusFactory, identity: state.identity, models, journal: state.journal,
-      rtcConfig, RTCPeerConnectionImpl: NativePeerConnection, observeCapabilities, authorize, adapterResolver, executor, onError });
+      rtcConfig, RTCPeerConnectionImpl: NativePeerConnection, observeCapabilities, authorize, admitRequester, adapterResolver, executor, onError });
   } catch (error) { state.journal.close?.(); throw error; }
   return Object.freeze({
     providerId: state.identity.keyId,

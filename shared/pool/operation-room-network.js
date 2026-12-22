@@ -50,9 +50,13 @@ export function createOperationRoomNetwork({ roomId, roomBusFactory, requesterCl
   });
 }
 
-/** Calling start is explicit provider participation. Discovery alone never enables execution. */
+/**
+ * Calling start is explicit provider participation. Discovery alone never enables execution. `authorize(job)` decides each
+ * signed job. `admitRequester(peerId)`, for a provider that answers only certain requesters, decides before anything is
+ * opened for a connection ticket: a refused requester gets no answer, no address and no place among the connections.
+ */
 export function createOperationRoomProvider({ roomId, roomBusFactory, identity, models, observeCapabilities, authorize,
-  adapterResolver = null, executor, rtcConfig, RTCPeerConnectionImpl, journal, policy: input = config.operationNetwork, jobPolicy = config.peerJobs, onError = () => {} }) {
+  admitRequester = () => true, adapterResolver = null, executor, rtcConfig, RTCPeerConnectionImpl, journal, policy: input = config.operationNetwork, jobPolicy = config.peerJobs, onError = () => {} }) {
   const policy = settings(input);
   assert(typeof observeCapabilities === 'function' && typeof authorize === 'function', 'explicit observations and admission required');
   models = snapshot(models);
@@ -90,6 +94,7 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
     const ticket = message.body?.ticket;
     if (message.type !== 'peer-run-request' || message.body?.schema !== 'reploid.peer.operation-connect/v1' || ticket?.toPeerId !== identity.keyId) return;
     await verifyPackPeerMessage(ticket, { type: PEER_MESSAGE_TYPES.HEARTBEAT, recipient: identity.keyId, policy: jobPolicy });
+    assert(admitRequester(ticket.fromPeerId) === true, 'requester not admitted');
     const body = ticket.body;
     assert(body.schema === 'reploid.peer.operation-connect/v1' && body.requesterId === ticket.fromPeerId
       && body.providerId === identity.keyId && typeof body.assignmentId === 'string' && body.assignmentId.length > 0
@@ -114,7 +119,10 @@ export function createOperationRoomProvider({ roomId, roomBusFactory, identity, 
       const sessionId = message.body.session === 'ticket' ? ticket.messageHash : body.assignmentId;
       const peer = connection({ channel, roomId, assignmentId: body.assignmentId, sessionId, localPeerId: identity.keyId,
         remotePeerId: ticket.fromPeerId, initiator: false, rtcConfig, policy, RTCPeerConnectionImpl, install(bus) {
-          clearTimeout(timer); bus.subscribe(value => { for (const fn of listeners) fn(value); });
+          clearTimeout(timer);
+          // The room's signals are unsigned, so whoever opened this channel is known only by what it signs: a connection
+          // carries its own requester's messages and no other's.
+          bus.subscribe(value => { if (value?.fromPeerId === peer.requesterId) for (const fn of listeners) fn(value); });
           bus.onDisconnect(() => { peer.close(); });
         } });
       const closePeer = peer.close;

@@ -15,7 +15,7 @@ import { jobSnapshot } from './durable-jobs.js';
 import { openJobKey } from './job-key.js';
 import { openJobStore, TERMINAL_STATES } from './job-store.js';
 import { jobsHelp } from './jobs-help.js';
-import { openPairedJobs, openPairedProvider } from './paired-computers.js';
+import { checkProviderTerms, openPairedJobs, openPairedProvider } from './paired-computers.js';
 
 const SUBJECT = 'reploid-jobs-command';
 const POLL_MS = 100;
@@ -69,6 +69,7 @@ async function follow(jobs, jobId, { print, signal }) {
     const current = JSON.stringify([job.state, job.progress]);
     if (current !== shown) { shown = current; print({ event: 'job', ...summary(job) }); }
     if (TERMINAL_STATES.includes(job.state)) return job;
+    // Rejects only when interrupted, which ends the loop.
     await delay(POLL_MS, undefined, { signal }).catch(() => {});
   }
   print({ event: 'left-running', jobId });
@@ -95,6 +96,7 @@ const subcommands = {
       const port = values.port === undefined ? undefined : Number(values.port);
       if (port !== undefined && !(Number.isInteger(port) && port > 0 && port < 65536)) throw usage('--port takes 1 to 65535');
       if (!values.allow) throw usage('Name each computer to answer with --allow REQUESTER_ID (reploid jobs id prints it there)');
+      try { checkProviderTerms({ requesters: values.allow, host: values.host }); } catch (error) { throw usage(error.message); }
       const registry = createPackOperationRegistry();
       const model = choose(await host.models(), values.model, item => item.modelId, 'model');
       const local = await host.executor({ directory: providing, registry });
@@ -112,7 +114,7 @@ const subcommands = {
       return 0;
     } },
   pair: { positionals: ['LINK'], run: context => withJobs(context, async paired => {
-    const { providerId } = await paired.pair(context.positionals[0]);
+    const { providerId } = await paired.pair(context.positionals[0], { signal: context.stop });
     context.print({ event: 'paired', providerId, requesterId: paired.requesterId });
     return 0;
   }) },

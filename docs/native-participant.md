@@ -235,14 +235,16 @@ lines on standard output. The exit code is 0 when the job ended as asked, 1 when
 it did not, 2 for a wrong command and 130 when interrupted.
 
 - The provider serves its own peer room at the saved address and answers only
-  the requester IDs it was given. Anyone who can reach that address can post to
-  the room; every message that matters is checked by its signature.
+  the requester IDs it was given: any other gets no connection. Anyone who can
+  reach that address can post to the room; every message that matters is checked
+  by its signature.
 - A job stays on disk, signed. After Ctrl+C or a crash, `read --wait` or
   `cancel` takes it up again, and the provider does not run it twice. One
   command at a time can hold these jobs.
 - On the provider, the first Ctrl+C finishes the running job and starts no
   other; a second stops at once. A provider stopped mid-job answers from its
-  journal when it returns: that job ends as failed.
+  journal when it returns: that job ends as failed. One provider at a time runs
+  from a state folder.
 - State is in `~/.reploid/jobs` (`--state` moves it), readable only by you.
 
 Only models with a signed binding can run this way. Today that is one

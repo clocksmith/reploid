@@ -6,7 +6,8 @@
  * each attempt connects over native WebRTC with a ticket signed by this server's job key (operation-connect.js).
  * With a room, the directory also keeps the server's saved contacts (contacts.js), returned as `contacts`: a provider
  * with one is reached at its own relay, so the room's `roomId` and relay are optional ({ rtcConfig, RTCPeerConnectionImpl }),
- * and `currentAdvert({ providerId })` reads its signed advert there for a new job to name.
+ * and `currentAdvert({ providerId })` reads its signed advert there for a new job to name; with a `contact` not saved yet,
+ * it reads the advert at that contact.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';

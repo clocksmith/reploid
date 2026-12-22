@@ -5,7 +5,8 @@
  *   node tests/fixtures/paired-jobs-cli.js provide --state DIR --allow REQUESTER_ID
  *
  * With REPLOID_PROVIDER_HOLD=FILE the provider holds each job after its first update until FILE exists or the job is
- * told to stop. REPLOID_OPERATION names the synthetic model's operation (default generate). It reports on stderr each execution that starts and how it ended (completed or stopped).
+ * told to stop. REPLOID_OPERATION names the synthetic model's operation (default generate). It reports on stderr each
+ * execution that starts and how it ended (completed or stopped).
  */
 import { existsSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';

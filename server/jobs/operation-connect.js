@@ -21,16 +21,17 @@ import { createNativeRtcAdapter, NATIVE_CLOSE_DELAY_MS } from '../native-rtc-ada
 export function createProviderConnector({ identity, roomId = null, roomBusFactory = null, sdk = null, contacts = null, rtcConfig,
   RTCPeerConnectionImpl, policy = config.operationNetwork, jobPolicy = config.peerJobs }) {
   if (!roomBusFactory && sdk) roomBusFactory = createPeerRoomBusFactory({ sdk, relay: 'server' });
-  // Where `providerId` signals: its saved contact's relay and room, or the default room.
-  const reach = providerId => {
-    const contact = contacts?.get(providerId);
+  // Where `providerId` signals: its saved contact's relay and room, or the default room; and how to leave it.
+  const reach = (providerId, contact = contacts?.get(providerId)) => {
     if (!contact) {
       if (!roomBusFactory) throw new Error('No contact or room reaches this provider');
-      return { roomId, roomBusFactory };
+      return { room: { roomId, roomBusFactory }, leave() {} };
     }
-    // Made for each attempt: a room bus factory holds no connection, and a contact's address may change.
-    const sdk = createPoolSdk({ baseUrl: contact.relayBaseUrl, authTokenProvider: async () => null });
-    return { roomId: contact.roomId, roomBusFactory: createPeerRoomBusFactory({ sdk, relay: 'server' }) };
+    // Made for each attempt: a room bus factory holds no connection, and a contact's address may change. Leaving ends the
+    // requests an address that took them never answered, which would keep this process from exiting.
+    const requests = new AbortController();
+    const sdk = createPoolSdk({ baseUrl: contact.relayBaseUrl, authTokenProvider: async () => null, signal: requests.signal });
+    return { room: { roomId: contact.roomId, roomBusFactory: createPeerRoomBusFactory({ sdk, relay: 'server' }) }, leave: () => requests.abort() };
   };
   // Native WebRTC's channels are made standard here, at the host boundary: unset limits and drain events.
   const NativePeerConnection = typeof RTCPeerConnectionImpl === 'function'
@@ -39,7 +40,7 @@ export function createProviderConnector({ identity, roomId = null, roomBusFactor
   if (typeof identity?.keyId !== 'string' || typeof RTCPeerConnectionImpl !== 'function' || !(room || typeof contacts?.get === 'function')
     || (roomBusFactory && !room)) throw new TypeError('identity, a room or contacts, and native WebRTC are required');
   if (!rtcConfig) throw new TypeError('an RTC configuration is required');
-  const open = async ({ providerId, assignment, signal }) => connectOperationProvider({ ...reach(providerId), policy,
+  const open = async (room, { providerId, assignment, signal }) => connectOperationProvider({ ...room, policy,
     // A cancelled attempt asks for no relay credentials.
     rtcConfig: typeof rtcConfig === 'function' ? (signal?.throwIfAborted(), await rtcConfig()) : rtcConfig,
     // A durable attempt reconnects long after its advert, perhaps to a provider that restarted: ask for the current one.
@@ -51,13 +52,22 @@ export function createProviderConnector({ identity, roomId = null, roomBusFactor
   // cancelled at once: once connected, the whole close waits one short macrotask. Nothing is sent meanwhile; the
   // requester has already stopped.
   const connector = async options => {
-    const connection = await open(options);
-    let closing = null;
+    const { room, leave } = reach(options.providerId);
+    let connection, closing = null;
+    try { connection = await open(room, options); } catch (error) { leave(); throw error; }
     return { bus: connection.bus,
-      close: () => closing ??= new Promise(resolve => setTimeout(() => { connection.close(); resolve(); }, NATIVE_CLOSE_DELAY_MS)) };
+      close: () => closing ??= new Promise(resolve => setTimeout(() => { connection.close(); leave(); resolve(); }, NATIVE_CLOSE_DELAY_MS)) };
   };
-  /** The provider's current signed advert, from where it signals: what a job names when it is submitted. */
-  connector.currentAdvert = async ({ providerId, signal } = {}) => requestProviderAdvert({ ...reach(providerId), providerId,
-    verifyAdvert: verifyAdvert(providerId), localPeerId: identity.keyId, timeoutMs: policy.connectionMs, signal });
+  /**
+   * The provider's current signed advert, from where it signals: what a job names when it is submitted. `contact` asks
+   * at that relay and room instead, to check a contact before it is saved.
+   */
+  connector.currentAdvert = async ({ providerId, contact, signal } = {}) => {
+    const { room, leave } = reach(providerId, contact);
+    try {
+      return await requestProviderAdvert({ ...room, providerId, verifyAdvert: verifyAdvert(providerId), localPeerId: identity.keyId,
+        timeoutMs: policy.connectionMs, signal });
+    } finally { leave(); }
+  };
   return connector;
 }

@@ -6,10 +6,11 @@
  * TURN server, so both must be on one LAN or owned overlay network.
  *
  * A pairing goes both ways. The asking computer saves the provider's link; the providing computer names the requester
- * ids it answers, and refuses every other signed job. The room itself takes messages from anyone who can reach its
+ * ids it answers, and opens no connection for any other. The room itself takes messages from anyone who can reach its
  * address, as every room relay does: what is checked is the signature on each message.
  */
 import fs from 'node:fs/promises';
+import net from 'node:net';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import config from '../../shared/pool/pool-config.json' with { type: 'json' };
@@ -23,6 +24,7 @@ import { DIRECT_RTC_CONFIG } from '../native-rtc-auto.js';
 import { openDirectRoom } from '../pool/direct-room.js';
 import { openDurablePackJobs } from './compose.js';
 import { openDurablePackProvider } from './provider.js';
+import { holdProviderDirectory } from './provider-hold.js';
 
 const ROOM_SCHEMA = 'reploid.paired-room/v1';
 const KEY_ID = /^sha256:[0-9a-f]{64}$/;
@@ -59,6 +61,14 @@ async function savedRoom(file) {
   }
 }
 
+async function saveRoom(file, room) {
+  const draft = `${file}.${process.pid}.${crypto.randomUUID()}.draft`;
+  try {
+    await fs.writeFile(draft, JSON.stringify(room), { flag: 'wx', mode: 0o600 });
+    await fs.rename(draft, file);
+  } catch (error) { await fs.rm(draft, { force: true }); throw error; }
+}
+
 /** What this computer reports of itself in each signed advert: the one model it offers, the configured budgets and its current load. */
 async function describeProvider({ model, registry, executor }) {
   const { definition } = registry[model.executablePack.requiredOperation];
@@ -71,40 +81,48 @@ async function describeProvider({ model, registry, executor }) {
     resources: { ...resources, activeJobs: execution?.active ? 1 : 0, queuedJobs: execution?.queued ?? 0 } });
 }
 
+// Every spelling of "every address" that a listener takes, as a URL writes it.
+const EVERY_ADDRESS = new Set(['', '0.0.0.0', '[::]', '[::ffff:0:0]']);
+
+/** Throws unless a provider may start with these `requesters` and `host` (undefined: the saved address). */
+export function checkProviderTerms({ requesters, host }) {
+  if (!requesters?.length || !requesters.every(isKeyId)) throw new TypeError('Name each computer to answer by its requester id, as reploid jobs id prints it there');
+  if (host === undefined) return;
+  const address = `http://${net.isIPv6(host) ? `[${host}]` : host}`;
+  if (!URL.canParse(address) || EVERY_ADDRESS.has(new URL(address).hostname)) throw new TypeError('Name one address the other computer reaches, not every address');
+}
+
 /**
  * Offers `model` to the computers in `requesters` and resolves once the first advert is out, with this provider's id and
  * link. `host` and `port` change the saved address; every contact made with the earlier one must then be paired again.
+ * `directory` is this provider's alone from before its address is read until everything here has closed.
  */
 export async function openPairedProvider({ directory, host, port, model, executor, requesters, RTCPeerConnectionImpl,
   registry = createPackOperationRegistry(), onError = () => {} }) {
+  checkProviderTerms({ requesters, host });
   const allowed = new Set(requesters);
-  if (!allowed.size || ![...allowed].every(isKeyId)) throw new TypeError('Name each computer to answer by its requester id');
-  if (['0.0.0.0', '::'].includes(host)) throw new TypeError('Name the address the other computer reaches, not every address');
-  await fs.mkdir(directory, { recursive: true, mode: 0o700 });
-  const file = path.join(directory, 'room.json');
-  const saved = await savedRoom(file);
-  const room = { ...saved, ...(host === undefined ? {} : { host }), ...(port === undefined ? {} : { port }) };
-  const relay = await openDirectRoom({ host: room.host, port: room.port });
-  let provider = null, draining = false;
+  const release = await holdProviderDirectory(directory);
+  let relay = null, provider = null, link = null, draining = false;
   const running = () => provider.getState().execution?.active === true;
-  const close = async () => { try { await provider?.close(); } finally { await relay.close(); } };
+  const close = async () => { try { await provider?.close(); } finally { try { await relay?.close(); } finally { release(); } } };
   try {
+    const file = path.join(directory, 'room.json');
+    const saved = await savedRoom(file);
+    const room = { ...saved, ...(host === undefined ? {} : { host }), ...(port === undefined ? {} : { port }) };
+    relay = await openDirectRoom({ host: room.host, port: room.port });
     room.port = relay.port;
-    if (JSON.stringify(room) !== JSON.stringify(saved)) {
-      const draft = `${file}.${process.pid}.draft`;
-      await fs.writeFile(draft, JSON.stringify(room), { mode: 0o600 });
-      await fs.rename(draft, file);
-    }
+    if (JSON.stringify(room) !== JSON.stringify(saved)) await saveRoom(file, room);
     const sdk = createPoolSdk({ baseUrl: relay.baseUrl, authTokenProvider: async () => null });
     provider = await openDurablePackProvider({ directory, models: [model], executor,
       room: { roomId: room.roomId, roomBusFactory: createPeerRoomBusFactory({ sdk, relay: 'server' }), rtcConfig: pairedRtcConfig(), RTCPeerConnectionImpl },
       observeCapabilities: await describeProvider({ model, registry, executor }),
-      // While draining, the running job goes on and another is told this computer is busy; once idle, none starts.
+      admitRequester: peerId => allowed.has(peerId),
+      // While draining, the running job goes on and may be asked for again; no other runs beside it, and none after it.
       authorize: job => allowed.has(job.fromPeerId) && (!draining || running()), onError });
     await provider.start();
+    link = contactLink({ relayBaseUrl: relay.baseUrl, roomId: room.roomId, providerId: provider.providerId });
   } catch (error) { await close(); throw error; }
-  const { providerId } = provider;
-  return Object.freeze({ providerId, link: contactLink({ relayBaseUrl: relay.baseUrl, roomId: room.roomId, providerId }), getState: provider.getState, running, close,
+  return Object.freeze({ providerId: provider.providerId, link, getState: provider.getState, running, close,
     /** Starts no new job and resolves once the running one has ended and its requester has had time to take the ending. */
     async drain() {
       draining = true;
@@ -124,16 +142,16 @@ export async function openPairedJobs({ directory, models, engineService = null, 
     room: { rtcConfig: pairedRtcConfig(), RTCPeerConnectionImpl } });
   const { contacts, currentAdvert, jobs } = durable;
   return Object.freeze({ ...durable,
-    /** Saves the provider a link names once it has answered there with an advert it signed; otherwise changes nothing. */
-    async pair(link) {
-      const contact = parseContactLink(link), earlier = contacts.get(contact.providerId);
-      await contacts.save(contact);
-      try { await currentAdvert({ providerId: contact.providerId }); }
+    /** Saves the provider a link names once it has answered there with an advert it signed; until then nothing is written. */
+    async pair(link, { signal } = {}) {
+      const contact = parseContactLink(link);
+      try { await currentAdvert({ providerId: contact.providerId, contact, signal }); }
       catch (error) {
-        await (earlier ? contacts.save(earlier) : contacts.remove(contact.providerId));
+        signal?.throwIfAborted();
         throw new Error(`That computer did not answer at its address: ${error.message}`, { cause: error });
       }
-      return contact;
+      signal?.throwIfAborted();
+      return contacts.save(contact);
     },
     /**
      * Signs and sends one job. `input` is readable by the provider: the caller has agreed to that. With a `reference`

@@ -119,6 +119,18 @@ describe('Pool SDK client identity', () => {
     ]);
   });
 
+  it('ends its waiting requests, and later ones, when its signal aborts', async () => {
+    vi.stubGlobal('fetch', vi.fn((url, { signal }) => new Promise((resolve, reject) => {
+      if (signal.aborted) reject(signal.reason); else signal.addEventListener('abort', () => reject(signal.reason));
+    })));
+    const requests = new AbortController();
+    const sdk = createPoolSdk({ baseUrl: 'https://pool.test', authTokenProvider: null, signal: requests.signal });
+    const waiting = [sdk.listPeerRoomMessages('room-a'), sdk.publishPeerRoomMessage('room-a', {})];
+    await new Promise(resolve => setTimeout(resolve));
+    requests.abort(new Error('left the room'));
+    for (const request of [...waiting, sdk.listPeerRoomMessages('room-a')]) await expect(request).rejects.toThrow('left the room');
+  });
+
   it('preserves a trusted relay retry deadline on rate-limit errors', async () => {
     const fetchMock = vi.fn(async () => ({
       ok: false,
