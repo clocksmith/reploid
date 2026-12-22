@@ -1,9 +1,11 @@
-/** The Jobs page's fixed labels; each job's words come from this browser's own records. */
+/** The Jobs page's fixed labels; each job's words come from this browser's own records. OWNER COPY PLACEHOLDER: `scope`, `empty`, `unread` and `about`. */
 export const jobs = {
   title: 'Jobs',
   running: 'Running',
   recent: 'Recent',
-  empty: 'No jobs yet.',
+  scope: 'This browser only. Other computers and servers keep their own.',
+  empty: 'No jobs in this browser yet.',
+  unread: 'This browser\u2019s jobs can\u2019t be read here.',
   ask: 'Ask a question',
   history: 'History',
   about: 'Questions asked in this browser and requests it answered for others. Checks and jobs started from a command line stay on the computer that ran them.',

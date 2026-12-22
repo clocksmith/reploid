@@ -12,7 +12,12 @@ export type JobView = {
   readonly time: string;
   readonly progress: { readonly value: number; readonly max: number } | null;
 };
-export type JobsView = { readonly running: ReadonlyArray<JobView>; readonly recent: ReadonlyArray<JobView> };
+export type JobsView = {
+  /** False when this browser's own records could not be read: an empty list then says nothing about its work. */
+  readonly read: boolean;
+  readonly running: ReadonlyArray<JobView>;
+  readonly recent: ReadonlyArray<JobView>;
+};
 export const RECENT_JOBS: number;
 export function jobsRunning(state: object): boolean;
 export function projectJobs(state: object, options?: { readonly session?: object; readonly now?: number; readonly recent?: number }): JobsView;

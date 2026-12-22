@@ -75,7 +75,8 @@ chat as the landing page and leaves the rules inside Chat as they were.
   While hidden it is inert, its dialogs are put away unanswered and return with it, and its subscriptions wait
   (`apps/poolday-ui/src/app/pageScope.ts`). Never answer or cancel anything because its page was left.
 - Jobs lists only what this browser can report: questions asked here and requests it answered for others. Work
-  started from a command line is recorded on the computer that ran it. An empty list says so; nothing is invented.
+  started from a command line is recorded on the computer that ran it. The page says whose work it lists in every
+  state, and tells no jobs apart from records it could not read; nothing is invented.
 - Read on a timer only while the page that shows the result is open.
 
 ## Conversation UX contract

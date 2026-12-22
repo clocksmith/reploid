@@ -5,7 +5,8 @@ import type { JobsServices, JobsView } from '../domain/jobs';
 
 type Session = { readonly getState: () => object; readonly subscribe: (listener: (state: object) => void) => () => void };
 
-const EMPTY: JobsView = { running: [], recent: [] };
+/** No conversation session on this page: there are no records to read, which is not the same as no jobs. */
+const UNREAD: JobsView = { read: false, running: [], recent: [] };
 /** The ages beside finished jobs ("3m") move on while the page shows. */
 const CLOCK_MS = 60_000;
 
@@ -28,7 +29,7 @@ export function createJobsServices(product: { readonly host: object }): JobsServ
         off?.();
       };
     },
-    project: () => (session ? projectJobs(session.getState(), { session }) : EMPTY),
+    project: () => (session ? projectJobs(session.getState(), { session }) : UNREAD),
   });
   let running = session ? jobsRunning(session.getState()) : false;
   const active = createProjectedStore<boolean>({

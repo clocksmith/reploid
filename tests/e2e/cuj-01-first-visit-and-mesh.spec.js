@@ -542,10 +542,11 @@ test('the destinations move between the bottom bar and the header at the desktop
   const place = async () => {
     await expect(destinations).toHaveCount(1);
     await expect(destinations.getByRole('link')).toHaveText(['Mesh', 'Jobs', 'Chat', 'Settings']);
+    // Between the two there is a moment with neither laid out: poll on, rather than fail on it.
     const box = await destinations.boundingBox();
-    return box.y > 400 ? 'bottom' : 'top';
+    return box ? (box.y > 400 ? 'bottom' : 'top') : 'moving';
   };
-  expect(await place()).toBe('bottom');
+  await expect.poll(place).toBe('bottom');
   await page.setViewportSize({ width: 761, height: 800 });
   await expect.poll(place).toBe('top');
   await page.setViewportSize({ width: 760, height: 800 });

@@ -36,7 +36,7 @@ function createJobRow(initial: JobView, onOpenThread: (threadId: string) => void
   };
 }
 
-/** Jobs: what runs now, then what this browser asked and answered lately. */
+/** Jobs: what runs now, then what this browser asked and answered lately. Whose work it lists shows in every state. */
 export function createJobsPage(scope: Scope, { services, onOpenThread, onAsk, historyHref }: JobsPageProps) {
   const rows = () => {
     const box = createSlot();
@@ -53,6 +53,7 @@ export function createJobsPage(scope: Scope, { services, onOpenThread, onAsk, hi
     action: Button({ label: t.ask, icon: 'chat', onPress: onAsk, data: { 'data-jobs-ask': true } }),
     data: { 'data-jobs-empty': true },
   });
+  const unread = EmptyState({ title: t.unread, data: { 'data-jobs-unread': true } });
   const history = List({ children: ListItem({ icon: 'activity', title: t.history, href: historyHref, data: { 'data-jobs-history': true } }) });
   const content = Stack({ gap: 'lg' });
 
@@ -61,12 +62,13 @@ export function createJobsPage(scope: Scope, { services, onOpenThread, onAsk, hi
     running.list.update(view.running);
     recent.list.update(view.recent);
     setChildren(content,
+      view.read ? null : unread,
       view.running.length ? runningSection : null,
       view.recent.length ? recentSection : null,
-      view.running.length || view.recent.length ? null : empty,
+      !view.read || view.running.length || view.recent.length ? null : empty,
       history);
   };
   scope.subscribe(services.subscribe, sync);
   sync();
-  return { element: Page({ title: t.title, data: { 'data-jobs': true }, children: content }) };
+  return { element: Page({ title: t.title, description: t.scope, data: { 'data-jobs': true }, children: content }) };
 }

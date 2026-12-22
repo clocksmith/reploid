@@ -610,6 +610,10 @@ test('Poolday asks a Node server that ?server= names, over HTTP, with no network
     if (await permission.isVisible()) await allowRemoteOnce(page);
     await expect(answer).toContainText('The Node server answered this question.', { timeout: 30000 });
     expect(asked).toEqual([served.id]);
+    // The question was asked here, so Jobs lists it, and still says it knows nothing of the server's own jobs.
+    await navigateWorkspace(page, 'jobs');
+    await expect(page.locator('[data-jobs-recent] [data-job]')).toContainText('Say hello.');
+    await expect(page.locator('[data-jobs]').getByText('This browser only.')).toBeVisible();
     // Every page opens on the server alone: no crash, no socket, and nothing sent to any other origin.
     for (const path of ['/network', '/work', '/compute', '/improve', '/records', '/models', '/operator', '/experiments']) {
       await page.goto(`${path}?server=${encodeURIComponent(nodeServer)}`);
@@ -844,6 +848,19 @@ for (const width of [320, 390, 1440]) {
     await expect(page.locator('[data-composer-input]')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`mesh-${width}.png`) });
+  });
+
+  test(`Jobs says it lists this browser only before there are any, at ${width}px`, async ({ page, baseURL }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const address of ['/?view=jobs', `/?server=${encodeURIComponent(new URL(baseURL).origin)}&view=jobs`]) {
+      await open(page, address);
+      const jobs = page.locator('[data-jobs]');
+      await expect(jobs.getByRole('heading', { name: 'Jobs', level: 1 })).toBeVisible();
+      await expect(jobs.getByText('This browser only.')).toBeInViewport();
+      await expect(jobs.locator('[data-jobs-empty]')).toContainText('No jobs in this browser yet.');
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    }
+    await page.screenshot({ path: info.outputPath(`jobs-${width}.png`) });
   });
 }
 

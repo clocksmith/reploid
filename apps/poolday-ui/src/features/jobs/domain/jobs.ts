@@ -16,7 +16,12 @@ export type JobView = {
   readonly progress: { readonly value: number; readonly max: number } | null;
 };
 
-export type JobsView = { readonly running: ReadonlyArray<JobView>; readonly recent: ReadonlyArray<JobView> };
+export type JobsView = {
+  /** False when this browser's own records could not be read: an empty list then says nothing about its work. */
+  readonly read: boolean;
+  readonly running: ReadonlyArray<JobView>;
+  readonly recent: ReadonlyArray<JobView>;
+};
 
 export type JobsServices = {
   readonly subscribe: (listener: () => void) => () => void;
