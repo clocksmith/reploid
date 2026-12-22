@@ -613,7 +613,7 @@ test('Poolday asks a Node server that ?server= names, over HTTP, with no network
     // The question was asked here, so Jobs lists it, and still says it knows nothing of the server's own jobs.
     await navigateWorkspace(page, 'jobs');
     await expect(page.locator('[data-jobs-recent] [data-job]')).toContainText('Say hello.');
-    await expect(page.locator('[data-jobs]').getByText('This browser only.')).toBeVisible();
+    await expect(page.locator('[data-jobs]').getByText('Jobs requested or run by this browser.')).toBeVisible();
     // Every page opens on the server alone: no crash, no socket, and nothing sent to any other origin.
     for (const path of ['/network', '/work', '/compute', '/improve', '/records', '/models', '/operator', '/experiments']) {
       await page.goto(`${path}?server=${encodeURIComponent(nodeServer)}`);
@@ -856,7 +856,7 @@ for (const width of [320, 390, 1440]) {
       await open(page, address);
       const jobs = page.locator('[data-jobs]');
       await expect(jobs.getByRole('heading', { name: 'Jobs', level: 1 })).toBeVisible();
-      await expect(jobs.getByText('This browser only.')).toBeInViewport();
+      await expect(jobs.getByText('Jobs requested or run by this browser.')).toBeInViewport();
       await expect(jobs.locator('[data-jobs-empty]')).toContainText('No jobs in this browser yet.');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     }
