@@ -1491,7 +1491,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 655278,
-      "sha256": "sha256:c85f7b3649794ed97e6ef8cfdab4d06c190340016e5948ebd5a8d46d76f27f73"
+      "sha256": "sha256:b23e94ac354b90b0c2ed08bcbb6608f6c4e82cd5a5b5752357d474489c7870a1"
     },
     {
       "path": "config/module-registry.json",
@@ -2145,8 +2145,8 @@
     },
     {
       "path": "host/decisions/jobs.js",
-      "byteLength": 4682,
-      "sha256": "sha256:137baae48b7f6d57cd1cac306cdd7efccc162767c90e2fef9f050ca384e44411"
+      "byteLength": 5410,
+      "sha256": "sha256:655a72cfe21c26cbcc3c03b230a88fa2df39a513585493de394dd7941b70eaa3"
     },
     {
       "path": "host/decisions/model-choices.js",
@@ -2626,7 +2626,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:72042858522c8e18350ebd2107daee82ca3ac3800f9257b20d3285b0a59a7d45"
+      "sha256": "sha256:ef92fe7715b77ec0458ef0b00d9f7766e7b38e69f02f7e82d571503e154f8ae2"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2871,7 +2871,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:4f288b872fa304d1efc2010ad17046c93f7363dd23cfcf67bb93d36837406ae3"
+      "sha256": "sha256:d7cd3a477618817cb1ca3218ee2e68eb01012a91eef08b6e6f3f4ea70ef104bd"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4420,8 +4420,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 923779,
-      "sha256": "sha256:f79032fd518e934c734795bd113219768a7b70f097ed2631806527d2b0242621"
+      "byteLength": 924190,
+      "sha256": "sha256:3c621c0b12a4ffbfae7efb198d0d839411772b9cf91e12c0eb548bb22f20512f"
     },
     {
       "path": "ui/react/chunks/AskRoute-J2X233XE.js",
@@ -12460,8 +12460,8 @@
     },
     {
       "path": "vendor/reploid/artifacts/custody/exchange.js",
-      "byteLength": 42139,
-      "sha256": "sha256:6756e32a080e0842848cf5c814a1c53d1f8dbff91b6aa87d751d553fcadd9668"
+      "byteLength": 42151,
+      "sha256": "sha256:86f35355283a2441c337256ad3f4d13ccac4f388b9b2e23dc2a4cf2bc7eb10f7"
     },
     {
       "path": "vendor/reploid/artifacts/custody/piece-acquisition.js",
@@ -13659,5 +13659,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:d8019ee4e69dce0f549a3a4f50a9365c190baa5fb9f589e58a887a26d4402fac"
+  "bundleHash": "sha256:a4f01f8e6f75970b6ff511c22a45b6047a99e0e0c3fb13e15c21e2a1cd799a83"
 }

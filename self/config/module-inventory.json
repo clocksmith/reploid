@@ -3531,7 +3531,7 @@
     {
       "path": "self/host/decisions/jobs.js",
       "owner": "self",
-      "sha256": "sha256:137baae48b7f6d57cd1cac306cdd7efccc162767c90e2fef9f050ca384e44411",
+      "sha256": "sha256:655a72cfe21c26cbcc3c03b230a88fa2df39a513585493de394dd7941b70eaa3",
       "imports": [
         "../../ui/pool-home/computer-labels.js",
         "../../ui/pool-home/execution-ribbon.js",
@@ -5528,7 +5528,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:f79032fd518e934c734795bd113219768a7b70f097ed2631806527d2b0242621",
+      "sha256": "sha256:3c621c0b12a4ffbfae7efb198d0d839411772b9cf91e12c0eb548bb22f20512f",
       "imports": []
     },
     {
@@ -17142,7 +17142,7 @@
     {
       "path": "vendor/reploid/artifacts/custody/exchange.js",
       "owner": "vendor",
-      "sha256": "sha256:6756e32a080e0842848cf5c814a1c53d1f8dbff91b6aa87d751d553fcadd9668",
+      "sha256": "sha256:86f35355283a2441c337256ad3f4d13ccac4f388b9b2e23dc2a4cf2bc7eb10f7",
       "imports": [
         "../../cancellation.js",
         "../../contracts/computer-records.js",
