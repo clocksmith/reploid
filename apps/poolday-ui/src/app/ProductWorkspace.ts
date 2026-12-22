@@ -11,9 +11,10 @@ import {
   createNotice,
   createSheet,
   createWorkspace,
+  createWorkspacePage,
   Page,
   Row,
-  type ControlHandle,
+  Stack,
 } from '@reploid/poolday-ui';
 import type { ConversationPort, ConversationSnapshot } from '../features/chat/domain/conversation';
 import { createConversation } from '../features/chat/infrastructure/conversation';
@@ -30,27 +31,20 @@ import { createConversationDetailsPanel } from '../features/details/presentation
 import type { SettingsServices } from '../features/settings/domain/services';
 import { createSettingsServices } from '../features/settings/infrastructure/hostSettings';
 import { createSettingsPanel } from '../features/settings/presentation/SettingsPanel';
-import { close, navigate, restore, threadsOpen, type WorkspaceLocation, type WorkspaceView } from '../features/shell/domain/navigation';
+import { createJobsServices } from '../features/jobs/infrastructure/hostJobs';
+import type { JobsServices } from '../features/jobs/domain/jobs';
+import { createJobsPage } from '../features/jobs/presentation/JobsPage';
+import { destinationOf, threadsOpen, type Destination, type WorkspaceLocation } from '../features/shell/domain/navigation';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
-import { hrefFor, isWide, readLocation, subscribeLocation, subscribeWidth, writeLocation } from '../features/shell/infrastructure/workspaceLocation';
+import { isWide, readLocation } from '../features/shell/infrastructure/workspaceLocation';
 import { strings } from '../l10n/strings';
 import { HistoryHandoverNotice } from './HandedOver';
 import { own, type AppServices } from './services';
-import {
-  createDrawerDestinations,
-  createPhoneHeader,
-  createWorkspaceNavigation,
-  subscribeCompactWorkspace,
-} from './WorkspaceNavigation';
+import { createPageScope, type PageScope } from './pageScope';
+import { createPlace } from './place';
+import { createWorkspaceNavigation, subscribeCompactWorkspace, type WorkspaceNavigation } from './WorkspaceNavigation';
 
 const t = strings.workspace;
-
-type PrimaryDestination = 'chat' | 'computers' | 'settings';
-const primaryOf = (view: WorkspaceView): PrimaryDestination => {
-  if (view === 'computers') return 'computers';
-  if (view === 'settings') return 'settings';
-  return 'chat';
-};
 
 function createErrorRaisedOn(target: string, initialPage: string, initialError: string) {
   let entry = { page: initialPage, error: initialError };
@@ -96,7 +90,7 @@ function createDetailsManager(scope: Scope, details: DetailsServices, port: Conv
 }
 
 type PageRenderState = {
-  readonly page: PrimaryDestination;
+  readonly page: Destination;
   readonly isPhone: boolean;
   readonly threads: boolean;
   readonly detailsOpen: boolean;
@@ -108,14 +102,6 @@ type PageRenderState = {
   readonly conversation: ConversationSnapshot;
 };
 
-type ChromeActions = {
-  readonly hrefOf: (view: WorkspaceView) => string;
-  readonly press: (view: WorkspaceView) => void;
-  readonly leaveDrawer: (view: WorkspaceView) => void;
-  readonly closeDrawer: (drawer: 'threads' | 'end') => void;
-  readonly onThreadsDone: () => void;
-};
-
 type PageManagerDeps = {
   readonly scope: Scope;
   readonly product: OpenedProduct;
@@ -123,6 +109,9 @@ type PageManagerDeps = {
   readonly port: ConversationPort;
   readonly computers: ComputersServices;
   readonly settings: SettingsServices;
+  readonly jobs: JobsServices;
+  readonly onOpenThread: (threadId: string) => void;
+  readonly onAsk: () => void;
   readonly onPressThreads: () => void;
   readonly onOpenComputers: (filter?: ComputersFilter) => void;
   readonly onTabChange: (tab: ComputersTab) => void;
@@ -209,7 +198,7 @@ function mountChatPage(pageScope: Scope, deps: PageManagerDeps, state: PageRende
   };
 }
 
-function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: PageRenderState) {
+function mountMeshPage(pageScope: Scope, deps: PageManagerDeps, state: PageRenderState) {
   const sharingNotice = createNotice({
     tone: 'error',
     data: { 'data-start-sharing-error': true },
@@ -217,9 +206,11 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
   });
   const panelProps = (page: PageRenderState) => ({
     services: deps.computers,
+    notice: sharingNotice.element,
     filter: page.computersFilter,
     tab: page.computersTab,
     pairingOpen: page.pairingOpen,
+    shown: page.page === 'computers',
     selectedModel: page.conversation.composer.chip.selectionId,
     onTabChange: deps.onTabChange,
     onChatModel: deps.onChatModel,
@@ -234,13 +225,13 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
     download: state.conversation.download,
     commands: deps.port,
   });
-  const element = Page({
-    title: t.computers,
+  const element = Stack({
+    gap: 'lg',
     data: { 'data-inspector-pane': 'participants', 'data-network-workspace': true },
-    children: [sharingNotice.element, computersPanel.element, downloadDialog.element],
+    children: [computersPanel.element, downloadDialog.element],
   });
   return {
-    element,
+    nodes: element as DomChild,
     update(next: PageRenderState) {
       sharingNotice.update({
         tone: 'error',
@@ -253,189 +244,141 @@ function mountComputersPage(pageScope: Scope, deps: PageManagerDeps, state: Page
   };
 }
 
-function createPageManager(deps: PageManagerDeps) {
-  let activePage: PrimaryDestination | null = null;
-  let pageScope: Scope | null = null;
-  let chatHandle: ReturnType<typeof mountChatPage> | null = null;
-  let computersHandle: ReturnType<typeof mountComputersPage> | null = null;
-  let settingsElement: HTMLDivElement | null = null;
+function mountJobsPage(pageScope: Scope, deps: PageManagerDeps) {
+  const page = createJobsPage(pageScope, {
+    services: deps.jobs,
+    onOpenThread: deps.onOpenThread,
+    onAsk: deps.onAsk,
+    historyHref: '/history',
+  });
+  return { nodes: page.element as DomChild, update: () => undefined };
+}
 
-  const resetPage = (nextPage: PrimaryDestination): Scope => {
-    pageScope?.dispose();
-    pageScope = deps.scope.child();
-    activePage = nextPage;
-    chatHandle = null;
-    computersHandle = null;
-    settingsElement = null;
-    return pageScope;
+function mountSettingsPage(pageScope: Scope, deps: PageManagerDeps) {
+  const panel = createSettingsPanel(pageScope, { services: deps.settings, appearance: deps.services.appearance });
+  return {
+    nodes: Page({ title: t.settings, data: { 'data-inspector-pane': 'settings' }, children: panel.element }) as DomChild,
+    update: () => undefined,
+  };
+}
+
+type MountedPage = { readonly nodes: DomChild; readonly update: (state: PageRenderState) => void };
+const MOUNTS: Readonly<Record<Destination, (scope: Scope, deps: PageManagerDeps, state: PageRenderState) => MountedPage>> = {
+  computers: mountMeshPage,
+  jobs: mountJobsPage,
+  chat: mountChatPage,
+  settings: mountSettingsPage,
+};
+
+/**
+ * The four pages. Each is built on its first visit and then kept, so switching back is only showing it again. A page
+ * that is not showing is told nothing and draws nothing; it catches up once, before it shows.
+ */
+function createPageManager(deps: PageManagerDeps) {
+  type Entry = { readonly pageScope: PageScope; readonly page: ReturnType<typeof createWorkspacePage>; readonly mounted: MountedPage };
+  const entries = new Map<Destination, Entry>();
+  const box = createSlot();
+  let shown: Destination | null = null;
+
+  const pageProps = (view: Destination, state: PageRenderState, nodes: DomChild) => ({
+    shown: view === state.page,
+    scroll: view !== 'chat',
+    part: view === 'computers' ? state.computersTab : undefined,
+    data: { 'data-workspace-page': view },
+    children: nodes,
+  });
+  const hide = (view: Destination, state: PageRenderState) => {
+    const entry = entries.get(view);
+    if (!entry) return;
+    // Hidden first, while its content still stands: the page notes how far it was scrolled.
+    entry.page.update(pageProps(view, state, entry.mounted.nodes));
+    entry.pageScope.setPaused(true);
+    entry.mounted.update(state);
   };
 
   return {
-    sync(state: PageRenderState): DomChild {
-      if (state.page === 'chat') {
-        chatHandle = activePage === 'chat' && chatHandle ? (chatHandle.update(state), chatHandle) : mountChatPage(resetPage('chat'), deps, state);
-        return chatHandle.nodes;
+    element: box,
+    sync(state: PageRenderState): void {
+      if (shown && shown !== state.page) hide(shown, state);
+      shown = state.page;
+      const entry = entries.get(state.page);
+      if (entry) {
+        entry.mounted.update(state);
+        entry.pageScope.setPaused(false);
+        entry.page.update(pageProps(state.page, state, entry.mounted.nodes));
+        return;
       }
-      if (state.page === 'computers') {
-        computersHandle = activePage === 'computers' && computersHandle ? (computersHandle.update(state), computersHandle) : mountComputersPage(resetPage('computers'), deps, state);
-        return computersHandle.element;
-      }
-      if (activePage !== 'settings' || !settingsElement) {
-        const settingsPanel = createSettingsPanel(resetPage('settings'), {
-          services: deps.settings,
-          appearance: deps.services.appearance,
-        });
-        settingsElement = Page({ title: t.settings, data: { 'data-inspector-pane': 'settings' }, children: settingsPanel.element });
-      }
-      return settingsElement;
+      const pageScope = createPageScope(deps.scope);
+      const mounted = MOUNTS[state.page](pageScope.scope, deps, state);
+      const page = createWorkspacePage(pageProps(state.page, state, mounted.nodes));
+      entries.set(state.page, { pageScope, page, mounted });
+      setChildren(box, [...entries.values()].map((item) => item.page.element));
     },
   };
 }
 
-function createWorkspaceChrome(
-  scope: Scope,
-  port: ConversationPort,
-  initialLocation: WorkspaceLocation,
-  initialPhone: boolean,
-  actions: ChromeActions,
-  host: object,
-) {
-  const initialPage = primaryOf(initialLocation.view);
-  const initialInChat = initialPage === 'chat';
-  const initialThreads = (initialInChat || initialPhone) && threadsOpen(initialLocation);
+type ChatDrawers = {
+  readonly start: HTMLElement;
+  readonly end: HTMLElement;
+  readonly update: (state: PageRenderState) => void;
+};
 
-  const desktopNav = createWorkspaceNavigation(scope, {
-    phone: false,
-    current: initialPage,
-    hrefOf: actions.hrefOf,
-    press: actions.press,
-  }, host);
-  const phoneHeader = createPhoneHeader({
-    current: initialPage,
-    open: initialThreads,
-    onMenu: () => actions.press('threads'),
-    onChat: () => actions.leaveDrawer('chat'),
-  });
-  const drawerDestinations = createDrawerDestinations({
-    current: initialPage,
-    hrefOf: actions.hrefOf,
-    press: actions.leaveDrawer,
-  }, scope, host);
-  const threadsPanel = createThreadsPanel(scope, {
-    port,
-    phoneNavigation: initialPhone,
-    historyLast: initialPhone,
-    onDone: actions.onThreadsDone,
-  });
-  const startDrawer = createDrawer(scope, {
+/** Chat's two side drawers: Threads, and on wide screens Conversation details. */
+function createChatDrawers(
+  scope: PageScope,
+  port: ConversationPort,
+  initial: PageRenderState,
+  closeDrawer: (drawer: 'threads' | 'end') => void,
+  onThreadsDone: () => void,
+): ChatDrawers {
+  const threadsProps = (state: PageRenderState) => ({ port, phoneNavigation: state.isPhone, historyLast: state.isPhone, onDone: onThreadsDone });
+  const threadsPanel = createThreadsPanel(scope.scope, threadsProps(initial));
+  const startProps = (state: PageRenderState) => ({
     id: 'workspace-threads',
-    side: 'start',
-    title: initialPhone ? t.menu : t.threads,
-    open: initialThreads,
-    onClose: () => actions.closeDrawer('threads'),
+    side: 'start' as const,
+    title: t.threads,
+    open: state.threads,
+    onClose: () => closeDrawer('threads'),
     closeLabel: strings.common.close,
     closeData: { 'data-close-threads': true },
-    data: { 'data-threads-dialog': true, 'data-full-height-navigation': initialPhone || undefined },
-    footer: initialPhone ? drawerDestinations.elements : undefined,
+    data: { 'data-threads-dialog': true },
     children: threadsPanel.element,
   });
-  const endDrawer = createDrawer(scope, {
+  const endProps = (state: PageRenderState) => ({
     id: 'workspace-conversation',
-    side: 'end',
+    side: 'end' as const,
     title: t.conversation,
-    open: initialInChat && !initialPhone && initialLocation.view === 'conversation',
-    onClose: () => actions.closeDrawer('end'),
+    open: state.detailsOpen && !state.isPhone,
+    onClose: () => closeDrawer('end'),
     closeLabel: strings.common.close,
     closeData: { 'data-close-inspector': true },
     data: { 'data-inspector-pane': 'conversation', 'data-contextual-inspector': true },
-    children: null,
+    children: state.detailsOpen && !state.isPhone ? state.detailsNode : null,
   });
-
-  return { desktopNav, phoneHeader, drawerDestinations, threadsPanel, startDrawer, endDrawer };
-}
-
-function updateDrawers(
-  chrome: ReturnType<typeof createWorkspaceChrome>,
-  state: PageRenderState,
-  actions: ChromeActions,
-  port: ConversationPort,
-): void {
-  const inChat = state.page === 'chat';
-  if (inChat || state.isPhone) {
-    chrome.threadsPanel.update({
-      port,
-      phoneNavigation: state.isPhone,
-      historyLast: state.isPhone,
-      onDone: actions.onThreadsDone,
-    });
-    chrome.startDrawer.update({
-      id: 'workspace-threads',
-      side: 'start',
-      title: state.isPhone ? t.menu : t.threads,
-      open: state.threads,
-      onClose: () => actions.closeDrawer('threads'),
-      closeLabel: strings.common.close,
-      closeData: { 'data-close-threads': true },
-      data: { 'data-threads-dialog': true, 'data-full-height-navigation': state.isPhone || undefined },
-      footer: state.isPhone ? chrome.drawerDestinations.elements : undefined,
-      children: chrome.threadsPanel.element,
-    });
-  }
-  if (inChat && !state.isPhone) {
-    chrome.endDrawer.update({
-      id: 'workspace-conversation',
-      side: 'end',
-      title: t.conversation,
-      open: state.detailsOpen,
-      onClose: () => actions.closeDrawer('end'),
-      closeLabel: strings.common.close,
-      closeData: { 'data-close-inspector': true },
-      data: { 'data-inspector-pane': 'conversation', 'data-contextual-inspector': true },
-      children: state.detailsOpen ? state.detailsNode : null,
-    });
-  }
-}
-
-function updateWorkspaceChrome(
-  chrome: ReturnType<typeof createWorkspaceChrome>,
-  workspace: ControlHandle<HTMLDivElement, Parameters<typeof createWorkspace>[1]>,
-  state: PageRenderState,
-  mainChildren: DomChild,
-  actions: ChromeActions,
-  port: ConversationPort,
-): void {
-  if (state.isPhone) {
-    chrome.phoneHeader.update({
-      current: state.page,
-      open: state.threads,
-      onMenu: () => actions.press('threads'),
-      onChat: () => actions.leaveDrawer('chat'),
-    });
-    chrome.drawerDestinations.update({
-      current: state.page,
-      hrefOf: actions.hrefOf,
-      press: actions.leaveDrawer,
-    });
-  } else {
-    chrome.desktopNav.update({
-      phone: false,
-      current: state.page,
-      hrefOf: actions.hrefOf,
-      press: actions.press,
-    });
-  }
-  updateDrawers(chrome, state, actions, port);
-  workspace.update(workspacePropsFrom(chrome, state, mainChildren));
+  const start = createDrawer(scope.scope, startProps(initial));
+  const end = createDrawer(scope.scope, endProps(initial));
+  scope.setPaused(!initial.threads);
+  return {
+    start: start.element,
+    end: end.element,
+    update(state) {
+      // The list draws nothing while its drawer is closed, and catches up as it opens.
+      scope.setPaused(!state.threads);
+      threadsPanel.update(threadsProps(state));
+      start.update(startProps(state));
+      end.update(endProps(state));
+    },
+  };
 }
 
 function workspacePropsFrom(
-  chrome: ReturnType<typeof createWorkspaceChrome>,
+  nav: WorkspaceNavigation,
+  drawers: ChatDrawers,
   state: PageRenderState,
   children: DomChild,
 ): Parameters<typeof createWorkspace>[1] {
   const inChat = state.page === 'chat';
   return {
-    scroll: !inChat,
     startOpen: state.threads,
     endOpen: state.detailsOpen && !state.isPhone,
     data: {
@@ -444,9 +387,9 @@ function workspacePropsFrom(
       'data-threads-open': state.threads,
       'data-end-view': state.detailsOpen ? 'conversation' : undefined,
     },
-    bar: state.isPhone ? chrome.phoneHeader.element : chrome.desktopNav.element,
-    start: inChat || state.isPhone ? chrome.startDrawer.element : undefined,
-    end: inChat && !state.isPhone ? chrome.endDrawer.element : undefined,
+    ...nav.parts(state.isPhone),
+    start: inChat ? drawers.start : undefined,
+    end: inChat && !state.isPhone ? drawers.end : undefined,
     children,
   };
 }
@@ -459,7 +402,7 @@ function conversationAffectsWorkspace(
   const detailsChanged = location.view === 'conversation' && next.draftContext !== prev.draftContext;
   if (detailsChanged) return true;
   return (
-    primaryOf(location.view) === 'computers' &&
+    destinationOf(location.view) === 'computers' &&
     (next.download !== prev.download ||
       next.composer.chip.selectionId !== prev.composer.chip.selectionId ||
       next.composer.error !== prev.composer.error)
@@ -490,48 +433,41 @@ function computerActions(
   };
 }
 
+/** The page asked for. A guest link names the computer to ask, so it opens in Chat, where its Join button is. */
+function whereToOpen(startAt: Destination | null | undefined, conversation: ConversationSnapshot): WorkspaceLocation {
+  if (conversation.composer.nextAction === 'join') return { view: 'chat', threads: false };
+  return startAt ? { view: startAt, threads: false } : readLocation();
+}
+
 /**
- * The open product: three real full-page destinations (Chat, Computers, Settings) driven by the
- * header on desktop and one drawer on phones, which also holds Threads. Details
- * is a contextual inspector (side pane on desktop, bounded sheet on mobile) that closes whenever
- * the user switches destinations.
+ * The open product: four pages (Mesh, Jobs, Chat, Settings) that stay as they were left, moved between with the
+ * header on desktop and the bottom bar on phones. Threads and Conversation details belong to Chat and close whenever
+ * another page shows.
  */
 export function ProductWorkspace(
-  { product, services }: { readonly product: OpenedProduct; readonly services: AppServices },
+  { product, services, startAt }: { readonly product: OpenedProduct; readonly services: AppServices; readonly startAt?: Destination | null },
   scope: Scope,
 ): DocumentFragment {
   const port = openConversation(scope, () => createConversation(product, services.viewState));
   const computers = own(scope, () => createComputersServices(product));
   const details = own(scope, () => createDetailsServices(product));
   const settings = own(scope, () => createSettingsServices(product));
+  const jobs = own(scope, () => createJobsServices(product));
   // A pairing link is read from the address on first mount, before the workspace rewrites the address.
   // After pairing, "Ask it something" opens a new chat answered by the paired desktop.
   let askPaired = (): void => undefined;
   const pairingDialog = PairingLinkDialog({ services: computers, onAsk: () => askPaired() }, scope);
 
-  let location = restore(readLocation(), isWide());
-  let computersFilter: ComputersFilter | null = null;
-  let inspected: string | null = null;
   let conversation = port.getSnapshot();
+  let inspected: string | null = null;
   let isPhone = false;
-  const errorRaisedOn = createErrorRaisedOn('computers', primaryOf(location.view), conversation.composer.error);
-  writeLocation(location, { replace: true });
-
-  const go = (next: WorkspaceLocation, { replace = false } = {}): void => {
-    if (next.view !== 'computers' || (next.tab && next.tab !== 'network')) computersFilter = null;
-    writeLocation(next, { replace });
-    location = next;
-    render();
-  };
-  const press = (view: WorkspaceView): void => go(navigate(location, view, isWide()));
-  const hrefOf = (view: WorkspaceView): string => hrefFor(navigate(location, view, isWide()));
-  const leaveDrawer = (view: WorkspaceView): void => {
-    go({ view, threads: false }, { replace: (primaryOf(location.view) === 'chat' || isPhone) && threadsOpen(location) });
-  };
-  const closeDrawer = (drawer: 'threads' | 'end'): void => go(close(location, drawer));
+  let working = jobs.active.getState();
+  const place = createPlace(scope, whereToOpen(startAt, conversation), () => render());
+  const { go, press, hrefOf, closeDrawer } = place;
+  const errorRaisedOn = createErrorRaisedOn('computers', destinationOf(place.location().view), conversation.composer.error);
   const onThreadsDone = (): void => {
-    if (isPhone) leaveDrawer('chat');
-    else if (!isWide()) go(close(location, 'threads'));
+    if (isPhone) go({ view: 'chat', threads: false }, { replace: true });
+    else if (!isWide()) closeDrawer('threads');
   };
 
   isPhone = subscribeCompactWorkspace(scope, (nextPhone) => {
@@ -539,10 +475,8 @@ export function ProductWorkspace(
     render();
   });
 
-  const openComputer = computerActions(port, go, (filter) => { computersFilter = filter; });
+  const openComputer = computerActions(port, go, place.setFilter);
   askPaired = openComputer.onAskPaired;
-  const actions: ChromeActions = { hrefOf, press, leaveDrawer, closeDrawer, onThreadsDone };
-  const chrome = createWorkspaceChrome(scope, port, location, isPhone, actions, product.host);
   const detailsManager = createDetailsManager(scope, details, port);
   const pageManager = createPageManager({
     scope,
@@ -551,56 +485,73 @@ export function ProductWorkspace(
     port,
     computers,
     settings,
+    jobs,
+    onOpenThread: (threadId) => {
+      port.selectThread(threadId);
+      go({ view: 'chat', threads: false });
+    },
+    onAsk: () => press('chat'),
     onPressThreads: () => press('threads'),
     ...openComputer,
     onOpenDetails: (attemptId) => {
       inspected = attemptId ?? null;
-      go(navigate(location, 'conversation', isWide()));
+      press('conversation');
     },
     onCloseEnd: () => closeDrawer('end'),
     onClearFilter: () => {
-      computersFilter = null;
+      place.setFilter(null);
       render();
     },
   });
 
   const buildState = (): PageRenderState => {
-    const page = primaryOf(location.view);
-    const threads = (page === 'chat' || isPhone) && threadsOpen(location);
-    const detailsOpen = page === 'chat' && location.view === 'conversation';
+    const location = place.location();
+    const page = destinationOf(location.view);
+    const detailsOpen = location.view === 'conversation';
     return {
       page,
       isPhone,
-      threads,
+      threads: threadsOpen(location),
       detailsOpen,
       detailsNode: detailsManager.sync(detailsOpen, inspected, conversation.draftContext),
       sharingError: errorRaisedOn(page, conversation.composer.error),
-      computersFilter,
-      computersTab: location.tab ?? 'network',
+      computersFilter: place.filter(),
+      computersTab: place.meshPart(),
       pairingOpen: location.pairingOpen ?? false,
       conversation,
     };
   };
+  const navProps = (state: PageRenderState) => ({
+    hrefOf,
+    press,
+    current: state.page,
+    working,
+    threads: { open: state.threads, onPress: () => press('threads') },
+  });
 
   const initialState = buildState();
-  const workspace = createWorkspace(scope, workspacePropsFrom(chrome, initialState, pageManager.sync(initialState)));
+  const nav = createWorkspaceNavigation(scope, navProps(initialState));
+  const drawers = createChatDrawers(createPageScope(scope), port, initialState, closeDrawer, onThreadsDone);
+  pageManager.sync(initialState);
+  const workspace = createWorkspace(scope, workspacePropsFrom(nav, drawers, initialState, pageManager.element));
   const render = (): void => {
     if (scope.disposed) return;
     const state = buildState();
-    updateWorkspaceChrome(chrome, workspace, state, pageManager.sync(state), actions, port);
+    nav.update(navProps(state));
+    if (state.page === 'chat' || drawers.start.isConnected) drawers.update(state);
+    pageManager.sync(state);
+    workspace.update(workspacePropsFrom(nav, drawers, state, pageManager.element));
   };
 
   subscribeConversation(scope, port, (next) => {
     const prev = conversation;
     conversation = next;
-    if (conversationAffectsWorkspace(location, prev, next)) render();
+    if (conversationAffectsWorkspace(place.location(), prev, next)) render();
   });
-  const bindWidth = (wide: boolean) => {
-    const next = restore(location, wide);
-    if (next !== location) go(next, { replace: true });
-  };
-  scope.subscribe(subscribeLocation, () => go(restore(readLocation(), isWide()), { replace: true }));
-  scope.onCleanup(subscribeWidth(bindWidth));
+  scope.subscribe(jobs.active.subscribe, () => {
+    working = jobs.active.getState();
+    nav.update(navProps(buildState()));
+  });
 
   return fragment(pairingDialog, workspace.element);
 }

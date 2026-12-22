@@ -233,6 +233,23 @@ function createWeightSupplyProjector(): (state: WeightSupplyState, busy: boolean
 
 const EMPTY_SESSION: Session ={ getState: () => ({}), subscribe: () => () => undefined };
 
+/** Reads the account while it shows: once at first, then every 5 s, so its balance follows the answers settling. */
+function createAccountReads(session: Session) {
+  let timer: number | null = null;
+  return {
+    setShown(shown: boolean) {
+      if (shown === (timer !== null)) return;
+      if (timer !== null) window.clearInterval(timer);
+      timer = null;
+      if (!shown) return;
+      void session.fleetAccount?.load?.()?.catch?.(() => { /* Account load errors are reported on fleet state. */ });
+      timer = window.setInterval(() => {
+        if (!document.hidden) void session.fleetAccount?.reread().catch(() => { /* The next read retries. */ });
+      }, 5000);
+    },
+  };
+}
+
 export function createComputersServices(product: { readonly host: object; readonly earning: Promise<unknown>; readonly server?: string | null }): ComputersServices {
   const host = product.host as Host;
   const session = host.chat ?? EMPTY_SESSION;
@@ -252,6 +269,7 @@ export function createComputersServices(product: { readonly host: object; readon
   const fleetActivity = createScopedRead({ read: () => readFleetActivity(session), onChange: () => store.changed() });
   const privateAccount = createScopedRead({ read: () => readPrivateAccount(session), onChange: () => store.changed(), pollMs: 10000 });
   const changed = () => store.changed();
+  const accountReads = createAccountReads(session);
 
   // The participation module is created on first read; read it only once the pane asks for it.
   const participation = () => {
@@ -320,7 +338,7 @@ export function createComputersServices(product: { readonly host: object; readon
     };
   };
 
-  /** The balance moves as answers settle: re-read when this pool's work changes, and every 5 s while open. */
+  /** The balance moves as answers settle: re-read when this pool's work changes, and every 5 s while the account shows. */
   const rereadFleet = (state: State) => {
     const fleet = session.fleetAccount;
     if (!fleet) return;
@@ -343,16 +361,11 @@ export function createComputersServices(product: { readonly host: object; readon
     syncReads(session.getState());
     const offPreferences = preferences?.subscribe(changed) ?? (() => undefined);
     window.addEventListener('reploid:relay-state', changed);
-    void session.fleetAccount?.load?.()?.catch?.(() => { /* Account load errors are reported on fleet state. */ });
-    const timer = setInterval(() => {
-      if (!document.hidden) void session.fleetAccount?.reread().catch(() => { /* The next read retries. */ });
-    }, 5000);
     return () => {
       if (frame !== null) window.cancelAnimationFrame(frame);
       offSession();
       offPreferences();
       window.removeEventListener('reploid:relay-state', changed);
-      clearInterval(timer);
       fleetActivity.detach();
       privateAccount.detach();
     };
@@ -423,6 +436,7 @@ export function createComputersServices(product: { readonly host: object; readon
     // A page asking a Node server (?server=) has no network of its own to connect to or contribute through.
     technicalDetails: technicalDetailsPreference, peerNetwork: !product.server,
     dispose() {
+      accountReads.setShown(false);
       fleetActivity.dispose();
       privateAccount.dispose();
       store.dispose();
@@ -480,7 +494,7 @@ export function createComputersServices(product: { readonly host: object; readon
       pause: () => weightAct(() => need(session.pauseWeightSupply, 'Weight supply').call(session)),
       resume: () => weightAct(() => need(session.resumeWeightSupply, 'Weight supply').call(session)),
     },
-    fleet: createFleetPort(session, fleetActivity),
+    fleet: { ...createFleetPort(session, fleetActivity), setShown: accountReads.setShown },
     owner: {
       parseLink: (value) => parseOwnerPairingUrl(value),
       pair: (target, { signal } = {}) => need(session.ownerPairing, 'Desktop pairing').pair({ ...target, ...(signal ? { signal } : {}) }),

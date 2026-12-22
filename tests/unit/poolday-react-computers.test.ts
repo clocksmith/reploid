@@ -65,7 +65,12 @@ const mountPanel = (host: object, filter = null as null | { providerIds: string[
   return services;
 };
 
-const chooseTab = (tab: ComputersTab) => userEvent.click(document.querySelector(`[data-computers-tabs] input[value="${tab}"]`) as HTMLElement);
+/** Opens a part of Mesh the way a person does: from its first screen, going back to it first when another part shows. */
+const partLink = (tab: ComputersTab) => document.querySelector<HTMLElement>(`[data-computers] [data-computers-tab="${tab}"]`);
+const chooseTab = async (tab: ComputersTab) => {
+  if (tab !== 'network' && partLink('network')) await userEvent.click(partLink('network')!);
+  await userEvent.click(partLink(tab)!);
+};
 
 describe('Computers decisions', () => {
   // Four separate facts: the saved choice (a switch), what is downloaded, what is answered with now, and file sharing.
@@ -228,8 +233,10 @@ describe('Computers pane', () => {
     const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null), server: 'http://127.0.0.1:8000' });
     expect(services.peerNetwork).toBe(false);
     render((scope) => PooldayRoot({ children: ComputersPanel({ services, filter: null, tab: 'contribute', onClearFilter: () => undefined }, scope) }, scope));
-    expect(document.querySelector('[data-computers-tabs] input[value="contribute"]')).toBeNull();
-    expect((document.querySelector('[data-computers-tabs] input[value="network"]') as HTMLInputElement).checked).toBe(true);
+    expect(partLink('contribute')).toBeNull();
+    // The first screen shows: it offers the account, and no way back.
+    expect(partLink('devices')).not.toBeNull();
+    expect(partLink('network')).toBeNull();
     expect(document.querySelector('[data-this-computer]')).toBeNull();
     expect(screen.queryByRole('switch', { name: 'Public network' })).toBeNull();
     expect(document.querySelector('[data-mesh-invite]')).toBeNull();
@@ -244,7 +251,10 @@ describe('Computers pane', () => {
     mountPanel(fixture.host);
     const rows = () => [...document.querySelectorAll('[data-insp-device-list] [data-computer-id]')];
     const initial = rows();
-    expect(initial.map(row => row.getAttribute('data-computer-id'))).toEqual(['peer-a', 'peer-b', 'this-computer']);
+    expect(initial.map(row => row.getAttribute('data-computer-id'))).toEqual(['peer-a', 'peer-b']);
+    // This computer has one row, among your own computers, and is not repeated in the network's list.
+    expect(document.querySelectorAll('[data-local-roster-computer]')).toHaveLength(1);
+    expect(document.querySelector('[data-mesh-own] [data-local-roster-computer]')).not.toBeNull();
     await userEvent.click(initial[0] as HTMLElement);
     const details = screen.getByRole('dialog');
     act(() => fixture.set({ network: network([peer('peer-b', 'ready'), peer('peer-a', 'executing')]) }));
@@ -328,7 +338,7 @@ describe('Computers pane', () => {
     mountPanel(fixture.host, { providerIds: ['peer-b'], label: 'Qwen 3.5 0.8B' });
     expect(screen.getByRole('button', { name: 'Show all computers' })).toBeTruthy();
     expect([...document.querySelectorAll('[data-computer-id]')].map(row => row.getAttribute('data-computer-id')))
-      .toEqual(['peer-b', 'this-computer']);
+      .toEqual(['peer-b']);
   });
 });
 

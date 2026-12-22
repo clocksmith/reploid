@@ -48,6 +48,12 @@
 .pool-home .pool-transcript-footer .pool-title { font-size: var(--pool-text-display); text-wrap: balance; }
 .pool-home .pool-transcript-footer .pool-row { justify-content: center; }
 .pool-home .pool-transcript-footer button.pool-chip { max-inline-size: 100%; white-space: normal; }
+@media (max-width: 760px) {
+  /* On a phone the field stays at the bottom, in reach of a thumb, whether or not the thread has begun. */
+  .pool-home .pool-transcript:has(> .pool-transcript-footer) { flex: 1; margin-block-start: 0; }
+  .pool-home .pool-transcript:has(> .pool-transcript-footer) ~ .pool-conversation-composer { margin-block-end: 0; }
+  .pool-home .pool-transcript-footer { margin-block: auto; }
+}
 @media (max-width: 40em) {
   .pool-home .pool-transcript-footer .pool-title { font-size: var(--pool-text-xl); }
   .pool-home .pool-transcript-footer .pool-row { flex-direction: column; align-items: stretch; }

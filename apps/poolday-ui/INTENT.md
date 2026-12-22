@@ -10,10 +10,18 @@ can read their prompt.
 
 ## Intended outcome
 
-A visitor lands on a clean chat workspace, sees available shared models first,
-can send a prompt to a disclosed route without opening Computers or downloading
-weights locally, and can inspect or pause their own device's file/compute offers
+A visitor lands on Mesh and sees their own computers and the ones the network
+offers. One press opens Chat, where available shared models come first and a
+prompt goes to a disclosed route without configuring Mesh or downloading weights
+locally. They can inspect or pause their own device's file/compute offers
 separately.
+
+## Which page comes first
+
+**Mesh first, since 2026-12-22.** The direction reached this repository through the
+coordinating session, which reported it as the owner's; it has not been confirmed here
+in the owner's own words. It replaces chat as the landing page. Chat is one application
+beside Jobs and Settings, and the decisions below still govern it.
 
 ## Who it is for
 
@@ -23,7 +31,8 @@ Owner decisions of 2026-12-11:
    written for someone with no setup who wants an answer. Contributor, operator
    and developer features stay out of that path.
 2. **Operator and developer surfaces live in a separate operator area**, not
-   inside Chat, Computers or Settings. The Docs link stays in the phone menu. The area is
+   inside Chat, Computers or Settings. The Docs link was in the phone menu; the menu is gone
+   (2026-12-22) and the link is in Settings > Advanced at every width. The area is
    `/operator`; it holds specialized model jobs and the offline statement check.
    Pairing a computer is under Computers and visible without Technical details
    (owner, 2026-12-11: "yes" to showing it); the native program's computers and
@@ -35,7 +44,7 @@ Owner decisions of 2026-12-11:
    automatic downloads, and the Computers page states the defaults before the
    switches.
 
-5. **The first screen says what this is**, above the empty composer: "Chat with
+5. **The first Chat screen says what this is**, above the empty composer: "Chat with
    open models running on computers in the Reploid network." The computer that
    will answer and who can read the prompt stay visible where the person sends.
 6. **The specialist routes stay** (`/ask`, `/compute` and the others the

@@ -2,7 +2,7 @@
 import { test, expect } from "@playwright/test";
 import { allowRemoteOnce } from "../fixtures/remote-permission.js";
 import { LOCAL_DOPPLER_MODELS } from "../../shared/config/doppler-local-models.js";
-import { workspaceControl } from "../fixtures/workspace-navigation.js";
+import { navigateWorkspace, workspaceControl } from "../fixtures/workspace-navigation.js";
 import { privateRoom } from "../fixtures/current-contribution.js";
 
   test.describe("@ui context-recovery", () => {
@@ -18,7 +18,7 @@ const fixtureRelease = JSON.stringify({ approvals: [{ modelId: LOCAL_DOPPLER_MOD
 // Production session, storage, permissions and UI; injected discovery/execution.
 async function mount(page, { available = true, limit = null } = {}) {
   await page.route('**/config/partition-releases.json', route => route.fulfill({ contentType: 'application/json', body: fixtureRelease }));
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-chat-workspace]').waitFor();
   await page.evaluate(async ({ available, partition, limit }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
@@ -222,7 +222,7 @@ test('a second tab says so once, and "Open chat here" switches while keeping the
     const page = await context.newPage();
     await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
     await page.routeWebSocket('**/*', socket => socket.close());
-    await page.goto('/');
+    await page.goto('/?view=chat');
     await page.locator('[data-composer-input]').waitFor();
     return page;
   };
@@ -242,7 +242,7 @@ test('a background tab nobody replaced carries on without a reload', async ({ co
   const page = await context.newPage();
   await page.route('**/*', route => new URL(route.request().url()).origin === new URL(baseURL).origin ? route.continue() : route.abort());
   await page.routeWebSocket('**/*', socket => socket.close());
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-composer-input]').waitFor();
   const lockHeld = () => page.evaluate(async () => (await navigator.locks.query()).held.some(lock => lock.name.startsWith('reploid:chat-history:')));
   const setVisibility = visible => page.evaluate(state => {
@@ -276,7 +276,7 @@ const REST = 'in 1889 [1].';
 const PASSAGE = 'The Eiffel Tower in Paris was completed in 1889.';
 
 async function mount(page, { direct = false } = {}) {
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-chat-workspace]').waitFor();
   await page.evaluate(async ({ PEER_A, PASSAGE, direct }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
@@ -516,21 +516,24 @@ for (const [theme, width, height] of [['light', 1440, 900], ['dark', 390, 844], 
     expect(await misalignedRows(pane)).toEqual([]);
     await expect(pane.locator('[data-pool-nav-id]')).toHaveCount(0);
     await page.screenshot({ path: info.outputPath('settings.png') });
-    // The Apps menu left the navigation in c28b91a5e. On a phone the drawer opens from the menu by keyboard
-    // and Escape returns focus to the menu.
+    // Settings is a destination. Enter on Chat navigates away, and Back restores Settings.
+    await (await workspaceControl(page, 'chat')).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-composer-input]')).toBeVisible();
+    await expect(pane).toBeHidden();
+    // On a phone, Threads opens from Chat's header by keyboard, and Escape returns focus to its button.
     if (width < 761) {
-      await page.locator('[data-workspace-menu]').focus();
+      const threads = await workspaceControl(page, 'threads');
+      await threads.focus();
       await page.keyboard.press('Enter');
       const drawer = page.locator('[data-threads-dialog]:not([hidden])');
       await expect(drawer).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(page.locator('[data-workspace-menu]')).toBeFocused();
+      await expect(drawer).toHaveCount(0);
+      await expect(threads).toBeFocused();
+      await navigateWorkspace(page, 'settings');
+      await navigateWorkspace(page, 'chat');
     }
-    // Settings is a destination. Enter on Chat navigates away, and Back restores Settings.
-    await (await workspaceControl(page, 'chat')).focus();
-    await page.keyboard.press('Enter');
-    await expect(page.locator('[data-chat-workspace]')).toBeVisible();
-    await expect(pane).toHaveCount(0);
     await page.goBack();
     await expect(pane.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await page.reload();
@@ -608,7 +611,7 @@ async function mountRecordedConversation(page, failure = false) {
 }
 
 test('Chat opens Details for the selected answer and keeps its receipt when a later answer arrives', async ({ page, baseURL }) => {
-  await open(page, baseURL, null);
+  await open(page, baseURL, 'chat');
   await mountRecordedConversation(page);
   const receipts = page.locator('[data-execution-trigger]');
   const layoutBefore = await page.evaluate(() => ({
@@ -651,7 +654,7 @@ test('Chat opens Details for the selected answer and keeps its receipt when a la
 for (const width of [390, 1280]) {
   test(`failed answer Details keeps only recorded facts before diagnostics at ${width}px`, async ({ page, baseURL }) => {
     await page.setViewportSize({ width, height: 844 });
-    await open(page, baseURL, null);
+    await open(page, baseURL, 'chat');
     await mountRecordedConversation(page, true);
     const details = page.locator('details[data-answer-activity]').first();
     const inspect = details.locator('[data-execution-trigger]');

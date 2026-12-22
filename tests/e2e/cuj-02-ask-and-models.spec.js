@@ -19,7 +19,7 @@ const fixtureRelease = JSON.stringify({ approvals: [{ modelId: LOCAL_DOPPLER_MOD
 // Production session, storage, permissions and UI; injected discovery/execution.
 async function mount(page, { available = true, attachment = null } = {}) {
   await page.route('**/config/partition-releases.json', route => route.fulfill({ contentType: 'application/json', body: fixtureRelease }));
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-chat-workspace]').waitFor();
   await page.evaluate(async ({ available, partition, attachment }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
@@ -325,7 +325,7 @@ async function localOnly(page, baseURL) {
 
 test('Network opens the chosen model in Chat without sending the draft', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await installTwoContributors(page);
   const target = await page.evaluate(() => window.fixture.models[1]);
   const input = page.locator('[data-composer-input]');
@@ -347,13 +347,13 @@ test('Network opens the chosen model in Chat without sending the draft', async (
 test('Pair a desktop opens its form directly from privacy and Back restores the draft', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
   await page.setViewportSize({ width: 320, height: 720 });
-  await page.goto('/');
+  await page.goto('/?view=chat');
   const input = page.locator('[data-composer-input]');
   await input.fill('Unsent question');
   await page.locator('[data-open-privacy]').click();
   await page.locator('[data-privacy-pair-desktop]').click();
   await expect(page.locator('[data-owner-pairing-link-field]')).toBeVisible();
-  await expect(page.locator('[data-computers-tabs] input[value="devices"]')).toBeChecked();
+  await expect(page.locator('[data-computers-heading="devices"]')).toBeVisible();
   await page.goBack();
   await expect(input).toHaveValue('Unsent question');
   await expect(page.locator('[data-privacy-dialog]')).toBeHidden();
@@ -362,7 +362,7 @@ test('Pair a desktop opens its form directly from privacy and Back restores the 
 test('an admission refusal shows one capacity recovery without silently changing model or sending', async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await localOnly(page, baseURL);
-  await page.goto('/'); await installTwoContributors(page);
+  await page.goto('/?view=chat'); await installTwoContributors(page);
   const [first, other] = await page.evaluate(() => window.fixture.models.map(({ id, name }) => ({ id, name })));
   const audience = page.locator('[data-composer-audience]');
   const expectDisclosureFits = async () => {
@@ -392,7 +392,7 @@ test('an admission refusal shows one capacity recovery without silently changing
 
 test('New thread and the next visit keep the model and computer chosen in Answer on', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await installTwoContributors(page);
   const chip = page.locator('[data-open-model]');
   await expect(chip).toHaveAttribute('aria-label', /^Answer on /);
@@ -435,7 +435,7 @@ test('New thread and the next visit keep the model and computer chosen in Answer
 
 test('the shipped page reads the stored Answer on choice and waits for it while no computer is found', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
-  await page.goto('/');
+  await page.goto('/?view=chat');
   const model = await page.evaluate(async () => {
     const { CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const model = CANONICAL_CHAT_MODELS.at(-1);
@@ -451,7 +451,7 @@ test('the shipped page reads the stored Answer on choice and waits for it while 
 // FIRST-02 in docs/critical-user-journeys.md, on the shipped page: the bar is type and send.
 test('a first visitor types and sends once, and the model the composer named is the model asked', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await installTwoContributors(page);
   // Nothing was chosen: the composer names the destination and model without an ambient disclosure.
   await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /^Answer on Contributors · .+, Ready$/);
@@ -480,7 +480,7 @@ test('a first visitor types and sends once, and the model the composer named is 
 test('first visit at 390px: no idle status strip, late offer and typed draft fallback', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.clock.install();
   await installTwoContributors(page, []);
   const chip = page.locator('[data-open-model]');
@@ -511,7 +511,7 @@ test('first visit at 390px: no idle status strip, late offer and typed draft fal
 test('a ready contributor wins over cached local weights, and an explicit local choice stays local', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.clock.install();
   await installTwoContributors(page, [1]);
   await page.evaluate(() => {
@@ -537,7 +537,7 @@ test('a ready contributor wins over cached local weights, and an explicit local 
 
 test('Allow once shares exactly the displayed answer and keeps network answers off', async ({ page, baseURL }) => {
   await localOnly(page, baseURL);
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await installTwoContributors(page);
   await send(page, 'First answer');
   await page.evaluate(() => window.fixture.session.setRemoteAnswersEnabled(false));
@@ -600,6 +600,7 @@ test('Poolday asks a Node server that ?server= names, over HTTP, with no network
   });
   try {
     await page.goto(`/?server=${encodeURIComponent(nodeServer)}`);
+    await navigateWorkspace(page, 'chat');
     await expect(page.locator('[data-open-model]')).toHaveAttribute('aria-label', /Ready$/, { timeout: 30000 });
     await page.locator('[data-composer-input]').fill('Say hello.');
     await page.locator('[data-composer-send]').click();
@@ -654,7 +655,7 @@ async function installFixture(page, createThread = true) {
 }
 
 test('saved attachments, export and persisted draft without sample controls', async ({ page }) => {
-  await page.goto('/'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
+  await page.goto('/?view=chat'); await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   await installFixture(page);
   await expect(page.locator('[data-comparison-sample], [data-composer-compare]')).toHaveCount(0);
   await page.locator('[data-composer-input]').fill('Explain these notes.');
@@ -706,7 +707,7 @@ test('long transcript keeps the reading anchor while an answer streams on a phon
   const origin = new URL(baseURL).origin;
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.routeWebSocket('**/*', socket => socket.close());
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await expect(page.locator('[data-chat-workspace]')).toBeVisible();
   const initial = await metrics();
   await page.evaluate(() => {
@@ -821,13 +822,28 @@ async function open(page, path) {
 for (const width of [390, 1440]) {
   test(`the empty first screen says what this is above the composer at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
-    await open(page, '/');
+    await open(page, '/?view=chat');
     const intro = page.locator('[data-chat-intro]');
     await expect(intro).toBeVisible();
     const [introBox, composerBox] = [await intro.boundingBox(), await page.locator('[data-composer-area]').boundingBox()];
     expect(introBox.y + introBox.height).toBeLessThanOrEqual(composerBox.y);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`first-screen-${width}.png`) });
+  });
+}
+
+for (const width of [320, 390, 1440]) {
+  test(`the first address opens Mesh: this computer, a way to add one, and the public network at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await open(page, '/');
+    await expect(page.getByRole('heading', { name: 'Mesh', level: 1 })).toBeVisible();
+    const own = page.locator('[data-mesh-own]');
+    await expect(own.locator('[data-local-roster-computer]')).toContainText('This computer');
+    await expect(own.locator('[data-mesh-pair]')).toBeVisible();
+    await expect(page.getByRole('switch', { name: 'Public network' })).toBeInViewport();
+    await expect(page.locator('[data-composer-input]')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`mesh-${width}.png`) });
   });
 }
 
@@ -935,7 +951,7 @@ test.describe('narrow screens', () => {
 
   test('320px: dialogs fit the screen and show the control that takes focus', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    await open(page, '/');
+    await open(page, '/?view=chat');
     await expect(page.locator('[data-composer-audience]')).toBeVisible();
     for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
       await page.locator(opener).first().focus();
@@ -957,22 +973,21 @@ test.describe('narrow screens', () => {
 });
 
 test.describe('keyboard and focus', () => {
-  test('every control in the workspace and its drawers shows a focus ring when tabbed to', async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
-    const missing = [];
-    for (const target of ['/', ...DRAWERS.map((drawer) => `/?view=${drawer.view}`), '/ask', '/records', '/examples']) {
+  // One test a page: each presses Tab forty times.
+  for (const target of ['/', '/?view=chat', '/?view=jobs', ...DRAWERS.map((drawer) => `/?view=${drawer.view}`), '/ask', '/records', '/examples']) {
+    test(`every control on ${target} shows a focus ring when tabbed to`, async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 900 });
       await open(page, target);
-      for (const state of await tabThrough(page, 40)) {
-        if (!state.programmatic && !state.ring) missing.push(`${target}: ${state.name}`);
-      }
-    }
-    expect([...new Set(missing)]).toEqual([]);
-  });
+      const seen = await tabThrough(page, 40);
+      expect(seen.some((state) => !state.programmatic)).toBe(true);
+      expect([...new Set(seen.filter((state) => !state.programmatic && !state.ring).map((state) => state.name))]).toEqual([]);
+    });
+  }
 
   for (const width of [390, 1280]) {
     test(`${width}px: Threads drawer takes focus, Escape closes it, and rail destinations switch full pages cleanly`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
-      await open(page, '/');
+      await open(page, '/?view=chat');
       // Threads is Chat's conversation list drawer.
       const threadsBtn = await workspaceControl(page, 'threads');
       await threadsBtn.focus();
@@ -992,8 +1007,8 @@ test.describe('keyboard and focus', () => {
       await expect(page).not.toHaveURL(/view=threads/);
       await expect(page.locator('.pool-drawer:not([hidden])')).toHaveCount(0);
 
-      // Computers and Settings are real top-level pages; switching never leaves a drawer floating over them.
-      for (const dest of ['computers', 'settings', 'chat']) {
+      // Mesh, Jobs and Settings are real top-level pages; switching never leaves a drawer floating over them.
+      for (const dest of ['computers', 'jobs', 'settings', 'chat']) {
         await navigateWorkspace(page, dest);
         await expect(page.locator('[data-chat-workspace]')).toHaveAttribute('data-destination', dest);
         await expect(page.locator('.pool-drawer:not([hidden])')).toHaveCount(0);
@@ -1003,7 +1018,7 @@ test.describe('keyboard and focus', () => {
 
   test('the Answer on and privacy dialogs keep Tab inside, close on Escape and return focus', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
-    await open(page, '/');
+    await open(page, '/?view=chat');
     for (const [opener, panel] of [['[data-open-model]', '[data-model-picker]'], ['[data-open-privacy]', '[data-privacy-dialog]']]) {
       const button = page.locator(opener).first();
       await expect(button).not.toHaveText('');
@@ -1050,7 +1065,7 @@ async function mountScripted(page) {
   const release = JSON.stringify({ approvals: [{ modelId: LOCAL_DOPPLER_MODELS[0].id, modelIdentity: LOCAL_DOPPLER_MODELS[0].identity,
     adapterIdentities: [], evidence: 'Scripted keyboard fixture only', partition: fixturePartition }] });
   await page.route('**/config/partition-releases.json', (route) => route.fulfill({ contentType: 'application/json', body: release }));
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-chat-workspace]').waitFor();
   await page.evaluate(async (partition) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
@@ -1176,7 +1191,7 @@ for (const [width, height, inset] of [[412, 915, 48], [390, 664, 34], [320, 568,
     await page.setViewportSize({ width, height });
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { bottom: inset, bottomMax: inset } });
-    await page.goto('/');
+    await page.goto('/?view=chat');
     await page.locator('[data-open-privacy]').click();
     const dialog = page.locator('[data-privacy-dialog]');
     await expect(dialog).toBeVisible();
@@ -1198,7 +1213,7 @@ for (const [width, height, inset] of [[412, 915, 48], [390, 664, 34], [320, 568,
 
 test('the sheet rises above a keyboard that covers the page without resizing it', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-open-privacy]').click();
   await expect(page.locator('[data-privacy-dialog]')).toBeVisible();
   await page.evaluate(() => {
@@ -1211,7 +1226,7 @@ test('the sheet rises above a keyboard that covers the page without resizing it'
 
 test('"Who can read it?" answers first, offers one audience control and keeps the rest in Advanced', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.locator('[data-open-privacy]').click();
   const dialog = page.locator('[data-privacy-dialog]');
   await expect(dialog.getByRole('heading')).toHaveCount(1);
@@ -1388,7 +1403,7 @@ async function mount(page, { contributors }) {
 }
 
 async function install(page, contributors) {
-  await page.goto('/');
+  await page.goto('/?view=chat');
   await page.waitForLoadState('load');
   await page.locator('[data-chat-workspace]').waitFor();
   await page.clock.install();
@@ -1425,9 +1440,16 @@ async function install(page, contributors) {
   }, { contributors });
 }
 
-/** The paired desktop's private name is nowhere in Ask: not in the DOM, its attributes, or the accessibility tree. */
+/**
+ * The paired desktop's private name is nowhere in Ask: not in the DOM, its attributes, or the accessibility tree. Mesh
+ * names the person's own desktop, and stays built, hidden, once they have been there; that page is not part of Ask.
+ */
 async function expectNoPrivateName(page) {
-  const html = await page.evaluate(() => document.body.outerHTML);
+  const html = await page.evaluate(() => {
+    const body = document.body.cloneNode(true);
+    for (const page of body.querySelectorAll('[data-workspace-page="computers"][hidden][inert]')) page.remove();
+    return body.outerHTML;
+  });
   expect(html).not.toContain(PRIVATE_NAME);
   expect(await page.locator('body').ariaSnapshot()).not.toContain(PRIVATE_NAME);
 }
@@ -1535,7 +1557,7 @@ test.describe('@ui policy-compare-citation-viewer', () => {
 
 test('@ui phone chat avoids viewport-fixed artwork and backdrop filters', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
+  await page.goto('/?view=chat');
   const workspace = page.locator('[data-chat-workspace]');
   await expect(workspace).toBeVisible();
   const home = page.locator('.pool-home').first();

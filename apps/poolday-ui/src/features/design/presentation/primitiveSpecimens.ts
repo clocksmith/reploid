@@ -58,6 +58,8 @@ import {
   StatusLine,
   Surface,
   Swap,
+  TabBar,
+  TabBarLink,
   Text,
   TextArea,
   ThinkingDisclosure,
@@ -68,6 +70,7 @@ import {
   Wordmark,
   WorkspaceBar,
   WorkspaceHeader,
+  WorkspacePage,
 } from '@reploid/poolday-ui';
 
 // Specimens use synthetic labels; every state a primitive has is shown side by side.
@@ -338,7 +341,7 @@ function createWorkspaceSpecimen(scope: Scope): HTMLElement {
         label: 'Workspace destinations',
         lead: [
           BarButton({ icon: 'chat', label: 'Chat', href: '#chat', current: !isThreads, onPress: () => threads.set(false) }),
-          BarButton({ icon: 'peers', label: 'Computers', href: '#computers', current: isThreads, onPress: () => threads.set(true) }),
+          BarButton({ icon: 'peers', label: 'Mesh', href: '#mesh', current: isThreads, onPress: () => threads.set(true) }),
         ],
         children: BarButton({ icon: 'settings', label: 'Settings', href: '#settings', onPress: () => undefined }),
       },
@@ -467,7 +470,7 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
     Row({
       children: [
         BarButton({ icon: 'threads', label: 'Threads', href: '#threads', current: true, onPress: () => undefined }),
-        BarButton({ icon: 'peers', label: 'Computers', href: '#computers', onPress: () => undefined }),
+        BarButton({ icon: 'peers', label: 'Mesh', href: '#mesh', onPress: () => undefined }),
       ],
     }),
   WorkspaceBar: (scope) =>
@@ -476,7 +479,7 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
         label: 'Workspace destinations',
         lead: [
           BarButton({ icon: 'chat', label: 'Chat', href: '#chat', current: true, onPress: () => undefined }),
-          BarButton({ icon: 'peers', label: 'Computers', href: '#computers', onPress: () => undefined }),
+          BarButton({ icon: 'peers', label: 'Mesh', href: '#mesh', onPress: () => undefined }),
         ],
         children: BarButton({ icon: 'settings', label: 'Settings', href: '#settings', onPress: () => undefined }),
       },
@@ -488,7 +491,19 @@ const CONVERSATION_SPECIMENS: Record<string, (scope: Scope) => HTMLElement> = {
       start: [IconButton({ label: 'Menu', icon: 'menu', onPress: () => undefined }), IconButton({ label: 'Chat', icon: 'back', onPress: () => undefined })],
       end: IconButton({ label: 'New thread', icon: 'compose', onPress: () => undefined }),
     }),
+  TabBarLink: () => TabBarLink({ icon: 'activity', label: 'Jobs', href: '#jobs', mark: 'running', onPress: () => undefined }),
+  TabBar: () =>
+    TabBar({
+      label: 'Workspace destinations',
+      children: [
+        TabBarLink({ icon: 'peers', label: 'Mesh', href: '#mesh', current: true, onPress: () => undefined }),
+        TabBarLink({ icon: 'activity', label: 'Jobs', href: '#jobs', mark: 'running', onPress: () => undefined }),
+        TabBarLink({ icon: 'chat', label: 'Chat', href: '#chat', onPress: () => undefined }),
+        TabBarLink({ icon: 'settings', label: 'Settings', href: '#settings', onPress: () => undefined }),
+      ],
+    }),
   Drawer: createDrawerSpecimen,
+  WorkspacePage: () => WorkspacePage({ shown: true, children: Text({ children: 'One page, kept while another shows.' }) }),
   Workspace: createWorkspaceSpecimen,
 };
 

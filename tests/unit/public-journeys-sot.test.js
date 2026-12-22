@@ -182,7 +182,7 @@ describe('Reploid public-page CUJ single source of truth', () => {
       );
       expect(out2.totalRuns).toBe(2);
       expect(out2.scoreboard).toMatch(/\| PJ-01 \| Join the mesh \| pass \(desktop, 421713111\) \| 1\/1 \| 0 \(<= 0\) \| 3\.2s/);
-      expect(out2.scoreboard).toMatch(/\| PJ-02 \| Ask and get an answer \| pass \(physical-phone, 421713111\) \| 2\/2 \| 1\.5 \(<= 1\) \| 6\.5s/);
+      expect(out2.scoreboard).toMatch(/\| PJ-02 \| Ask and get an answer \| pass \(physical-phone, 421713111\) \| 2\/2 \| 1\.5 \(<= 2\) \| 6\.5s/);
       expect(out2.scoreboard).toContain('2/3: default-model, explicit-model-pick');
       // Each catalogue journey reports its latest eligible receipt; one with none is unverified.
       expect(out2.scoreboard).toContain('| REQ-01 | Ask and continue without downloading model weights | PJ-01, PJ-02 | #6 #7 #8 #9 #10 #11 | physical acceptance · 421713111 · physical-phone · 2026-12-01 · PJ-02 explicit-model-pick |');

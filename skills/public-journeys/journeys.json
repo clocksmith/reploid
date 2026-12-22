@@ -71,20 +71,20 @@
         "unavailable-model-pick"
       ],
       "budgets": {
-        "maxClicks": 1,
+        "maxClicks": 2,
         "maxElapsedMs": 60000
       },
       "scenarioBudgets": {
         "explicit-model-pick": {
-          "maxClicks": 3
+          "maxClicks": 4
         },
         "unavailable-model-pick": {
-          "maxClicks": 3
+          "maxClicks": 4
         }
       },
       "steps": [
         {
-          "do": "With no manual model selection, verify the composer names a ready default model and shows where the prompt goes and who can read it.",
+          "do": "Press Chat. With no manual model selection, verify the composer names a ready default model and shows where the prompt goes and who can read it.",
           "checks": [
             "REQ-01#8",
             "REQ-01#9",
@@ -183,13 +183,13 @@
       },
       "steps": [
         {
-          "do": "Verify Ask works without opening Computers first.",
+          "do": "Verify Ask works without choosing or changing anything in Mesh first.",
           "checks": [
             "GIVE-06#4"
           ]
         },
         {
-          "do": "Open Computers and inspect the listed devices.",
+          "do": "Open Mesh and inspect the listed devices.",
           "checks": [
             "GIVE-06#1"
           ]
@@ -223,12 +223,12 @@
         "unsupported-device-retains-files"
       ],
       "budgets": {
-        "maxClicks": 4,
+        "maxClicks": 5,
         "maxElapsedMs": 300000
       },
       "steps": [
         {
-          "do": "In Chat, type a draft message (do not send yet)."
+          "do": "Press Chat and type a draft message (do not send yet)."
         },
         {
           "do": "Pick a local model that is not yet downloaded and confirm the download.",
@@ -276,12 +276,12 @@
         "forced-disconnect-same-vs-different-recipient"
       ],
       "budgets": {
-        "maxClicks": 3,
+        "maxClicks": 4,
         "maxElapsedMs": 60000
       },
       "steps": [
         {
-          "do": "Send a prompt and press Stop while tokens are streaming; verify partial answer text, conversation history, and any new draft remain intact.",
+          "do": "Press Chat, send a prompt and press Stop while tokens are streaming; verify partial answer text, conversation history, and any new draft remain intact.",
           "checks": [
             "REQ-06#1",
             "REQ-06#2",
@@ -334,12 +334,12 @@
         "device-only-with-local-model"
       ],
       "budgets": {
-        "maxClicks": 2,
+        "maxClicks": 3,
         "maxElapsedMs": 30000
       },
       "steps": [
         {
-          "do": "Choose Device Only in Chat and verify that choice is clearly visible beside Send.",
+          "do": "Press Chat, choose Device Only and verify that choice is clearly visible beside Send.",
           "checks": [
             "CHECK-01#5"
           ]

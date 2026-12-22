@@ -10,6 +10,7 @@ import {
 import { createIconButton } from './buttons.js';
 import { Icon, type IconName } from './icon.js';
 import {
+  announcePageTurn,
   cx,
   dataProps,
   listen,
@@ -19,8 +20,10 @@ import {
   type DataAttributes,
 } from './internal.js';
 
-// Below this visual-viewport height (a phone with its keyboard open) the frame is compact.
+// Below this visual-viewport height (a short phone, or one with its keyboard open) the frame is compact.
 const COMPACT_HEIGHT = 600;
+// An on-screen keyboard hides at least this much of the window. Browser toolbars hide less.
+const KEYBOARD_HEIGHT = 160;
 
 export type WorkspaceProps = {
   /** A page that scrolls in its main column (the specialist routes), instead of a fixed conversation. */
@@ -31,15 +34,16 @@ export type WorkspaceProps = {
   readonly bar: DomChild;
   /** The start-side drawer (Threads). */
   readonly start?: DomChild;
-  /** The end-side drawer (details, Computers, Settings). */
+  /** The end-side drawer (details). */
   readonly end?: DomChild;
+  /** The phone's destinations, along the bottom edge. They give way to an open keyboard. */
+  readonly tabs?: DomChild;
   readonly children: DomChild;
   readonly data?: DataAttributes;
 };
 
 export type WorkspaceBarProps = {
   readonly label: string;
-  readonly compactLabel?: string | undefined;
   readonly brand?: DomChild;
   readonly lead?: DomChild;
   readonly children: DomChild;
@@ -64,6 +68,33 @@ export type BarButtonProps = {
   readonly data?: DataAttributes;
 };
 
+export type TabBarProps = {
+  readonly label: string;
+  readonly children: DomChild;
+  readonly data?: DataAttributes;
+};
+
+export type TabBarLinkProps = {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly href: string;
+  readonly onPress: () => void;
+  readonly current?: boolean;
+  /** Something is running there: a dot beside the icon, and these words for a screen reader. */
+  readonly mark?: string | null;
+  readonly data?: DataAttributes;
+};
+
+export type WorkspacePageProps = {
+  readonly shown: boolean;
+  /** The page scrolls as a whole; otherwise its content fills the height and scrolls inside. */
+  readonly scroll?: boolean;
+  /** Which part of the page shows. Each part starts at its top and keeps its own place. */
+  readonly part?: string;
+  readonly children: DomChild;
+  readonly data?: DataAttributes;
+};
+
 export type DrawerProps = {
   /** A stable hook on the Close button, for tests and routing. */
   readonly closeData?: DataAttributes;
@@ -79,12 +110,11 @@ export type DrawerProps = {
   readonly data?: DataAttributes;
 };
 
+/** Whether an open drawer lies over the whole main column. Layout boxes, because a drawer is still sliding in as it opens. */
 function computeCoveredMain(frame: HTMLElement, main: HTMLElement): boolean {
-  const area = main.getBoundingClientRect();
-  return [...frame.querySelectorAll(':scope > .pool-drawer:not([hidden])')].some((drawer) => {
-    const box = drawer.getBoundingClientRect();
-    return box.width > 0 && box.left <= area.left + 1 && box.right >= area.right - 1;
-  });
+  const end = main.offsetLeft + main.offsetWidth;
+  return [...frame.querySelectorAll<HTMLElement>(':scope > .pool-drawer:not([hidden])')].some((drawer) =>
+    drawer.offsetWidth > 0 && drawer.offsetLeft <= main.offsetLeft + 1 && drawer.offsetLeft + drawer.offsetWidth >= end - 1);
 }
 
 function applyInertState(element: HTMLElement, inert: boolean): void {
@@ -146,6 +176,7 @@ function workspaceFrameChanged(
     next.bar !== prev.bar ||
     next.start !== prev.start ||
     next.end !== prev.end ||
+    next.tabs !== prev.tabs ||
     main.parentElement !== frame
   );
 }
@@ -165,6 +196,7 @@ export function createWorkspace(
     const next = Math.round(viewport?.height || window.innerHeight);
     setStyle(frame, { '--pool-param-workspace-height': `${next}px` });
     setAttr(frame, 'data-compact', next <= COMPACT_HEIGHT ? '' : undefined);
+    setAttr(frame, 'data-keyboard', window.innerHeight - next >= KEYBOARD_HEIGHT ? '' : undefined);
   };
 
   const measureCovered = () => {
@@ -183,7 +215,7 @@ export function createWorkspace(
     }
     const frameChanged = workspaceFrameChanged(next, prev, main, frame);
     if (frameChanged) {
-      setChildren(frame, next.bar, next.start, next.end, main);
+      setChildren(frame, next.bar, next.start, next.end, main, next.tabs);
     }
     if (frameChanged || next.startOpen !== prev?.startOpen || next.endOpen !== prev?.endOpen) {
       measureCovered();
@@ -205,109 +237,32 @@ export function createWorkspace(
 }
 
 /**
- * The application frame: one bar of destinations, the main column and two side drawers. The bar is
- * a compact header on wide screens and a Menu on phones. On wide screens an open drawer is a pane
- * with its own column beside the main one; on phones it lies over the main column.
+ * The application frame: one bar, the main column, two side drawers and, on phones, the destinations
+ * along the bottom edge. On wide screens an open drawer is a pane with its own column beside the main
+ * one; on phones it lies over the main column and leaves the bottom destinations in reach.
  */
 export function Workspace(props: WorkspaceProps, scope?: Scope): HTMLDivElement {
   return createWorkspace(scope, props).element;
 }
 
-function buildCompactBarPopover(
-  popoverScope: Scope | null,
-  compactLabel: string,
-  leadEl: HTMLDivElement,
-  endEl: HTMLDivElement,
-): readonly [HTMLButtonElement, HTMLDivElement] {
-  const menuId = nextId('pool-workspace-menu');
-  const trigger = el(
-    'button',
-    {
-      type: 'button',
-      className: 'pool-button btn-ghost',
-      popoverTarget: menuId,
-      attrs: { 'aria-controls': menuId, 'data-workspace-menu': '' },
-    },
-    Icon({ name: 'menu' }),
-    compactLabel,
-  );
-  const links = el(
-    'div',
-    { id: menuId, popover: 'auto', className: 'pool-navigation-links pool-surface' },
-    leadEl,
-    endEl,
-  );
-  const onCaptureClick = (event: MouseEvent) => {
-    if (event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (!(event.target instanceof Element) || !event.target.closest('a[href]')) return;
-    links.hidePopover?.();
-    trigger.focus({ preventScroll: true });
-  };
-  listen(popoverScope ?? undefined, links, 'click', onCaptureClick as EventListener, { capture: true });
-  if (popoverScope) {
-    const closePopover = () => links.hidePopover?.();
-    popoverScope.listen(window, 'popstate', closePopover);
-    popoverScope.listen(window, 'pagehide', closePopover);
-  }
-  return [trigger, links] as const;
-}
-
-function mountDesktopBar(
-  nav: HTMLElement,
-  brandEl: HTMLDivElement,
-  leadEl: HTMLDivElement,
-  endEl: HTMLDivElement,
-  hasBrand: boolean,
-): void {
-  setChildren(nav, ...(hasBrand ? [brandEl] : []), leadEl, endEl);
-}
-
-/** Creates an updatable WorkspaceBar handle preserving the `<nav>` element across layout switches. */
+/** Creates an updatable WorkspaceBar handle preserving the `<nav>` element across updates. */
 export function createWorkspaceBar(
-  scope: Scope | undefined,
+  _scope: Scope | undefined,
   initialProps: WorkspaceBarProps,
 ): ControlHandle<HTMLElement, WorkspaceBarProps> {
   let current = initialProps;
-  let popoverScope: Scope | null = null;
-  let builtCompact: boolean | null = null;
-  const nav = el('nav');
+  const nav = el('nav', { className: 'pool-workspace-bar pool-surface' });
   const brandEl = el('div', { className: 'pool-workspace-brand' });
   const leadEl = el('div', { className: 'pool-workspace-bar-lead' });
   const endEl = el('div', { className: 'pool-workspace-bar-end' });
 
-  const disposePopover = (): void => {
-    popoverScope?.dispose();
-    popoverScope = null;
-  };
-  scope?.onCleanup(disposePopover);
-
-  const syncLayout = (next: WorkspaceBarProps, prev: WorkspaceBarProps | undefined) => {
-    const isCompact = Boolean(next.compactLabel);
-    const brandPresenceChanged = Boolean(next.brand) !== Boolean(prev?.brand);
-    if (!isCompact) {
-      if (builtCompact !== false || brandPresenceChanged) {
-        disposePopover();
-        builtCompact = false;
-        mountDesktopBar(nav, brandEl, leadEl, endEl, Boolean(next.brand));
-      }
-      return;
-    }
-    if (builtCompact === true && next.compactLabel === prev?.compactLabel && !brandPresenceChanged) return;
-    disposePopover();
-    popoverScope = scope && !scope.disposed ? scope.child() : null;
-    builtCompact = true;
-    const popoverNodes = buildCompactBarPopover(popoverScope, next.compactLabel!, leadEl, endEl);
-    setChildren(nav, ...popoverNodes, ...(next.brand ? [brandEl] : []));
-  };
-
   const apply = (next: WorkspaceBarProps, prev: WorkspaceBarProps | undefined) => {
-    nav.className = cx('pool-workspace-bar', next.compactLabel ? 'pool-workspace-menu' : 'pool-surface');
     setAttr(nav, 'aria-label', next.label);
     syncDataAttrs(nav, prev?.data, next.data);
     if (!prev || !Object.is(next.brand, prev.brand)) setChildren(brandEl, next.brand);
     if (!prev || !Object.is(next.lead, prev.lead)) setChildren(leadEl, next.lead);
     if (!prev || !Object.is(next.children, prev.children)) setChildren(endEl, next.children);
-    syncLayout(next, prev);
+    setChildren(nav, next.brand ? brandEl : null, leadEl, endEl);
   };
 
   apply(initialProps, undefined);
@@ -322,12 +277,12 @@ export function createWorkspaceBar(
   };
 }
 
-/** A compact desktop header or one phone disclosure. Its destinations are ordinary links in both layouts. */
+/** The desktop header. Its destinations are ordinary links. */
 export function WorkspaceBar(props: WorkspaceBarProps, scope?: Scope): HTMLElement {
   return createWorkspaceBar(scope, props).element;
 }
 
-/** A phone page's header: keep its controls out of tab order while a drawer covers it. */
+/** A phone page's header. `covered` keeps its controls out of tab order while something lies over it. */
 export function WorkspaceHeader({
   label,
   start,
@@ -385,6 +340,99 @@ export function BarButton({
     Icon({ name: icon }),
     el('span', { className: 'pool-bar-label' }, label),
   );
+}
+
+/** Creates an updatable link in the phone's bottom bar: an icon over its label. */
+export function createTabBarLink(initialProps: TabBarLinkProps): ControlHandle<HTMLAnchorElement, TabBarLinkProps> {
+  let current = initialProps;
+  const label = el('span', { className: 'pool-tab-label' }, initialProps.label);
+  const dot = el('span', { className: 'pool-tab-mark', attrs: { 'aria-hidden': 'true' } });
+  const element = el(
+    'a',
+    {
+      className: 'pool-plain pool-tab',
+      on: {
+        click: (event) => {
+          if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          current.onPress();
+        },
+      },
+    },
+    el('span', { className: 'pool-tab-icon' }, Icon({ name: initialProps.icon }), dot),
+    label,
+  );
+  const apply = (next: TabBarLinkProps, prev: TabBarLinkProps | undefined) => {
+    setAttr(element, 'href', next.href);
+    setAttr(element, 'aria-current', next.current ? 'page' : undefined);
+    setAttr(element, 'aria-label', next.mark ? `${next.label}, ${next.mark}` : undefined);
+    if (label.textContent !== next.label) label.textContent = next.label;
+    dot.hidden = !next.mark;
+    syncDataAttrs(element, prev?.data, next.data);
+  };
+  apply(initialProps, undefined);
+  return {
+    element,
+    update(next) {
+      const prev = current;
+      current = next;
+      apply(next, prev);
+    },
+  };
+}
+
+/** One destination in the phone's bottom bar. */
+export function TabBarLink(props: TabBarLinkProps): HTMLAnchorElement {
+  return createTabBarLink(props).element;
+}
+
+/** The phone's destinations along the bottom edge, equal in width and within reach of a thumb. */
+export function TabBar({ label, children, data }: TabBarProps): HTMLElement {
+  return el('nav', { className: 'pool-tab-bar', attrs: { 'aria-label': label, ...dataProps(data) } }, children);
+}
+
+/**
+ * Creates one destination page of the main column. It stays mounted while another page shows, so its
+ * controls, drafts and scroll position survive; while hidden it takes no focus, is not announced and
+ * holds no open dialog, which would block the page that shows.
+ */
+export function createWorkspacePage(initialProps: WorkspacePageProps): ControlHandle<HTMLDivElement, WorkspacePageProps> {
+  let current = initialProps;
+  const places = new Map<string, number>();
+  // Recorded as the person scrolls, and once more as the page leaves: a hidden page, or one whose part just changed,
+  // no longer knows where it was.
+  const element = el('div', {
+    on: { scroll: () => { if (current.scroll && !element.hidden) places.set(current.part ?? '', element.scrollTop); } },
+  });
+  const apply = (next: WorkspacePageProps, prev: WorkspacePageProps | undefined) => {
+    element.className = cx('pool-workspace-page', next.scroll && 'pool-workspace-scroll');
+    syncDataAttrs(element, prev?.data, next.data);
+    if (!prev || next.children !== prev.children) setChildren(element, next.children);
+    const turned = !prev || next.shown !== prev.shown;
+    if (prev?.shown && !next.shown && prev.scroll) places.set(prev.part ?? '', element.scrollTop);
+    if (turned) {
+      element.hidden = !next.shown;
+      applyInertState(element, !next.shown);
+      announcePageTurn(element);
+    }
+    if (prev && next.shown && next.scroll && (turned || next.part !== prev.part)) {
+      element.scrollTop = places.get(next.part ?? '') ?? 0;
+    }
+  };
+  apply(initialProps, undefined);
+  return {
+    element,
+    update(next) {
+      const prev = current;
+      current = next;
+      apply(next, prev);
+    },
+  };
+}
+
+/** One destination page of the main column (see createWorkspacePage). */
+export function WorkspacePage(props: WorkspacePageProps): HTMLDivElement {
+  return createWorkspacePage(props).element;
 }
 
 function findDrawerOpener(section: HTMLElement, id: string | undefined): Element | null {

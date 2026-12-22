@@ -174,7 +174,7 @@ it('puts the status and contribution switches of this computer first, and keeps 
   // The contribution controls own this tab. The roster is on Network, without a second scroll.
   const pane = document.querySelector('[data-computers]') ?? document.body;
   expect(pane.querySelector('[data-insp-device-list]')).toBeNull();
-  expect(pane.querySelector('[data-computers-tabs] input:checked')?.getAttribute('value')).toBe('contribute');
+  expect(within(pane as HTMLElement).getByRole('heading', { level: 1 }).textContent).toBe('Contribute');
   // The switches need no disclosure; usage and the models to share stay folded.
   expect((document.querySelector('[data-production-device]') as HTMLDetailsElement).open).toBe(false);
   expect(document.querySelector('[data-production-device] [data-toggle-contribution]')).toBeNull();

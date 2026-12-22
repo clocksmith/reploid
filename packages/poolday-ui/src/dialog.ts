@@ -8,8 +8,10 @@ import {
 } from '@reploid/poolday-dom';
 import { createIconButton } from './buttons.js';
 import {
+  PAGE_TURN,
   cx,
   listen,
+  onHiddenPage,
   restoreOpenerFocus,
   syncDataAttrs,
   type ControlHandle,
@@ -336,6 +338,8 @@ function createModalShell(
   const openModal = () => {
     if (dialog.open || scope?.disposed) return;
     if (typeof dialog.showModal === 'function' && !dialog.isConnected) return;
+    // A modal dialog on a hidden page would block the page that shows. It opens when its page does.
+    if (onHiddenPage(dialog)) return;
     stopTracking();
     // Any queued native `close` task from a prior programmatic close must be ignored once re-opened.
     closeGuard.onReopen();
@@ -380,6 +384,14 @@ function createModalShell(
     renderedOpen = false;
     finishClose(false);
     if (current.open) current.onClose();
+  });
+  // Its owner still holds it open: leaving the page is no answer to what the dialog asks.
+  listen(scope, dialog, PAGE_TURN, () => {
+    if (!onHiddenPage(dialog)) syncContentAndState(current, undefined);
+    else if (dialog.open) {
+      renderedOpen = false;
+      finishClose(true);
+    }
   });
   scope?.onCleanup(() => (dialog.open ? finishClose(true) : stopTracking()));
   syncContentAndState(initialProps, undefined);

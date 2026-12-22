@@ -60,6 +60,10 @@ const PATHS = {
   close: [['path', 'm6 6 12 12M18 6 6 18']],
   tokens: [['path', 'M8 4 6 20M18 4l-2 16M3 9h18M2 15h18']],
   chat: [['path', 'M5 6h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 3v-3H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2Z']],
+  account: [
+    ['circle', 12, 8, 4],
+    ['path', 'M4 21a8 8 0 0 1 16 0'],
+  ],
   activity: [['path', 'M3 12h4l3-7 4 14 3-7h4']],
   peers: [
     ['rect', 8, 2, 8, 6, 1],

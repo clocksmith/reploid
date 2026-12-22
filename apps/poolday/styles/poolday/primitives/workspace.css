@@ -1,9 +1,12 @@
 /* Workspace primitives: the application frame of the product routes.
    pool-workspace        a frame one visual viewport tall (--pool-param-workspace-height); data-compact while it is short
-   pool-workspace-bar    one compact header row of destinations on desktop; a top-left navigation disclosure on mobile
+   pool-workspace-bar    one compact header row: the destinations on desktop, the wordmark and page actions on mobile
    pool-bar-button       a destination in the header: icon and 1-word label on one line
+   pool-tab-bar          the destinations along the bottom edge on mobile; away while an on-screen keyboard is open (data-keyboard)
+   pool-tab              one destination there: an icon over its label, with a dot (pool-tab-mark) while something runs
    pool-drawer           contextual side pane (start: Chat Threads in its own column; end: Details overlaid at the end edge); covers the page on mobile
-   pool-workspace-main   the active destination page (Chat, Computers, Settings, or specialist page) */
+   pool-workspace-main   the active destination (Mesh, Jobs, Chat, Settings, or a specialist page)
+   pool-workspace-page   one destination page; hidden, not removed, while another shows */
 .pool-home .pool-workspace {
   --pool-param-workspace-gutter: var(--pool-size-16);
   display: grid;
@@ -15,7 +18,9 @@
   padding: var(--pool-param-workspace-gutter);
   overflow: hidden;
 }
-.pool-home .pool-workspace-main { display: flex; grid-area: 2 / 2; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
+.pool-home :is(.pool-workspace-main, .pool-workspace-page) { display: flex; flex-direction: column; min-block-size: 0; min-inline-size: 0; }
+.pool-home .pool-workspace-main { grid-area: 2 / 2; }
+.pool-home .pool-workspace-page { flex: 1; }
 .pool-home .pool-workspace-bar {
   display: flex;
   grid-area: 1 / 1 / auto / -1;
@@ -25,6 +30,7 @@
   margin-block-end: var(--pool-param-workspace-gutter);
   padding: var(--pool-size-4);
 }
+.pool-home .pool-workspace-bar-end { margin-inline-start: auto; }
 .pool-home .pool-workspace-brand { display: inline-flex; flex: none; align-items: center; padding-inline: var(--pool-size-12) var(--pool-size-20); }
 .pool-home .pool-workspace-bar-lead,
 .pool-home .pool-workspace-bar-end {
@@ -113,23 +119,16 @@
   .pool-home .pool-workspace-bar {
     grid-area: 1 / 1;
     justify-content: space-between;
+    min-block-size: var(--pool-size-44);
     margin: 0 0 var(--pool-size-8);
     padding: 0;
   }
   .pool-home .pool-workspace-main,
   .pool-home .pool-workspace > .pool-drawer { grid-area: 2 / 1; }
   .pool-home .pool-workspace > .pool-drawer { inline-size: auto; justify-self: stretch; margin: 0; }
-  .pool-home .pool-workspace:has(> [data-full-height-navigation]) { position: relative; }
-  .pool-home .pool-workspace > .pool-drawer[data-full-height-navigation] {
-    grid-area: auto;
-    position: absolute;
-    inset: 0;
-    border-radius: 0;
-    padding-block: max(var(--pool-size-16), env(safe-area-inset-top)) max(var(--pool-size-16), env(safe-area-inset-bottom));
-    padding-inline: max(var(--pool-space-page-gutter), env(safe-area-inset-left)) max(var(--pool-space-page-gutter), env(safe-area-inset-right));
-  }
-  .pool-home .pool-workspace-bar-lead, .pool-home .pool-workspace-bar-end { flex-direction: column; align-items: stretch; gap: 0; }
-  .pool-home .pool-bar-button { justify-content: flex-start; padding: var(--pool-size-8); }
+  .pool-home .pool-workspace:has(> .pool-tab-bar) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .pool-home .pool-workspace:not([data-keyboard]):has(> .pool-tab-bar) { padding-block-end: 0; }
+  .pool-home .pool-workspace[data-keyboard] > .pool-tab-bar { display: none; }
   .pool-home .pool-workspace-bar .pool-wordmark-sm > .pool-wordmark-svg { block-size: var(--pool-size-16); }
   /* Phone drawers cover the page without sampling the page behind them. */
   .pool-home .pool-workspace > .pool-drawer:not([hidden]) {
@@ -138,19 +137,41 @@
     backdrop-filter: none;
   }
 }
-.pool-home .pool-navigation-links {
-  position: fixed;
-  inset: max(var(--pool-size-56), calc(env(safe-area-inset-top) + var(--pool-size-44))) auto auto max(var(--pool-size-8), env(safe-area-inset-left));
-  margin: var(--pool-size-8) 0 0;
-  inline-size: min(var(--pool-size-240), calc(100% - var(--pool-size-16)));
-  max-block-size: calc(100dvh - var(--pool-size-64));
-  overflow-y: auto;
-  padding: var(--pool-size-4);
-  color: var(--pool-color-ink);
-  background: var(--pool-color-inset);
+/* The phone's destinations: the full width of the screen, clear of the home indicator. */
+.pool-home .pool-tab-bar {
+  display: grid;
+  grid-area: 3 / 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin-block-start: var(--pool-size-8);
+  margin-inline: calc(-1 * var(--pool-space-page-gutter));
+  padding-block-end: env(safe-area-inset-bottom);
+  border-block-start: var(--pool-border-hairline) solid var(--pool-color-line);
 }
-@supports (position-area: block-end) {
-  .pool-home .pool-navigation-links { inset: auto; position-area: block-end span-inline-end; position-try-fallbacks: flip-block, flip-inline; }
+.pool-home .pool-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pool-size-2);
+  min-block-size: var(--pool-size-56);
+  min-inline-size: 0;
+  color: var(--pool-color-muted);
+  text-decoration: none;
+}
+.pool-home .pool-tab[aria-current='page'] { color: var(--pool-color-ink); }
+.pool-home .pool-tab:focus-visible { outline: var(--pool-border-thick) solid var(--pool-color-focus); outline-offset: calc(-1 * var(--pool-border-thick)); }
+.pool-home .pool-tab-icon { position: relative; display: inline-flex; transition: transform var(--pool-duration-fast) var(--pool-ease-standard); }
+.pool-home .pool-tab:active > .pool-tab-icon { transform: scale(0.88); }
+.pool-home .pool-tab-label { font-size: var(--pool-text-xs); font-weight: var(--pool-weight-medium); line-height: var(--pool-leading-tight); }
+.pool-home .pool-tab[aria-current='page'] > .pool-tab-label { font-weight: var(--pool-weight-semibold); }
+.pool-home .pool-tab-mark {
+  position: absolute;
+  inset: calc(-1 * var(--pool-size-2)) calc(-1 * var(--pool-size-4)) auto auto;
+  inline-size: var(--pool-size-8);
+  block-size: var(--pool-size-8);
+  border-radius: var(--pool-radius-pill);
+  background: var(--pool-color-status-ready);
 }
 /* A Poolday root holding the workspace gives the page to it: the frame owns its gutters and height. */
 .pool-home:has(> .pool-workspace) { padding: 0; gap: 0; min-block-size: 0; }
@@ -161,7 +182,6 @@
 /* A page's main column scrolls (pool-workspace-scroll). */
 .pool-home .pool-workspace-scroll { display: block; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; }
 .pool-home .pool-workspace-scroll > * { inline-size: min(100%, var(--pool-size-720)); margin-inline: auto; padding-block: var(--pool-size-16); }
-.pool-home .pool-navigation-links .pool-bar-button:has(> .pool-icon-box) { justify-content: flex-start; }
 /* Drawers slide and fade forwards on open and backwards on close on the compositor. */
 .pool-home .pool-drawer {
   transition:

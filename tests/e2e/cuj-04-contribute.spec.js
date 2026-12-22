@@ -1,6 +1,6 @@
 // CUJ-04: Contribute compute and model files (journeys covered: docs/status/playwright-cuj-map.json)
 import { test, expect } from "@playwright/test";
-import { workspaceControl, navigateWorkspace, selectComputersTab } from "../fixtures/workspace-navigation.js";
+import { expectComputersTab, workspaceControl, navigateWorkspace, selectComputersTab } from "../fixtures/workspace-navigation.js";
 import { privateRoom, chooseDownloadModel, confirmFileDownload } from "../fixtures/current-contribution.js";
 import { mkdir, readFile, writeFile, stat } from "node:fs/promises";
 import { join } from "node:path";
@@ -31,12 +31,13 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(page.locator('[data-react-shell] [data-chat-workspace]')).toBeVisible({ timeout: 30000 });
     const computers = await workspaceControl(page, 'computers');
     await computers.click();
-    await expect(page).toHaveURL(/view=computers/);
+    // Mesh is home: its address names no view.
+    await expect(page).not.toHaveURL(/view=/);
     const panel = pane(page);
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole('heading', { name: 'Computers', exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: 'Mesh', exact: true })).toBeVisible();
 
-    await expect(panel.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
+    await expect(panel.locator('[data-computers-heading="network"]')).toBeVisible();
     await selectComputersTab(page, 'devices');
     // Connect a desktop opens its link field.
     const pairing = panel.locator('[data-owner-pairing]');
@@ -51,15 +52,11 @@ for (const [width, height] of [[1280, 800], [390, 844]]) {
     await expect(panel.getByRole('switch', { name: 'Public network' })).toBeVisible();
     await expect(panel.locator('[data-peer-readiness]')).toHaveCount(0);
     await expect(panel.locator('[data-mesh-invite]')).toBeVisible();
-    const self = panel.locator('[data-insp-device-list] [data-local-roster-computer]');
-    await expect(self.locator('[data-computer-name]')).toBeVisible();
-    const details = panel.getByRole('dialog', { name: 'This computer' });
+    const self = panel.locator('[data-mesh-own] [data-local-roster-computer]');
+    await expect(self).toContainText('This computer');
+    // This computer opens its own page: the contribution switches and the models this computer could share.
     await self.click();
-    await expect(details).toBeVisible();
-    await details.getByRole('button', { name: 'Close' }).click();
-
-    // This computer: the contribution switches and the models this computer could share.
-    await selectComputersTab(page, 'contribute');
+    await expectComputersTab(page, 'contribute');
     await panel.locator('[data-production-device] > summary').click();
     // No GPU here: Answer requests is drawn off and disabled (c28b91a5e); the saved default stays on.
     await expect(panel.getByRole('switch', { name: 'Answer requests' })).toHaveAttribute('aria-checked', 'false');
@@ -92,8 +89,8 @@ test('a page that asks a Node server leaves out the network controls and can go 
   await page.goto(`/?view=computers&tab=contribute&server=${encodeURIComponent(origin)}`);
   const panel = pane(page);
   await expect(panel).toBeVisible({ timeout: 30000 });
-  await expect(panel.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
-  await expect(panel.locator('[data-computers-tabs] input[value=contribute]')).toHaveCount(0);
+  await expect(panel.locator('[data-computers-heading="network"]')).toBeVisible();
+  await expect(panel.locator('[data-computers-tab="contribute"]')).toHaveCount(0);
   await expect(panel.locator('[data-this-computer]')).toHaveCount(0);
   await expect(panel.getByRole('switch', { name: 'Public network' })).toHaveCount(0);
   await (await workspaceControl(page, 'settings')).click();
@@ -229,17 +226,13 @@ test('measured output tokens are visible in Computers and Answer on at phone wid
   const details = page.locator('[data-computer-details-dialog]');
   await expect(details).toBeHidden();
   await expect(self).not.toContainText('Output tokens');
-  await expect(self).toHaveAttribute('aria-haspopup', 'dialog');
   const rowHeight = await self.evaluate(row => row.getBoundingClientRect().height);
   expect(rowHeight).toBeLessThanOrEqual(64);
   await self.focus();
   await self.press('Enter');
-  await expect(details).toBeVisible();
-  await expect(details).toContainText('Output tokens provided45');
-  await expect(details).toContainText('Output tokens consumed90');
-  await page.keyboard.press('Escape');
-  await expect(details).toBeHidden();
-  await expect(self).toBeFocused();
+  await expectComputersTab(page, 'contribute');
+  await expect(pane(page).locator('[data-contribution-usage]')).toHaveText('Output tokens · 45 supplied · 90 consumed');
+  await selectComputersTab(page, 'network');
   const quiet = pane(page).locator('[data-quiet-computers]');
   if (await quiet.isVisible()) await quiet.click();
   const peer = pane(page).locator('[data-computer-id="remote-a"]');
@@ -286,7 +279,7 @@ for (const width of [320, 390]) {
 
     // Opt out of answering with the keyboard: the switch is reachable, shows focus and Space turns it off.
     const answer = device.getByRole('switch', { name: 'Answer requests' });
-    await pane(page).getByRole('heading', { name: 'Computers', exact: true }).click();
+    await pane(page).locator('[data-computers-heading="contribute"]').click();
     let reached = false;
     for (let presses = 0; presses < 40 && !reached; presses++) {
       await page.keyboard.press('Tab');

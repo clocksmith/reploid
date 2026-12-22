@@ -71,6 +71,28 @@ it('attaches the Computers services to the session on the first subscriber and d
   expect(listeners.size).toBe(0);
 });
 
+it('reads the account only while the Account page shows', () => {
+  vi.useFakeTimers();
+  try {
+    const demo = createDemoChat().chat as never as Record<string, unknown>;
+    const fleetAccount = { load: vi.fn(async () => undefined), reread: vi.fn(async () => undefined), getState: () => null, subscribe: () => () => undefined };
+    const services = createComputersServices({ host: { chat: Object.assign(Object.create(demo), { fleetAccount }) }, earning: Promise.resolve(null) });
+    const off = services.subscribe(() => undefined);
+    vi.advanceTimersByTime(20_000);
+    expect([fleetAccount.load.mock.calls.length, fleetAccount.reread.mock.calls.length]).toEqual([0, 0]);
+    services.fleet.setShown?.(true);
+    services.fleet.setShown?.(true);
+    vi.advanceTimersByTime(10_000);
+    expect([fleetAccount.load.mock.calls.length, fleetAccount.reread.mock.calls.length]).toEqual([1, 2]);
+    services.fleet.setShown?.(false);
+    vi.advanceTimersByTime(20_000);
+    expect(fleetAccount.reread).toHaveBeenCalledTimes(2);
+    off();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it('attaches Conversation details to the session on the first subscriber and detaches on the last', () => {
   const { session, listeners } = countedSession(createDemoChat().chat as never);
   const services = createDetailsServices({ host: { chat: session } });
@@ -132,7 +154,8 @@ it('lets go of the session, the window and the colour scheme when the workspace 
   const root = document.body.appendChild(document.createElement('div'));
   const unmount = mountPoolday(root, { host });
   await waitFor(() => expect(root.querySelector('[data-chat-workspace]')).not.toBeNull());
-  for (const view of ['computers', 'settings', 'conversation']) {
+  // Every page is built, and Chat's details with it; each stays mounted, so all of them have something to let go of.
+  for (const view of ['jobs', 'chat', 'conversation', 'computers', 'settings']) {
     await userEvent.click(root.querySelector(`[data-workspace-view="${view}"]`) as HTMLElement);
   }
   await waitFor(() => expect(root.querySelector('[data-inspector-pane="settings"]')?.childElementCount).toBeGreaterThan(0));

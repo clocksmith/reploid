@@ -52,10 +52,11 @@ anything. They can see what their device contributes and change its settings fro
 
 ### Rules that follow from them
 
-- **Type and send.** One press of Send produces the answer; nothing stands in between.
+- **Mesh opens first; asking is one press away.** Since 2026-12-22 the first page is Mesh, and Chat is one of its applications. Joining the network still takes no press, and nothing in Mesh has to be chosen before asking.
+- **Type and send.** In Chat, one press of Send produces the answer; nothing stands in between.
 - **The page may choose the model; it names it.** The model shown before Send is the one that answers.
 - **A pick is kept.** When nothing serves a picked model, the page says so and sends nowhere else.
-- **Chat first, diagnostics on demand.** The chat shows the conversation, where a message goes, who can read it, and the next action. Everything else stays behind Details.
+- **In Chat, the conversation first and diagnostics on demand.** The chat shows the conversation, where a message goes, who can read it, and the next action. Everything else stays behind Details.
 
 `npm run verify:public-answer` walks these on a deployed site; `npm run deploy` runs it after each deploy.
 

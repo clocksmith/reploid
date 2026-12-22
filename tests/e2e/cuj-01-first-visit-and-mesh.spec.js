@@ -327,14 +327,20 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await page.routeWebSocket('**/*', socket => socket.close());
     await page.goto(privateRoom('workspace-navigation'));
+    // The address names no page, so Mesh opens. Chat is one press away.
+    const mesh = page.getByRole('heading', { name: 'Mesh', level: 1 });
+    await expect(mesh).toBeVisible();
+    const rail = page.getByRole('navigation', { name: 'Workspace destinations' });
+    await expect(rail.getByRole('link')).toHaveText(['Mesh', 'Jobs', 'Chat', 'Settings']);
+    await expect(rail.getByRole('link', { name: 'Mesh' })).toHaveAttribute('aria-current', 'page');
+    await navigateWorkspace(page, 'chat');
+    await expect(page).toHaveURL(/view=chat/);
     const input = page.locator('[data-composer-input]');
     await expect(input).toBeVisible();
     await input.fill('Keep my draft');
 
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     await expect(menu).toHaveCount(0);
-    const rail = page.getByRole('navigation', { name: 'Workspace destinations' });
-    await expect(rail.getByRole('link')).toHaveCount(3);
     await expect(rail.getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page');
 
     const threads = await workspaceControl(page, 'threads');
@@ -358,9 +364,12 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await expect(page.locator('[data-toggle-thread-rail]:visible')).toBeFocused();
     await expect(input).toHaveValue('Keep my draft');
 
+    await navigateWorkspace(page, 'jobs');
+    await expect(page.getByRole('heading', { name: 'Jobs', level: 1 })).toBeVisible();
+    await expect(input).toBeHidden();
     await navigateWorkspace(page, 'computers');
-    await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
-    await expect(page.locator('[data-computers-tabs] input[value=network]')).toBeChecked();
+    await expect(mesh).toBeVisible();
+    await expect(page.locator('[data-computers-heading="network"]')).toBeVisible();
     await selectComputersTab(page, 'contribute');
     await expect(page.locator('[data-toggle-contribution]')).toBeInViewport();
     await selectComputersTab(page, 'devices');
@@ -372,8 +381,7 @@ for (const [width, height] of [[1440, 900], [1280, 720]]) {
     await expect(page).toHaveURL(/view=settings/);
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await page.goBack();
-    await expect(page.getByRole('heading', { name: 'Computers', level: 1 })).toBeVisible();
-    await expect(page.locator('[data-computers-tabs] input[value=devices]')).toBeChecked();
+    await expect(page.locator('h1[data-computers-heading="devices"]')).toBeVisible();
     await page.goForward();
     await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
     await page.reload();
@@ -402,136 +410,146 @@ for (const [width, height] of [[390, 844], [320, 740]]) {
     await page.goto(path);
   };
 
-  test(`phone: one drawer holds threads, Computers, Models and Settings at ${width}px`, async ({ page, baseURL }, info) => {
-    await start(page, baseURL, privateRoom('phone-drawer'));
+  test(`phone: a bottom bar holds Mesh, Jobs, Chat and Settings, and Chat holds its threads at ${width}px`, async ({ page, baseURL }, info) => {
+    await start(page, baseURL, privateRoom('phone-tabs'));
+    const mesh = page.getByRole('heading', { name: 'Mesh', level: 1 });
+    await expect(mesh).toBeVisible();
+    expect(Math.round((await mesh.boundingBox()).x)).toBe(16);
+    const header = page.locator('[data-chat-rail-toolbar]');
+    const tabs = page.getByRole('navigation', { name: 'Workspace destinations' });
+    await expect(tabs.getByRole('link')).toHaveText(['Mesh', 'Jobs', 'Chat', 'Settings']);
+    await expect(tabs.getByRole('link', { name: 'Mesh' })).toHaveAttribute('aria-current', 'page');
+    // Every destination is a thumb-sized target on the bottom edge, and none is under a menu.
+    const bar = await tabs.boundingBox();
+    expect([Math.round(bar.x), Math.round(bar.width), Math.round(bar.y + bar.height)]).toEqual([0, width, height]);
+    for (const link of await tabs.getByRole('link').all()) {
+      const target = await link.boundingBox();
+      expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+    await expect(header.getByRole('button')).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath('mesh.png'), animations: 'disabled' });
+
+    // Threads belong to Chat: their button is in the header only while Chat shows.
+    await navigateWorkspace(page, 'chat');
     const input = page.locator('[data-composer-input]');
     await input.fill('Keep my draft');
-    const header = page.locator('[data-chat-rail-toolbar]');
-    const menu = header.locator('[data-workspace-menu]');
+    const threads = header.getByRole('button');
     const drawer = page.locator('[data-threads-dialog]');
-    await expect(header.getByRole('button')).toHaveCount(1);
-    await expect(menu).toHaveAccessibleName(/\S/);
-    await expect(page.locator('[data-header-new-thread]')).toHaveCount(0);
-    const menuBox = await menu.boundingBox();
-    expect(Math.min(menuBox.width, menuBox.height)).toBeGreaterThanOrEqual(44);
-    expect(menuBox.y).toBeLessThan(60);
-    expect(menuBox.x).toBeLessThan(width / 4);
+    await expect(threads).toHaveCount(1);
+    await expect(threads).toHaveAccessibleName('Threads');
+    const threadsBox = await threads.boundingBox();
+    expect(Math.min(threadsBox.width, threadsBox.height)).toBeGreaterThanOrEqual(44);
+    expect(threadsBox.y).toBeLessThan(60);
     const composer = await page.locator('[data-composer-area]').boundingBox();
-    expect(composer.y).toBeGreaterThan(menuBox.y + menuBox.height);
-    expect(composer.y + composer.height).toBeLessThanOrEqual(height);
-    expect([Math.round(menuBox.x), Math.round(composer.x)]).toEqual([16, 16]);
+    expect(composer.y).toBeGreaterThan(threadsBox.y + threadsBox.height);
+    expect(composer.y + composer.height).toBeLessThanOrEqual(bar.y);
+    expect(Math.round(composer.x)).toBe(16);
 
-    await menu.press('Enter');
+    await threads.press('Enter');
     await expect(drawer).toBeVisible();
-    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(threads).toHaveAttribute('aria-expanded', 'true');
     await expect(drawer.getByRole('heading')).toBeFocused();
     expect(await drawer.evaluate(node => {
       const style = getComputedStyle(node);
       return [style.paddingLeft, style.paddingRight, style.animationName, style.backdropFilter];
     })).toEqual(['16px', '16px', 'none', 'none']);
-    await expect(header).toHaveAttribute('inert', '');
+    // It takes the page's place, between the header and the bottom bar; the page beneath leaves the tab order.
+    await expect(page.locator('.pool-workspace-main')).toHaveAttribute('inert', '');
+    const headerBox = await header.boundingBox();
     await expect(drawer.getByRole('button', { name: 'New chat', exact: true })).toBeVisible();
     await expect(drawer.locator('[data-thread-panel] > :first-child')).toHaveAttribute('data-new-thread', '');
     await expect.poll(async () => {
       const box = await drawer.boundingBox();
-      return box && [box.x, box.y, box.width, box.height].map(Math.round);
-    }).toEqual([0, 0, width, height]);
-    await expect(drawer.locator('.pool-drawer-footer').getByRole('link')).toHaveCount(3);
-    await expect(drawer.getByRole('link', { name: 'Docs', exact: true })).toHaveAttribute('href', '/docs');
+      return box && [Math.round(box.x), Math.round(box.width), box.y >= headerBox.y + headerBox.height, box.y + box.height <= bar.y];
+    }).toEqual([16, width - 32, true, true]);
     expect(await drawer.evaluate(node => {
-      const nodes = ['[data-new-thread]', '[data-thread-list]', '[data-show-archived]', '.pool-drawer-footer'].map(selector => node.querySelector(selector));
+      const nodes = ['[data-new-thread]', '[data-thread-list]', '[data-show-archived]'].map(selector => node.querySelector(selector));
       return nodes.every((item, index) => !index || !!(nodes[index - 1].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING));
     })).toBe(true);
     await page.screenshot({ path: info.outputPath('drawer.png'), animations: 'disabled' });
     await page.keyboard.press('Escape');
     await expect(drawer).toBeHidden();
-    await expect(menu).toBeFocused();
+    await expect(threads).toBeFocused();
     await expect(input).toHaveValue('Keep my draft');
 
-    // The drawer opens over any page and leaves it beneath.
-    await navigateWorkspace(page, 'computers');
-    const computers = page.getByRole('heading', { name: 'Computers', level: 1 });
-    await expect(computers).toBeVisible();
-    expect(Math.round((await computers.boundingBox()).x)).toBe(16);
-    await expect(drawer).toBeHidden();
-    await page.screenshot({ path: info.outputPath('computers.png'), animations: 'disabled' });
-    await menu.click();
-    await expect(page).toHaveURL(/view=computers.*threads=open/);
-    await expect(drawer.locator('[data-thread-panel]')).toBeVisible();
-    await expect(drawer.getByRole('link', { name: 'Computers' })).toHaveAttribute('aria-current', 'page');
-    await page.keyboard.press('Escape');
-    await expect(drawer).toBeHidden();
-    await expect(computers).toBeVisible();
-
     // Back goes to the page before, never to an open drawer.
+    await navigateWorkspace(page, 'jobs');
+    await expect(page.getByRole('heading', { name: 'Jobs', level: 1 })).toBeVisible();
+    await navigateWorkspace(page, 'computers');
+    await expect(mesh).toBeVisible();
     await navigateWorkspace(page, 'settings');
     const settings = page.getByRole('heading', { name: 'Settings', level: 1 });
     await expect(settings).toBeVisible();
+    await expect(mesh).toHaveCount(0);
     await page.goBack();
-    await expect(computers).toBeVisible();
+    await expect(mesh).toBeVisible();
     await expect(drawer).toBeHidden();
     await page.goForward();
     await expect(settings).toBeVisible();
     await page.reload();
     await expect(settings).toBeVisible();
 
-    await header.getByRole('button', { name: 'Chat', exact: true }).click();
+    await navigateWorkspace(page, 'chat');
     await expect(input).toHaveValue('Keep my draft');
-    await expect(header.getByRole('button', { name: 'Chat', exact: true })).toHaveCount(0);
+    await expect(tabs.getByRole('link', { name: 'Chat' })).toHaveAttribute('aria-current', 'page');
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 
   test(`phone: with no saved threads, leaving and returning keeps the first unsent draft at ${width}px`, async ({ page, baseURL }) => {
-    await start(page, baseURL, privateRoom('phone-first-draft'));
+    await start(page, baseURL, `${privateRoom('phone-first-draft')}&view=chat`);
     const input = page.locator('[data-composer-input]');
     await input.fill('My very first message');
-    for (const view of ['computers', 'settings']) {
+    for (const view of ['computers', 'jobs', 'settings']) {
       await navigateWorkspace(page, view);
-      await page.locator('[data-chat-rail-toolbar]').getByRole('button', { name: 'Chat', exact: true }).click();
+      await expect(input).toBeHidden();
+      await navigateWorkspace(page, 'chat');
       await expect(input).toHaveValue('My very first message');
     }
-    // New thread on an unsent first draft does not throw it away, from Chat or from another page.
-    await page.locator('[data-workspace-menu]').click();
-    await page.locator('[data-threads-dialog]').getByRole('button', { name: 'New chat', exact: true }).click();
+    // New thread on an unsent first draft does not throw it away, from Chat or on the way back from another page.
+    const newChat = page.locator('[data-threads-dialog]').getByRole('button', { name: 'New chat', exact: true });
+    await navigateWorkspace(page, 'threads');
+    await newChat.click();
     await expect(input).toHaveValue('My very first message');
     await navigateWorkspace(page, 'settings');
-    await page.locator('[data-workspace-menu]').click();
-    await page.locator('[data-threads-dialog]').getByRole('button', { name: 'New chat', exact: true }).click();
+    await navigateWorkspace(page, 'threads');
+    await newChat.click();
     await expect(input).toBeVisible();
     await expect(input).toHaveValue('My very first message');
-    await page.locator('[data-workspace-menu]').click();
+    await navigateWorkspace(page, 'threads');
     await expect(page.locator('[data-thread-empty]')).toBeVisible();
   });
 
-  test(`phone: specialist pages keep their own menu at ${width}px`, async ({ page, baseURL }) => {
+  test(`phone: specialist pages have the same four destinations at ${width}px`, async ({ page, baseURL }) => {
     await start(page, baseURL, '/ask');
     for (const route of ['/ask', '/compute', '/records', '/examples']) {
       await page.goto(route);
       await page.locator('[data-route-page]').waitFor();
       await expect(page.locator('[data-threads-dialog], [data-header-new-thread]')).toHaveCount(0);
-      const menu = page.getByRole('button', { name: 'Menu', exact: true });
-      await menu.click();
-      const panel = page.locator('[popover]:popover-open');
-      await expect(panel.getByRole('link')).toHaveCount(3);
-      await panel.getByRole('link', { name: 'Chat', exact: true }).click();
+      const tabs = page.getByRole('navigation', { name: 'Workspace destinations' });
+      await expect(tabs.getByRole('link')).toHaveText(['Mesh', 'Jobs', 'Chat', 'Settings']);
+      await expect(tabs.locator('[aria-current]')).toHaveCount(0);
+      await tabs.getByRole('link', { name: 'Chat', exact: true }).click();
       await expect(page.locator('[data-composer-input]')).toBeVisible();
     }
   });
 }
 
-test('a phone menu closes across the desktop breakpoint and stays closed when the window narrows', async ({ page }) => {
+test('the destinations move between the bottom bar and the header at the desktop breakpoint, one set at a time', async ({ page }) => {
   await page.setViewportSize({ width: 760, height: 800 });
   await page.goto('/examples');
-  const menu = page.getByRole('button', { name: 'Menu', exact: true });
-  await menu.press('Enter');
-  const panel = page.locator('[popover]:popover-open').filter({ has: page.getByRole('link', { name: 'Computers' }) });
-  await expect(panel).toBeVisible();
+  const destinations = page.getByRole('navigation', { name: 'Workspace destinations' });
+  const place = async () => {
+    await expect(destinations).toHaveCount(1);
+    await expect(destinations.getByRole('link')).toHaveText(['Mesh', 'Jobs', 'Chat', 'Settings']);
+    const box = await destinations.boundingBox();
+    return box.y > 400 ? 'bottom' : 'top';
+  };
+  expect(await place()).toBe('bottom');
   await page.setViewportSize({ width: 761, height: 800 });
-  await expect(panel).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Chat', exact: true })).toBeVisible();
+  await expect.poll(place).toBe('top');
   await page.setViewportSize({ width: 760, height: 800 });
-  await expect(menu).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Chat', exact: true })).toHaveCount(0);
+  await expect.poll(place).toBe('bottom');
 });
 
 test('phone with keyboard open: open Details and return via Close and Back with draft intact and pinch-zoom stable', async ({ page, baseURL }) => {
@@ -561,13 +579,15 @@ test('phone with keyboard open: open Details and return via Close and Back with 
   const origin = new URL(baseURL).origin;
   await page.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await page.routeWebSocket('**/*', socket => socket.close());
-  await page.goto(privateRoom('phone-details-keyboard'));
+  await page.goto(`${privateRoom('phone-details-keyboard')}&view=chat`);
 
   const input = page.locator('[data-composer-input]');
   await expect(input).toBeVisible();
   await input.click();
   await page.evaluate(() => window.__setPhoneViewport({ height: 440, event: 'scroll' }));
   await expect(page.locator('.pool-workspace')).toHaveAttribute('data-compact', '');
+  // The bottom bar gives its room to the keyboard and the composer.
+  await expect(page.getByRole('navigation', { name: 'Workspace destinations' })).toHaveCount(0);
   await input.fill('Follow-up draft with keyboard open');
 
   const composerFits = await page.evaluate(() => {
@@ -715,12 +735,9 @@ test('main page displays REPLOID vector branding and links to the Developer Guid
     expect(brandUrl).toBe(faviconUrl);
     expect((await page.request.get(brandUrl)).ok()).toBe(true);
 
-    // Docs left the chat canvas in c28b91a5e: it is in the phone menu (apps/poolday-ui/INTENT.md) and in Settings > Advanced.
-    if (width < 761) await page.locator('[data-workspace-menu]').click();
-    else {
-      await navigateWorkspace(page, 'settings');
-      await page.locator('[data-settings-advanced] > summary').click();
-    }
+    // Docs is in Settings > Advanced at every width.
+    await navigateWorkspace(page, 'settings');
+    await page.locator('[data-settings-advanced] > summary').click();
     const docsLink = page.locator('[data-open-docs]:visible').first();
     await expect(docsLink).toHaveAttribute('href', '/docs');
     await docsLink.click();
@@ -780,6 +797,8 @@ test.describe('@ui surface trees', () => {
       await page.goto(origin + route);
       await expect(page.locator('body')).not.toBeEmpty();
     }
+    await expect(page.locator('[data-computers-heading="network"]')).toBeVisible();
+    for (const view of ['jobs', 'settings', 'chat']) await navigateWorkspace(page, view);
     await expect(page.locator('[data-composer-input]')).toBeVisible();
     expect(foreign).toEqual([]);
   });

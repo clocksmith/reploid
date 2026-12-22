@@ -132,6 +132,19 @@ export function restoreOpenerFocus(container: Element, opener: Element | null): 
   }
 }
 
+/** Sent to each dialog of a workspace page when that page is hidden or shown again. */
+export const PAGE_TURN = 'poolpageturn';
+
+/** Whether the element belongs to a workspace page another page has replaced on screen. */
+export const onHiddenPage = (element: Element): boolean => element.closest('.pool-workspace-page[hidden]') !== null;
+
+export function announcePageTurn(page: Element): void {
+  for (const popover of page.querySelectorAll<HTMLElement>('[popover]')) {
+    if (typeof popover.hidePopover === 'function' && popover.matches(':popover-open')) popover.hidePopover();
+  }
+  for (const dialog of page.querySelectorAll('dialog')) dialog.dispatchEvent(new Event(PAGE_TURN));
+}
+
 export type DefinitionRow = {
   readonly row: HTMLDivElement;
   readonly dt: HTMLElement;
@@ -285,7 +298,7 @@ export function createStoreBinding<S extends { subscribe(listener: () => void): 
     if (boundStore !== store) {
       unsubscribe?.();
       boundStore = store;
-      unsubscribe = store.subscribe(listener);
+      unsubscribe = scope.subscribe<[]>((notify) => store.subscribe(notify), listener);
     }
     render(store);
   };

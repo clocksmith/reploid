@@ -294,7 +294,7 @@ and panel keeps its box while data loads and while choices change, and that row
 icons and text are centred within 1 px.
 
 
-Use links for URL-backed destinations (Threads, Computers, Settings); use buttons
+Use links for URL-backed destinations (Mesh, Jobs, Chat, Settings); use buttons
 for actions (New thread, Send), toggles and opening bounded choices. Toolbar links
 and actions share the quiet `btn-ghost` treatment. Reserve `btn-primary` for the
 main commitment; a static status uses `pool-badge`, not an action chip. Starter
@@ -302,12 +302,12 @@ prompts use `button.pool-chip`, with a subtle border and no raised button shadow
 Legacy `.btn` and `.panel` markup aliases the control/card recipes; do not add
 another material definition or use those aliases in new components.
 
-Computers owns connection, reported hardware, answering requests, serving limits
+Mesh owns connection, reported hardware, answering requests, serving limits
 and contribution history. Settings owns preferences, storage and file sharing,
 permissions and account controls. Conversation inspection owns the answer's recorded
-route and usage; available computers are a separate observation. Chat, Computers and Settings share a desktop side rail. At phone widths the same links
-open from Menu at the top left. Chat also offers Threads there. Keep the bottom safe area
-for the composer. Conversation Details opens alongside Chat on desktop and in a sheet on phones. Model selection and destructive confirmation use dialogs.
+route and usage; available computers are a separate observation. Mesh, Jobs, Chat and Settings share the desktop header; at phone widths the same links
+lie along the bottom edge, clear of the home indicator, and leave while the keyboard is open. Chat's Threads
+open from its own header. Conversation Details opens alongside Chat on desktop and in a sheet on phones. Model selection and destructive confirmation use dialogs.
 
 The bottom-centered composer contains one row of Attach, optional Search, Model,
 Context and Send/Stop controls beneath the text. Outside it, show only actionable

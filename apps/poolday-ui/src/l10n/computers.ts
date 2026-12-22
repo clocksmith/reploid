@@ -3,9 +3,8 @@ export const computers = {
   close: 'Close',
   cancel: 'Cancel',
   retry: 'Retry',
+  home: 'Mesh',
   tabs: {
-    label: 'Computers',
-    network: 'Network',
     contribute: 'Contribute',
     devices: 'Account',
   },
@@ -57,6 +56,8 @@ export const computers = {
   },
   yours: {
     title: 'Your computers',
+    online: 'Online',
+    offline: 'Offline',
   },
   owner: {
     title: 'Pair a desktop',

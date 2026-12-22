@@ -450,13 +450,12 @@ function createPublicNetworkHandles(
   const filterText = createText(scope, { variant: 'small', children: '' });
   const showAllBtn = createButton({ variant: 'quiet', label: t.network.showAll, data: { 'data-clear-roster-filter': true } });
   const filterRow = Row({ justify: 'between', data: { 'data-roster-filter': true }, children: [filterText.element, showAllBtn.element] });
-  const readinessText = createText(scope, { variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: '' });
   const roster = createComputerRoster(scope, { ...props, showQuiet: false });
   const quietBtn = createButton({ variant: 'quiet', label: '', onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
   const quietRow = Row({ children: quietBtn.element });
   const inviteRow = Row({ children: Button({ variant: 'quiet', label: t.network.invite, onPress: () => void getServices().network.copyInvite(), data: { 'data-mesh-invite': true } }) });
   const list = createList({ children: null });
-  return { connectionToggle, detailLine, filterText, showAllBtn, filterRow, readinessText, roster, quietBtn, quietRow, inviteRow, list };
+  return { connectionToggle, detailLine, filterText, showAllBtn, filterRow, roster, quietBtn, quietRow, inviteRow, list };
 }
 
 /** The connection switch, its detail and the invite. A page asking a Node server (?server=) has no network connection. */
@@ -474,7 +473,7 @@ function syncPublicNetworkHandles(
   const { view, services, onClearFilter } = props;
   h.connectionToggle.update({
     icon: 'peers', title: services.choices.publicNetwork.label, help: services.choices.publicNetwork.help,
-    status: view.connection.label, checked: view.connection.on,
+    status: [view.connection.label, view.peers.length > 0 ? view.readinessDetail : ''].filter(Boolean).join(' · '), checked: view.connection.on,
     onChange: () => void services.network.toggleConnection(),
     data: { 'data-mesh-connect': true, 'data-connection-label': view.connection.label, 'data-connection-state': view.connection.state },
   });
@@ -483,7 +482,6 @@ function syncPublicNetworkHandles(
     h.filterText.update({ variant: 'small', children: view.filterLabel });
     h.showAllBtn.update({ variant: 'quiet', label: t.network.showAll, onPress: onClearFilter, data: { 'data-clear-roster-filter': true } });
   }
-  if (view.peers.length > 0 && view.readinessDetail) h.readinessText.update({ variant: 'small', muted: true, data: { 'data-peer-readiness': true }, children: view.readinessDetail });
   h.roster.update({ ...props, showQuiet });
   if (view.quiet) h.quietBtn.update({ variant: 'quiet', label: showQuiet ? view.quiet.hide : view.quiet.show, expanded: showQuiet, onPress: onToggleQuiet, data: { 'data-quiet-computers': true } });
   const [toggle, detail, invite] = connectionParts(h, props);
@@ -492,7 +490,6 @@ function syncPublicNetworkHandles(
       toggle,
       detail,
       view.filterLabel ? h.filterRow : null,
-      view.peers.length > 0 && view.readinessDetail ? h.readinessText.element : null,
       h.roster.element,
       view.quiet ? h.quietRow : null,
       invite,

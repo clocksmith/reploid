@@ -19,6 +19,7 @@ import { observeCooperativePage, compareObservedLogits } from "../fixtures/coope
 import { inspectExecutorMemory, measureStandaloneDenial, measureStandaloneGeneration, routeDiagnosticModel, inspectConnections } from "../fixtures/capacity-observer.js";
 import { physicalWebGpuBrowserOptions, connectPhysicalBrowser } from "../fixtures/physical-webgpu-browser.js";
 import { controlSignaling, openParticipantControls } from "../fixtures/signaling-interruption.js";
+import { navigateWorkspace } from "../fixtures/workspace-navigation.js";
 import { createHash } from "node:crypto";
 import { providerStartupError } from "../helpers/pool-provider-startup.js";
 import { LAUNCH_MODEL, exactModelContractKey, getEnabledPoolModelContract } from "../../shared/pool/model-contract.js";
@@ -50,6 +51,7 @@ test('fresh public browser completes a distributed answer', async ({ browser }, 
   try {
     await page.goto(url);
     await page.locator('[data-chat-workspace]').waitFor();
+    await navigateWorkspace(page, 'chat');
     await expect(page.locator('[data-mesh-invite]')).toBeHidden();
     await expect(page.locator('[data-composer-send]')).toBeEnabled({ timeout: 60000 });
     const discoveredMs = Date.now() - started;
@@ -357,6 +359,7 @@ test('native split chat streams, follows up, cancels, reuses and reloads', async
   try {
     await page.goto(url);
     await page.locator('[data-chat-workspace]').waitFor();
+    await navigateWorkspace(page, 'chat');
     await page.locator('[data-open-model]').click();
     const variantChoice = page.locator(`[data-model-picker] .chat-model-choices input`).filter({ visible: true })
       .filter({ has: page.locator(`xpath=self::input[@value="${modelId}" or @value="${modelId}/partition/${model.partitionPlanId}"]`) }).first();

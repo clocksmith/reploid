@@ -867,14 +867,14 @@ describe('workspace', () => {
   });
 
   it('makes the main column inert while an open drawer covers it, and closes that drawer on Escape from the bar', async () => {
-    // jsdom has no layout: lay the drawer over the whole main column, as a phone does.
+    // jsdom has no layout: lay the drawer over the whole main column, as a phone does. It is still sliding in, so where
+    // it is painted falls short of the column; where it is laid out decides.
+    const laidOut = (element: HTMLElement) => element.matches('.pool-drawer, .pool-workspace-main');
+    const left = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) { return laidOut(this) ? 8 : 0; });
+    const width = vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(function (this: HTMLElement) { return laidOut(this) ? 374 : 0; });
     const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
-      const box = this.classList.contains('pool-drawer')
-        ? { left: 8, right: 382 }
-        : this.classList.contains('pool-workspace-main')
-          ? { left: 8, right: 382 }
-          : { left: 0, right: 0 };
-      return { ...box, top: 0, bottom: 10, width: box.right - box.left, height: 10, x: box.left, y: 0, toJSON: () => box } as DOMRect;
+      const x = this.classList.contains('pool-drawer') ? -8 : 8;
+      return { left: x, right: x + 374, top: 0, bottom: 10, width: 374, height: 10, x, y: 0, toJSON: () => ({}) } as DOMRect;
     });
     try {
       const onClose = vi.fn();
@@ -890,7 +890,7 @@ describe('workspace', () => {
       expect(onClose).toHaveBeenCalledOnce();
       expect(main.hasAttribute('inert')).toBe(false);
     } finally {
-      rect.mockRestore();
+      for (const spy of [left, width, rect]) spy.mockRestore();
     }
   });
 
@@ -1312,7 +1312,7 @@ describe('Page and ApprovalDialog', () => {
 });
 
 describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, Field)', () => {
-  it('keeps <nav> as direct child of Workspace via createWorkspaceBar across compact switches', () => {
+  it('keeps <nav> as direct child of Workspace via createWorkspaceBar across updates', () => {
     let navHandle!: ReturnType<typeof createWorkspaceBar>;
     const { container } = render((scope) => {
       navHandle = createWorkspaceBar(scope, {
@@ -1328,16 +1328,14 @@ describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, F
     const workspace = container.firstElementChild as HTMLElement;
     const initialNav = workspace.querySelector(':scope > nav');
     expect(initialNav).toBe(navHandle.element);
-    expect(initialNav?.querySelector('[data-workspace-menu]')).toBeNull();
 
     navHandle.update({
       label: 'Workspace',
-      compactLabel: 'Menu',
-      lead: [Button({ label: 'Chat', onPress: () => undefined })],
+      lead: [Button({ label: 'Mesh', onPress: () => undefined }), Button({ label: 'Chat', onPress: () => undefined })],
       children: Button({ label: 'Settings', onPress: () => undefined }),
     });
     expect(workspace.querySelector(':scope > nav')).toBe(initialNav);
-    expect(initialNav?.querySelector('[data-workspace-menu]')).toBeTruthy();
+    expect([...initialNav!.querySelectorAll('button')].map((button) => button.textContent)).toEqual(['Mesh', 'Chat', 'Settings']);
   });
 
   it('preserves footer button focus in createMessageRow across streaming updates', () => {
@@ -1620,13 +1618,13 @@ describe('Audit regression guards (WorkspaceBar, MessageRow, Dialog, ListItem, F
       });
       const main = ws.element.querySelector('main')!;
       await Promise.resolve();
-      const rectSpy = vi.spyOn(main, 'getBoundingClientRect');
+      const measured = vi.spyOn(main, 'offsetWidth', 'get');
       content.textContent = 'streamed token';
       await Promise.resolve();
-      expect(rectSpy).not.toHaveBeenCalled();
+      expect(measured).not.toHaveBeenCalled();
       drawer.toggleAttribute('hidden', true);
       await Promise.resolve();
-      expect(rectSpy).toHaveBeenCalled();
+      expect(measured).toHaveBeenCalled();
 
       // A delayed native `close` event from an internal close must not tear down a reopened Dialog.
       const onDialogClose = vi.fn();

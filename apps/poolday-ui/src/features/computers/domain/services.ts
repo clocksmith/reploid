@@ -313,6 +313,8 @@ export type ComputersServices = {
     readonly cancelPreparation: () => Promise<unknown>;
   };
   readonly fleet: {
+    /** The account shows: read it, and keep it current until it no longer does. Nothing asks the account service before. */
+    readonly setShown?: (shown: boolean) => void;
     readonly createAccount: (invite?: string) => Promise<unknown>;
     readonly previewKey: (raw: string) => Promise<{ readonly keyId: string; readonly fingerprint: string }>;
     readonly previewKeyFile: (file: File) => Promise<{ readonly raw: string; readonly keyId: string; readonly fingerprint: string }>;

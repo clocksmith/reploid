@@ -61,10 +61,27 @@ Features never import each other; the composition layer joins them.
 
 The checks a contributor runs are listed in [AGENTS.md](../AGENTS.md#poolday-design-system).
 
+## Pages and navigation
+
+**Direction since 2026-12-22: Mesh first.** Every address that names no page opens Mesh: your computers,
+then the public network. Chat is one application beside it. `/work` still opens Chat, and so does a guest link,
+whose Join button is there. The direction reached this repository through the coordinating session; it replaces
+chat as the landing page and leaves the rules inside Chat as they were.
+
+- Four destinations, the same on every page: Mesh, Jobs, Chat, Settings. Phones have them along the bottom
+  edge (`TabBar`), wider screens in the header (`WorkspaceBar`). No menu holds a destination.
+- `TabBar` leaves while an on-screen keyboard is open (`data-keyboard` on the frame), so the composer keeps the room.
+- A page is built on its first visit and then kept (`WorkspacePage`): drafts, scroll and open sections survive.
+  While hidden it is inert, its dialogs are put away unanswered and return with it, and its subscriptions wait
+  (`apps/poolday-ui/src/app/pageScope.ts`). Never answer or cancel anything because its page was left.
+- Jobs lists only what this browser can report: questions asked here and requests it answered for others. Work
+  started from a command line is recorded on the computer that ran it. An empty list says so; nothing is invented.
+- Read on a timer only while the page that shows the result is open.
+
 ## Conversation UX contract
 
-**Owner rule (2026-12-13): chat first, diagnostics on demand.** The chat shows the
-conversation, where a message goes, who can read it, and the next action. Nothing else.
+**Owner rule (2026-12-13): chat first, diagnostics on demand.** This governs Chat, not which page opens
+first. The chat shows the conversation, where a message goes, who can read it, and the next action. Nothing else.
 
 - A failed or stopped reply is one short line, Retry, and a closed Details. Model, computer,
   timing and error text live in Details.
@@ -100,7 +117,8 @@ Keyboard, focus and narrow screens are checked in a browser by `npm run test:e2e
 (`tests/e2e/cuj-02-ask-and-models.spec.js`, headless Chromium with the GPU disabled): no sideways
 scroll or clipped control at 320 and 390 px, a visible focus ring on every control, drawers and
 dialogs that take focus, close on Escape and return it. Where an open drawer covers the main column
-(a phone), `Workspace` makes the main column inert and the drawer closes on Escape from the bar.
+(a phone), `Workspace` makes the main column inert, the header and the bottom bar stay in reach, and the
+drawer closes on Escape from either.
 
 These are syntactic checks, not a sandbox. Review owns meaning; behaviour tests own correctness.
 Do not add exemptions: move a boundary by changing the policy and this document together.

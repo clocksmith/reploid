@@ -103,6 +103,11 @@ export {
   createWorkspaceBar,
   WorkspaceHeader,
   BarButton,
+  TabBar,
+  TabBarLink,
+  createTabBarLink,
+  WorkspacePage,
+  createWorkspacePage,
   Drawer,
   createDrawer,
 } from './workspace.js';

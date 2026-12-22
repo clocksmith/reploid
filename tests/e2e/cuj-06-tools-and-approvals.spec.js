@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
     try { return route.fulfill({ contentType, body }); }
     catch { return route.fulfill({ status: 404, body: '' }); }
   });
-  await page.goto(origin);
+  await page.goto(origin + '/?view=chat');
 });
 
 test('Send, search progress, cancellation and Retry have no permission popups', async ({ page }, info) => {

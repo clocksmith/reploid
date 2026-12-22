@@ -211,6 +211,9 @@ try {
   };
 
   await page.goto(values.url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  // The first page is Mesh; asking is one press away.
+  await page.locator('[data-workspace-view="chat"]:visible').waitFor({ timeout: 60000 });
+  await navigateWorkspace(page, 'chat');
   const send = page.locator('[data-composer-send]');
   await send.waitFor({ state: 'visible', timeout: 60000 });
   // Journey 1: the page joins and finds computers by itself. Nothing is pressed while it does.

@@ -390,7 +390,9 @@ async function sendAndWatch(page, record, { timeoutMs, model = null, expectModel
 async function openSession(browser, { url, model, timeoutMs, sheetWaitMs, stub = null }) {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   await page.addInitScript(installProbe);
-  await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const chat = new URL(url);
+  chat.searchParams.set('view', 'chat');
+  await page.goto(chat.href, { waitUntil: 'domcontentloaded', timeout: 60000 });
   if (stub) await installStub(page, stub);
   await page.locator('[data-composer-send]').waitFor({ state: 'visible', timeout: 60000 });
   // Send is offered while the page is still "Finding computers…". A person would wait for that line to change;

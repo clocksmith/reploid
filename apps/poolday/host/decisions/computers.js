@@ -686,6 +686,26 @@ function shareableStatus(model, selection) {
     unavailable].filter(Boolean).join(' · ');
 }
 
+/** The request this browser answers for another computer now, or the model it is getting ready to answer with. */
+function servedNow(state, last, named) {
+  const working = last.phase === 'executing' && !!last.active;
+  if (!working && !['loading', 'connecting'].includes(last.phase)) return null;
+  const { received, total, message } = last.progress || {};
+  return { model: named(state.network?.contribution?.modelId ?? state.acquisition?.modelId ?? ''), working,
+    status: working ? activeWork(last, state.network) : message || last.status,
+    progress: Number.isFinite(received) && total > 0 ? { value: received, max: total } : null };
+}
+
+/** Requests this browser answers for other computers: the one in progress, and those it has saved. */
+export function projectServedWork(state) {
+  const last = projectProduction(state), named = id => (state.models || []).find(model => model.id === id)?.name || id;
+  return {
+    running: servedNow(state, last, named),
+    served: (last.history.records || []).map(row => ({ id: `${row.modelId}:${row.completedAt}`, model: named(row.modelId),
+      at: new Date(row.completedAt).getTime(), tokens: Number.isFinite(row.outputTokens) ? row.outputTokens : null }))
+  };
+}
+
 /** The production block of "Contribute this computer" (contribution-models.js), with each shareable model's row. */
 function productionView(state) {
   const last = projectProduction(state);

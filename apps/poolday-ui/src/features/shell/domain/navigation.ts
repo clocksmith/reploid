@@ -1,16 +1,20 @@
 /**
- * The workspace's destinations: the conversation, the Threads drawer on the start side, and one of
- * Conversation details, Computers or Settings in the end drawer. The address bar records them
+ * The workspace's destinations: Mesh (the computers this browser can reach, and home), Jobs, Chat and Settings. Chat
+ * also has the Threads drawer on its start side and Conversation details on its end side. The address bar records them
  * (`?view=`, and `threads=open` while both drawers are open), so Back and Forward move between them.
  */
-export type WorkspaceView = 'chat' | 'threads' | 'conversation' | 'computers' | 'settings';
-export type EndView = 'conversation' | 'computers' | 'settings';
+export type WorkspaceView = 'computers' | 'jobs' | 'chat' | 'threads' | 'conversation' | 'settings';
+
+/** The pages a person switches between. Mesh keeps the view name its links have always had. */
+export type Destination = 'computers' | 'jobs' | 'chat' | 'settings';
+export const DESTINATIONS: ReadonlyArray<Destination> = ['computers', 'jobs', 'chat', 'settings'];
+export const HOME: Destination = 'computers';
 
 export type WorkspaceLocation = {
   readonly view: WorkspaceView;
-  /** The Threads drawer is open beside an end drawer. */
+  /** The Threads drawer is open beside Conversation details. */
   readonly threads: boolean;
-  /** Network is the default when opening Computers from the main navigation. */
+  /** Which part of Mesh shows: its first screen, sharing from this computer, or pairing and the account. */
   readonly tab?: 'network' | 'contribute' | 'devices';
   readonly pairingOpen?: boolean;
 };
@@ -22,39 +26,33 @@ export type WorkspaceLocation = {
  */
 export const BOTH_DRAWERS_MIN_WIDTH = 1576;
 
-const VIEWS: ReadonlySet<string> = new Set(['chat', 'threads', 'conversation', 'computers', 'settings']);
-export const parseView = (value: string | null): WorkspaceView => (value && VIEWS.has(value) ? (value as WorkspaceView) : 'chat');
+const VIEWS: ReadonlySet<string> = new Set([...DESTINATIONS, 'threads', 'conversation']);
+export const parseView = (value: string | null, fallback: Destination = HOME): WorkspaceView =>
+  value && VIEWS.has(value) ? (value as WorkspaceView) : fallback;
 
-export const isEndView = (view: WorkspaceView): view is EndView => view === 'conversation' || view === 'computers' || view === 'settings';
+/** The page a location shows. Threads and Conversation details are parts of Chat. */
+export const destinationOf = (view: WorkspaceView): Destination => (view === 'threads' || view === 'conversation' ? 'chat' : view);
 
 /** Whether the Threads drawer shows at this location. */
-export const threadsOpen = (location: WorkspaceLocation) => location.view === 'threads' || location.threads;
+export const threadsOpen = (location: WorkspaceLocation) => location.view === 'threads' || (location.view === 'conversation' && location.threads);
 
-/** The end drawer that shows at this location, if any. */
-export const endView = (location: WorkspaceLocation): EndView | null => (isEndView(location.view) ? location.view : null);
-
-/** Where pressing a destination or contextual panel goes. Switching top-level pages closes any open inspector. */
+/** Where pressing a destination or one of Chat's drawers goes. Switching pages closes both drawers. */
 export function navigate(current: WorkspaceLocation, pressed: WorkspaceView, wide: boolean): WorkspaceLocation {
   const threads = threadsOpen(current);
   if (pressed === 'threads') {
     if (wide && current.view === 'conversation') return { view: 'conversation', threads: !threads };
-    // Computers and Settings stay beneath the phone's drawer.
-    if (current.view === 'computers' || current.view === 'settings') return { ...current, threads: !threads };
     return { view: threads ? 'chat' : 'threads', threads: false };
   }
-  if (pressed === 'conversation') {
-    return { view: 'conversation', threads: wide && threads };
-  }
-  // Top-level destinations (chat, computers, settings) always switch cleanly with no stale inspector floating over them.
+  if (pressed === 'conversation') return { view: 'conversation', threads: wide && threads };
   return { view: pressed, threads: false };
 }
 
-/** A location restored from the address bar keeps both drawers only where both fit. */
+/** A location restored from the address bar keeps both drawers only where both fit, and drawers only in Chat. */
 export const restore = (location: WorkspaceLocation, wide: boolean): WorkspaceLocation =>
-  !wide && location.threads && location.view === 'conversation' ? { view: location.view, threads: false } : location;
+  location.threads && !(wide && location.view === 'conversation') ? { ...location, threads: false } : location;
 
 /** Closing one drawer leaves the other as it was. */
 export function close(current: WorkspaceLocation, drawer: 'threads' | 'end'): WorkspaceLocation {
-  if (drawer === 'threads') return isEndView(current.view) ? { ...current, threads: false } : { view: 'chat', threads: false };
+  if (drawer === 'threads') return current.view === 'conversation' ? { ...current, threads: false } : { view: 'chat', threads: false };
   return { view: threadsOpen(current) ? 'threads' : 'chat', threads: false };
 }

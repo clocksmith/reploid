@@ -171,6 +171,12 @@ function projectActivity(state, refusal) {
   };
 }
 
+/** What one attempt is doing now, or who answered it, in the words its own conversation uses. */
+export function attemptLine(state, thread, attempt) {
+  const activity = projectActivity({ ...state, activeThread: { ...thread, attempts: [attempt] } });
+  return { active: activity?.activeText ?? '', answered: activity?.readable ?? '' };
+}
+
 /** The four measurement slots beneath an answer: privacy, speed, tokens and time. An unrecorded one is empty. */
 function projectMeasurements(thread, attempt, state) {
   const execution = attempt?.execution, timing = execution?.timing;

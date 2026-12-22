@@ -1,7 +1,7 @@
 // The workspace location in the address bar: `?view=` and `threads=open`, with history entries so
 // Back and Forward move between destinations. The drawers' state is the URL's.
 import * as ownerPairing from '../../../../../poolday/host/owner-pairing.js';
-import { BOTH_DRAWERS_MIN_WIDTH, parseView, type WorkspaceLocation } from '../domain/navigation';
+import { BOTH_DRAWERS_MIN_WIDTH, HOME, parseView, type Destination, type WorkspaceLocation } from '../domain/navigation';
 
 const { parseOwnerPairingUrl } = ownerPairing as unknown as { readonly parseOwnerPairingUrl: (href: string) => unknown };
 
@@ -14,11 +14,12 @@ export const subscribeViewport = (changed: () => void) => {
 
 export const isWide = () => (window.innerWidth || 0) >= BOTH_DRAWERS_MIN_WIDTH;
 
+/** The page an address shows when it names none: /work was made for asking; every other address opens at home. */
+const defaultView = (pathname: string): Destination => (pathname.replace(/\/+$/, '') === '/work' ? 'chat' : HOME);
+
 export function readLocation(): WorkspaceLocation {
   const url = new URL(window.location.href);
-  const rawView = url.searchParams.get('view');
-  const defaultView = url.pathname.replace(/\/+$/, '') === '/network' ? 'computers' : 'chat';
-  const view = rawView ? parseView(rawView) : defaultView;
+  const view = parseView(url.searchParams.get('view'), defaultView(url.pathname));
   const tab = url.searchParams.get('tab');
   const threads = url.searchParams.get('threads') === 'open';
   if (view === 'computers' && (tab === 'devices' || tab === 'contribute')) {
@@ -42,9 +43,9 @@ export function hrefFor(location: WorkspaceLocation): string {
     url.pathname = '/';
   }
   if (parseOwnerPairingUrl(url.href)) url.hash = '';
-  if (location.view === 'chat' || (url.pathname === '/network' && location.view === 'computers')) url.searchParams.delete('view');
+  if (location.view === defaultView(url.pathname)) url.searchParams.delete('view');
   else url.searchParams.set('view', location.view);
-  if (location.threads && location.view !== 'chat' && location.view !== 'threads') url.searchParams.set('threads', 'open');
+  if (location.threads && location.view === 'conversation') url.searchParams.set('threads', 'open');
   else url.searchParams.delete('threads');
   writeComputersParams(url.searchParams, location);
   return url.pathname + url.search + url.hash;

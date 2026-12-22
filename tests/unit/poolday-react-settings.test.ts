@@ -5,7 +5,7 @@ import { cleanup, render, screen, within } from '@reploid/poolday-dom/testing';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PooldayRoot } from '@reploid/poolday-ui';
-import { createWorkspaceNavigation, createDrawerDestinations } from '../../apps/poolday-ui/src/app/WorkspaceNavigation';
+import { createWorkspaceNavigation } from '../../apps/poolday-ui/src/app/WorkspaceNavigation';
 import { technicalDetailsPreference } from '../../apps/poolday/host/decisions/display-preferences.js';
 import { ModelsPage } from '../../apps/poolday-ui/src/features/models/presentation/ModelsPage';
 import { createModelsServices } from '../../apps/poolday-ui/src/features/models/infrastructure/hostModels';
@@ -128,18 +128,30 @@ describe('Settings drawer', () => {
   it.each(['desktop', 'phone'])('keeps %s navigation focused on core destinations without an Apps menu', async layout => {
     const { container: settings } = renderPanel(services());
     expect(settings.querySelector('[data-pool-nav-id]')).toBeNull();
-    const list = vi.fn(async () => [{ status: 'awaiting-approval' }, { status: 'awaiting-approval' }]);
-    const props = { hrefOf: (view: string) => '/?view=' + view, press: vi.fn(), current: 'chat' as const };
-    const host = { evolution: { list } };
-    const { container } = render(scope => layout === 'desktop'
-      ? createWorkspaceNavigation(scope, { ...props, phone: false }, host).element
-      : [...createDrawerDestinations(props, scope, host).elements]);
-    expect(list).not.toHaveBeenCalled();
+    expect(settings.querySelector('[data-open-docs]')).not.toBeNull();
+    const press = vi.fn();
+    const props = { hrefOf: (view: string) => '/?view=' + view, press, current: 'chat' as const, threads: { open: false, onPress: () => press('threads') } };
+    let navigation!: ReturnType<typeof createWorkspaceNavigation>;
+    const { container } = render(scope => {
+      navigation = createWorkspaceNavigation(scope, props);
+      const { bar, tabs } = navigation.parts(layout === 'phone');
+      return tabs ? [bar, tabs] : bar;
+    });
     expect(within(container).queryByRole('button', { name: 'Apps' })).toBeNull();
-    expect(container.querySelector('[data-navigation-apps]')).toBeNull();
-    expect(within(container).getByRole('link', { name: 'Computers' })).toBeTruthy();
-    expect(within(container).getByRole('link', { name: 'Settings' })).toBeTruthy();
-    if (layout === 'phone') expect(within(container).getByRole('link', { name: 'Docs' })).toBeTruthy();
+    expect(container.querySelector('[data-navigation-apps], [data-workspace-menu]')).toBeNull();
+    const links = within(container).getAllByRole('link');
+    expect(links.map(link => link.textContent)).toEqual(['Mesh', 'Jobs', 'Chat', 'Settings']);
+    expect(links.map(link => link.getAttribute('aria-current'))).toEqual([null, null, 'page', null]);
+    await userEvent.click(within(container).getByRole('link', { name: 'Mesh' }));
+    expect(press).toHaveBeenCalledWith('computers');
+    if (layout === 'phone') {
+      // Threads belong to Chat: their button leaves with it.
+      const threads = within(container).getByRole('button', { name: 'Threads' });
+      expect(threads.hidden).toBe(false);
+      navigation.update({ ...props, current: 'computers', working: true });
+      expect(threads.hidden).toBe(true);
+      expect(within(container).getByRole('link', { name: 'Jobs, running' })).toBeTruthy();
+    }
   });
 
   it('saves the technical display default without requesting the release record', async () => {

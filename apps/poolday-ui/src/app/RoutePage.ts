@@ -3,7 +3,6 @@ import { errorMessage, Text } from '@reploid/poolday-ui';
 import type { PageRoute } from '../features/shell/domain/routes';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
 import { RouteFrame } from './RouteFrame';
-import type { AppServices } from './services';
 
 const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) => Promise<HTMLElement>> = {
   models: (product, scope) => import('./routes/ModelsRoute').then(({ ModelsRoute }) => ModelsRoute({ product }, scope)),
@@ -22,7 +21,7 @@ const ROUTE_LOADERS: Record<PageRoute, (product: OpenedProduct, scope: Scope) =>
  * entry so TypeScript catches any route added without a page, loaded lazily so Chat stays lean.
  */
 export function RoutePage(
-  { route, product, services }: { readonly route: PageRoute; readonly product: OpenedProduct; readonly services: AppServices },
+  { route, product }: { readonly route: PageRoute; readonly product: OpenedProduct },
   scope: Scope,
 ): HTMLDivElement {
   const placeholder = createSlot();
@@ -38,5 +37,5 @@ export function RoutePage(
       }
     },
   );
-  return RouteFrame({ route, product, services, children: placeholder }, scope);
+  return RouteFrame({ route, children: placeholder }, scope);
 }

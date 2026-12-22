@@ -1,18 +1,36 @@
 import { setAttr, setChildren, type DomChild, type Scope } from '@reploid/poolday-dom';
-import { Button, createPooldayRoot, errorMessage, Notice, Spinner, Stack } from '@reploid/poolday-ui';
+import { Button, createPooldayRoot, createWorkspace, errorMessage, Notice, Spinner, Stack } from '@reploid/poolday-ui';
+import { destinationOf, type Destination } from '../features/shell/domain/navigation';
 import type { OpenedProduct } from '../features/shell/infrastructure/productHost';
+import { hrefFor, readLocation } from '../features/shell/infrastructure/workspaceLocation';
 import { strings } from '../l10n/strings';
 import { HandedOver } from './HandedOver';
 import { ProductWorkspace } from './ProductWorkspace';
 import { RoutePage } from './RoutePage';
 import { subscribeAppearance, type AppServices } from './services';
+import { createWorkspaceNavigation, subscribeCompactWorkspace } from './WorkspaceNavigation';
 
-function openingView(): HTMLDivElement {
-  return Stack({
+/**
+ * The frame with its destinations, shown while the host opens, so the page has its shape at once. It only reads the
+ * address: a pairing link in it is the workspace's to handle. A destination pressed meanwhile is where it opens.
+ */
+function openingView(scope: Scope, route: AppServices['route'], choose: (view: Destination) => void): HTMLDivElement {
+  const hrefOf = (view: Destination) => hrefFor({ view, threads: false });
+  const props = (current: Destination | undefined) => ({ hrefOf, press, current });
+  const press = (view: Destination): void => {
+    if (route !== 'workspace') { window.location.assign(hrefOf(view)); return; }
+    choose(view);
+    nav.update(props(view));
+  };
+  const nav = createWorkspaceNavigation(scope, props(route === 'workspace' ? destinationOf(readLocation().view) : undefined));
+  const opening = Stack({
     gap: 'lg',
     data: { 'data-app-opening': 'opening' },
     children: [Spinner({ label: strings.app.opening }), Notice({ tone: 'error', children: null })],
   });
+  const frame = (phone: boolean) => ({ scroll: true, ...nav.parts(phone), children: opening });
+  const workspace = createWorkspace(scope, frame(subscribeCompactWorkspace(scope, (phone) => workspace.update(frame(phone)))));
+  return workspace.element;
 }
 
 function failedView(cause: unknown, onRetry: () => void): HTMLDivElement {
@@ -27,10 +45,10 @@ function failedView(cause: unknown, onRetry: () => void): HTMLDivElement {
   });
 }
 
-function openRouteView(product: OpenedProduct, services: AppServices, childScope: Scope): DomChild {
+function openRouteView(product: OpenedProduct, services: AppServices, startAt: Destination | null, childScope: Scope): DomChild {
   return services.route === 'workspace'
-    ? ProductWorkspace({ product, services }, childScope)
-    : RoutePage({ route: services.route, product, services }, childScope);
+    ? ProductWorkspace({ product, services, startAt }, childScope)
+    : RoutePage({ route: services.route, product }, childScope);
 }
 
 function bindHandover(
@@ -72,6 +90,7 @@ export function ProductApp({ services }: { readonly services: AppServices }, sco
   let activeController: AbortController | null = null;
   let openedProduct: OpenedProduct | null = null;
   let isHandedOver = false;
+  let startAt: Destination | null = null;
 
   const show = (build: (childScope: Scope) => DomChild): void => {
     contentScope?.dispose();
@@ -99,14 +118,14 @@ export function ProductApp({ services }: { readonly services: AppServices }, sco
       void product.close({ keepHandover: true });
       show((childScope) => HandedOver({ handover: product.handover }, childScope));
     });
-    if (!moved) show((childScope) => openRouteView(product, services, childScope));
+    if (!moved) show((childScope) => openRouteView(product, services, startAt, childScope));
   };
 
   const startOpen = (): void => {
     activeController?.abort();
     const controller = new AbortController();
     activeController = controller;
-    show(() => openingView());
+    show((childScope) => openingView(childScope, services.route, (view) => { startAt = view; }));
     services.open({ signal: controller.signal }).then(
       (product) => {
         if (controller.signal.aborted || scope.disposed) {

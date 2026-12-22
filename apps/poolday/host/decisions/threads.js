@@ -16,6 +16,8 @@ const statusLabel = (status, seen) => {
   if (status !== 'completed') return THREAD_LABELS[status] || status;
   return seen ? 'Complete' : 'New answer';
 };
+/** The words for an attempt's status, as the Threads list and Jobs both show it. */
+export const attemptStatusText = status => (status === 'completed' ? 'Complete' : THREAD_LABELS[status] || status || '');
 const CLOSED_RENAME = Object.freeze({ open: false, id: null, value: '' });
 /** A thread's name where it has none of its own: its purpose, else its first question. */
 const fallbackTitle = (item, firstInput) => item.title || item.purpose || firstInput || 'New thread';

@@ -214,27 +214,22 @@ const checkRouteLayout = async () => {
           if (LAYOUT_ROUTES.includes(route)) {
             const probe = await page.locator(frameSelector(route)).evaluate(frame => {
               const box = selector => frame.querySelector(selector)?.getBoundingClientRect().toJSON();
-              return { navigation: box(':scope > nav'), content: box(':scope > main'), menu: box('[data-workspace-menu]'),
+              return { navigation: box(':scope > nav'), content: box(':scope > main'), tabs: box(':scope > [data-workspace-tabs]'),
                 viewport: { width: innerWidth, height: innerHeight } };
             });
             const issue = workspaceNavigationIssue(probe);
             if (issue) throw new Error(`${issue}: ${JSON.stringify(probe)}`);
-            if (viewport.label === 'mobile') {
-              const navigation = page.locator(`${frameSelector(route)} > nav`);
-              const menu = navigation.locator('[data-workspace-menu]');
-              await expect(menu).toHaveAccessibleName('Menu');
-              const workspace = await page.locator('[data-chat-workspace]').count() > 0;
-              const navLinks = navigation.getByRole('link');
-              await expect(navLinks).toHaveCount(workspace ? 1 : 0);
-              if (workspace) await expect(navLinks.first()).toHaveAttribute('href', '/docs');
-              await menu.click();
-              // The workspace opens one drawer with threads, Computers and Settings; a specialist page has only a menu.
-              const panel = workspace ? page.locator('[data-threads-dialog]') : navigation.locator('[popover]:popover-open');
-              for (const name of workspace ? ['Computers', 'Settings'] : ['Chat', 'Computers', 'Settings']) await expect(panel.getByRole('link', { name, exact: true })).toBeVisible();
-              await expect(panel.locator('[data-new-thread]')).toHaveCount(workspace ? 1 : 0);
-              await page.keyboard.press('Escape');
-              if (workspace) await expect(panel).toBeHidden(); else await expect(panel).toHaveCount(0);
-              await expect(menu).toBeFocused();
+            const destinations = page.locator(frameSelector(route)).getByRole('navigation', { name: 'Workspace destinations' });
+            await expect(destinations).toHaveCount(1);
+            await expect(destinations.getByRole('link')).toHaveText(['Mesh', 'Jobs', 'Chat', 'Settings']);
+            if (route === '/') {
+              // The first address opens Mesh; each other destination shows its page and Mesh returns.
+              await expect(destinations.getByRole('link', { name: 'Mesh' })).toHaveAttribute('aria-current', 'page');
+              for (const name of ['Jobs', 'Chat', 'Settings', 'Mesh']) {
+                await destinations.getByRole('link', { name }).click();
+                await expect(destinations.getByRole('link', { name })).toHaveAttribute('aria-current', 'page');
+                await expect(page.locator(name === 'Chat' ? '[data-composer-input]' : `h1:visible`, name === 'Chat' ? {} : { hasText: name })).toBeVisible();
+              }
             }
           }
           if (browserIssues.length) throw new Error(`browser issues: ${browserIssues.join(' | ')}`);

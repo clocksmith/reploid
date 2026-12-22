@@ -1,18 +1,15 @@
-import {
-  createSlot,
-  setAttr,
-  setChildren,
-  type Scope,
-} from '@reploid/poolday-dom';
+import { setAttr, type Scope } from '@reploid/poolday-dom';
 import {
   BarButton,
   createIconButton,
+  createTabBarLink,
   createWorkspaceBar,
+  TabBar,
   Wordmark,
   WorkspaceHeader,
-  type ControlHandle,
+  type IconName,
 } from '@reploid/poolday-ui';
-import type { WorkspaceView } from '../features/shell/domain/navigation';
+import { DESTINATIONS, type Destination } from '../features/shell/domain/navigation';
 import { compactWorkspace, subscribeViewport } from '../features/shell/infrastructure/workspaceLocation';
 import { strings } from '../l10n/strings';
 
@@ -34,209 +31,119 @@ export function subscribeCompactWorkspace(
   return current;
 }
 
-type Destination = Exclude<WorkspaceView, 'conversation'>;
-type Page = 'chat' | 'computers' | 'settings';
-type Links = {
+const ICONS: Readonly<Record<Destination, IconName>> = { computers: 'peers', jobs: 'activity', chat: 'chat', settings: 'settings' };
+const LABELS: Readonly<Record<Destination, string>> = { computers: t.mesh, jobs: t.jobs, chat: t.chat, settings: t.settings };
+
+export type WorkspaceNavigationProps = {
   readonly hrefOf: (view: Destination) => string;
   readonly press: (view: Destination) => void;
+  /** The page that shows; none on a specialist page, which belongs to no destination. */
+  readonly current?: Destination;
+  /** Something is running: Jobs carries a mark. */
+  readonly working?: boolean;
+  /** Chat's Threads drawer, opened from the phone's header while Chat shows. */
+  readonly threads?: { readonly open: boolean; readonly onPress: () => void };
 };
 
-export type WorkspaceNavigationProps = Links & {
-  readonly phone: boolean;
-  readonly current?: Page;
-};
+const SECTIONS: Partial<Record<Destination, string>> = { computers: 'participants', settings: 'settings' };
+const linkData = (view: Destination) => ({ 'data-workspace-view': view, 'data-inspector-section': SECTIONS[view] });
 
-export type PhoneHeaderProps = {
-  readonly current: Page;
-  readonly open: boolean;
-  readonly onMenu: () => void;
-  readonly onChat: () => void;
-};
-
-export type DrawerDestinationsProps = Links & {
-  readonly current: Page;
-};
-
-function updateDestinationAnchor(
-  anchor: HTMLAnchorElement,
-  view: Destination,
-  current: Page | undefined,
-  hrefOf: (view: Destination) => string,
-): void {
-  setAttr(anchor, 'href', hrefOf(view));
-  setAttr(anchor, 'aria-current', view === current ? 'page' : undefined);
-}
-
-/** Creates an updatable WorkspaceNavigation handle preserving the `<nav>` element and destination links. */
-export function createWorkspaceNavigation(
-  scope: Scope | undefined,
-  initialProps: WorkspaceNavigationProps,
-  host: object = {},
-): ControlHandle<HTMLElement, WorkspaceNavigationProps> {
-  let current = initialProps;
-  let chatLink: HTMLAnchorElement | null = null;
-  let computersLink: HTMLAnchorElement | null = null;
-  let settingsLink: HTMLAnchorElement | null = null;
-  let builtPhone: boolean | null = null;
-
-  const brand = Wordmark({ size: 'sm' });
-  void host;
-  const toBarProps = (props: WorkspaceNavigationProps) => ({
+/** The desktop header: the wordmark, then Mesh, Jobs and Chat, with Settings at the far end. */
+function createDesktopBar(scope: Scope, getProps: () => WorkspaceNavigationProps) {
+  const links = new Map(DESTINATIONS.map((view) => [view, BarButton({
+    icon: ICONS[view],
+    label: LABELS[view],
+    href: getProps().hrefOf(view),
+    onPress: () => getProps().press(view),
+    data: linkData(view),
+  })]));
+  const bar = createWorkspaceBar(scope, {
     label: t.destinations,
-    compactLabel: props.phone ? t.menu : undefined,
-    data: props.current ? { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true } : { 'data-app-bar': true },
-    brand,
-    lead: [chatLink!, computersLink!],
-    children: [settingsLink!],
+    data: { 'data-chat-rail-toolbar': true },
+    brand: Wordmark({ size: 'sm' }),
+    lead: DESTINATIONS.filter((view) => view !== 'settings').map((view) => links.get(view)),
+    children: links.get('settings'),
   });
-
-  const buildLinks = (props: WorkspaceNavigationProps) => {
-    builtPhone = props.phone;
-    chatLink = BarButton({
-      icon: 'chat',
-      label: t.chat,
-      href: props.hrefOf('chat'),
-      onPress: () => current.press('chat'),
-      current: props.current === 'chat',
-      data: { 'data-workspace-view': 'chat', 'data-pool-route-link': props.current ? undefined : '/' },
-    });
-    computersLink = BarButton({
-      icon: 'peers',
-      label: t.computers,
-      href: props.hrefOf('computers'),
-      onPress: () => current.press('computers'),
-      current: props.current === 'computers',
-      data: {
-        'data-workspace-view': 'computers',
-        'data-inspector-section': props.current ? 'participants' : undefined,
-        'data-open-network': props.current ? undefined : true,
-      },
-    });
-    settingsLink = BarButton({
-      icon: 'settings',
-      label: t.settings,
-      href: props.hrefOf('settings'),
-      onPress: () => current.press('settings'),
-      current: props.current === 'settings',
-      data: { 'data-workspace-view': 'settings', 'data-inspector-section': 'settings' },
-    });
-  };
-
-  buildLinks(initialProps);
-  const bar = createWorkspaceBar(scope, toBarProps(initialProps));
-
   return {
     element: bar.element,
-    update(next) {
-      const hadCurrent = Boolean(current.current);
-      const hasCurrent = Boolean(next.current);
-      current = next;
-      if (next.phone !== builtPhone || hadCurrent !== hasCurrent) {
-        buildLinks(next);
-        bar.update(toBarProps(next));
-        return;
+    sync() {
+      const { hrefOf, current } = getProps();
+      for (const [view, link] of links) {
+        setAttr(link, 'href', hrefOf(view));
+        setAttr(link, 'aria-current', view === current ? 'page' : undefined);
       }
-      if (chatLink) updateDestinationAnchor(chatLink, 'chat', next.current, next.hrefOf);
-      if (computersLink) updateDestinationAnchor(computersLink, 'computers', next.current, next.hrefOf);
-      if (settingsLink) updateDestinationAnchor(settingsLink, 'settings', next.current, next.hrefOf);
     },
   };
 }
 
-/** The desktop header, and the menu of a specialist page on phones. Every page shares these destination links. */
-export function WorkspaceNavigation(props: WorkspaceNavigationProps, scope?: Scope): HTMLElement {
-  return createWorkspaceNavigation(scope, props).element;
-}
-
-/** Creates an updatable PhoneHeader handle preserving the menu button element for drawer focus restoration. */
-export function createPhoneHeader(
-  initialProps: PhoneHeaderProps,
-): ControlHandle<HTMLElement, PhoneHeaderProps> {
-  let current = initialProps;
-  const menuButton = createIconButton({
-    label: t.menu,
-    icon: 'menu',
-    variant: 'secondary',
-    expanded: initialProps.open,
+/** The phone's header: the wordmark and, in Chat, the way to its other threads. */
+function createPhoneHeader(getProps: () => WorkspaceNavigationProps) {
+  const threadsProps = () => ({
+    label: t.threads,
+    icon: 'threads' as const,
+    expanded: Boolean(getProps().threads?.open),
     controls: 'workspace-threads',
-    onPress: () => current.onMenu(),
-    data: { 'data-workspace-menu': true, 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true },
+    onPress: () => getProps().threads?.onPress(),
+    data: { 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true },
   });
-  const backButton = createIconButton({
-    label: t.chat,
-    icon: 'back',
-    onPress: () => current.onChat(),
-    data: { 'data-workspace-view': 'chat' },
-  });
-  const backSlot = createSlot();
-  setChildren(backSlot, initialProps.current !== 'chat' ? backButton.element : null);
-  const brand = Wordmark({ size: 'sm' });
-
-  const nav = WorkspaceHeader({
-    label: t.destinations,
-    covered: initialProps.open,
-    data: { 'data-thread-sidebar': true, 'data-chat-rail-toolbar': true },
-    start: [menuButton.element, backSlot, brand],
-  });
-
+  const threads = createIconButton(threadsProps());
   return {
-    element: nav,
-    update(next) {
-      current = next;
-      menuButton.update({
-        label: t.menu,
-        icon: 'menu',
-        variant: 'secondary',
-        expanded: next.open,
-        controls: 'workspace-threads',
-        onPress: () => current.onMenu(),
-        data: { 'data-workspace-menu': true, 'data-workspace-view': 'threads', 'data-toggle-thread-rail': true },
-      });
-      setChildren(backSlot, next.current !== 'chat' ? backButton.element : null);
-      nav.inert = next.open;
-      setAttr(nav, 'inert', next.open ? '' : undefined);
+    element: WorkspaceHeader({ label: t.header, data: { 'data-chat-rail-toolbar': true }, start: Wordmark({ size: 'sm' }), end: threads.element }),
+    sync() {
+      const { threads: drawer, current } = getProps();
+      threads.element.hidden = !drawer || current !== 'chat';
+      threads.update(threadsProps());
     },
   };
 }
 
-/** Creates updatable drawer destination links preserving anchor nodes in the drawer footer. */
-export function createDrawerDestinations(initialProps: DrawerDestinationsProps, scope?: Scope, host: object = {}): {
-  readonly elements: readonly HTMLElement[];
-  update(next: DrawerDestinationsProps): void;
-} {
-  let current = initialProps;
-  void scope;
-  void host;
-  const computersLink = BarButton({
-    icon: 'peers',
-    label: t.computers,
-    href: initialProps.hrefOf('computers'),
-    onPress: () => current.press('computers'),
-    current: initialProps.current === 'computers',
-    data: { 'data-workspace-view': 'computers', 'data-inspector-section': 'participants' },
-  });
-  const settingsLink = BarButton({
-    icon: 'settings',
-    label: t.settings,
-    href: initialProps.hrefOf('settings'),
-    onPress: () => current.press('settings'),
-    current: initialProps.current === 'settings',
-    data: { 'data-workspace-view': 'settings', 'data-inspector-section': 'settings' },
-  });
-  const docsLink = BarButton({
-    icon: 'docs',
-    label: t.docs,
-    href: '/docs',
-    onPress: () => window.location.assign('/docs'),
-    data: { 'data-open-docs': true },
-  });
-
+/** The phone's four destinations along the bottom edge. */
+function createPhoneTabs(getProps: () => WorkspaceNavigationProps) {
+  const propsOf = (view: Destination) => {
+    const { hrefOf, current, working } = getProps();
+    return {
+      icon: ICONS[view],
+      label: LABELS[view],
+      href: hrefOf(view),
+      onPress: () => getProps().press(view),
+      current: view === current,
+      mark: view === 'jobs' && working ? t.working : null,
+      data: linkData(view),
+    };
+  };
+  const tabs = DESTINATIONS.map((view) => ({ view, tab: createTabBarLink(propsOf(view)) }));
   return {
-    elements: [computersLink, settingsLink, docsLink],
+    element: TabBar({ label: t.destinations, data: { 'data-workspace-tabs': true }, children: tabs.map(({ tab }) => tab.element) }),
+    sync() {
+      for (const { view, tab } of tabs) tab.update(propsOf(view));
+    },
+  };
+}
+
+export type WorkspaceNavigation = {
+  /** The frame's top row and, on phones, its bottom row. */
+  readonly parts: (phone: boolean) => { readonly bar: HTMLElement; readonly tabs: HTMLElement | undefined };
+  readonly update: (next: WorkspaceNavigationProps) => void;
+};
+
+/** One set of destinations for every page: a header on desktop, a bottom bar on phones. */
+export function createWorkspaceNavigation(scope: Scope, initialProps: WorkspaceNavigationProps): WorkspaceNavigation {
+  let props = initialProps;
+  const getProps = () => props;
+  const desktop = createDesktopBar(scope, getProps);
+  const header = createPhoneHeader(getProps);
+  const tabs = createPhoneTabs(getProps);
+  const sync = () => {
+    desktop.sync();
+    header.sync();
+    tabs.sync();
+  };
+  sync();
+  return {
+    parts: (phone) => (phone ? { bar: header.element, tabs: tabs.element } : { bar: desktop.element, tabs: undefined }),
     update(next) {
-      current = next;
-      updateDestinationAnchor(computersLink, 'computers', next.current, next.hrefOf);
-      updateDestinationAnchor(settingsLink, 'settings', next.current, next.hrefOf);
+      props = next;
+      sync();
     },
   };
 }

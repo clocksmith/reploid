@@ -42,8 +42,9 @@ Where each surface keeps its owner docs:
 
 Poolday UI code composes `@reploid/poolday-ui` components only. The layers, import rules and the
 steps for adding a primitive are in [docs/poolday-ui-architecture.md](docs/poolday-ui-architecture.md).
-Chat first, diagnostics on demand: see the
-[conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract).
+Mesh opens first and Chat is one of its applications: see
+[pages and navigation](docs/poolday-ui-architecture.md#pages-and-navigation). Inside Chat, the conversation comes
+first and diagnostics on demand: see the [conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract).
 The required `npm run lint` includes `verify:poolday-ui` (boundary and legacy UI guards,
 artifacts and types). Poolday UI changes also require the checks below.
 

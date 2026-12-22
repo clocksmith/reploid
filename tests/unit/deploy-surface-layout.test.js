@@ -31,7 +31,7 @@ describe('deployment navigation clearance', () => {
 describe('desktop release layout', () => {
   const viewport = { width: 1440, height: 900 };
   const content = { left: 16, top: 86, right: 1424, bottom: 884 };
-  const issue = (navigation) => workspaceNavigationIssue({ navigation, content, menu: undefined, viewport });
+  const issue = (navigation) => workspaceNavigationIssue({ navigation, content, tabs: undefined, viewport });
   it('accepts a header above the main column', () => expect(issue({ left: 16, top: 16, right: 1424, bottom: 70 })).toBeNull());
   it('rejects a side rail, an overlapping header and a bottom dock', () => {
     expect(issue({ left: 0, top: 16, right: 16, bottom: 884 })).toContain('above');
@@ -41,15 +41,22 @@ describe('desktop release layout', () => {
 });
 
 describe('phone release layout', () => {
-  const header = { left: 8, top: 8, right: 382, bottom: 58 };
-  const content = { left: 8, top: 60, right: 382, bottom: 840 };
-  const menu = { left: 12, top: 12, right: 56, bottom: 56 };
+  const header = { left: 16, top: 8, right: 374, bottom: 52 };
+  const content = { left: 16, top: 60, right: 374, bottom: 779 };
+  const bar = { left: 0, top: 787, right: 390, bottom: 844 };
   const viewport = { width: 390, height: 844 };
-  const issue = (navigation, button = menu) => workspaceNavigationIssue({ navigation, content, menu: button, viewport });
-  it('accepts a top-left Menu with the main column below', () => expect(issue(header)).toBeNull());
-  it('rejects a non-overlapping bottom dock', () => expect(issue({ ...header, top: 840, bottom: 844 })).toContain('above'));
-  it('rejects a hidden or right-aligned Menu', () => {
-    expect(issue(header, null)).toContain('missing');
-    expect(issue(header, { ...menu, left: 314, right: 358 })).toContain('top left');
+  const issue = (tabs = bar, navigation = header) => workspaceNavigationIssue({ navigation, content, tabs, viewport });
+  it('accepts a header, the main column and the bottom bar in that order', () => expect(issue()).toBeNull());
+  it('rejects a header that is not above the main column', () => expect(issue(bar, { ...header, top: 840, bottom: 844 })).toContain('above'));
+  it('rejects a bottom bar that is missing, over the page, off the edge or too short', () => {
+    expect(issue(null)).toContain('missing');
+    expect(issue({ ...bar, top: 770 })).toContain('below');
+    expect(issue({ ...bar, bottom: 834 })).toContain('bottom edge');
+    expect(issue({ ...bar, left: 16, right: 374 })).toContain('bottom edge');
+    expect(issue({ ...bar, top: 804 })).toContain('too short');
+  });
+  it('rejects a bottom bar on desktop', () => {
+    expect(workspaceNavigationIssue({ navigation: { left: 16, top: 16, right: 1424, bottom: 70 }, content: { left: 16, top: 86, right: 1424, bottom: 800 },
+      tabs: { left: 0, top: 820, right: 1440, bottom: 900 }, viewport: { width: 1440, height: 900 } })).toContain('desktop');
   });
 });
