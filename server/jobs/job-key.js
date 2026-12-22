@@ -30,7 +30,8 @@ async function readPrivate(file) {
   const handle = await fs.open(file, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const stat = await handle.stat();
-    if (!stat.isFile() || (process.getuid && stat.uid !== process.getuid()) || (stat.mode & 0o077) !== 0) {
+    // Windows reports no owner and no owner-only mode; the user's own folder keeps others out there.
+    if (!stat.isFile() || (process.getuid && (stat.uid !== process.getuid() || (stat.mode & 0o077) !== 0))) {
       throw new Error('The durable job key file must be a regular file readable by its owner only');
     }
     return JSON.parse(await handle.readFile('utf8'));

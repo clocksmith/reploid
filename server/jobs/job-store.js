@@ -21,8 +21,8 @@ const row = value => !value ? null : Object.freeze({
   receipt: parse(value.receipt), reason: value.reason, unresolved: value.unresolved === 1
 });
 
-/** Opens or creates the store at `file`, an absolute path the server alone may read. `':memory:'` is for tests. */
-export async function openJobStore(file) {
+/** Opens or creates the SQLite file at `file`, an absolute path its owner alone may read, for one writer. `':memory:'` is for tests. */
+export async function openPrivateDatabase(file) {
   if (file !== ':memory:') {
     if (!path.isAbsolute(file)) throw Error('A private job database path is required');
     await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -36,7 +36,14 @@ export async function openJobStore(file) {
   }
   const { DatabaseSync } = await import('node:sqlite');
   const db = new DatabaseSync(file);
-  db.exec(`PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA locking_mode=EXCLUSIVE;
+  db.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA locking_mode=EXCLUSIVE;');
+  return db;
+}
+
+/** Opens or creates the store at `file`, an absolute path the server alone may read. `':memory:'` is for tests. */
+export async function openJobStore(file) {
+  const db = await openPrivateDatabase(file);
+  db.exec(`
     CREATE TABLE IF NOT EXISTS durable_job (
       job_id TEXT PRIMARY KEY, subject TEXT NOT NULL, request_id TEXT NOT NULL, digest TEXT NOT NULL, attempt_id TEXT NOT NULL,
       revision INTEGER NOT NULL, state TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL,

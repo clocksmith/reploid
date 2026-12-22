@@ -259,6 +259,65 @@ ran between two computers: pairing, a signed job and its signed failure worked a
 provider opened its real GPU, but the model was refused there and no answer was
 computed.
 
+## Checks of one commit
+
+`reploid checks` tests one commit on the real hardware of your own computers, such
+as one with Windows, one with macOS and one with Linux, and writes one signed
+report. It needs no coordinator, account or hosted service.
+
+**It is not a sandbox.** A check runs the repository's code as your user on each
+computer, and that code can read what you can. Name only repositories you trust,
+allow only your own computers, and serve on a network you own: messages are signed,
+not encrypted.
+
+On each computer that runs checks, write what may run there in
+`~/.reploid/checks/providing/suites.json`:
+
+```json
+{ "schema": "reploid.check-suites/v1", "repositories": { "doppler": {
+  "source": "https://github.com/clocksmith/doppler.git", "ref": "refs/heads/main",
+  "suites": { "kernels": { "minutes": 15, "gpu": true,
+    "steps": [["npm", "ci", "--ignore-scripts"],
+              ["node", "tools/run-node-test-file.js", "tests/kernels/kernel-uniform-echo-physical.test.js"]],
+    "checked": ["tests/kernels/kernel-uniform-echo-physical.test.js"],
+    "skipped": ["skipped (", "# SKIP"] } } } } }
+```
+
+```sh
+npx reploid checks id                                          # asking computer: print its requester ID
+npx reploid checks provide --allow REQUESTER_ID --host ADDRESS # each running computer: answer it, print a link
+npx reploid checks pair LINK                                   # asking computer: save each one
+npx reploid checks run --repo doppler --commit FULL_HASH --suite kernels \
+  --need windows/d3d12 --need macos/metal --need linux/vulkan  # test, wait and write the report
+npx reploid checks verify REPORT                               # check a report with no network
+npx reploid checks read [RUN_ID] [--wait]                      # stored runs, or reconnect and wait for one
+npx reploid checks cancel RUN_ID
+```
+
+- **The asking computer sends names, never commands.** It names a repository, a full
+  commit hash and a suite. The commands are the ones in the running computer's file,
+  and the commit must be in the `ref` that file names.
+- **Each check starts clean.** The commit is checked out in a new folder with a new
+  home and none of your environment variables, and the folder is removed afterwards.
+  Downloaded packages and Git history are kept for the next check.
+- **A pass needs evidence from inside the test.** Every process records which GPU
+  adapter it opened, how much work the GPU finished and how the process ended. Each
+  script in `checked` must have finished work on that computer's physical GPU and
+  exited cleanly. A software or unidentified GPU, another adapter, or an output line
+  with a `skipped` text makes the check `unverified`, never passed.
+- **`checked` is the owner's word** that those scripts compare the GPU's answers with
+  known ones. The record shows that they ran and finished; it cannot see what they
+  compare, and it trusts the code under test not to forge it.
+- **One check at a time** runs on a computer; another is answered as busy.
+- **A run outlives its command.** After Ctrl+C, `read --wait` or `cancel` takes it up
+  again. A cancellation is answered when every process of the check has ended. If the
+  running computer's Node server dies, its check is ended too, and reads as failed
+  once the server is back.
+- **The report** holds each signed request and each signed ending, with the steps, the
+  hash of the full output and its last lines, which can include folder names of the
+  running computer. The full output stays there, under `logs`. A signature says which
+  computer reported this; it does not prove that the computer told the truth.
+
 ## Managed upgrades
 
 For a Linux whole-model service, give the service a private directory (mode

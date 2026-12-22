@@ -111,6 +111,11 @@ async function runUtilityCommand(command) {
     process.exitCode = await runJobsCommand(command.jobs);
     return true;
   }
+  if (command.checks) {
+    const { runChecksCommand } = await import('./checks/checks-command.js');
+    process.exitCode = await runChecksCommand(command.checks);
+    return true;
+  }
   if (command.upgrade) {
     const { runUpgrade } = await import('./native-upgrade.js');
     console.log(JSON.stringify(await runUpgrade(command.upgrade)));

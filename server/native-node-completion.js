@@ -1,11 +1,11 @@
 // Embed the installed catalog once. Pressing Tab never runs npm or opens a provider.
 const PATH_FLAGS = ['--weights', '--model-directory', '--identity-file', '--journal', '--state', '--room-token-file', '--owner-policy',
   '--model-config', '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log',
-  '--shader-cache-root', '--browser-search-profile', '--runtime-source-config', '--upgrade-socket', '--archive', '--root', '--input'];
+  '--shader-cache-root', '--browser-search-profile', '--runtime-source-config', '--upgrade-socket', '--archive', '--root', '--input', '--suites'];
 const BOOLEAN_FLAGS = ['--help', '--contribute', '--share-files', '--no-share-files', '--no-relay', '--connect-only',
   '--canonical', '--web-search', '--no-browser-search', '--owner-pairing', '--json', '--served', '--show-thinking', '--stage-only', '--public-input', '--wait'];
 
-export function shellCompletion(shell, { commands, models, splitModels, flags, askFlags = [], doctorFlags = [], peersFlags = [], historyFlags = [], jobsCommands = [], jobsFlags = [] }) {
+export function shellCompletion(shell, { commands, models, splitModels, flags, askFlags = [], doctorFlags = [], peersFlags = [], historyFlags = [], jobsCommands = [], jobsFlags = [], checksCommands = [], checksFlags = [] }) {
   const words = items => {
     if (!items.every(item => /^[a-zA-Z0-9_.-]+$/.test(item))) throw Error('Invalid completion word');
     return [...new Set(items)].join(' ');
@@ -22,6 +22,7 @@ export function shellCompletion(shell, { commands, models, splitModels, flags, a
     peers: [models, peersFlags],
     history: [[], historyFlags],
     jobs: [jobsCommands, jobsFlags],
+    checks: [checksCommands, checksFlags],
     split: [splitModels, ['--stage', '--weights', ...namedFlags]],
     serve: [models, common],
     connect: [models, common],
@@ -29,7 +30,7 @@ export function shellCompletion(shell, { commands, models, splitModels, flags, a
     upgrade: [[], ['--archive', '--sha256', '--root', '--stage-only', '--unit', '--drain-seconds', '--ready-seconds', '--help']],
   };
   const pathFlags = PATH_FLAGS;
-  const valueFlags = [...new Set([...pathFlags, ...flags, ...askFlags, ...doctorFlags, ...peersFlags, ...historyFlags, ...jobsFlags, '--stage'])]
+  const valueFlags = [...new Set([...pathFlags, ...flags, ...askFlags, ...doctorFlags, ...peersFlags, ...historyFlags, ...jobsFlags, ...checksFlags, '--stage'])]
     .filter(flag => !BOOLEAN_FLAGS.includes(flag));
   // Count positional words already entered, skipping flag values so '--room lab' does
   // not consume the model slot. Values are never evaluated or sent anywhere.

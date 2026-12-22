@@ -6,21 +6,20 @@
  * interrupted job stays stored and signed, and `read --wait` or `cancel` takes it up again.
  */
 import fs from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
-import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createPackOperationRegistry } from '../../shared/pool/pack-operation-adapters.js';
+import { aborted, choose, runSubcommand, usage } from './command-frame.js';
 import { jobSnapshot } from './durable-jobs.js';
 import { openJobKey } from './job-key.js';
 import { openJobStore, TERMINAL_STATES } from './job-store.js';
 import { assertRunsOnNode } from './node-model-check.js';
 import { jobsHelp } from './jobs-help.js';
-import { checkProviderTerms, openPairedJobs, openPairedProvider } from './paired-computers.js';
+import { openPairedJobs, openPairedProvider } from './paired-computers.js';
+import { checkProviderTerms } from './paired-terms.js';
 
 const SUBJECT = 'reploid-jobs-command';
 const POLL_MS = 100;
-const SQLITE_BUSY = 5;
 
 /** What this computer runs with: the signed models of this release, its GPU and native WebRTC, each loaded when first needed. */
 const thisComputer = {
@@ -33,6 +32,7 @@ const thisComputer = {
   engineService: async () => (await import('../engine/index.js')).engine.wholeModel(),
   async executor({ directory, registry }) {
     // Doppler reports on the console; stdout carries only this command's JSON lines.
+    const said = { log: console.log, info: console.info, debug: console.debug };
     console.log = console.info = console.debug = console.error;
     const [{ createLocalPackExecutor }, { prepareLocalPackRelease }, { openPackReleaseCheckpoints }, { createSqliteIndexedDB }, { createNativeGpuHost, withGpuMemoryCheck }] = await Promise.all([
       import('../../shared/pool/local-pack-executor.js'), import('../../shared/pool/pack-release-policy.js'),
@@ -44,21 +44,9 @@ const thisComputer = {
     const indexedDB = createSqliteIndexedDB(path.join(directory, 'releases'));
     const executor = createLocalPackExecutor({ registry, service: { ...service, openPack: onGpu(service.openPack), openCapsule: onGpu(service.openCapsule) },
       prepareRelease: options => prepareLocalPackRelease({ ...options, openCheckpoints: () => openPackReleaseCheckpoints({ indexedDB }) }) });
-    return { executor, close: () => gpu.close() };
+    return { executor, close: async () => { await gpu.close(); Object.assign(console, said); } };
   }
 };
-
-const usage = message => Object.assign(new Error(message), { usage: true });
-
-function choose(items, wanted, idOf, what) {
-  if (wanted !== undefined) {
-    const found = items.find(item => idOf(item) === wanted);
-    if (!found) throw usage(`Unknown ${what} ${wanted}`);
-    return found;
-  }
-  if (items.length !== 1) throw usage(items.length ? `Choose one ${what}: ${items.map(idOf).join(', ')}` : `No ${what} yet`);
-  return items[0];
-}
 
 /** One line for a job; its output once it completed. The signed evidence stays in the store (`read JOB_ID`). */
 const summary = ({ jobId, state, expiresAt, progress, reason, unresolved, result }) => ({ jobId, state, expiresAt,
@@ -159,32 +147,5 @@ const subcommands = {
   }) }
 };
 
-const aborted = signal => new Promise(resolve => {
-  if (signal.aborted) resolve(); else signal.addEventListener('abort', () => resolve(), { once: true });
-});
-
 /** Runs one `reploid jobs` command and resolves with its exit code. `host` is this computer's models, GPU and WebRTC. */
-export async function runJobsCommand(argv, { host = thisComputer, home = os.homedir(), signals = process,
-  print = value => process.stdout.write(`${JSON.stringify(value)}\n`), warn = message => console.error(`reploid: ${message}`) } = {}) {
-  const [name, ...rest] = argv;
-  const command = Object.hasOwn(subcommands, name ?? '') ? subcommands[name] : null;
-  // The first interrupt asks a command to stop in its own way; the second does not wait.
-  const stop = new AbortController(), hurry = new AbortController();
-  const interrupt = () => (stop.signal.aborted ? hurry : stop).abort(new Error('Interrupted'));
-  for (const signal of ['SIGINT', 'SIGTERM']) signals.on(signal, interrupt);
-  try {
-    if (!command) throw usage(jobsHelp);
-    const { values, positionals } = parseArgs({ args: rest, allowPositionals: true, options: { ...command.options, state: { type: 'string' } } });
-    const expected = command.positionals ?? [], needed = expected.filter(item => !item.startsWith('[')).length;
-    if (positionals.length < needed || positionals.length > expected.length) throw usage(`reploid jobs ${name} takes ${expected.join(' ') || 'no argument'}`);
-    const state = path.resolve(values.state ?? path.join(home, '.reploid', 'jobs'));
-    // The two sides keep separate keys: a computer that provides is another peer than the same one asking.
-    return await command.run({ values, positionals, host, print, directory: path.join(state, 'asking'), providing: path.join(state, 'providing'),
-      stop: stop.signal, hurry: hurry.signal, onError: error => warn(error.message) });
-  } catch (error) {
-    if (stop.signal.aborted && error === stop.signal.reason) return 130;
-    if (error.errcode === SQLITE_BUSY) { warn('Another reploid jobs command is using these jobs. Interrupt it first; its job keeps running'); return 1; }
-    warn(error.message);
-    return error.usage || error.code?.startsWith?.('ERR_PARSE_ARGS') ? 2 : 1;
-  } finally { for (const signal of ['SIGINT', 'SIGTERM']) signals.off(signal, interrupt); }
-}
+export const runJobsCommand = (argv, { host = thisComputer, ...io } = {}) => runSubcommand('jobs', { subcommands, help: jobsHelp, more: { host } }, argv, io);

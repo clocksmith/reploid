@@ -13,6 +13,7 @@ import { ASK_DEFAULT_TIMEOUT_MS, ASK_MAX_TIMEOUT_MS, ASK_MIN_TIMEOUT_MS, askExec
 import { PEERS_MAX_WAIT_MS, PEERS_MIN_WAIT_MS, PEERS_WAIT_MS } from './native-node-peers.js';
 import { HISTORY_DEFAULT_DAYS, HISTORY_DEFAULT_LIMIT, HISTORY_MAX_DAYS, HISTORY_MAX_LIMIT } from './native-node-history.js';
 import { upgradeHelp } from './native-upgrade.js';
+import { CHECKS_FLAGS, CHECKS_SUBCOMMANDS, checksHelp } from './checks/checks-help.js';
 import { JOBS_FLAGS, JOBS_SUBCOMMANDS, jobsHelp } from './jobs/jobs-help.js';
 
 const commands = {
@@ -28,6 +29,7 @@ const commands = {
   completion: 'Print tab completion for Bash, Zsh or Fish',
   join: 'Pair this computer with your replo.id account by code',
   jobs: 'Run signed jobs on a computer you paired with, without replo.id',
+  checks: 'Test one commit on the real GPUs of your own computers',
   upgrade: 'Stage and switch a managed native service to a verified release',
 };
 export const shortNames = {
@@ -119,6 +121,7 @@ For Fish: npx reploid completion fish | source`,
   options: participantHelp,
   upgrade: upgradeHelp,
   jobs: jobsHelp,
+  checks: checksHelp,
 };
 
 function modelList() {
@@ -215,6 +218,8 @@ function completionText(rest) {
       peersFlags: [...peersOptions, ...Object.keys(peersOwnOptions)].map(k => '--' + k).concat('--help'),
       jobsCommands: JOBS_SUBCOMMANDS,
       jobsFlags: [...JOBS_FLAGS, '--help'],
+      checksCommands: CHECKS_SUBCOMMANDS,
+      checksFlags: [...CHECKS_FLAGS, '--help'],
       historyFlags: [...Object.keys(historyOwnOptions).map(k => '--' + k), '--help'],
       commands: commandNames,
       models: modelNames(catalog),
@@ -243,6 +248,7 @@ export function nativeCommand(argv) {
   if (command === 'join') return { join: rest };
   if (command === 'upgrade') return { upgrade: rest };
   if (command === 'jobs') return { jobs: rest };
+  if (command === 'checks') return { checks: rest };
   if (command === 'history') return parseHistoryCommand(rest);
   if (command === 'doctor') {
     const { values } = parseArgs({ args: rest, options: subset(doctorOptions) });

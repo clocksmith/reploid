@@ -10,7 +10,6 @@
  * address, as every room relay does: what is checked is the signature on each message.
  */
 import fs from 'node:fs/promises';
-import net from 'node:net';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import config from '../../shared/pool/pool-config.json' with { type: 'json' };
@@ -23,17 +22,15 @@ import { readOwnFile } from '../fleet/computer-identity.js';
 import { DIRECT_RTC_CONFIG } from '../native-rtc-auto.js';
 import { openDirectRoom } from '../pool/direct-room.js';
 import { openDurablePackJobs } from './compose.js';
+import { checkProviderTerms, isKeyId } from './paired-terms.js';
 import { openDurablePackProvider } from './provider.js';
 import { holdProviderDirectory } from './provider-hold.js';
 
 const ROOM_SCHEMA = 'reploid.paired-room/v1';
-const KEY_ID = /^sha256:[0-9a-f]{64}$/;
 const ROOM_LINK = /^\/pool\/peer\/rooms\/([A-Za-z0-9][A-Za-z0-9_.:-]{0,127})$/;
 // A drained provider waits this long for its last requester to take the ending and hang up.
 const HANG_UP_MS = 5000;
 const pairedRtcConfig = () => ({ ...structuredClone(DIRECT_RTC_CONFIG), iceServers: [] });
-
-export const isKeyId = value => typeof value === 'string' && KEY_ID.test(value);
 
 /** One provider's contact as a single word: its room's address, then its key id. */
 export const contactLink = ({ relayBaseUrl, roomId, providerId }) => `${relayBaseUrl}/peer/rooms/${roomId}#${providerId}`;
@@ -79,17 +76,6 @@ async function describeProvider({ model, registry, executor }) {
     adapters: [], experts: [], operations: [definition.dopplerOperation],
     inputClasses: definition.inputClasses.remote.filter(value => inputClasses.includes(value)),
     resources: { ...resources, activeJobs: execution?.active ? 1 : 0, queuedJobs: execution?.queued ?? 0 } });
-}
-
-// Every spelling of "every address" that a listener takes, as a URL writes it.
-const EVERY_ADDRESS = new Set(['', '0.0.0.0', '[::]', '[::ffff:0:0]']);
-
-/** Throws unless a provider may start with these `requesters` and `host` (undefined: the saved address). */
-export function checkProviderTerms({ requesters, host }) {
-  if (!requesters?.length || !requesters.every(isKeyId)) throw new TypeError('Name each computer to answer by its requester id, as reploid jobs id prints it there');
-  if (host === undefined) return;
-  const address = `http://${net.isIPv6(host) ? `[${host}]` : host}`;
-  if (!URL.canParse(address) || EVERY_ADDRESS.has(new URL(address).hostname)) throw new TypeError('Name one address the other computer reaches, not every address');
 }
 
 /**
