@@ -1,31 +1,97 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 380" width="1200" height="380" role="img" aria-labelledby="title desc">
-<title id="title">One ready peer answers a requester that holds no model weights</title>
-<desc id="desc">A requester types a question and presses Send once. Reploid joins the mesh and picks an available model. One ready peer that already holds the whole model runs it with Doppler and streams the answer back. The serving computer can read the prompt it executes.</desc>
-<style>text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}.mono{font-family:"SFMono-Regular",Consolas,monospace}</style>
-<defs>
-<marker id="ink" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#08090c" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
-<marker id="blue" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L7 4 L1 7" fill="none" stroke="#2f6bff" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></marker>
-</defs>
-<rect x="1" y="1" width="1198" height="378" rx="18" fill="#ffffff" stroke="#dedfe5"/>
-<text x="48" y="51" font-size="21" fill="#08090c" font-weight="650" letter-spacing="-.6">reploid</text>
-<text x="1152" y="51" font-size="12" fill="#747780" font-weight="500" text-anchor="end" letter-spacing="2">LAUNCH / ONE READY PEER</text>
-<path d="M48 74 H1152" fill="none" stroke="#dedfe5" stroke-width="1"/>
-<rect x="49" y="120" width="380" height="200" rx="16" fill="#ffffff" stroke="#08090c" stroke-width="1.5"/>
-<text x="73" y="156" font-size="17" fill="#08090c" font-weight="550">You</text>
-<path d="M49 172 H429" fill="none" stroke="#dedfe5" stroke-width="1"/>
-<rect x="73" y="190" width="332" height="44" rx="8" fill="#fafafa" stroke="#dedfe5"/>
-<text x="89" y="218" font-size="14" fill="#08090c">Type a question, press Send once</text>
-<text x="73" y="266" font-size="13" fill="#747780">No model weights on this device</text>
-<text x="73" y="290" font-size="13" fill="#747780">Model chosen automatically; you can change it</text>
-<rect x="771" y="120" width="380" height="200" rx="16" fill="#ffffff" stroke="#08090c" stroke-width="1.5"/>
-<text x="795" y="156" font-size="17" fill="#08090c" font-weight="550">Ready peer</text>
-<path d="M771 172 H1151" fill="none" stroke="#dedfe5" stroke-width="1"/>
-<rect x="795" y="190" width="332" height="44" rx="8" fill="#fafafa" stroke="#dedfe5"/>
-<text x="811" y="218" font-size="14" fill="#08090c" class="mono">whole model · Doppler</text>
-<text x="795" y="266" font-size="13" fill="#747780">Weights already resident</text>
-<text x="795" y="290" font-size="13" fill="#747780">Can read the prompt it executes</text>
-<path d="M441 200 H759" fill="none" stroke="#08090c" stroke-width="1.5" marker-end="url(#ink)"/>
-<text x="600" y="188" font-size="13" fill="#08090c" text-anchor="middle">prompt</text>
-<path d="M759 262 H441" fill="none" stroke="#2f6bff" stroke-width="1.5" marker-end="url(#blue)"/>
-<text x="600" y="286" font-size="13" fill="#2f6bff" text-anchor="middle">streamed answer</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="600" viewBox="0 0 1080 600" role="img" aria-labelledby="title desc">
+  <title id="title">Reploid • Ask without downloading the model</title>
+  <desc id="desc">A browser tab or Node server finds one ready peer and checks permission to share the prompt. Existing permission can cover the request. The peer checks capacity and any applicable terms before receiving the prompt. It can read the prompt, runs the full model with Doppler and streams text back over WebRTC.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif }
+      .label { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; letter-spacing: 1px }
+    </style>
+    <marker id="arrow-ink" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#141518"/></marker>
+    <marker id="arrow-red" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#bb3038"/></marker>
+    <marker id="arrow-blue" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#184eb5"/></marker>
+    <marker id="arrow-purple" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#6539aa"/></marker>
+    <marker id="arrow-gray" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#474b53"/></marker>
+    <marker id="arrow-white" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse" viewBox="0 0 10 10"><path d="M0 0L10 5 0 10Z" fill="#fff"/></marker>
+  </defs>
+  <rect x="0" y="0" width="1080" height="600" rx="0" fill="#fff" stroke="#fff" stroke-width="0"/>
+  <text x="40" y="56" font-size="35" font-weight="740" fill="#141518" text-anchor="start">Ask without downloading the model</text>
+  <text x="1040" y="52" font-size="16" font-weight="700" fill="#184eb5" text-anchor="end" class="label">REPLOID / ONE READY PEER</text>
+  <path d="M40 77H1040" fill="none" stroke="#c9cbd1" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+  <g id="step-0"><title>Requester · Browser tab or Node server</title>
+  <rect x="40" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(59 118) scale(1.125)">
+  <path d="M2 3h20v18H2zM2 9h20M6 6h1m3 0h1M8 13l-2 2 2 2m8-4 2 2-2 2" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="99" y="140" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Requester</text>
+  <text x="59" y="178" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Browser tab or Node server</text>
+  </g>
+  <g id="step-1"><title>Find peers · Discover ready models</title>
+  <rect x="389" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(408 118) scale(1.125)">
+  <path d="M2 9q10-10 20 0M5 13q7-7 14 0M8 17q4-4 8 0M12 20v1" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="448" y="140" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Find peers</text>
+  <text x="408" y="178" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Discover ready models</text>
+  </g>
+  <g id="step-2"><title>Choose a route · One peer with the full model</title>
+  <rect x="738" y="99" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(757 118) scale(1.125)">
+  <path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 12l10-10" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="797" y="140" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Choose a route</text>
+  <text x="757" y="178" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">One peer with the full model</text>
+  </g>
+  <g id="step-3"><title>Your answer · Read or stop the stream</title>
+  <rect x="40" y="270" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(59 289) scale(1.125)">
+  <path d="M4 3h16q2 0 2 2v11q0 2-2 2H9l-6 4V5q0-2 1-2M7 9h10M7 13h6" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="99" y="311" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Your answer</text>
+  <text x="59" y="349" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Read or stop the stream</text>
+  </g>
+  <g id="step-5"><title>Permission check · Is this recipient allowed?</title>
+  <rect x="738" y="270" width="302" height="105" rx="12" fill="#f6f9ff" stroke="#184eb5" stroke-width="1.8"/>
+  <g transform="translate(757 289) scale(1.125)">
+  <path d="M12 2 3.5 5.5V11c0 5 3.8 8.7 8.5 11 4.7-2.3 8.5-6 8.5-11V5.5Z M8 11.5l2.8 2.8L16.5 9" fill="none" stroke="#184eb5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="797" y="311" font-size="23" font-weight="700" fill="#184eb5" text-anchor="start">Permission check</text>
+  <text x="757" y="349" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Is this recipient allowed?</text>
+  </g>
+  <g id="step-6"><title>Streamed text · Text over WebRTC</title>
+  <rect x="40" y="453" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(59 472) scale(1.125)">
+  <path d="M2 12h3l2-8 4 16 3-13 3 10 2-5h3" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="99" y="494" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Streamed text</text>
+  <text x="59" y="532" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Text over WebRTC</text>
+  </g>
+  <g id="step-7"><title>Doppler · Run on the peer’s GPU</title>
+  <rect x="389" y="453" width="302" height="105" rx="12" fill="#141518" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(408 472) scale(1.125)">
+  <path d="M4 4h16v16H4zM8 8h8v8H8zM8 1v3M12 1v3M16 1v3M8 20v3m4-3v3m4-3v3M1 8h3m-3 4h3m-3 4h3m16-8h3m-3 4h3m-3 4h3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="448" y="494" font-size="23" font-weight="700" fill="#fff" text-anchor="start">Doppler</text>
+  <text x="408" y="532" font-size="18.8" font-weight="470" fill="#fff" text-anchor="start">Run on the peer’s GPU</text>
+  </g>
+  <g id="step-8"><title>Peer admission · Check capacity and any terms</title>
+  <rect x="738" y="453" width="302" height="105" rx="12" fill="#fff" stroke="#141518" stroke-width="1.8"/>
+  <g transform="translate(757 472) scale(1.125)">
+  <path d="M20 12a9 9 0 1 1-6-8M8 11l4 4L22 4" fill="none" stroke="#141518" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="797" y="494" font-size="23" font-weight="700" fill="#141518" text-anchor="start">Peer admission</text>
+  <text x="757" y="532" font-size="18.8" font-weight="470" fill="#474b53" text-anchor="start">Check capacity and any terms</text>
+  </g>
+  <text x="540" y="294" font-size="16" font-weight="700" fill="#bb3038" text-anchor="middle" class="label">PRIVACY</text>
+  <text x="540" y="331" font-size="21" font-weight="640" fill="#141518" text-anchor="middle">The serving peer</text>
+  <text x="540" y="357" font-size="21" font-weight="640" fill="#141518" text-anchor="middle">can read your prompt.</text>
+  <text x="214" y="421" font-size="15" font-weight="700" fill="#184eb5" text-anchor="start" class="label">ANSWER</text>
+  <text x="909" y="421" font-size="15" font-weight="700" fill="#184eb5" text-anchor="start" class="label">NO PROMPT YET</text>
+  <path d="M343 151.5H386" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M692 151.5H735" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M889 205V267" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M889 376V450" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M737 505.5H694" fill="none" stroke="#141518" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-ink)"/>
+  <path d="M388 505.5H345" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M191 452V378" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
+  <path d="M191 269V207" fill="none" stroke="#184eb5" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#arrow-blue)"/>
 </svg>

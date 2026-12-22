@@ -10,14 +10,17 @@ Reploid turns participating computers into shared inference capacity. The [publi
 
 [Play Reploid Daily](https://reploid-daily.reploid.workers.dev/) — get the model to say today's target in five tries, then dare a friend to beat your word count.
 
-<img src="docs/diagrams/readme-whole-model.svg" alt="A requester types a question and presses Send once. One ready peer that already holds the whole model runs it with Doppler and streams the answer back. The serving computer can read the prompt.">
+<picture>
+  <source media="(max-width: 640px)" srcset="docs/diagrams/readme-whole-model-mobile.svg">
+  <img src="docs/diagrams/readme-whole-model.svg" alt="Reploid checks permission and waits for the peer to accept the request before sending the prompt. The peer can read it, runs the full model with Doppler and streams the answer back.">
+</picture>
 
 ## Try it
 
 ### Browser tab (zero weight downloads)
 
 1. Open [replo.id](https://replo.id/), type, and press Send. Reploid joins the mesh and picks an available model automatically. Model, adapter, and computer choices are optional in **Answer on**.
-2. Before you send, the composer names the computer kind and the model. The serving computer can read the input it executes. The qualification below tested reconnect to the same verified identity and fresh consent for a replacement.
+2. The composer shows the computer type and model before you send. If your settings allow the selected peer, pressing Send is enough. A retry on a different computer requires fresh permission. The serving computer can read your prompt.
 3. Watch the answer stream. You can stop a response. The [claim index](docs/status/surface-claim-index.json) and [fleet service](docs/fleet-service.md) distinguish cancellation, interruptions, and settlement evidence.
 
 ### Node server: command line (`npx reploid`)
@@ -80,7 +83,7 @@ Launch serves each request from one ready peer that holds the whole model. The n
 
 <picture>
   <source media="(max-width: 640px)" srcset="docs/diagrams/readme-architecture-mobile.svg">
-  <img src="docs/diagrams/readme-architecture.svg" alt="Goal, not yet qualified: a requester sends a prompt. Two contributors run successive layers of one model with Doppler, and the answer returns to the requester.">
+  <img src="docs/diagrams/readme-architecture.svg" alt="Example split route with limited qualification. The requester checks permission for both peers. Peer A runs the first layers and sends activations and token context to B. B samples each token and A returns the text. Each peer reads its inputs.">
 </picture>
 
 ## How a model is stored and split
