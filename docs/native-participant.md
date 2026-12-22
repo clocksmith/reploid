@@ -280,7 +280,7 @@ On each computer that runs checks, write what may run there in
     "steps": [["npm", "ci", "--ignore-scripts"],
               ["node", "tools/run-node-test-file.js", "tests/kernels/kernel-uniform-echo-physical.test.js"]],
     "checked": [{ "script": "tests/kernels/kernel-uniform-echo-physical.test.js",
-                  "says": "# {\"test\":\"kernel-uniform-echo-physical\",\"passed\":true,", "work": 100 }],
+                  "says": "{\"test\":\"kernel-uniform-echo-physical\",\"passed\":true,", "work": 100 }],
     "skipped": ["skipped (", "# SKIP"] } } } } }
 ```
 
@@ -303,10 +303,12 @@ npx reploid checks cancel RUN_ID
   Downloaded packages and Git history are kept for the next check.
 - **A pass needs evidence from inside the test.** Every process records which GPU
   adapter it opened, how much work the GPU was seen to finish and how the process
-  ended. Each script in `checked` must print a line that starts with `says`, finish at least
-  `work` submissions on that computer's physical GPU, and exit cleanly. Set `work`
-  above what starting the GPU takes. A software or unidentified GPU, another adapter, or an output line
-  with a `skipped` text makes the check `unverified`, never passed.
+  ended. One process of each script in `checked` must finish at least `work`
+  submissions on that computer's physical GPU, print a line that starts with `says`
+  (as the script prints it, before a test runner adds to it), and exit cleanly. Set
+  `work` above what starting the GPU takes. A software or unidentified GPU, another
+  adapter, or an output line with a `skipped` text makes the check `unverified`,
+  never passed.
 - **`checked` is the owner's word** that those scripts compare the GPU's answers with
   known ones. The record shows that they ran and finished; it cannot see what they
   compare, and it trusts the code under test not to forge it.

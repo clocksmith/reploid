@@ -97,27 +97,29 @@ it('refuses a suites file that says less or more than it means', () => {
 
 it('passes only a named test that said so after real work on a known physical GPU', () => {
   const gpu = { vendor: 'intel', architecture: 'gen-12lp', device: 'uhd', description: 'Mesa' };
-  const judge = ({ adapter = gpu, fallback = false, inventory = adapter, said = ['ok 1 - adds'], skipped = 0, ...process } = {}) => judgeCheck({ steps: [{ command: 'node', ended: 0 }], skipped, said,
-    processes: [{ script: 'x.js', adapters: [{ adapter, fallback }], finished: 5, exit: 0, ...process }], gpus: [{ backend: 'vulkan', adapters: [inventory] }], backend: 'vulkan',
+  const judge = ({ adapter = gpu, fallback = false, inventory = adapter, skipped = 0, others = [], ...process } = {}) => judgeCheck({ steps: [{ command: 'node', ended: 0 }], skipped,
+    processes: [{ script: 'x.js', adapters: [{ adapter, fallback }], finished: 5, exit: 0, said: ['ok 1 - adds'], ...process }, ...others], gpus: [{ backend: 'vulkan', adapters: [inventory] }], backend: 'vulkan',
     checked: [{ script: 'x.js', says: 'ok 1 - adds', work: 5 }] }).outcome;
   expect(judge()).toBe('passed');
   const blank = { vendor: '', architecture: '', device: '', description: '' };
-  for (const wrong of [{ fallback: null }, { fallback: true }, { adapter: blank }, { adapter: { ...gpu, vendor: 'google', device: 'SwiftShader Device' } }, { adapter: { ...gpu, description: 'llvmpipe (LLVM 19)' } },
-    { adapter: { ...gpu, vendor: 'microsoft', device: 'Microsoft Basic Render Driver' } }, { inventory: { ...gpu, device: 'other' } }, { finished: 1 }, { exit: null }, { exit: 1 }, { script: 'y.js' }, { said: [] }, { skipped: 1 }]) {
+  for (const wrong of [{ fallback: null }, { fallback: true }, { adapter: blank }, { adapter: { ...gpu, vendor: 'google', device: 'SwiftShader Device' } }, { adapter: { ...gpu, description: 'llvmpipe (LLVM 19)' } }, { adapter: { ...gpu, description: 'Software Rasterizer' } },
+    { adapter: { ...gpu, vendor: 'microsoft', device: 'Microsoft Basic Render Driver' } }, { inventory: { ...gpu, device: 'other' } }, { finished: 1 }, { exit: null }, { exit: 1 }, { script: 'y.js' }, { said: [] }, { skipped: 1 },
+    // The words came from another process, or from one that did too little work.
+    { said: [], others: [{ script: 'y.js', adapters: [], finished: 0, exit: 0, said: ['ok 1 - adds'] }] }, { said: [], others: [{ script: 'x.js', adapters: [{ adapter: gpu, fallback: false }], finished: 1, exit: 0, said: ['ok 1 - adds'] }] }]) {
     expect([wrong, judge(wrong)]).toEqual([wrong, 'unverified']);
   }
 });
 
 it('knows one GPU listed under two backends only by the backend the process asked for', () => {
   const gpu = { vendor: 'amd', architecture: 'gcn', device: 'radeon', description: 'driver 32' };
-  const judge = (asked, backends = ['d3d12', 'vulkan']) => judgeCheck({ steps: [], skipped: 0, said: ['ok'], backend: 'd3d12', checked: [{ script: 'x.js', says: 'ok', work: 2 }],
-    processes: [{ script: 'x.js', adapters: [{ adapter: gpu, backend: asked, fallback: false }], finished: 2, exit: 0 }], gpus: backends.map(backend => ({ backend, adapters: [gpu] })) }).outcome;
+  const judge = (asked, backends = ['d3d12', 'vulkan']) => judgeCheck({ steps: [], skipped: 0, backend: 'd3d12', checked: [{ script: 'x.js', says: 'ok', work: 2 }],
+    processes: [{ script: 'x.js', adapters: [{ adapter: gpu, backend: asked, fallback: false }], finished: 2, exit: 0, said: ['ok'] }], gpus: backends.map(backend => ({ backend, adapters: [gpu] })) }).outcome;
   expect([judge('d3d12'), judge('vulkan'), judge(null), judge(null, ['d3d12']), judge('d3d12', ['vulkan'])]).toEqual(['passed', 'unverified', 'unverified', 'passed', 'unverified']);
 });
 
 it('judges a report by its evidence, not by what a computer signed about it', async () => {
   const provider = stranger, plain = await sign('run', run(), { to: provider.keyId }), onGpu = await sign('run', run('gpu', { needs: { os: 'linux', gpu: 'vulkan' } }), { to: provider.keyId });
-  const evidence = { repository: 'app', commit: run().commit, suite: 'all', backend: null, computer: { os: 'linux', gpus: [] }, checked: [], processes: [], said: [], skipped: { count: 0 }, steps: [{ command: 'node x.js', ended: 0 }], outcome: 'passed', reasons: [] };
+  const evidence = { repository: 'app', commit: run().commit, suite: 'all', backend: null, computer: { os: 'linux', gpus: [] }, checked: [], processes: [], skipped: { count: 0 }, steps: [{ command: 'node x.js', ended: 0 }], outcome: 'passed', reasons: [] };
   const ending = (job, report) => signCheck(provider, { kind: 'update', to: asker.keyId, body: { jobHash: job.hash, index: 0, previous: null, progress: { status: 'completed', report } } });
   const report = async (more, job = plain) => composeReport(asker, [{ job, ending: more && await ending(job, { ...evidence, ...more }) }]);
   expect(await verifyReport(await report({}))).toMatchObject({ passed: true, checks: [{ passed: true, reasons: [] }] });
@@ -125,12 +127,12 @@ it('judges a report by its evidence, not by what a computer signed about it', as
   expect(await verifyReport(await report({ steps: [{ command: 'node x.js', ended: 1 }], outcome: 'failed' }))).toMatchObject({ passed: false });
   for (const lie of [{ steps: [{ command: 'node x.js', ended: 1 }] }, { skipped: { count: 5 } }]) await expect(report(lie)).rejects.toThrow("an ending claims passed where its evidence shows");
   await expect(report({ commit: 'b'.repeat(40) })).rejects.toThrow('describes another check');
-  for (const gap of [{ steps: [] }, { steps: [{ command: 'node x.js' }] }, { skipped: { count: null } }, { skipped: { count: -1 } }, { skipped: null }, { said: null }, { processes: null }, { processes: [{ adapters: [], submitted: 1, finished: 2 }] },
+  for (const gap of [{ steps: [] }, { steps: [{ command: 'node x.js' }] }, { skipped: { count: null } }, { skipped: { count: -1 } }, { skipped: null }, { processes: null }, { processes: [{ adapters: [], submitted: 1, finished: 2, said: [] }] }, { processes: [{ adapters: [], submitted: 1, finished: 1 }] },
     { computer: { os: 'linux' } }, { checked: null }]) await expect(report(gap), JSON.stringify(gap)).rejects.toThrow('an ending does not');
   const adapter = { vendor: 'intel', architecture: 'g', device: 'uhd', description: 'Mesa' }, checked = [{ script: 'x.js', says: 'ok', work: 3 }];
-  const gpu = { backend: 'vulkan', computer: { os: 'linux', gpus: [{ backend: 'vulkan', adapters: [adapter] }] }, checked, said: ['ok'], processes: [{ script: 'x.js', adapters: [{ adapter, backend: null, fallback: false }], submitted: 3, finished: 3, exit: 0 }] };
+  const gpu = { backend: 'vulkan', computer: { os: 'linux', gpus: [{ backend: 'vulkan', adapters: [adapter] }] }, checked, processes: [{ script: 'x.js', adapters: [{ adapter, backend: null, fallback: false }], submitted: 3, finished: 3, said: ['ok'], exit: 0 }] };
   expect(await verifyReport(await report(gpu, onGpu))).toMatchObject({ passed: true });
-  for (const gap of [{ checked: [], said: [], processes: [] }, { checked: [{ ...checked[0], work: 1 }] }, { checked: [{ ...checked[0], says: ' ' }] }]) await expect(report({ ...gpu, ...gap }, onGpu)).rejects.toThrow('does not name the scripts');
+  for (const gap of [{ checked: [], processes: [] }, { checked: [{ ...checked[0], work: 1 }] }, { checked: [{ ...checked[0], says: ' ' }] }]) await expect(report({ ...gpu, ...gap }, onGpu)).rejects.toThrow('does not name the scripts');
   const whole = await report({}), signed = body => signCheck(asker, { kind: 'report', to: asker.keyId, body });
   await expect(verifyReport(await signed({ ...whole.body, passed: false }))).rejects.toThrow('another outcome');
   await expect(verifyReport(await signed({ ...whole.body, note: 'x' }))).rejects.toThrow('other fields');
@@ -169,12 +171,13 @@ it('writes down the adapter and backend each process opened, all its finished wo
       const queues = [];
       for (const [flags, fallback] of [[['backend=vulkan'], false], [[], true], [undefined, undefined]]) queues.push((await (await create(flags).requestAdapter(fallback)).requestDevice()).queue);
       for (let i = 0; i < 6; i++) queues[i % 2].submit([{}]);
-      queues[0].submit([]); setTimeout(() => process.exit(4), 120);
+      queues[0].submit([]); console.log('two: passed # SKIP'); process.stdout.write(Buffer.from('bytes')); process.stdout.write('one: pas'); console.log('sed, all of it'); console.log('one: passed'); console.log('not one: passed');
+      setTimeout(() => process.exit(4), 120);
     })();`);
   const preload = path.resolve('server/checks/gpu-receipt.cjs');
-  try { execFileSync(process.execPath, ['--require', fake, '--require', preload, script], { cwd: directory, env: { ...process.env, REPLOID_GPU_RECEIPTS: receipts } }); } catch (error) { expect(error.status).toBe(4); }
+  try { execFileSync(process.execPath, ['--require', fake, '--require', preload, script], { cwd: directory, env: { ...process.env, REPLOID_GPU_RECEIPTS: receipts, REPLOID_GPU_SAYS: JSON.stringify(['one: passed', 'two: passed', 'three']) } }); } catch (error) { expect(error.status).toBe(4); }
   const [name] = await fs.readdir(receipts), events = (await fs.readFile(path.join(receipts, name), 'utf8')).trim().split('\n').map(text => JSON.parse(text));
   const adapter = { vendor: 'v', architecture: 'a', device: 'd', description: 'n' };
   expect(events).toEqual([...[['vulkan', false], [null, true], [null, null]].map(([backend, fallback]) => ({ script: 'work.cjs', adapter, backend, fallback })),
-    { submitted: 1, finished: 0 }, { submitted: 6, finished: 6 }, { exit: 4 }]);
+    { submitted: 1, finished: 0 }, { said: 'one: passed' }, { submitted: 6, finished: 6 }, { exit: 4 }]);
 });

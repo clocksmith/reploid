@@ -1,6 +1,7 @@
 /**
  * Preloaded into every Node process of a check (NODE_OPTIONS): writes down the GPU adapter that process really opened,
- * the backend it asked for, how much work it submitted and saw finish, and how the process ended. It watches the native
+ * the backend it asked for, how much work it submitted and saw finish, which of the awaited lines it printed itself, and
+ * how the process ended. It watches the native
  * WebGPU module as Node loads it, so it needs nothing from the code under test. A process that is killed leaves its last
  * counts and no exit; work it never saw finish is only that, unseen. It records what honest code did; code that wants to
  * can write these files itself.
@@ -10,6 +11,8 @@ const path = require('node:path');
 
 const directory = process.env.REPLOID_GPU_RECEIPTS;
 const EVERY_MS = 250;
+// How the Test Anything Protocol marks a test that was listed but not run, on a line that otherwise reads as passed.
+const NOT_RUN = /# (skip|todo)\b/i;
 
 /** The script this process runs, from the folder it started in, whatever links led there; null for none. */
 function scriptName() {
@@ -18,6 +21,21 @@ function scriptName() {
 
 /** The backend named in Dawn's own arguments (`backend=metal`); null when the caller left the choice to Dawn. */
 const askedBackend = flags => (Array.isArray(flags) ? flags : []).map(flag => /^backend=(\w+)$/.exec(flag)?.[1]).find(Boolean) ?? null;
+
+/** Calls `heard` once for each of `awaited` that starts a line this process prints. Bytes that are not text start a new line. */
+function listen(awaited, heard) {
+  const left = new Set(awaited);
+  for (const stream of [process.stdout, process.stderr]) {
+    const { write } = stream;
+    let line = '';
+    stream.write = function (chunk, ...rest) {
+      const lines = typeof chunk === 'string' ? (line + chunk).split('\n') : [''];
+      line = lines.pop().slice(-4096);
+      for (const each of lines) for (const text of left) if (each.startsWith(text) && !NOT_RUN.test(each)) { left.delete(text); heard(text); }
+      return write.call(this, chunk, ...rest);
+    };
+  }
+}
 
 function watch(native) {
   const { GPU, GPUAdapter, GPUQueue } = native.globals;
@@ -62,6 +80,7 @@ function watch(native) {
     if (!seen.asked) ask(this, seen);
     return result;
   };
+  listen(JSON.parse(process.env.REPLOID_GPU_SAYS || '[]'), said => write({ said }));
   process.on('exit', exit => { count(); write({ exit }); });
 }
 

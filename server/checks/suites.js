@@ -6,12 +6,12 @@
  *   { "schema": "reploid.check-suites/v1", "repositories": { "doppler": {
  *       "source": "https://github.com/clocksmith/doppler.git", "ref": "refs/heads/main",
  *       "suites": { "gpu": { "minutes": 30, "gpu": true, "steps": [["npm", "ci", "--ignore-scripts"], ["node", "tests/run.js"]],
- *         "checked": [{ "script": "tests/known-answer.test.js", "says": "ok 1 - adds two numbers", "work": 10 }], "skipped": ["skipped ("] } } } } }
+ *         "checked": [{ "script": "tests/known-answer.test.js", "says": "adds two numbers: passed", "work": 10 }], "skipped": ["skipped ("] } } } } }
  *
- * `checked` names the scripts that compare a GPU result with a known answer. A pass needs each of them to print a line that
- * starts with `says`, and in its own process to finish at least `work` submissions on the physical GPU, more than starting the
- * GPU takes, and to exit cleanly. A line of output with one of the `skipped` texts says
- * a test did not run, so the check is not a pass.
+ * `checked` names the scripts that compare a GPU result with a known answer. A pass needs one process of each to finish at
+ * least `work` submissions on the physical GPU, more than starting the GPU takes, to print a line that starts with `says`
+ * (as the script prints it, before a test runner adds to it), and to exit cleanly. A line of output with one of the
+ * `skipped` texts says a test did not run, so the check is not a pass.
  */
 import fs from 'node:fs/promises';
 import { hasExactly, isName, isObject, MAX_CHECK_MS } from './check-messages.js';

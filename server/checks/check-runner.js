@@ -18,8 +18,6 @@ const NPM = path.join(path.dirname(process.execPath), ...(process.platform === '
 const KEPT_ENV = ['LANG', 'LC_ALL', 'TZ', 'SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 'ProgramData', 'ProgramFiles', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE'];
 const MAX_LOG_BYTES = 64 * 1024 * 1024;
 const TAIL_BYTES = 8 * 1024;
-// How the Test Anything Protocol marks a test that was listed but not run, on a line that otherwise reads as passed.
-const NOT_RUN = /# (skip|todo)\b/i;
 const WATCH_MS = 1000;
 const TELL_MS = 10_000;
 
@@ -34,16 +32,15 @@ async function cleanEnvironment(folder, { npmCache }) {
     GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0' };
 }
 
-/** Everything the steps print: kept whole in `file`, with its hash, its last lines, how many say a test was skipped and which of `awaited` came. */
-async function openLog(file, { skipped, awaited }) {
-  const hash = createHash('sha256'), stream = (await fs.open(file, 'wx', 0o600)).createWriteStream(), found = [], said = new Set();
+/** Everything the steps print: kept whole in `file`, with its hash, its last lines and how many of them say a test was skipped. */
+async function openLog(file, { skipped }) {
+  const hash = createHash('sha256'), stream = (await fs.open(file, 'wx', 0o600)).createWriteStream(), found = [];
   // A full disk fails this check when the log closes; it does not end the server.
   stream.on('error', () => {});
   let bytes = 0, count = 0, tail = Buffer.alloc(0), line = '';
   const scan = text => {
     const lines = (line + text).split('\n');
     line = lines.pop().slice(-4096);
-    for (const each of lines.filter(item => !NOT_RUN.test(item))) for (const text of awaited) if (each.startsWith(text)) said.add(text);
     for (const each of lines.filter(item => skipped.some(mark => item.includes(mark)))) { count += 1; if (found.length < 20) found.push(each.trim().slice(0, 300)); }
   };
   return {
@@ -52,7 +49,7 @@ async function openLog(file, { skipped, awaited }) {
       tail = Buffer.concat([tail, chunk]).subarray(-TAIL_BYTES);
       return bytes <= MAX_LOG_BYTES;
     },
-    skipped: () => ({ count, lines: found }), said: () => [...said],
+    skipped: () => ({ count, lines: found }),
     async close() { scan('\n'); stream.end(); await finished(stream); return { sha256: hash.digest('hex'), bytes, tail: tail.toString('utf8') }; }
   };
 }
@@ -61,10 +58,11 @@ async function openLog(file, { skipped, awaited }) {
 async function readReceipts(folder) {
   const processes = [];
   for (const name of (await fs.readdir(folder)).sort()) {
-    const seen = { script: null, adapters: [], submitted: 0, finished: 0, exit: null };
+    const seen = { script: null, adapters: [], submitted: 0, finished: 0, said: [], exit: null };
     for (const text of (await fs.readFile(path.join(folder, name), 'utf8')).split('\n').filter(item => item.endsWith('}'))) {
-      const { adapter, fallback, backend = null, ...rest } = JSON.parse(text);
+      const { adapter, fallback, backend = null, said, ...rest } = JSON.parse(text);
       Object.assign(seen, rest);
+      if (said) seen.said.push(said);
       const opened = { adapter, backend, fallback };
       if (adapter && !seen.adapters.some(item => JSON.stringify(item) === JSON.stringify(opened))) seen.adapters.push(opened);
     }
@@ -134,7 +132,7 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
   }
   async function runSteps(log) {
     const steps = [];
-    const extra = { REPLOID_GPU_RECEIPTS: receipts, NODE_OPTIONS: `--require ${JSON.stringify(RECEIPT)}` };
+    const extra = { REPLOID_GPU_RECEIPTS: receipts, REPLOID_GPU_SAYS: JSON.stringify(suite.checked.map(({ says }) => says)), NODE_OPTIONS: `--require ${JSON.stringify(RECEIPT)}` };
     for (const [index, step] of suite.steps.entries()) {
       const command = step.join(' '), at = Date.now(), place = { step: index + 1, of: suite.steps.length, command };
       onProgress({ status: 'running', ...place });
@@ -156,13 +154,13 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     onProgress({ status: 'running', step: 0, of: suite.steps.length, command: 'check out' });
     await checkOut();
     await fs.mkdir(path.join(directory, 'logs'), { recursive: true, mode: 0o700 });
-    const log = await openLog(path.join(directory, 'logs', `${id}.log`), { skipped: suite.skipped, awaited: suite.checked.map(({ says }) => says) });
+    const log = await openLog(path.join(directory, 'logs', `${id}.log`), { skipped: suite.skipped });
     let steps, kept;
     try { steps = await runSteps(log); } finally { kept = await log.close(); }
-    const processes = await readReceipts(receipts), skipped = log.skipped(), said = log.said();
-    const verdict = judgeCheck({ steps, skipped: skipped.count, said, processes, gpus: computer.gpus, backend: job.needs.gpu, checked: suite.checked });
+    const processes = await readReceipts(receipts), skipped = log.skipped();
+    const verdict = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend: job.needs.gpu, checked: suite.checked });
     return { status: 'completed', report: { ...verdict, repository: job.repository, source: repository.source, ref: repository.ref, commit: job.commit, suite: job.suite,
-      checked: suite.checked, computer, backend: job.needs.gpu, node: process.version, startedAt, endedAt: Date.now(), steps, processes, said, skipped, log: kept } };
+      checked: suite.checked, computer, backend: job.needs.gpu, node: process.version, startedAt, endedAt: Date.now(), steps, processes, skipped, log: kept } };
   }
   const limit = setTimeout(() => stop.abort(stopped('failed', 'The check reached its time limit')), Math.min(suite.minutes * 60_000, job.deadlineAt - startedAt));
   const ended = (async () => {

@@ -21,8 +21,8 @@ const gpuScript = `import fs from 'node:fs'; import path from 'node:path';
 const [adapter = process.env.TEST_NONE, fallback = 'false', exit = '0'] = process.argv.slice(2);
 const own = { darwin: ${JSON.stringify(APPLE)}, other: ${JSON.stringify(RADEON)} };
 fs.writeFileSync(path.join(process.env.REPLOID_GPU_RECEIPTS, process.pid + '.jsonl'), [{ script: 'gpu.mjs', adapter: own[adapter] ?? own.darwin, fallback: JSON.parse(fallback) },
-  { submitted: 3, finished: 3 }, { exit: Number(exit) }].map(item => JSON.stringify(item) + '\\n').join(''));
-console.log('answers match');`;
+  { submitted: 3, finished: 3 }, { said: 'answers match' }, { exit: Number(exit) }].map(item => JSON.stringify(item) + '\\n').join(''));
+`;
 const slowScript = `import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
 const child = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'], { stdio: 'inherit' });
 fs.writeFileSync(path.join(process.env.REPLOID_GPU_RECEIPTS, process.pid + '.jsonl'), JSON.stringify({ script: 'slow.mjs', adapter: ${JSON.stringify(APPLE)}, fallback: false }) + '\\n' + JSON.stringify({ submitted: 9, finished: 4 }) + '\\n');
@@ -116,7 +116,7 @@ describe('checks of one commit on paired computers', () => {
     expect(await outcome('other')).toMatchObject({ code: 1, outcome: 'unverified' });
     expect(await outcome('software')).toMatchObject({ code: 1, outcome: 'unverified' });
     expect(await outcome('unknown')).toMatchObject({ code: 1, outcome: 'unverified' });
-    expect(await outcome('silent')).toMatchObject({ code: 1, outcome: 'unverified', reasons: ['gpu.mjs was not seen to finish 3 pieces of work on the physical GPU and exit cleanly', 'gpu.mjs did not report: answers match'] });
+    expect(await outcome('silent')).toMatchObject({ code: 1, outcome: 'unverified', reasons: ['gpu.mjs was not seen to finish 3 pieces of work on the physical GPU and exit cleanly'] });
     expect(await outcome('skips')).toMatchObject({ code: 1, outcome: 'unverified', reasons: ['1 lines of output report a skipped test'] });
     expect(await outcome('broken')).toMatchObject({ code: 1, outcome: 'failed', reasons: ['node -e process.exit(3) ended with 3'] });
     const plain = await run('plain').ended, { file } = plain.lines.at(-1);
