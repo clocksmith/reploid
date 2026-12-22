@@ -20,7 +20,8 @@ const SCHEMA = 'reploid.check-suites/v1';
 const REF = /^refs\/heads\/[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$/;
 const need = (value, message) => { if (!value) throw new Error(`Suites file: ${message}`); };
 const isText = value => typeof value === 'string' && value.length > 0;
-const isChecked = value => hasExactly(value, ['script', 'says', 'work']) && isText(value.script) && isText(value.says) && value.says === value.says.trim()
+/** Whether `value` names one script that checks a GPU answer: { script, says, work }, with more work than starting a GPU takes. */
+export const isChecked = value => hasExactly(value, ['script', 'says', 'work']) && isText(value.script) && isText(value.says) && value.says === value.says.trim()
   && Number.isSafeInteger(value.work) && value.work > 1;
 const areTexts = value => Array.isArray(value) && value.every(isText);
 

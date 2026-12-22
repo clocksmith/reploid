@@ -6,8 +6,23 @@
  */
 import { checkedRun, ENDED, hasExactly, isObject, requireCheck, signCheck, verifyCheck } from './check-messages.js';
 import { judgeCheck } from './check-verdict.js';
+import { isChecked } from './suites.js';
 
 const same = ({ repository, commit, suite }) => JSON.stringify([repository, commit, suite]);
+
+const isText = value => typeof value === 'string' && value !== '';
+const isCount = value => Number.isSafeInteger(value) && value >= 0;
+const areObjects = value => Array.isArray(value) && value.every(isObject);
+const isProcess = ({ adapters, submitted, finished }) => areObjects(adapters) && adapters.every(({ adapter }) => isObject(adapter)) && isCount(submitted) && isCount(finished) && finished <= submitted;
+
+/** Throws unless `report` holds everything a verdict rests on: a report that leaves some out must not read as one with nothing wrong. */
+function requireEvidence({ steps, skipped, said, processes, computer, backend, checked }) {
+  requireCheck(areObjects(steps) && steps.length > 0 && steps.every(({ command, ended }) => isText(command) && (Number.isSafeInteger(ended) || isText(ended))), 'an ending does not say how its commands ended');
+  requireCheck(isCount(skipped?.count), 'an ending does not count its skipped tests');
+  requireCheck(Array.isArray(said) && said.every(isText) && areObjects(processes) && processes.every(isProcess), 'an ending does not say what its processes did');
+  requireCheck(areObjects(computer?.gpus) && computer.gpus.every(({ backend: name, adapters }) => isText(name) && areObjects(adapters)), 'an ending does not say which GPUs its computer has');
+  requireCheck(Array.isArray(checked) && checked.every(isChecked) && (backend === null || checked.length > 0), 'an ending does not name the scripts that check its GPU answers');
+}
 
 /** What the evidence in `ending` shows for its own `job`: { passed, reasons }. */
 async function judged(job, ending) {
@@ -17,6 +32,7 @@ async function judged(job, ending) {
   if (progress.status !== 'completed') return { passed: false, reasons: [progress.reason ?? progress.status] };
   requireCheck(isObject(report), 'a completed check has a report');
   requireCheck(same(report) === same(job.body) && report.backend === gpu && (os === null || report.computer?.os === os), 'an ending describes another check');
+  requireEvidence(report);
   const { steps, skipped, said, processes, computer, backend, checked } = report;
   const { outcome, reasons } = judgeCheck({ steps, skipped: skipped.count, said, processes, gpus: computer.gpus, backend, checked });
   requireCheck(outcome === report.outcome, `an ending claims ${report.outcome} where its evidence shows ${outcome}`);

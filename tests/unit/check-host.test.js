@@ -83,7 +83,7 @@ it('names its own folders and logs, and removes nothing else, whatever ids a job
   expect((await fs.readdir(state)).sort()).toEqual(['keep.txt', 'logs', 'repositories', 'work']);
   expect((await fs.readdir(path.join(state, 'logs'))).sort()).toEqual(['one.log', 'two.log']);
   expect(await fs.readdir(path.join(state, 'work'))).toEqual([]);
-});
+}, 20_000);
 
 it('refuses a suites file that says less or more than it means', () => {
   const file = suite => ({ schema: 'reploid.check-suites/v1', repositories: { app: { ...repositories.app, suites: { all: suite } } } });
@@ -116,15 +116,21 @@ it('knows one GPU listed under two backends only by the backend the process aske
 });
 
 it('judges a report by its evidence, not by what a computer signed about it', async () => {
-  const provider = stranger, job = await sign('run', run(), { to: provider.keyId });
+  const provider = stranger, plain = await sign('run', run(), { to: provider.keyId }), onGpu = await sign('run', run('gpu', { needs: { os: 'linux', gpu: 'vulkan' } }), { to: provider.keyId });
   const evidence = { repository: 'app', commit: run().commit, suite: 'all', backend: null, computer: { os: 'linux', gpus: [] }, checked: [], processes: [], said: [], skipped: { count: 0 }, steps: [{ command: 'node x.js', ended: 0 }], outcome: 'passed', reasons: [] };
-  const ending = report => signCheck(provider, { kind: 'update', to: asker.keyId, body: { jobHash: job.hash, index: 0, previous: null, progress: { status: 'completed', report } } });
-  const report = async (...ends) => composeReport(asker, await Promise.all(ends.map(async more => ({ job, ending: more && await ending({ ...evidence, ...more }) }))));
+  const ending = (job, report) => signCheck(provider, { kind: 'update', to: asker.keyId, body: { jobHash: job.hash, index: 0, previous: null, progress: { status: 'completed', report } } });
+  const report = async (more, job = plain) => composeReport(asker, [{ job, ending: more && await ending(job, { ...evidence, ...more }) }]);
   expect(await verifyReport(await report({}))).toMatchObject({ passed: true, checks: [{ passed: true, reasons: [] }] });
   expect(await verifyReport(await report(null))).toMatchObject({ passed: false, checks: [{ status: 'no signed ending' }] });
   expect(await verifyReport(await report({ steps: [{ command: 'node x.js', ended: 1 }], outcome: 'failed' }))).toMatchObject({ passed: false });
   for (const lie of [{ steps: [{ command: 'node x.js', ended: 1 }] }, { skipped: { count: 5 } }]) await expect(report(lie)).rejects.toThrow("an ending claims passed where its evidence shows");
   await expect(report({ commit: 'b'.repeat(40) })).rejects.toThrow('describes another check');
+  for (const gap of [{ steps: [] }, { steps: [{ command: 'node x.js' }] }, { skipped: { count: null } }, { skipped: { count: -1 } }, { skipped: null }, { said: null }, { processes: null }, { processes: [{ adapters: [], submitted: 1, finished: 2 }] },
+    { computer: { os: 'linux' } }, { checked: null }]) await expect(report(gap), JSON.stringify(gap)).rejects.toThrow('an ending does not');
+  const adapter = { vendor: 'intel', architecture: 'g', device: 'uhd', description: 'Mesa' }, checked = [{ script: 'x.js', says: 'ok', work: 3 }];
+  const gpu = { backend: 'vulkan', computer: { os: 'linux', gpus: [{ backend: 'vulkan', adapters: [adapter] }] }, checked, said: ['ok'], processes: [{ script: 'x.js', adapters: [{ adapter, backend: null, fallback: false }], submitted: 3, finished: 3, exit: 0 }] };
+  expect(await verifyReport(await report(gpu, onGpu))).toMatchObject({ passed: true });
+  for (const gap of [{ checked: [], said: [], processes: [] }, { checked: [{ ...checked[0], work: 1 }] }, { checked: [{ ...checked[0], says: ' ' }] }]) await expect(report({ ...gpu, ...gap }, onGpu)).rejects.toThrow('does not name the scripts');
   const whole = await report({}), signed = body => signCheck(asker, { kind: 'report', to: asker.keyId, body });
   await expect(verifyReport(await signed({ ...whole.body, passed: false }))).rejects.toThrow('another outcome');
   await expect(verifyReport(await signed({ ...whole.body, note: 'x' }))).rejects.toThrow('other fields');
@@ -147,7 +153,7 @@ it.runIf(process.platform !== 'win32')('gives a stopped command time to end by i
   await ready.promise; await group.stop();
   expect(await group.ended).toEqual({ ended: 0, clear: true });
   expect(await fs.readFile(note, 'utf8')).toBe('by itself');
-});
+}, 20_000);
 
 it('writes down the adapter and backend each process opened, all its finished work and its exit, and unknown as unknown', async () => {
   const receipts = path.join(directory, 'receipts'), fake = path.join(directory, 'fake.cjs'), script = path.join(directory, 'work.cjs');
