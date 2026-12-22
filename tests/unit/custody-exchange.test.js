@@ -67,7 +67,7 @@ it('checks an announced inventory once, not on every state read, and a new annou
     const [first] = a.getState().offers;
     expect(a.getState().offers[0]).toBe(first);
     // Shared between reads, so no reader can change what the next one sees.
-    expect([first, first.scope, first.scope.files, first.scope.files[0]].every(Object.isFrozen)).toBe(true);
+    expect([first, first.scope, ...Object.values(first.scope), ...first.scope.files].every(Object.isFrozen)).toBe(true);
     b.offer([f.file, { ...f.file, path: 'second.bin', hash: 'a'.repeat(64) }]);
     await vi.waitFor(() => expect(a.getState().offers[0].scope.files).toHaveLength(2));
     expect(first.scope.files).toHaveLength(1);

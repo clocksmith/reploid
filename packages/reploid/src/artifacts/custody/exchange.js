@@ -48,7 +48,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     if (!offerRecords.has(artifacts)) {
       let record = null;
       try { record = weightSupplyOfferFromInventory(artifacts, { connectionId: peer }); } catch { /* A malformed inventory offers nothing. */ }
-      if (record) for (const part of [...record.scope.files, record.scope.files, record.scope, record]) Object.freeze(part);
+      if (record) for (const part of [...record.scope.files, ...Object.values(record.scope), record.scope, record]) Object.freeze(part);
       offerRecords.set(artifacts, record);
     }
     return offerRecords.get(artifacts);
