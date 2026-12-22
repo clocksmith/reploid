@@ -193,3 +193,16 @@ before), requester then provider in 7.8 to 8.1 s (12.4 s), requester only at
 19.8 s and cancel on resume at 19.7 to 19.8 s, the held run. Still open: signaling with no room at all, a real
 fleet with both clouds and the public internet blocked, and Gate 1's
 strict isolation.
+
+**The runnable entry, 2026-12-21.** Until now both sides existed only behind
+the test fixture. [`reploid jobs`](native-participant.md#signed-jobs-between-paired-computers)
+([command](../server/jobs/jobs-command.js), [composition](../server/jobs/paired-computers.js))
+is the shipped one: a provider with its own room, a list of the requesters it
+answers and a drain on stop, and a requester that pairs, submits, reads and
+cancels. [Tests](../tests/integration/paired-jobs-cli.test.js) run it between
+processes on one computer with the synthetic session: a requester killed
+mid-job, a provider killed mid-job, a cancellation and a drain, one provider
+run per job. The provider's room no longer needs Express or the coordinator, so
+the npm package can carry it. Not shown: this command across two computers, a
+real model on a GPU, or any chat model, none of which has a signed binding. The
+one model that has, ESM-2 35M, is accepted only against a known answer.

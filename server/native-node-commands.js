@@ -13,6 +13,7 @@ import { ASK_DEFAULT_TIMEOUT_MS, ASK_MAX_TIMEOUT_MS, ASK_MIN_TIMEOUT_MS, askExec
 import { PEERS_MAX_WAIT_MS, PEERS_MIN_WAIT_MS, PEERS_WAIT_MS } from './native-node-peers.js';
 import { HISTORY_DEFAULT_DAYS, HISTORY_DEFAULT_LIMIT, HISTORY_MAX_DAYS, HISTORY_MAX_LIMIT } from './native-node-history.js';
 import { upgradeHelp } from './native-upgrade.js';
+import { JOBS_FLAGS, JOBS_SUBCOMMANDS, jobsHelp } from './jobs/jobs-help.js';
 
 const commands = {
   ask: 'Send one prompt to a ready mesh provider',
@@ -26,6 +27,7 @@ const commands = {
   doctor: 'Check this computer and signaling',
   completion: 'Print tab completion for Bash, Zsh or Fish',
   join: 'Pair this computer with your replo.id account by code',
+  jobs: 'Run signed jobs on a computer you paired with, without replo.id',
   upgrade: 'Stage and switch a managed native service to a verified release',
 };
 export const shortNames = {
@@ -116,6 +118,7 @@ In Zsh, initialize compinit first. For Bash:
 For Fish: npx reploid completion fish | source`,
   options: participantHelp,
   upgrade: upgradeHelp,
+  jobs: jobsHelp,
 };
 
 function modelList() {
@@ -210,6 +213,8 @@ function completionText(rest) {
       askFlags: [...askOptions, ...Object.keys(askExecutionOptions)].map(k => '--' + k).concat('--help'),
       doctorFlags: [...doctorOptions.map(k => '--' + k), '--help'],
       peersFlags: [...peersOptions, ...Object.keys(peersOwnOptions)].map(k => '--' + k).concat('--help'),
+      jobsCommands: JOBS_SUBCOMMANDS,
+      jobsFlags: [...JOBS_FLAGS, '--help'],
       historyFlags: [...Object.keys(historyOwnOptions).map(k => '--' + k), '--help'],
       commands: commandNames,
       models: modelNames(catalog),
@@ -237,6 +242,7 @@ export function nativeCommand(argv) {
   if (command === 'completion') return completionText(rest);
   if (command === 'join') return { join: rest };
   if (command === 'upgrade') return { upgrade: rest };
+  if (command === 'jobs') return { jobs: rest };
   if (command === 'history') return parseHistoryCommand(rest);
   if (command === 'doctor') {
     const { values } = parseArgs({ args: rest, options: subset(doctorOptions) });

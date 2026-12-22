@@ -213,6 +213,44 @@ repeat `--supply-to <computer-id>` for the permitted signing identities. Invento
 the room. The supplier verifies the requester's current connection before reserving upload bytes.
 Stop the sharing process with SIGTERM; its lifetime budget is kept in the cache directory.
 
+## Signed jobs between paired computers
+
+`reploid jobs` runs signed jobs on another computer you own or trust, with no
+coordinator, account or hosted service. Both computers must reach each other on
+one LAN or overlay network: connections use their own addresses, with no STUN or
+TURN server.
+
+```sh
+npx reploid jobs id                                          # asking computer: print its requester ID
+npx reploid jobs provide --allow REQUESTER_ID --host ADDRESS # providing computer: answer it, print a link
+npx reploid jobs pair LINK                                   # asking computer: save the provider
+npx reploid jobs submit --input job.json --public-input      # send one job and wait for its ending
+npx reploid jobs read [JOB_ID] [--wait]                      # stored jobs, or reconnect and wait for one
+npx reploid jobs cancel JOB_ID
+```
+
+`job.json` holds `{"input": {...}, "options": {...}}`. The providing computer
+can read the input; `--public-input` says you accept that. Results are JSON
+lines on standard output. The exit code is 0 when the job ended as asked, 1 when
+it did not, 2 for a wrong command and 130 when interrupted.
+
+- The provider serves its own peer room at the saved address and answers only
+  the requester IDs it was given. Anyone who can reach that address can post to
+  the room; every message that matters is checked by its signature.
+- A job stays on disk, signed. After Ctrl+C or a crash, `read --wait` or
+  `cancel` takes it up again, and the provider does not run it twice. One
+  command at a time can hold these jobs.
+- On the provider, the first Ctrl+C finishes the running job and starts no
+  other; a second stops at once. A provider stopped mid-job answers from its
+  journal when it returns: that job ends as failed.
+- State is in `~/.reploid/jobs` (`--state` moves it), readable only by you.
+
+Only models with a signed binding can run this way. Today that is one
+protein-sequence model, ESM-2 35M; no chat model has one. Its results are
+accepted only by comparison with a known answer, so `job.json` also needs
+`"reference"` and `"comparison"`. The command is tested between processes with a
+synthetic model; it has not yet run a real model on a GPU.
+
 ## Managed upgrades
 
 For a Linux whole-model service, give the service a private directory (mode

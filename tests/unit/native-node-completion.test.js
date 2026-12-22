@@ -95,3 +95,13 @@ check reploid serve --
   expect(sections.PEERS).toContain('--room-token');
   expect(sections.SERVE).not.toContain('--plan');
 });
+
+it('completes the jobs subcommands and their flags, and prints their help without running one', () => {
+  expect(nativeCommand(['help', 'jobs']).text).toContain('provide --allow REQUESTER_ID');
+  expect(nativeCommand(['jobs', '--help'])).toEqual(nativeCommand(['help', 'jobs']));
+  expect(nativeCommand(['jobs', 'read', 'job-1'])).toEqual({ jobs: ['read', 'job-1'] });
+  const complete = (...words) => spawnSync('bash', ['--noprofile', '--norc'], { encoding: 'utf8', input: `${nativeCommand(['completion', 'bash']).text}
+COMP_WORDS=(${words.map(word => `"${word}"`).join(' ')}); COMP_CWORD=${words.length - 1}; _reploid_complete; printf '%s\\n' "\${COMPREPLY[@]}"` }).stdout.trim().split('\n');
+  expect(complete('reploid', 'jobs', 'p').sort()).toEqual(['pair', 'provide']);
+  expect(complete('reploid', 'jobs', 'submit', '--p').sort()).toEqual(['--port', '--provider', '--public-input']);
+});

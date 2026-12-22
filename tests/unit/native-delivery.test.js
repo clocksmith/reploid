@@ -32,6 +32,11 @@ it('delivers the same native source and all catalog metadata outside the checkou
   expect(files.filter(name => name.startsWith('apps/'))).toEqual([]);
   expect(files).toContain('server/native-canonical-epochs.js');
   expect(files).toContain('server/fleet/native-host.js');
+  // Paired jobs ship whole, their own peer room included, without the coordinator or the Express it runs on.
+  expect(files).toContain('server/jobs/jobs-command.js');
+  expect(files).toContain('server/pool/direct-room.js');
+  expect(files.filter(name => /^server\/pool\/(routes|store|scheduler)\.js$/.test(name))).toEqual([]);
+  expect(files.filter(name => name.endsWith('.js') && /from 'express'/.test(contents.get(name)))).toEqual([]);
   expect(files).toContain('server/fleet/service.js');
   expect(files).toContain('README.md');
   expect(files).toContain('LICENSE');

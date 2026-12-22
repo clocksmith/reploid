@@ -106,6 +106,11 @@ async function runUtilityCommand(command) {
     catch (error) { console.error('reploid: ' + error.message); process.exitCode = 1; }
     return true;
   }
+  if (command.jobs) {
+    const { runJobsCommand } = await import('./jobs/jobs-command.js');
+    process.exitCode = await runJobsCommand(command.jobs);
+    return true;
+  }
   if (command.upgrade) {
     const { runUpgrade } = await import('./native-upgrade.js');
     console.log(JSON.stringify(await runUpgrade(command.upgrade)));

@@ -18,7 +18,8 @@ import { PACK_UPDATE_SCHEMA, PACK_CANCEL_SCHEMA, requirePackJob, packJobBytes, c
   verifyPackPeerMessage, signPackPeerMessage } from '../../shared/pool/peer-pack-job.js';
 import { createPackRequesterFactory, createPackEpisodeVerifier } from '../../packages/reploid/src/mesh/jobs/index.js';
 
-const REQUEST_FIELDS = ['advert', 'model', 'input', 'options', 'limits', 'consent', 'comparisonPolicy', 'reference', 'resources', 'adapterSet'];
+// `acceptanceMode` is the shared policy's (operation-acceptance.js): `reference` unless named, `execution` where that policy allows it.
+const REQUEST_FIELDS = ['advert', 'model', 'input', 'options', 'limits', 'consent', 'acceptanceMode', 'comparisonPolicy', 'reference', 'resources', 'adapterSet'];
 const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 const filled = value => isObject(value) && Object.keys(value).length > 0;
 /** A request this server will not sign is the caller's mistake: 400, with the check that refused it. */

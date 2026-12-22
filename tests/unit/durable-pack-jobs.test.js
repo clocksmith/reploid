@@ -118,6 +118,21 @@ describe('durable signed Pack jobs on a Node server', () => {
     await expect(host.read('caller-2', { jobId: submitted.jobId })).rejects.toMatchObject({ status: 404 });
   });
 
+  it('keeps a job accepted on execution alone, with no reference answer, only where the policy allows it', async () => {
+    const { request, server } = await setup();
+    const { host } = server();
+    const open = { ...request, acceptanceMode: 'execution', comparisonPolicy: null, reference: null };
+    const { jobId } = await host.submit('caller-1', { requestId: 'r1', request: open });
+    await until(async () => (await host.read('caller-1', { jobId })).state === 'completed', 'completion');
+    expect((await host.read('caller-1', { jobId })).result.assessment).toMatchObject({ accepted: true, claim: 'execution-identity-only' });
+    // Without the mode the policy's default asks for a reference; numeric operations always do.
+    const { acceptanceMode, ...unnamed } = open;
+    await expect(host.submit('caller-1', { requestId: 'r2', request: unnamed })).rejects.toMatchObject({ status: 400, message: expect.stringContaining('reference comparison required') });
+    const numeric = await setup('encodeSequence');
+    await expect(numeric.server().host.submit('caller-1', { requestId: 'r3', request: { ...numeric.request, acceptanceMode: 'execution',
+      comparisonPolicy: null, reference: null } })).rejects.toMatchObject({ status: 400, message: expect.stringContaining('not allowed') });
+  });
+
   it('resumes after the server restarts between updates: the same signed job, the kept update replayed, one execution', async () => {
     const { f, request, store, server } = await setup();
     const gate = holdAfterFirst(f);
