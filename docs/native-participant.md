@@ -239,6 +239,9 @@ it did not, 2 for a wrong command and 130 when interrupted.
 - The job and its result travel encrypted. The messages before them do not: someone
   on that network can read which computers these are, their local addresses, the
   model offered and how busy the provider is.
+- A provider is connected to one requester at a time. Another waits up to 15 seconds
+  for its turn, then its job ends as failed. A connection on which nothing runs or was
+  said for 5 seconds gives way, so a requester that was killed does not keep others out.
 - A job stays on disk, signed. After Ctrl+C or a crash, `read --wait` or
   `cancel` takes it up again, and the provider does not run it twice. One
   command at a time can hold these jobs.

@@ -2,7 +2,8 @@
 // What each side of a direct connection between paired computers refuses (server/jobs/direct-messages.js), and that it
 // refuses before a WebRTC connection exists: every connection either side creates is counted. The working path, between
 // processes, is in tests/integration/paired-jobs-cli.test.js and paired-no-room.test.js.
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import net from 'node:net';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import wrtc from '@roamhq/wrtc';
 import config from '../../shared/pool/pool-config.json' with { type: 'json' };
 import { createPairedConnector, openDirectChannel } from '../../server/jobs/direct-connect.js';
@@ -38,15 +39,15 @@ beforeEach(async () => { offer = await wholeOffer(); });
 afterEach(async () => { for (const close of closers.splice(0).reverse()) await close(); });
 
 describe('a provider that answers one named computer', () => {
-  let identity, provider, count;
+  let identity, provider, count, running;
   const start = async (port = 0) => {
     const { count: made, RTCPeerConnectionImpl } = counted();
     count = made;
-    provider = createDirectProvider({ host: '127.0.0.1', port, identity, models: [f.model], executor: f.executor, journal: { close() {} }, RTCPeerConnectionImpl,
+    provider = createDirectProvider({ host: '127.0.0.1', port, identity, models: [f.model], executor: { ...f.executor, getState: () => ({ ...f.executor.getState(), active: running }) }, journal: { close() {} }, RTCPeerConnectionImpl,
       observeCapabilities: () => operationCapabilities(f.model), authorize: () => true, admitRequester: id => id === asker.keyId });
     await provider.start();
   };
-  beforeEach(async () => { identity = await packPeerIdentity(); await start(); closers.push(() => provider.close()); });
+  beforeEach(async () => { running = false; identity = await packPeerIdentity(); await start(); closers.push(() => provider.close()); });
 
   const post = async (message, headers = { 'Content-Type': 'application/json' }, address = provider.address) => {
     const response = await fetch(address, { method: 'POST', headers, body: typeof message === 'string' ? message : JSON.stringify(message) });
@@ -118,6 +119,48 @@ describe('a provider that answers one named computer', () => {
     expect((await post(await connect())).status).toBe(200);
     expect(count.connections).toBe(2);
     expect(provider.getState().connections).toBe(1);
+  });
+
+  it('lets a quiet connection give way to another job, but not one whose job runs', async () => {
+    expect((await post(await connect())).status).toBe(200);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(Date.now() + 4000);
+      expect(await post(await connect({ assignmentId: 'job-2' }))).toMatchObject({ status: 409 });
+      vi.setSystemTime(Date.now() + 2000);
+      const waiting = await connect({ assignmentId: 'job-2' });
+      running = true;
+      expect(await post(waiting)).toMatchObject({ status: 409, body: { error: 'it is connected for another job' } });
+      expect(count.connections).toBe(1);
+      running = false;
+      expect((await post(await connect({ assignmentId: 'job-2' }))).status).toBe(200);
+      expect(count.connections).toBe(2);
+      expect(provider.getState().connections).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('keeps no connection for an asker that hung up', async () => {
+    const body = JSON.stringify(await connect()), { port } = provider;
+    await new Promise((resolve, reject) => {
+      const socket = net.connect(port, '127.0.0.1', () => socket.end(`POST /jobs HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`, () => socket.destroy()));
+      socket.on('close', resolve).on('error', reject);
+    });
+    await vi.waitFor(async () => expect((await post(await connect({ assignmentId: 'job-2' }))).status).toBe(200), { timeout: 2000, interval: 50 });
+  });
+
+  it('gives one address no more than its share of the open connections', async () => {
+    const sockets = [], opened = () => new Promise((resolve, reject) => {
+      const socket = net.connect(provider.port, '127.0.0.1', () => resolve(socket));
+      socket.on('error', reject); sockets.push(socket);
+    });
+    try {
+      for (let held = 0; held < 16; held += 1) await opened();
+      const over = await opened();
+      await new Promise(resolve => over.on('close', resolve).resume());
+      expect(sockets.filter(socket => !socket.destroyed)).toHaveLength(16);
+      sockets[0].destroy();
+      await vi.waitFor(async () => expect((await post(await signAdvertRequest(asker, identity.keyId))).status).toBe(200), { timeout: 2000 });
+    } finally { for (const socket of sockets) socket.destroy(); }
   });
 
   it('takes no request captured before it restarted, used or not', async () => {

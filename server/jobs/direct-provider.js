@@ -3,7 +3,8 @@
  * owner named this provider's signed advert, and takes one signed WebRTC offer at a time from them. A question is
  * checked in this order, and nothing is kept or opened before all of it passed: its size and form, its sender's place
  * among the named, its signature, recipient, age and life, its offer, that it was never used, that it names an advert
- * this process gave out, and that no other job is connected.
+ * this process gave out, and that no other job is connected. A connection on which nothing runs or was said for a while,
+ * as one whose requester was killed, gives way to the next request.
  */
 import config from '../../shared/pool/pool-config.json' with { type: 'json' };
 import { createPackPeerProvider } from '../../shared/pool/peer-pack-provider.js';
@@ -14,6 +15,8 @@ import { refusal, serveQuestions } from './signed-http.js';
 const { operationNetwork: network, peerJobs: policy } = config;
 export const DIRECT_JOBS_PATH = '/jobs';
 const MAX_ADVERTS = 64;
+// WebRTC notices a killed requester only after longer than another one waits to connect (network.connectionMs).
+const QUIET_MS = 5000;
 /** Adds `hash` to `map` until `expiresAt`, dropping what has expired. */
 const keep = (map, hash, expiresAt) => {
   for (const [known, until] of map) if (until <= Date.now()) map.delete(known);
@@ -36,6 +39,7 @@ export function createDirectProvider({ host, port, identity, models, journal, ob
     onDisconnect(fn) { disconnected.add(fn); return () => disconnected.delete(fn); },
     async send(message) {
       if (!current?.channel.bus || current.requesterId !== message.toPeerId) throw new Error('requester disconnected');
+      current.heardAt = Date.now();
       await current.channel.bus.send(message);
     }
   };
@@ -65,26 +69,40 @@ export function createDirectProvider({ host, port, identity, models, journal, ob
     const channel = openDirectChannel({ offer, exchange: answered.resolve, RTCPeerConnectionImpl: NativePeerConnection, install(opened) {
       clearTimeout(timer);
       // A connection carries its own requester's messages and no other's.
-      opened.subscribe(message => { if (message?.fromPeerId === requesterId) for (const fn of listeners) fn(message); });
+      opened.subscribe(message => {
+        if (message?.fromPeerId !== requesterId) return;
+        connection.heardAt = Date.now();
+        for (const fn of listeners) fn(message);
+      });
       opened.onDisconnect(close);
     } });
-    const connection = current = { requesterId, assignmentId, channel, close };
+    const connection = current = { requesterId, assignmentId, channel, close, heardAt: Date.now() };
     channel.open().catch(error => { answered.reject(refusal(400, 'the offer could not be used')); if (!ended) onError(error); close(); });
     gone.addEventListener('abort', close, { once: true });
     try { return await answered.promise; } finally { gone.removeEventListener('abort', close); }
+  };
+
+  /** Nothing runs or waits on the current connection, and neither side said anything on it for a while. */
+  const quiet = () => {
+    const { active, queued } = provider.getState();
+    return !active && queued === 0 && Date.now() - current.heardAt >= QUIET_MS;
   };
 
   const answer = async (message, { gone }) => {
     const { request, connects } = await readRequest(message, { identity, admits: admitRequester });
     if (closed) throw refusal(503, 'this computer is stopping');
     if (!connects) return advertise();
+    if (gone.aborted) throw refusal(409, 'the asker hung up');
     // Nothing waits from here until the connection is this request's, so of two copies one is refused.
     const { advertHash, assignmentId } = request.body;
     if (used.has(request.messageHash)) throw refusal(403, 'this request was used before');
+    // Its used hash may be dropped from now on, so one that ran out while it was checked is refused too.
+    if (Date.parse(request.expiresAt) <= Date.now()) throw refusal(400, 'peer message expired');
     keep(used, request.messageHash, request.expiresAt);
     if (!(adverts.get(advertHash) > Date.now())) throw refusal(409, 'the advert it names is not a current one of this computer');
     // The requester connecting again for the same job replaces its connection: the earlier one is dead on its side.
-    if (current && (current.requesterId !== request.fromPeerId || current.assignmentId !== assignmentId)) throw refusal(409, 'this computer is connected for another job');
+    const again = current?.requesterId === request.fromPeerId && current.assignmentId === assignmentId;
+    if (current && !again && !quiet()) throw refusal(409, 'it is connected for another job');
     current?.close();
     return signAnswer(identity, request, await accept(request, gone));
   };

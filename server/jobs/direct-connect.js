@@ -81,7 +81,8 @@ async function persist(turn, signal) {
     catch (error) {
       signal?.throwIfAborted();
       if (isFinal(error)) throw error;
-      if (limit.aborted) throw new Error(`Other computer did not answer: ${(last ?? error).cause?.code ?? (last ?? error).message}`, { cause: last ?? error });
+      const cause = last ?? error;
+      if (limit.aborted) throw new Error(`Other computer ${cause.status ? 'refused' : 'did not answer'}: ${cause.cause?.code ?? cause.message}`, { cause });
       last = error;
     }
     await delay(RETRY_MS, undefined, { signal: either }).catch(() => { /* stopped or out of time: the next turn says so */ });

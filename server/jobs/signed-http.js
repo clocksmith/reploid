@@ -12,6 +12,8 @@ import http from 'node:http';
 const MAX_QUESTION_BYTES = 64 * 1024;
 const MAX_ANSWER_BYTES = 32 * 1024 * 1024;
 const MAX_CONNECTIONS = 64;
+// So one computer that only holds connections open does not keep the others out.
+const MAX_CONNECTIONS_PER_ADDRESS = 16;
 // How long a question may take to arrive; an answer may wait longer.
 const ARRIVE_MS = 10_000;
 const ASK_MS = 30_000;
@@ -28,6 +30,17 @@ async function readJson(chunks, limit) {
     kept.push(chunk);
   }
   try { return JSON.parse(Buffer.concat(kept).toString('utf8')); } catch { throw refusal(400, 'the message is not JSON'); }
+}
+
+/** Closes a connection of `server` from an address that already holds its share. */
+function shareConnections(server) {
+  const held = new Map();
+  server.on('connection', socket => {
+    const from = socket.remoteAddress, count = (held.get(from) ?? 0) + 1;
+    held.set(from, count);
+    socket.once('close', () => { if (held.get(from) > 1) held.set(from, held.get(from) - 1); else held.delete(from); });
+    if (count > MAX_CONNECTIONS_PER_ADDRESS) socket.destroy();
+  });
 }
 
 /**
@@ -56,6 +69,7 @@ export async function serveQuestions({ host, port, path, answer, onError = () =>
     response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(value));
   });
   server.maxConnections = MAX_CONNECTIONS;
+  shareConnections(server);
   await new Promise((resolve, reject) => { server.once('error', reject).listen(port, host, resolve); });
   const bound = server.address().port;
   return {
