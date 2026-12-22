@@ -32,9 +32,9 @@ it('delivers the same native source and all catalog metadata outside the checkou
   expect(files.filter(name => name.startsWith('apps/'))).toEqual([]);
   expect(files).toContain('server/native-canonical-epochs.js');
   expect(files).toContain('server/fleet/native-host.js');
-  // Paired jobs ship whole, their own peer room included, without the coordinator or the Express it runs on.
+  // Paired jobs ship whole, without the coordinator, a room relay or the Express they run on.
   expect(files).toContain('server/jobs/jobs-command.js');
-  expect(files).toContain('server/pool/direct-room.js');
+  expect(files).toContain('server/jobs/direct-provider.js');
   // Started or preloaded by path, so no import brings them.
   for (const name of ['group-guard.js', 'gpu-receipt.cjs', 'gpu-probe.js']) expect(files).toContain(`server/checks/${name}`);
   expect(files.filter(name => /^server\/pool\/(routes|store|scheduler)\.js$/.test(name))).toEqual([]);

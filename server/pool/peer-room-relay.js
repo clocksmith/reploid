@@ -1,6 +1,6 @@
 /**
- * @fileoverview A peer room's relay routes with this deployment's limits: what the coordinator (routes.js), the hosted
- * room objects (server/cloudflare/api) and the relay a computer serves itself (direct-room.js) all register.
+ * @fileoverview A peer room's relay routes with this deployment's limits: what the coordinator (routes.js) and the hosted
+ * room objects (server/cloudflare/api) both register.
  */
 import { POOL_CONFIG } from './config.js';
 import { hashJson } from './hash.js';

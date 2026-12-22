@@ -228,10 +228,17 @@ can read the input; `--public-input` says you accept that. Results are JSON
 lines on standard output. The exit code is 0 when the job ended as asked, 1 when
 it did not, 2 for a wrong command and 130 when interrupted.
 
-- The provider serves its own peer room at the saved address and answers only
-  the requester IDs it was given: any other gets no connection. Anyone who can
-  reach that address can post to the room; every message that matters is checked
-  by its signature.
+- No room, relay or other computer is involved. The provider answers at one saved
+  address, such as `http://ADDRESS:PORT/jobs`, and only the requester IDs it was
+  given: any other is refused before a connection is opened, `pair` included.
+- To connect, the asking computer gets the provider's signed description of itself,
+  then sends one signed offer and gets one signed answer. Offer and answer are each
+  for the other computer alone, work once and for about 20 seconds, and cover the
+  certificate that the connection must then show. Someone else on the network cannot
+  take part in the job, send it to another computer or repeat it later.
+- The job and its result travel encrypted. The messages before them do not: someone
+  on that network can read which computers these are, their local addresses, the
+  model offered and how busy the provider is.
 - A job stays on disk, signed. After Ctrl+C or a crash, `read --wait` or
   `cancel` takes it up again, and the provider does not run it twice. One
   command at a time can hold these jobs.

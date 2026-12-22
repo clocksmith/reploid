@@ -1,15 +1,16 @@
 /**
- * Saved contacts: where each provider this server has paired with can be reached when no coordinator is running. A
- * contact names the provider by its key id and gives the relay base and room where it signals; the address is only
- * a hint, since every advert and acceptance there must still be signed by that key. Kept in one JSON file (0600),
- * replaced whole with a rename so a crash leaves the old file or the new one. A change is visible only once it is on
- * disk: one that fails to write leaves the earlier contacts in place, and the next change can still be made.
+ * Saved contacts: where each computer this server has paired with answers, with no coordinator and no room. A contact
+ * is the computer's key id and its one address, such as http://192.0.2.7:8791/jobs; the address is only a hint, since
+ * everything answered there must be signed by that key. The link a computer prints is its contact as one word. Kept in
+ * one JSON file (0600), replaced whole with a rename so a crash leaves the old file or the new one. A change is visible
+ * only once it is on disk: one that fails to write leaves the earlier contacts in place, and the next change can still
+ * be made.
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { readOwnFile } from '../fleet/computer-identity.js';
 
-const SCHEMA = 'reploid.peer-contacts/v1';
+const SCHEMA = 'reploid.peer-contacts/v2';
 const MAX_CONTACTS = 256;
 const UNCHANGED = Symbol('unchanged');
 const KEY_ID = /^sha256:[0-9a-f]{64}$/;
@@ -17,13 +18,24 @@ const assert = (value, message) => { if (!value) throw new TypeError(`Peer conta
 
 function checked(contact) {
   assert(contact && typeof contact === 'object', 'a contact is an object');
-  const { providerId, relayBaseUrl, roomId } = contact;
+  const { providerId, address } = contact;
   assert(KEY_ID.test(providerId), 'providerId is a key id');
-  const url = new URL(relayBaseUrl);
-  assert(['http:', 'https:'].includes(url.protocol) && !url.username && !url.password && !url.search && !url.hash,
-    'relayBaseUrl is a plain http(s) URL');
-  assert(typeof roomId === 'string' && roomId.length > 0 && roomId.length <= 128, 'roomId is 1-128 characters');
-  return { providerId, relayBaseUrl: url.href.replace(/\/$/, ''), roomId };
+  const url = URL.canParse(address) ? new URL(address) : null;
+  assert(['http:', 'https:'].includes(url?.protocol) && !url.username && !url.password && !url.search && !url.hash,
+    'address is a plain http(s) URL');
+  return { providerId, address: url.href };
+}
+
+export const contactLink = ({ address, providerId }) => `${address}#${providerId}`;
+
+/** The contact `link` names, answering at `path`; throws unless `command` could have printed it. */
+export function parseContactLink(link, { path: answers, command }) {
+  const [address, providerId] = String(link).split('#');
+  try {
+    const contact = checked({ providerId, address });
+    if (new URL(contact.address).pathname === answers && contactLink(contact) === link) return contact;
+  } catch { /* told below */ }
+  throw new Error(`Expected the link that ${command} printed`);
 }
 
 /** Opens the contacts in `file`, creating none until one is saved. */
@@ -33,7 +45,8 @@ export async function openPeerContacts(file) {
   try {
     // Owner-only and not through a link, as the job key beside it.
     const stored = JSON.parse(await readOwnFile(file));
-    assert(stored?.schema === SCHEMA && Array.isArray(stored.contacts) && stored.contacts.length <= MAX_CONTACTS, 'unknown file');
+    assert(stored?.schema === SCHEMA && Array.isArray(stored.contacts) && stored.contacts.length <= MAX_CONTACTS,
+      `${file} was not saved by this version. Remove it and pair again`);
     for (const contact of stored.contacts) { const value = checked(contact); loaded.set(value.providerId, value); }
   } catch (error) { if (error.code !== 'ENOENT') throw error; }
   let contacts = loaded, queue = Promise.resolve();

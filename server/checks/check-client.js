@@ -6,35 +6,16 @@
  */
 import { setTimeout as delay } from 'node:timers/promises';
 import { canonicalPartitionJson } from '../../packages/reploid/src/execution/index.js';
+import { ask } from '../jobs/signed-http.js';
 import { checkedRun, CLOCK_SKEW_MS, ENDED, MAX_CHECK_MS, requireCheck, signCheck, verifyCheck, verifyUpdate } from './check-messages.js';
 
 const RETRY_MS = 1000;
-const ASK_MS = 30_000;
 // How long after a check's own deadline its ending may still arrive.
 const GRACE_MS = 2 * 60_000;
-const LINK = '/checks';
-
-/** The contact a printed link names: where the computer answers and the key it signs with. */
-export function parseCheckLink(link) {
-  const url = URL.canParse(link) ? new URL(link) : null, providerId = url?.hash.slice(1);
-  if (url?.protocol !== 'http:' || url.pathname !== LINK || url.search || url.username || url.password || !/^sha256:[0-9a-f]{64}$/.test(providerId)) {
-    throw new Error('Expected the link that reploid checks provide printed');
-  }
-  return { providerId, relayBaseUrl: url.origin, roomId: 'checks' };
-}
-
-async function post({ relayBaseUrl }, message, { signal = null } = {}) {
-  const limit = AbortSignal.timeout(ASK_MS);
-  const response = await fetch(`${relayBaseUrl}${LINK}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(message),
-    redirect: 'error', signal: signal ? AbortSignal.any([signal, limit]) : limit });
-  const value = await response.json();
-  if (!response.ok) throw Object.assign(new Error(value?.error || `The computer answered ${response.status}`), { status: response.status });
-  return value;
-}
 
 /** What the computer `contact` names says it is and runs now, signed by it. */
 export async function askOffer(identity, contact, { signal } = {}) {
-  const answer = await post(contact, await signCheck(identity, { kind: 'offer', to: contact.providerId, body: {} }), { signal });
+  const answer = await ask(contact.address, await signCheck(identity, { kind: 'offer', to: contact.providerId, body: {} }), { signal });
   return (await verifyCheck(answer, { kinds: ['offered'], from: contact.providerId, to: identity.keyId })).body;
 }
 
@@ -57,11 +38,11 @@ function follow(identity, contact, job, { onUpdate, updates, cancelling = false 
     if (told !== wanted) {
       tried = true;
       // A job goes out as the same signed bytes every time, so the other computer takes it once.
-      await post(contact, wanted === 'run' ? job : await signCheck(identity, { kind: 'cancel', to: job.to, body: { job } }), { signal: left.signal });
+      await ask(contact.address, wanted === 'run' ? job : await signCheck(identity, { kind: 'cancel', to: job.to, body: { job } }), { signal: left.signal });
       told = wanted;
     }
     const question = await signCheck(identity, { kind: 'read', to: job.to, body: { jobHash: job.hash, after: kept.length } });
-    return takeUpdates((await post(contact, question, { signal: AbortSignal.any([left.signal, asking.signal]) })).updates);
+    return takeUpdates((await ask(contact.address, question, { signal: AbortSignal.any([left.signal, asking.signal]) })).updates);
   };
   const settled = (async () => {
     for (;;) {

@@ -1,6 +1,6 @@
 /**
- * @fileoverview Transport-neutral rules for a peer room's relay, shared by every relay that serves one: the hosted
- * room objects (server/cloudflare/api) and the relay a provider serves itself (direct-room.js).
+ * @fileoverview Transport-neutral rules for a peer room's relay, shared by every relay that serves one, such as the
+ * hosted room objects (server/cloudflare/api).
  */
 
 // The relay's room routes, matched as Express matches them (case-insensitive, optional trailing slash), so no form

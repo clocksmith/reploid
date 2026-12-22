@@ -2,77 +2,20 @@
 // `reploid jobs` between separate processes over native WebRTC on this computer, with a synthetic model
 // (tests/fixtures/paired-jobs-cli.js): pairing, completion, a requester or provider killed mid-job, cancellation, drain.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
+import { executions, firstUpdate, openPairedProcesses, providing } from '../helpers/paired-jobs-processes.js';
 
-const FIXTURE = path.resolve('tests/fixtures/paired-jobs-cli.js');
-const running = new Set();
-let base, unanswered, made = 0;
+let processes, reploid, pairedComputers, base, unanswered;
 beforeAll(async () => {
-  base = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-paired-cli-'));
-  // Waits out the whole discovery time, so it runs beside the other tests; the last one reads its ending.
-  unanswered = reploid(['pair', `http://127.0.0.1:9/pool/peer/rooms/nobody#sha256:${'0'.repeat(64)}`, '--state', path.join(base, 'lonely')], { ends: false });
+  processes = await openPairedProcesses();
+  ({ reploid, pairedComputers, base } = processes);
+  // Waits out the whole connection time, so it runs beside the other tests; the last one reads its ending.
+  unanswered = reploid(['pair', `http://127.0.0.1:9/jobs#sha256:${'0'.repeat(64)}`, '--state', path.join(base, 'lonely')], { ends: false });
 });
-afterEach(() => Promise.all([...running].filter(child => child.ends).map(child => { child.kill('SIGKILL'); return child.ended; })));
-afterAll(async () => {
-  await Promise.all([...running].map(child => { child.kill('SIGKILL'); return child.ended; }));
-  await fs.rm(base, { recursive: true, force: true });
-});
-
-/** Runs one command; `line(match)` resolves with the first stdout object, past or future, that matches. `ends`: with its test. */
-function reploid(args, { hold = '', operation = 'generate', ends = true } = {}) {
-  const child = spawn(process.execPath, ['--no-warnings', FIXTURE, ...args], { env: { ...process.env, REPLOID_PROVIDER_HOLD: hold, REPLOID_OPERATION: operation } });
-  running.add(child);
-  const lines = [], waiting = new Set();
-  let partial = '';
-  const wake = () => { for (const check of waiting) check(); };
-  Object.assign(child, { ends, errors: '' });
-  child.stderr.on('data', chunk => { child.errors += chunk; wake(); });
-  child.stdout.on('data', chunk => {
-    const parts = (partial + chunk).split('\n');
-    partial = parts.pop();
-    lines.push(...parts.filter(Boolean).map(text => JSON.parse(text)));
-    wake();
-  });
-  child.ended = new Promise(resolve => child.on('close', (code, signal) => {
-    running.delete(child); resolve({ code: code ?? signal, lines, errors: child.errors }); wake();
-  }));
-  const seen = find => new Promise((resolve, reject) => {
-    const check = () => {
-      const found = find();
-      if (!found && running.has(child)) return;
-      waiting.delete(check);
-      if (found) resolve(found); else reject(new Error(`ended first: ${JSON.stringify(lines)} ${child.errors}`));
-    };
-    waiting.add(check); check();
-  });
-  child.line = match => seen(() => lines.find(match));
-  child.warned = text => seen(() => child.errors.includes(text));
-  return child;
-}
-const executions = child => [...child.errors.matchAll(/"execution":"(\w+)"/g)].map(([, what]) => what);
-const firstUpdate = line => line.event === 'job' && line.progress?.status === 'partial';
-const providing = line => line.event === 'providing';
-
-/** Two computers' state folders, paired: a running provider and the asking side's saved contact. `held` jobs wait for `release()`. */
-async function pairedComputers({ held = false, operation = 'generate' } = {}) {
-  const root = path.join(base, String(made += 1));
-  await fs.mkdir(root);
-  const asker = ['--state', path.join(root, 'asker')], owner = ['--state', path.join(root, 'owner')];
-  const input = path.join(root, 'input.json'), hold = held ? path.join(root, 'release') : '';
-  await fs.writeFile(input, JSON.stringify({ input: { prompt: 'question' }, options: { maxTokens: 2, maxSeqLen: 16, temperature: 0, topP: 1,
-    topK: 1, repetitionPenalty: 1, repetitionPenaltyWindow: 8, useChatTemplate: false } }));
-  const { lines: [{ requesterId }] } = await reploid(['id', ...asker]).ended;
-  const provide = (extra = []) => reploid(['provide', '--allow', requesterId, ...owner, ...extra], { hold, operation });
-  const provider = provide();
-  const { link, providerId } = await provider.line(providing);
-  expect(await reploid(['pair', link, ...asker], { operation }).ended).toMatchObject({ code: 0, lines: [{ event: 'paired', providerId, requesterId }] });
-  return { root, asker, provider, provide, link, input, release: () => fs.writeFile(hold, ''),
-    submit: (state = asker) => reploid(['submit', '--input', input, '--public-input', ...state], { operation }) };
-}
+afterEach(() => processes.killEnding());
+afterAll(() => processes.close());
 
 describe('reploid jobs between two processes', () => {
   it('pairs, runs a job once, and keeps its signed evidence', async () => {
@@ -106,16 +49,13 @@ describe('reploid jobs between two processes', () => {
   it('answers only the computers it was told to', async () => {
     const { link, root, provider, submit } = await pairedComputers();
     const stranger = ['--state', path.join(root, 'stranger')];
-    // Pairing is the asker's own note of an address; the provider still answers only the ids it was given.
-    expect((await reploid(['pair', link, ...stranger]).ended).code).toBe(0);
-    const refused = submit(stranger);
-    const { jobId } = await refused.line(line => line.event === 'job');
-    await provider.warned('requester not admitted');
-    // Still asking, the stranger takes nothing from the computer that was named.
+    const refused = await reploid(['pair', link, ...stranger]).ended;
+    expect(refused).toMatchObject({ code: 1, lines: [] });
+    expect(refused.errors).toContain('That computer refused: this computer does not answer that one');
+    // A copied contact gives a stranger no more than the link did.
+    await fs.cp(path.join(root, 'asker', 'asking', 'contacts.json'), path.join(root, 'stranger', 'asking', 'contacts.json'));
+    expect((await submit(stranger).ended)).toMatchObject({ code: 1, lines: [], errors: expect.stringContaining('does not answer that one') });
     expect((await submit().ended).code).toBe(0);
-    refused.kill('SIGINT');
-    expect(await refused.ended).toMatchObject({ code: 130 });
-    expect((await reploid(['read', jobId, ...stranger]).ended).lines[0].result).toBeUndefined();
     expect(executions(provider)).toEqual(['started', 'completed']);
   }, 60000);
 
@@ -158,14 +98,14 @@ describe('reploid jobs between two processes', () => {
 
   it('refuses a second provider on the same folder, whatever its port, and leaves the first one and its job alone', async () => {
     const { asker, provider, provide, link, release, root, submit } = await pairedComputers({ held: true });
-    const room = path.join(root, 'owner', 'providing', 'room.json'), saved = await fs.readFile(room, 'utf8');
+    const place = path.join(root, 'owner', 'providing', 'address.json'), saved = await fs.readFile(place, 'utf8');
     const asking = submit();
     await asking.line(firstUpdate);
     for (const extra of [[], ['--port', '8799']]) {
       const { code, lines, errors } = await provide(extra).ended;
       expect({ code, lines }).toEqual({ code: 1, lines: [] });
       expect(errors).toContain('already running from this folder');
-      expect(await fs.readFile(room, 'utf8')).toBe(saved);
+      expect(await fs.readFile(place, 'utf8')).toBe(saved);
     }
     await release();
     const { code, lines } = await asking.ended;
@@ -245,7 +185,7 @@ describe('reploid jobs between two processes', () => {
     let asked = () => {};
     const silent = http.createServer(() => asked());
     await new Promise(resolve => { silent.listen(0, '127.0.0.1', resolve); });
-    const elsewhere = link.replace(/:\d+\/pool/, `:${silent.address().port}/pool`);
+    const elsewhere = link.replace(/:\d+\/jobs/, `:${silent.address().port}/jobs`);
     try {
       // A kill, and an interrupt, which must also end the command soon although its questions are still unanswered.
       for (const [state, signal, code, kept] of [['asker', 'SIGKILL', 'SIGKILL', working], ['asker', 'SIGINT', 130, working],

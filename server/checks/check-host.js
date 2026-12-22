@@ -8,22 +8,20 @@
  * Messages are signed, not encrypted: serve them on a network you own.
  */
 import fs from 'node:fs/promises';
-import http from 'node:http';
 import path from 'node:path';
 import { openPrivateDatabase } from '../jobs/job-store.js';
 import { openJobKey } from '../jobs/job-key.js';
+import { contactLink } from '../jobs/contacts.js';
 import { holdProviderDirectory } from '../jobs/provider-hold.js';
-import { CHECK_SCHEMA, checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, MAX_CHECK_MS, requireCheck, signCheck, verifyCheck } from './check-messages.js';
+import { refusal, serveQuestions } from '../jobs/signed-http.js';
+import { checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, MAX_CHECK_MS, requireCheck, signCheck, verifyCheck } from './check-messages.js';
 import { startCheck } from './check-runner.js';
 import { offeredSuites } from './suites.js';
 
-const MAX_REQUEST_BYTES = 64 * 1024;
-const MAX_CONNECTIONS = 64;
+/** Where this computer answers questions about checks. */
+export const CHECKS_PATH = '/checks';
 const WAIT_MS = 20_000;
-// How long a question may take to arrive; an answer may wait longer.
-const ARRIVE_MS = 10_000;
 const KEPT_MS = 30 * 24 * 60 * 60_000;
-const refusal = (status, message) => Object.assign(new Error(message), { status });
 
 /** The jobs this computer took and what it signed about each, in one private file. */
 async function openJournal(file) {
@@ -38,19 +36,6 @@ async function openJournal(file) {
     open: () => db.prepare('SELECT job, updates FROM commit_check WHERE ended = 0').all().map(row),
     close: () => db.close()
   };
-}
-
-async function readQuestion(request) {
-  if (request.method !== 'POST' || request.url !== '/checks') throw refusal(404, 'not found');
-  if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] || '')) throw refusal(415, 'a question is JSON');
-  const chunks = [];
-  let bytes = 0;
-  for await (const chunk of request) {
-    bytes += chunk.length;
-    if (bytes > MAX_REQUEST_BYTES) throw refusal(413, 'the question is too large');
-    chunks.push(chunk);
-  }
-  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw refusal(400, 'a question is JSON'); }
 }
 
 /** Why this computer does not run `body`, or null. */
@@ -142,28 +127,13 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
         return {};
       }
     };
-    const answer = async (request, gone) => {
-      const message = await verifyCheck(await readQuestion(request), { kinds: Object.keys(answers), to: identity.keyId });
+    server = await serveQuestions({ host, port, path: CHECKS_PATH, onError, async answer(question, { gone }) {
+      const message = await verifyCheck(question, { kinds: Object.keys(answers), to: identity.keyId });
       if (!allowed.has(message.from)) throw refusal(403, 'this computer does not answer that one');
       return answers[message.kind](message, { gone });
-    };
-    server = http.createServer({ headersTimeout: ARRIVE_MS, requestTimeout: ARRIVE_MS, connectionsCheckingInterval: 2000 }, async (request, response) => {
-      const left = new AbortController();
-      response.once('close', () => left.abort());
-      let status = 200, value;
-      try { value = await answer(request, left.signal); }
-      catch (error) {
-        if (!error.status) onError(error);
-        status = error.status || 500; value = { schema: CHECK_SCHEMA, error: error.status ? error.message : 'the check host failed' };
-        response.setHeader('Connection', 'close');
-      }
-      response.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(value));
-    });
-    server.maxConnections = MAX_CONNECTIONS;
-    await new Promise((resolve, reject) => { server.once('error', reject).listen(port, host, resolve); });
-    const address = `http://${host.includes(':') ? `[${host}]` : host}:${server.address().port}`;
+    } });
     return {
-      providerId: identity.keyId, link: `${address}/checks#${identity.keyId}`, running: () => current !== null,
+      providerId: identity.keyId, link: contactLink({ address: server.address, providerId: identity.keyId }), running: () => current !== null,
       /** Takes no new check and resolves when the running one has ended. */
       async drain() { draining = true; await current?.ended; await queue; },
       async close() {
@@ -171,9 +141,9 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
         current?.check.halt('This computer stopped the check');
         await current?.ended; await queue;
         // Whoever waits reads the ending before the address closes.
-        await new Promise(resolve => { server.close(resolve); server.closeIdleConnections(); setTimeout(() => server.closeAllConnections(), 1000).unref(); });
+        await server.close();
         journal.close(); release();
       }
     };
-  } catch (error) { server?.close(); journal?.close(); release(); throw error; }
+  } catch (error) { journal?.close(); release(); throw error; }
 }

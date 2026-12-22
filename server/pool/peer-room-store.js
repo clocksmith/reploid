@@ -1,6 +1,6 @@
 /**
  * @fileoverview Peer rooms and admission counters in memory: the parts of the pool store (store.js) that a relay
- * serving only peer rooms needs (direct-room.js), kept apart so that relay loads none of the coordinator.
+ * serving only peer rooms needs, kept apart so that such a relay loads none of the coordinator.
  */
 import { attachRelayPage, compareRelayCursors, createPeerRoomRelayRecord, cursorForRelayRecord, isAfterRelayCursor,
   normalizeRelayCursor, resolveIdempotentRelay } from './relay.js';

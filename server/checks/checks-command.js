@@ -12,13 +12,13 @@ import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
 import { aborted, runSubcommand, usage } from '../jobs/command-frame.js';
-import { openPeerContacts } from '../jobs/contacts.js';
+import { openPeerContacts, parseContactLink } from '../jobs/contacts.js';
 import { createDurableJobs } from '../jobs/durable-jobs.js';
 import { openJobKey } from '../jobs/job-key.js';
 import { openJobStore, TERMINAL_STATES } from '../jobs/job-store.js';
 import { checkProviderTerms } from '../jobs/paired-terms.js';
-import { askOffer, createCheckExecutor, parseCheckLink } from './check-client.js';
-import { openCheckHost } from './check-host.js';
+import { askOffer, createCheckExecutor } from './check-client.js';
+import { CHECKS_PATH, openCheckHost } from './check-host.js';
 import { isCommit, isName } from './check-messages.js';
 import { composeReport, verifyReport } from './check-report.js';
 import { checksHelp } from './checks-help.js';
@@ -144,7 +144,7 @@ const subcommands = {
       return 0;
     } },
   pair: { positionals: ['LINK'], async run({ directory, positionals: [link], print, stop }) {
-    const contact = parseCheckLink(link), identity = await openJobKey(path.join(directory, 'job-key.json'));
+    const contact = parseContactLink(link, { path: CHECKS_PATH, command: 'reploid checks provide' }), identity = await openJobKey(path.join(directory, 'job-key.json'));
     const { computer, suites } = await askOffer(identity, contact, { signal: stop }).catch(error => {
       stop.throwIfAborted();
       throw new Error(`That computer did not answer at its address: ${error.cause?.code ?? error.message}`, { cause: error });

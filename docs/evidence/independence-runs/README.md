@@ -30,7 +30,7 @@ qualified for the form that provides it.
 **Gate 2, 2026-12-21: the provider-hosted part passed on two owned
 computers, with the synthetic Pack session.** On Reploid `1e6f98592` with
 `REPLOID_DIRECT=1`, no coordinator ran anywhere: the provider served its own
-peer-room relay ([`server/pool/direct-room.js`](../../../server/pool/direct-room.js)) on a fixed address on the
+peer-room relay ([`server/pool/direct-room.js`](https://github.com/clocksmith/reploid/blob/1e6f98592/server/pool/direct-room.js)) on a fixed address on the
 LAN, and the host kept the provider's contact (key id, that relay, the
 room) in its jobs folder ([`server/jobs/contacts.js`](../../../server/jobs/contacts.js)) and reached the
 provider only through it, with no default room. The same four orders as
