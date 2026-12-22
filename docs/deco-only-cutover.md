@@ -212,5 +212,7 @@ command ran between two owned computers, one providing its physical GPU:
 pairing, the signed job, its signed failure and the drain worked, and Doppler
 refused the model. ESM-2 35M, the one enabled model with a signed binding, is
 qualified for browsers and not for a Node server, so `provide` now refuses it at
-startup. That proof stays open until a model is signed for Node, or a paired
-browser tab provides it.
+startup. A browser tab tried as the provider refused it too: the pinned Doppler
+does not accept [the hashes in its manifest](native-participant.md#signed-jobs-between-paired-computers).
+That proof stays open until a corrected model is signed, listed in the catalog and
+qualified for the form that provides it.

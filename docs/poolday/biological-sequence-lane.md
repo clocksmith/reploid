@@ -108,7 +108,9 @@ A target becomes an enabled Poolday model only after all of these exist:
 
 ESM-2 35M is enabled as the frozen protein baseline but still requires its
 persisted clean-release browser and baseline scientific-fitness evidence before
-those gates can be claimed complete. AMPLIFY and ESMC remain disabled
+those gates can be claimed complete. Enabled is its catalog state: as of 2026-12-21
+the pinned Doppler [refuses its weight files](../native-participant.md#signed-jobs-between-paired-computers).
+AMPLIFY and ESMC remain disabled
 Doppler-qualified candidates, not deployable Poolday models. Nucleotide
 Transformer additionally requires independent DNA privacy, reference-coordinate,
 scientific-fitness, licensing, and product-use admission. No protein AdapterPack

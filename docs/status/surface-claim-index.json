@@ -207,7 +207,8 @@
       ],
       "blockers": [
         "one clean-release-bound Poolday interruption, cancellation, stale-result, manifest-corruption, and cached-shard recovery evidence set",
-        "two independently operated browser reproductions"
+        "two independently operated browser reproductions",
+        "a newly sealed ESM-2 artifact: the pinned Doppler refuses the current one, whose manifest holds BLAKE3 values from before the 2026-10-17 correction"
       ],
       "claimPermission": false,
       "claimBoundary": "Clean revision 13f1894225213e552dc3336026517d9ec595122e, the 573-file browser bundle, and the 632-file coordinator runtime were observed with matching identities through Firebase Hosting and the direct Cloud Run service. The existing interruption, cancellation, stale-result, manifest-corruption, cached-shard recovery, exact-model, and quorum observations remain dirty local evidence rather than clean-release qualification evidence. ESM-2 browser qualification remains blocked pending a clean-release-bound failure set and two independently operated browser reproductions."

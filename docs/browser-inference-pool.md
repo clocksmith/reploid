@@ -42,6 +42,9 @@ The specialist sequence lane is documented in [Poolday Biological Sequence
 Lane](./poolday/biological-sequence-lane.md). The current catalog selects ESM-2
 35M for public protein-sequence embeddings. Catalog selection is not public
 browser qualification; see the [claim index](status/surface-claim-index.json).
+As of 2026-12-21 the pinned Doppler refuses that model's weight files, because its
+manifest holds [hashes from before a correction](native-participant.md#signed-jobs-between-paired-computers).
+The dated runs below used earlier engines.
 Other models need their own artifact, runtime, parity, browser, and peer-room evidence.
 
 Participation modes, device-root and passkey identity, adapter authority, route

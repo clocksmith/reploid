@@ -254,10 +254,21 @@ refuses it when it starts, without fetching anything. No chat model has a signed
 binding. ESM-2's results are accepted only by comparison with a known answer, so
 `job.json` also needs `"reference"` and `"comparison"`.
 
+**That model does not load in a browser either, for now.** Its signed capsule pins a
+manifest that names the two weight files by hashes that Doppler's BLAKE3 code produced
+before that code was corrected in October 2026, so the Doppler release Reploid pins
+refuses the files
+([why old hashes are refused](https://github.com/clocksmith/doppler/blob/main/docs/rdrr-format.md#shard-hash-algorithms-and-legacy-blake3)).
+The files themselves are the ones the catalog pins by SHA-256. The model needs a new
+manifest, a newly signed capsule, matching entries in Reploid's catalog, and its own
+qualification for browsers and for Node; the check stays as it is.
+
 The command is tested between processes with a synthetic model. On 2026-12-21 it also
 ran between two computers: pairing, a signed job and its signed failure worked and the
 provider opened its real GPU, but the model was refused there and no answer was
-computed.
+computed. A provider in a Chrome tab on the same computer as the asker was then tried:
+pairing and the signed job worked, and the tab refused the model's first weight file for
+the reason above. The job ended as failed, again with no answer.
 
 ## Checks of one commit
 
