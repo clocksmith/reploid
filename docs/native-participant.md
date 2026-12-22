@@ -322,6 +322,30 @@ npx reploid checks cancel RUN_ID
   hash of the full output and its last lines, which can include folder names of the
   running computer. The full output stays there, under `logs`. A signature says which
   computer reported this; it does not prove that the computer told the truth.
+- **A test can hang a GPU** until its driver resets it, which can interrupt whatever else
+  that computer is showing. Give each computer a suite its GPU can take.
+
+### What has run
+
+On 2026-12-21, between three computers with one owner, Reploid `6b50b615f`:
+
+- **One commit passed on all three.** A Windows computer asked for Doppler `d40c43651`
+  on itself (Direct3D 12), a Mac (Metal) and a Linux computer (Vulkan). Four GPU
+  tests with known answers passed on each one's physical GPU, and the one signed
+  report checks out with no network. The four were chosen after trying more on
+  Windows: none needs the `shader-f16` feature. They are not Doppler's whole GPU
+  suite. They used GPU modules already installed on each computer, not ones
+  installed for the check.
+- **It found real faults.** The run before that failed on Windows only, because
+  Doppler's test launcher could not start a file there; that is fixed. Still open
+  with that computer's Node module on Direct3D 12: it offers no `shader-f16`, some
+  shaders do not compile, and one large test hung the GPU.
+- **A cancel ends the work's processes.** On the Mac and on Linux, the asker left while
+  the GPU was busy and the check went on. After `cancel`, readings from outside the
+  check showed its processes and their use of the GPU gone before the signed answer.
+  Linux was cancelled from another computer. On Windows the processes were seen to
+  end; GPU use was not measured there. What became of work already submitted to a GPU
+  is unknown.
 
 ## Managed upgrades
 

@@ -31,7 +31,7 @@ Owner decision, 2026-12-21.
 | Kind of work | Between your own computers | With people you do not know |
 | --- | --- | --- |
 | Inference | Whole models run; split routes are in the [route table](docs/product-specification.md#5-contribution-and-execution). Signed [jobs with no coordinator](docs/native-participant.md#signed-jobs-between-paired-computers) pair, send and stop, and have not yet returned a real model's answer from a Node server | The first launch: whole-model service, readable by the computer that serves it |
-| Tests on real hardware | **The current step:** one commit tested on Windows, macOS and Linux GPUs, with one signed report. Own computers and trusted code only | Later: needs isolation that does not exist yet |
+| Tests on real hardware | **The current step.** One commit has passed the same four GPU tests on Windows, macOS and Linux, [with one signed report](docs/native-participant.md#what-has-run). A project's whole GPU suite has not passed on all three. Own computers and trusted code only | Later: needs isolation that does not exist yet |
 | Builds | After hardware tests | Later, with the same isolation |
 | Training | Not started as shared work | Not started |
 
