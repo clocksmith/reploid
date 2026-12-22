@@ -109,6 +109,7 @@ Native computer identity, non-cash credits and placement: [Fleet service](fleet-
 - **[Self-serve accounts and service credits](./self-serve-credits.md)** - Optional hosted self-serve; not qualified on replo.id. Design and tests for accounts, pairing by code, earning by serving and spending in the browser; public Ask needs none of it
 
 - **[Run a Reploid Node server](./native-participant.md)** - The browser's application host and participant protocol as a Node server
+- **[Node server HTTP API](./node-http-api.md)** - Opt-in Chat Completions, Responses and Messages adapters
 - **[GOVERNANCE.md](../GOVERNANCE.md)** - Who controls the credit ledger and the non-cash mutual service credit terms
 - Fleet evidence: [native accounting and execution](../reports/fleet-native/20261110/README.md), [browser journey and replay bundles](../reports/fleet-browser/20261110/README.md), [private fleet HTTPS journey and load](../reports/fleet-browser/20261111/README.md)
 
@@ -203,6 +204,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - **[docs/status/x-critical-user-journeys.json](./status/x-critical-user-journeys.json)** - Canonical X user outcomes, evidence, limitations, and remaining work
 - **[docs/x/critical-user-journeys.md](./x/critical-user-journeys.md)** - Human-readable X journey status
 - [Evidence status charter](./status/CATSCAN.md) and the [retained evidence catalog](./evidence-catalog/index.json) for evidence moved out of the source tree
+- Dated runs: [Node server](./evidence/node-server-runs/README.md) and [without a cloud](./evidence/independence-runs/README.md)
 
 ### Release and measurement reports
 - [Reploid 0.1.5 + DopplerX 0.1.5 qualification](../reports/release-015-qualification/README.md): the last qualified release. The Doppler package in use is pinned in [`shared/config/doppler-package.json`](../shared/config/doppler-package.json)
@@ -222,11 +224,12 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 - **[Testing guide](./TESTING.md)** - Test-value rules, focused checks and physical controllers
 - **[Cloudflare discovery and TURN migration](./cloudflare-migration.md)** - Signaling rendezvous and temporary TURN credentials
-- **[Deco-only Reploid cutover](./deco-only-cutover.md)** - Enrolled-relay Worker setup (`fbfd79bf3`) and physical cutover gates
+- **[Independence checklist](./deco-only-cutover.md)** - Gates for running with no cloud and before any hosted service is retired, with enrolled-relay setup (`fbfd79bf3`)
 - **[Public discovery and pinned runtime repair](./public-swarm-repair.md)** - Discovery alternatives and pinned Doppler runtime recovery
 - **[docs/CONFIGURATION.md](./CONFIGURATION.md)** - Boot UI settings and localStorage keys, URL parameters, web search access and substrate config files
 - **[docs/style-guide.md](./style-guide.md)** - Code and UI conventions
 - **[diagnostic-planning.md](./diagnostic-planning.md)** - Optional belief-based investigation strategy and bounded comparison evidence
+- **[Worker gathering diagnostic](./worker-gathering-diagnostic.md)** - Offline test worker for authenticated parallel weight reads
 
 ### Repository support files
 

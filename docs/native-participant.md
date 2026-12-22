@@ -185,15 +185,9 @@ waits. `--omit-model <catalog id>` (repeatable) leaves a model and its bundled
 files out of a delivery. Reploid 0.1.3 and 0.1.4 omitted the 27B, whose manifest
 named a home directory; it was reissued on 2026-11-20 as
 `qwen-3-8-27b-text-q4k-ef16-af32` over the same 254 shards, with the upstream
-checkpoint as its source, and no model is omitted now. Checked: the built package
-installs, and its three commands start through npm's links (help text and
-argument expansion). On 2026-11-11 the package built from `65a2a7339`, run as
-`reploid qwen-3-5-2b-q4k-ehaf16` (the 2B's name at the time) on one Linux x64 host (Intel integrated GPU,
-Vulkan) with an empty state directory, filled the 2B from a public custody
-supplier (919 verified pieces, 2,087,223,456 bytes, 504 s; no origin bytes),
-became ready and answered one Chat Completions request through a separate
-connect-only requester. That is a single-host functional check, not model
-quality or throughput qualification.
+checkpoint as its source, and no model is omitted now. What a built package
+has done from an empty state folder is in the
+[dated record](evidence/node-server-runs/README.md#the-built-package-with-an-empty-state-folder-2026-11-11).
 
 When a Node server contributor prepares a catalog model, it also offers the verified
 model files it holds to peers. Use `reploid serve MODEL --no-share-files` to opt
@@ -263,12 +257,9 @@ The files themselves are the ones the catalog pins by SHA-256. The model needs a
 manifest, a newly signed capsule, matching entries in Reploid's catalog, and its own
 qualification for browsers and for Node; the check stays as it is.
 
-The command is tested between processes with a synthetic model. On 2026-12-21 it also
-ran between two computers: pairing, a signed job and its signed failure worked and the
-provider opened its real GPU, but the model was refused there and no answer was
-computed. A provider in a Chrome tab on the same computer as the asker was then tried:
-pairing and the signed job worked, and the tab refused the model's first weight file for
-the reason above. The job ended as failed, again with no answer.
+No real model has answered through this command yet. The
+[runs so far](evidence/node-server-runs/README.md#signed-jobs-between-two-computers-2026-12-21) paired two computers,
+ran a signed job and returned its signed failure.
 
 ## Checks of one commit
 
@@ -338,25 +329,10 @@ npx reploid checks cancel RUN_ID
 
 ### What has run
 
-On 2026-12-21, between three computers with one owner, Reploid `6b50b615f`:
-
-- **One commit passed on all three.** A Windows computer asked for Doppler `d40c43651`
-  on itself (Direct3D 12), a Mac (Metal) and a Linux computer (Vulkan). Four GPU
-  tests with known answers passed on each one's physical GPU, and the one signed
-  report checks out with no network. The four were chosen after trying more on
-  Windows: none needs the `shader-f16` feature. They are not Doppler's whole GPU
-  suite. They used GPU modules already installed on each computer, not ones
-  installed for the check.
-- **It found real faults.** The run before that failed on Windows only, because
-  Doppler's test launcher could not start a file there; that is fixed. Still open
-  with that computer's Node module on Direct3D 12: it offers no `shader-f16`, some
-  shaders do not compile, and one large test hung the GPU.
-- **A cancel ends the work's processes.** On the Mac and on Linux, the asker left while
-  the GPU was busy and the check went on. After `cancel`, readings from outside the
-  check showed its processes and their use of the GPU gone before the signed answer.
-  Linux was cancelled from another computer. On Windows the processes were seen to
-  end; GPU use was not measured there. What became of work already submitted to a GPU
-  is unknown.
+On 2026-12-21 one commit passed the same four GPU tests on a Windows computer (Direct3D 12), a Mac (Metal) and a
+Linux computer (Vulkan), with one signed report that verifies offline. They are not Doppler's whole GPU suite. The
+[dated record](evidence/node-server-runs/README.md#one-commit-on-three-computers-2026-12-21) has the scope, the
+faults it found and what a cancellation was seen to stop.
 
 ## Managed upgrades
 
@@ -668,209 +644,10 @@ node scripts/capacity-utilization.js readiness.jsonl attempts.json \
 
 ## Opt-in text HTTP APIs
 
-The installed native entry exports `createChatCompletions`, `createResponses` and `createMessages`. Each borrows an ordinary
-participant's existing requester; it neither loads a fallback model nor grants
-permission. No HTTP endpoint is mounted by the CLI or standalone signaling server
-by default. A host application can mount the adapter explicitly:
-
-```js
-import http from 'node:http';
-import { createNativeParticipant, createChatCompletions, createResponses, createMessages } from './server/native-participant.js';
-import { nativeOptions, authenticate, authorize } from './api-host.js';
-
-const participant = await createNativeParticipant(nativeOptions);
-const api = createChatCompletions({ participant, authenticate, authorize });
-const responses = createResponses({ participant, authenticate, authorize });
-const messages = createMessages({ participant, authenticate, authorize });
-const server = http.createServer((req, res) => {
-  const path = new URL(req.url, 'http://localhost').pathname;
-  return (path === '/v1/messages' ? messages : path === '/v1/responses' ? responses : api).handle(req, res);
-});
-server.listen(8788, '127.0.0.1');
-// On host shutdown: await Promise.all([api.close(), responses.close(), messages.close()]), close the HTTP server,
-// then await participant.close(). Failed settlement must remain retryable.
-```
-
-`api-host.js` is the application's credential and consent owner. It must provide
-`authenticate(request, {signal})`, returning a verified `{subject}` or rejecting,
-and `authorize({action, principal, request, preview?, signal})`, returning `true`
-only for approved actions. `chat.execute` covers the immutable request;
-`chat.disclose` separately presents the actual route, recipients and input chosen
-by the existing requester. Approval of execution does not approve disclosure.
-Use a separately qualified prepared route; connection alone is not readiness.
-
-An ordinary Node server requester now projects ready whole-model peers as well as its
-partition routes. It prefers a ready whole-model route for the exact base model;
-adapter variants use their catalog `selectionId`. Artifact and adapter identities
-remain bound through disclosure and completion. A whole-model contributor and an
-ordinary requester remain separate roles: the requester does not load weights.
-A whole-model route accepts a caller output limit only as a generation setting
-(`reploid.generation-settings/v1`), and only when at least one ready provider of the model
-advertises that it enforces it; Chat Completions sends its limit this way. The
-Responses `max_output_tokens` and Messages `max_tokens` paths still use the earlier
-generation request, which a whole-model route refuses below its prepared ceiling.
-Tools are a generation setting too. A native whole-model provider advertises them
-only for a catalog model declaring `toolCallFormat`. Hermes uses
-`reploid.tool-call/hermes-v1` for JSON inside a tool wrapper. Qwen uses
-`reploid.tool-call/qwen-xml-v1` for a tagged function with named parameters.
-An unknown format is refused when the model is configured. For such a request the
-provider renders tools, earlier calls and tool results into plain chat text, masks
-tokens so a call names a declared tool with arguments valid for its schema, and
-reports the identity of that constraint, which is signed into the receipt. The
-requester computes the same identity from the settings and the model’s declared format and refuses a receipt that
-names another or none. The end-of-sequence tokens the mask allows come from the
-loaded session (`advanced.getStopTokenIds()` and the tokenizer's `eos`).
-Completion metadata is provider-reported, not validated billing evidence.
-
-Before enabling a catalog model, qualify the exact model and installed package
-with [the opt-in physical fixture](../tests/fixtures/tool-call-physical.js):
-
-```sh
-REPLOID_FLEET_PHYSICAL=1 node tests/fixtures/tool-call-physical.js /absolute/operator/tool-call.json
-```
-
-Use an isolated coordinator and a private model descriptor declaring the format.
-Qualify each checkpoint separately. In auto mode the opening tool tag must
-precede any prose for execution, and a truncated function is never executable. The streamed and non-streamed rounds require
-the requested arguments and an exact caller-generated receipt that was not in
-the prompt. A valid tool-call shape or a correct arithmetic answer alone is not
-evidence that the model used the tool result. This check does not deploy or
-qualify the public chat UI.
-
-The application server can mount `/v1/models`, `/v1/chat/completions`,
-`/v1/responses` and `/v1/messages` before the earning router by setting
-`REPLOID_TEXT_API_COMPOSITION` to an absolute module outside this repository.
-That module exports `createTextApiComposition({env, production})`, returning
-`participant`, `authenticate`, `authorize`, an `accounting.run(request, controls,
-execute)` port, and optional `close()`. Production also requires an
-`executionPolicyFor(request, controls)` port that issues a current
-`reploid.execution-policy/v2` from operator authorization. Create the policy
-with the [execution policy contract](execution-privacy.md). `controls.principal` is the authenticated
-caller. Model listing additionally requires authorization for `models.list`.
-Production refuses a `testOnly` composition and requires accounted execution.
-Controlled tests may explicitly opt into `allowUnbilledTest` outside production.
-Without the environment setting, these routes remain unmounted. Hosting rewrites
-and deployment of the configured server remain separate release actions.
-
-`server/trial-admission.js` supplies an exposure gate over the existing
-transactional backend interface, using `TRIAL_COLLECTIONS`. It creates no
-credits or prices. The accounting owner supplies an accepted reservation reader
-returning `{reservationId, accountId, quoteIdentity, accepted, currency,
-maxSubsidyMinor, expiresAt}` and a settlement reader returning
-`{reservationId, accountId, settlementId, currency, subsidyMinor,
-executionSettled}`. Amounts must come from the bound, approved ledger conversion
-and settlement; they must not come from client-supplied prices or text estimates.
-The gate reserves global and lifetime-account exposure atomically, admits a
-reservation once, and retains the slot across restarts until both execution and
-ledger settlement are confirmed. Cancellation or an expired quote does not
-release uncertain execution. Production requires shared Firestore storage.
-
-Evidence: [HTTP composition tests](../tests/integration/text-api.test.js),
-[whole-model requester tests](../tests/unit/whole-model-requester.test.js) and
-[trial admission tests](../tests/unit/trial-admission.test.js). These use controlled
-execution and ledger fixtures; they do not qualify live inference, contributor
-rewards, cash accounting, or a production earn-and-redeem loop. A production
-composition must still supply approved terms and those ledger/execution projections.
-
-| Surface | Implemented contract |
-| --- | --- |
-| `POST /v1/chat/completions` | `model`, `messages`, optional boolean `stream`, optional positive integer `max_completion_tokens` (or its older name `max_tokens`), optional `tools`, `tool_choice` and `parallel_tool_calls`; one choice |
-| Output limit | Carried as generation settings and bound, with the messages and model identity, into the credit reservation, provider admission and signed receipt; the provider applies it. Refused with 400 before any disclosure when the route does not advertise it |
-| Messages | `system`, `user`, `assistant` with string `content`; with `tools` declared, also assistant `tool_calls` (`content` may be null, `function.arguments` must be a JSON object as a string) and `tool` messages with `tool_call_id` and string `content`. Each call needs exactly one result directly after its assistant message; caller ids are kept |
-| Tools | Up to 16 `type:"function"` tools; `tool_choice` `auto`, `none`, `required` or one named function; `parallel_tool_calls` is accepted and a forced call is still exactly one call. Parameters use the JSON Schema subset in `shared/infrastructure/output-constraint.js`: `$schema`, `$id`, `$comment`, `default` and `examples` are dropped, any other unsupported keyword is a 400 naming the keyword and the tool. Refused with 400 before any reservation or disclosure when the route does not advertise tools |
-| Tool calls | `message.tool_calls` with a deterministic `id` per attempt, `content:null` and `finish_reason:"tool_calls"`. A call is returned only whole and valid for its schema. A call cut off by the output limit ends with `length` and no call. Under `auto`, only output that begins with the call wrapper is a call. A provider result that is not the one call the constraint admits is a 502 and never a call. A Node server requester reads it before countersigning the receipt, so it is not settled or charged; the credit hold then stays until the provider signs cleanup or the policy's claim window passes. `/v1/reploid/recover` returns the generated text as it was written and does not read calls out of it |
-| Streaming | SSE deltas, stable completion identity, actual terminal reason and `[DONE]` only on success. While a call may still come, text is held back: it is released as text deltas once it cannot be a call, and a call is sent only after it has validated, as one `tool_calls` delta with `id` and `name` followed by `arguments` fragments. With `stream_options.include_usage: true`, choice chunks carry `usage: null` and measured totals arrive in a final `choices: []` chunk before `[DONE]`. Explicit false suppresses usage. Omitting the options preserves measured totals on the finish chunk |
-| Termination | Stop token/sequence/EOS maps to `stop`; token/context limit maps to `length`; unknown reason fails |
-| Cancellation | HTTP disconnect aborts the existing requester; unresolved HTTP calls remain charged until their promises settle |
-| Unsupported parameters | Explicit 400 for sampling overrides including `temperature`, `top_p`, `seed`, `n`, structured outputs (`response_format`), thinking controls, `logprobs` and other unrecognized fields |
-| `POST /v1/responses` | `model`, optional `store` (omitted or false; nothing is stored), string `input` or an array of the text messages above; optional string `instructions`, boolean `stream`, caller `max_output_tokens`, `text.format.type=json_object`, and function `tools` with `tool_choice` and `parallel_tool_calls` |
-| Responses tools | Flat `type:"function"` tools (`name`, `description`, `parameters`, `strict`) under the same schema rules as Chat Completions; `tool_choice` `auto`, `none`, `required` or `{type:"function",name}`. With tools declared, `input` may hold `function_call` items (joined to the assistant turn they follow) and `function_call_output` items with string `output`. A call is a `function_call` output item with the deterministic `call_id`; nothing is stored, so the caller sends the call and its output back. Not combinable with `json_object` |
-| Responses streaming | Typed SSE events with contiguous sequence numbers, stable response/item identities, and one completed or incomplete response. A validated call is sent as `response.output_item.added`, `response.function_call_arguments.delta`/`.done` and `response.output_item.done` |
-| Responses termination | Stop/EOS completes; output-token limit is `incomplete/max_output_tokens` with `completed_at:null`; context-limit and unknown termination fail explicitly |
-| Responses unsupported state | Rejects `store:true`, previous response IDs, conversations, background, hosted tools, `json_schema`, sampling and unknown fields; no lookup or response persistence |
-| `POST /v1/messages` | Messages wire adapter, mounted beside the other routes: `model`, alternating user/assistant `messages` ending in user, optional string `system`, positive `max_tokens`, optional `stream`, client `tools` and `tool_choice` |
-| Messages tools | Client tools (`name`, `description`, `input_schema`) under the same schema rules as Chat Completions; `tool_choice` `{type: auto \| any \| none}` or `{type:"tool",name}`. Only in a request that declares tools, content may be a block list: assistant `text` and `tool_use`, user `tool_result` (string or text-block content, before any `text`). A call is a `tool_use` block with `stop_reason:"tool_use"`. `is_error` results and server tools are rejected |
-| Messages limits | Requires a route advertising caller-limit and raw-token usage support; the requested ceiling must fit its prepared allocation, and a whole-model route refuses one below its prepared ceiling. Zero/cache-only, prefill, content blocks without tools, thinking, structured output, sampling and custom stop sequences are rejected |
-| Messages streaming | On a partition route the tokenization observation produces `message_start` before numerical dispatch. A whole-model provider reports the token count of the prompt it tokenized before its first output token (one `reploid:generation-update` carrying `usage.inputTokens` and no `chunk`, ahead of any text), so `message_start` opens with that count and text streams as it arrives; the requester then refuses, before countersigning, a completion or receipt whose input count differs. A provider that predates the report sends text first: its text is kept and the whole stream is sent at completion, opening with the actual count. No count is invented. While output could still be a tool call its text stays held, and a call is published only whole and valid. Typed content deltas (a validated call as `input_json_delta`) and the final cumulative sampled count end with `message_stop` |
-| Messages termination | EOS/stop token → `end_turn`; a validated call → `tool_use`; output ceiling → `max_tokens`; context-limit or unmatched stop-sequence metadata fails explicitly |
-| Other paths | Unimplemented routes return 404 |
-| Usage | Chat Completions returns `usage` (`prompt_tokens`, `completion_tokens`, `total_tokens`, and `prompt_tokens_details.cached_tokens` when a prefix was reused) when the route measured them, on the response or according to the requested stream options. Responses with a caller ceiling and Messages use actual `raw-model-tokens/v1` local accounting described below; missing counts remain absent |
-
-The adapter uses existing input/output/admission limits from
-`shared/config/partition-policy.json`. Adapters borrowing the same participant share
-the HTTP admission limit; closing one adapter aborts only its own requests.
-`getState().active` counts that adapter's HTTP requests,
-not GPU ownership; remote cleanup debt remains with participant/resident owners.
-This ordinary streamed execution path does not claim canonical durable publication.
-
-The [installed consumer evidence](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/text-chat-completions-20261013/README.md)
-uses the official OpenAI JavaScript SDK against loopback, with injected numerical
-text and no cloud or GPU calls. Separate source controls reach the real automatic
-requester, signed grants and ordered peer owners through a mounted HTTP handler.
-Neither establishes physical model correctness or coding quality. Wire fields
-follow the official [Chat Completions reference](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create).
-
-Stateless Responses requires the caller to resend its intended text history.
-Instructions are included in the exact messages presented for authorization and
-disclosure. There is no prior-response lookup or hidden continuation state, and
-no token counts are invented. Generation
-uses the prepared route's declared policy. Responses `max_output_tokens` and
-Messages `max_tokens` enter the existing signed generation request and must fit
-the prepared allocation and policy ceiling. A route without caller-limit/usage
-capability rejects the request. General sampling overrides remain unsupported.
-
-Responses JSON-object mode adds an explicit JSON instruction to the authorized
-messages and validates that final text parses as an object. It does not supply
-constrained decoding or JSON-schema guarantees. Invalid output cannot publish a
-successful terminal event; streamed text remains provisional.
-
-All three routes are adapters over `@reploid/core/inference`. The optional `reploid`
-extension, the requirements it carries, the refused protections and routes, error
-codes and the returned `reploid` record are specified once, in
-[HTTP adapters](confidential-execution.md#http-adapters). What the Node server adds:
-
-- It exposes its authoritative `roomId` and `executionClass`. A given `poolId`
-  that differs, or a public or unknown class, fails closed, and so do model,
-  adapter and plan mismatches and any participant outside `participants`.
-- Checks span execution authorization, the plan's route admission, disclosure
-  authorization and completion. Expected adapters must be active on the selected
-  route, not merely available.
-- Headers retain request/attempt/model identity and the raw-token usage schema
-  when admitted. The executor report is provider-reported; HTTP compatibility
-  does not independently attest remote hardware or model quality. The extension
-  grants neither admission nor disclosure rights.
-
-Source integration tests cover these bindings with injected computation; no
-physical inference is implied by those tests. Mounting remains an explicit host
-operation.
-
-The [Responses installed consumer evidence](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/stateless-responses-20261013/README.md)
-uses OpenAI SDK 7.32.0 for nonstreaming, streaming, terminal errors and cancellation
-against an installed native adapter with injected computation. Source HTTP tests
-add the actual automatic requester, grants and ordered peers. This proves protocol
-composition, not physical inference. Event shapes follow the official
-[Responses streaming guide](https://developers.openai.com/api/docs/guides/streaming-responses)
-and [conversation state guide](https://developers.openai.com/api/docs/guides/conversation-state).
-
-The text Messages adapter reports `x-reploid-token-usage: raw-model-tokens/v1`.
-`usage.input_tokens` is the selected model's actual templated prompt token count;
-`usage.output_tokens` counts actual sampled tokens, including a terminal token
-that decodes to no visible text. These are local execution counts, not Claude
-tokenizer equivalence, Anthropic billing, cache usage or visible-text estimates.
-No cache/billing fields are fabricated. A caller limit enters the existing signed
-generation digest, and cannot change mid-attempt. Input-usage or text publication
-prevents automatic retry from splicing a fresh attempt into the same response.
-The host must authenticate `x-api-key` or other credentials through its existing
-authentication port; the adapter itself grants no identity or disclosure rights.
-
-The [Messages compatibility evidence](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/text-messages-20261013/README.md)
-uses the official Anthropic SDK against an installed, explicit loopback mount with
-injected numerical output. Source tests exercise real request/grant/entry/peer
-owners, smaller caller caps, cancellation and actual token arrays. Neither proves
-physical model quality. The supported wire subset follows the official
-[Messages reference](https://platform.claude.com/docs/en/api/messages/create) and
-[streaming events](https://platform.claude.com/docs/en/build-with-claude/streaming);
-unsupported features fail explicitly.
+The installed package exports `createChatCompletions`, `createResponses` and `createMessages`. A host application
+mounts them itself and supplies authentication and consent; the CLI and the standalone signaling server mount no
+HTTP endpoint by default. Setup, the supported fields of each route and their limits are in the
+[Node server HTTP API](node-http-api.md).
 
 ## Contributor browser search
 
@@ -906,60 +683,9 @@ availability still depend on the external search engine and source sites.
 
 ## Bounded local worker gathering diagnostic
 
-The offline `tests/fixtures/qwen-partition-worker.js` diagnostic accepts
-`workerGather: { maxPartBytes, memoryBudgetBytes, concurrency }` only with a pinned `pieceIndex`
-and explicit partition indices. Optional `concurrency` selects independently owned
-worker lanes; omission keeps one. The memory bound must cover all lanes, and the
-Node server rejects an older reader that silently ignores a requested lane count.
-Whole-model mode and an absent piece index fail
-before GPU initialization. The installed Doppler must support `nodeGather`, the
-owned-range storage port and `getGatherReceipt`; older packages fail explicitly.
-This does not update the pinned deployment package automatically.
-Delivery activation is a separate versioned dependency update: assign a new
-ordinary Doppler package version, then run `scripts/sync-doppler.js` so the npm
-archive, lockfile, browser vendor tree and delivery manifests agree. The sync
-refuses changed bytes under an existing version; never overwrite the retained
-archive of the version pinned in [`shared/config/doppler-package.json`](../shared/config/doppler-package.json)
-to activate this path. Source-only contract evidence does not
-qualify the currently pinned deployment package.
-
-The native adapter resolves available indexed files inside the approved model
-directory, rejecting escapes and non-regular files. Missing unassigned files do
-not prevent opening a partition. Requesting a missing file still fails; the worker
-does not download it or replace authorized custody/peer acquisition. Local worker
-gathering is rejected for custody-backed sources and custom source resolvers.
-
-The diagnostic's `receipts` operation captures generic and worker authentication
-evidence separately while idle. `close` collects the same evidence before
-teardown and reports a receipt failure separately if collection was unavailable.
-Counts describe authentication work, including verified prefixes or work whose
-publication was cancelled, not successful request bytes. No throughput or model
-correctness claim follows from this wiring or the CPU contract tests.
-
-For an **offline source diagnostic** without repacking a release, keep
-`installedPackage` as an absolute path to a frozen Doppler checkout, omit
-`packageArchive`, and set `sourceTree: { treeSha256 }`. Capture the expected hash
-before starting workers with
-`inspectDiagnosticSource(directory)` from
-`tests/fixtures/diagnostic-runtime-identity.js`. Keep the diagnostic config and
-outputs outside that directory. The hash inventories every file except root
-`.git` and `node_modules`. Internal links are recorded and their targets must
-remain within the inventoried checkout; escaping links, links to excluded bytes
-and special entries are refused.
-Dependencies retain their separate locked/provider identity. Source mode never
-falls back to archive mode or updates an installed deployment.
-
-Run the existing worker `identity` operation before `open`. Its distinct
-`reploid.diagnostic-source-identity/v1` receipt reports source bytes, not a
-published npm archive or a Git commit. All stages must report the expected
-source receipt. Opening rechecks the same pin before importing Doppler or
-acquiring the GPU. Keep the checkout unchanged through teardown: this preflight
-is not an immutable snapshot, runtime attestation, or protection against edits
-after the check. Archive-only runners must not relabel source evidence as
-installed-package qualification. Model/piece authentication and provider
-identity remain separate and unchanged. Use the existing worker gather limits
-and receipt collection above; this source activation path does not qualify
-physical correctness, speed, or production deployment.
+Node servers can read weights through parallel workers that hash every piece. Operators configure it as below. The
+offline test worker that exercises the same path, with its receipts, source pins and profiling operations, has
+[its own page](worker-gathering-diagnostic.md).
 
 ### Whole-model worker gathering
 
@@ -992,10 +718,9 @@ standalone host checks its model directory first. The host verifies the byte cou
 retains the index beside the weights when writable. Asking a remote provider requires no index download.
 The hosted file contains the piece map. Flash weight files still need a separate source.
 
-Checked on 2026-11-19 on one AMD host (Vulkan) with Qwen 3.8 Flash-Next in a private room, loopback signaling and
-a connect-only requester over WebRTC using the Chat Completions adapter: the model opened in 6.3 to 7.0 s and
-answered six requests, one of them with text identical to the earlier benchmark reference. That is a single-host
-functional check with one requester, not qualification for public serving.
+One host has opened and answered with Flash-Next this way; that
+[functional check](evidence/node-server-runs/README.md#flash-next-with-worker-gathering-2026-11-19) does not qualify public
+serving.
 
 ### Explicit local source runtime
 
@@ -1043,80 +768,6 @@ program's optional asynchronous `getGatherReceipt()` reports worker evidence
 while no lease is outstanding and before closing. Neither receipt establishes
 model correctness or a performance win. Model, transport and physical lifecycle
 qualification must exercise this exact selected source separately.
-
-The separate offline `tests/fixtures/qwen-partition-worker.js` diagnostic supports
-whole-model authenticated gathering with `indices: null` and a pinned
-`pieceIndex`. This does not enable whole-model source mode in the participant
-CLI. Whole diagnostic loads pass the captured manifest text/hash and owned
-storage through Doppler's existing inline source API with an isolated loader;
-URL loading cannot replace those bytes. All retained sources close after model
-owners unload, including failed-load cleanup retries. The preparation signal
-bounds admission and loading; after successful loading its deadline no longer
-aborts storage reads. Storage keeps its own close lifetime, and leased generation
-reads still honor their individual operation signals.
-
-The diagnostic `preflight` operation verifies the selected runtime identity and
-model/index metadata bindings without importing that runtime or opening a GPU.
-It reports canonical whole-source file availability and explicitly leaves weight
-contents unverified. Missing files block whole opening before runtime import or
-provider startup. Existing piece-oriented caches are not silently interpreted as
-full source files. Qualified preparation must supply an approved compatible
-source layout. `openWallMs` includes all opening/preflight work;
-`modelPreflightMs` and `packageRecheckMs` identify metadata/identity overhead,
-while `elapsedMs` retains its narrower pipeline-opening scope. These are load
-metrics, separate from complete generation-request and decode timings.
-
-An offline worker config may explicitly select an existing source layout with
-`sourceMap: { schema: "reploid.diagnostic-source-map/v1", manifestIdentity,
-indexIdentity, files, tokenizerPiecesDirectory }`. Both identities must match the
-captured manifest and piece index. `files` maps every indexed weight filename to
-an operator-selected absolute local file; physical paths embedded in the model
-never authorize access. An indexed `tokenizer.json` may instead use its existing
-`tokenizer.json.<offset>` pieces in the selected absolute cache directory. Omit
-`tokenizerPiecesDirectory` when mapping a complete tokenizer file.
-
-Approved weight symlinks resolve once to canonical regular-file targets of the
-declared sizes. Device/inode/size snapshots bind generic readers and, with
-gathering, the worker's no-follow descriptor admission and reads. Replacing the
-original alias does not retarget that snapshot; replacing the canonical file
-rejects reads. Complete-piece SHA verification remains mandatory, including
-in-place mutations. Cache-piece symlinks are rejected. Failed cleanup remains
-owned and retryable, and close settles actual mapped-file I/O and worker reads.
-Gathering fails explicitly if the selected Doppler lacks file-identity support.
-These options do not modify participant CLI modes, custody, package pins or
-provider configuration. Metadata preflight establishes layout availability only.
-
-The offline worker's `request` operation takes `prompt` and exact `promptIds`
-after a whole model has opened. It uses the public `inspect.generate` path with
-`demo/always-on`, checks the actual prefilled IDs and sampled-token observations,
-and exports token timing rather than raw logit vectors. `requestTimeoutMs` is
-required in the worker config; the deadline covers reset and generation and
-prevents publication after cancellation. The model's next independent request
-starts with reset. A deadline does not promise immediate GPU termination.
-`generationWallMs`, reset-inclusive `requestWallMs`, first-token time and
-first-to-last observed token time have distinct scopes. Neither loader timings
-nor these diagnostics establish a performance win without matched full requests.
-
-Two additional whole-model operations provide explicit, nonrepresentative
-diagnostics. `profile-request` uses `demo/deep-xray`, requires physical GPU
-timestamp queries and exports only complete decode compute-pass timings and
-selected scalar clocks alongside exact tokens and text. This inspection policy
-collects quality evidence and changes command batching; its wall time is not a
-benchmark result. Partial timestamp coverage is an error.
-
-`numerical-request` requires exactly one input token and generates two tokens.
-It captures every decode layer output through `demo/activation-grid`, then resets
-and captures both full logits vectors through the public generation API. It
-requires matching model identity, tokens and text between passes, finite F32
-values and complete layer coverage. Encoded vectors have a 32 MiB payload bound;
-keep them in private diagnostic artifacts. The caller declares the comparison
-tolerance. Activation capture disables command batching, so numerical-only
-configs must explicitly set `usePreparedDecodeWorkspace: false` and
-`decodeLoop.layerSubmitInterval: null` in `runtimeConfig.inference.session` when
-the timed configuration requires recorded execution. Both numerical arms must
-use the same declared observation settings. The worker does not silently change
-those settings. Neither operation replaces ordinary complete-request correctness,
-timing, allocation or lifecycle qualification, and both honor the request deadline.
 
 ## Paired connection diagnostics
 

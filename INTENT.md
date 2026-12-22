@@ -9,34 +9,24 @@ one participating device's practical capacity without surrendering control of th
 
 ## Target
 
-A compute mesh and an open marketplace, as the [ideal state](GOALS.md#ideal-state)
-defines: computers offer their CPU, GPU, operating system and environment for
-inference, training, builds and tests on real hardware. A person's own computers do
-this for each other with no cloud; an open marketplace extends it to people they do
-not know. Each kind of work is qualified on its own.
+[GOALS.md](GOALS.md) defines the target once: the [ideal state](GOALS.md#ideal-state), a
+compute mesh and an open marketplace; the
+[bar for confidential split inference](GOALS.md#the-hard-bar-for-inference); and
+[the inference service](GOALS.md#the-service) that runs today. This document says what must
+stay true on the way there:
 
-The inference exchange is its first service: participating computers serve exact models for one another,
-earn credits by serving, and spend them on pooled capacity no single computer of
-theirs supplies, over routes their participants can see and control (see
-[GOALS](GOALS.md)). Independent operation remains possible; the collaborating
-network remains the product. The interface follows the
-[Poolday design system](docs/style-guide.md#poolday-design-system).
-
-Participants can trade work for service credits. A separate, voluntary paid job
-lets a provider quote its own terms and a buyer fund the work directly. The
-protocol must work between independently operated clients with portable keys
-and receipts. A directory, relay or settlement service can compete on its own
-price. Serving free requests gives it no authority to enroll a device in paid work.
-
-The service target is dependable access to an exact model through a stable network
-address while prepared providers and routes change. Conversations remain independent;
-contributors authorize participation without manually operating layers or rooms.
-A stable address does not guarantee availability or recovery of live inference state.
-
-The [product specification](docs/product-specification.md) retains service and
-financial requirements for owner control, disclosure, credits, Community Access
-and quotes. Accepted obligations remain binding; those capabilities have separate
-acceptance and do not establish demand or mandate concurrent implementation.
+- Independent operation remains possible; the collaborating network remains the product.
+- Each kind of work is qualified on its own.
+- Participants can trade work for service credits. A separate, voluntary paid job
+  lets a provider quote its own terms and a buyer fund the work directly. Serving free
+  requests gives no authority to enroll a device in paid work.
+- The protocol must work between independently operated clients with portable keys
+  and receipts. A directory, relay or settlement service can compete on its own price.
+- An exact model keeps a stable network address while providers and routes change. That
+  address does not guarantee availability or recovery of live inference state.
+- The [product specification](docs/product-specification.md) retains the service and
+  financial requirements. Accepted obligations remain binding; those capabilities have
+  separate acceptance and do not establish demand or mandate concurrent implementation.
 
 ## Invariants
 
