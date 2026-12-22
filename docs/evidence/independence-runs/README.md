@@ -75,9 +75,9 @@ first update, SIGKILL on the processes named:
 | requester only | completed | partial, completed | 1 | 2.5 to 2.9 s, held 1.5 s of it |
 | requester only, cancelled on resume | cancelled, settled | partial, cancelled | 1, stopped early | 1.8 to 2.0 s |
 
-In every run the provider answered room paths with 404, came back from a
-restart with the same link, and both sides gathered host addresses only and
-asked for no other origin (the fixture refuses and reports any other `fetch`).
+In every run the provider answered a room's message path with 404, and both
+sides gathered host addresses only and asked for no other origin (the fixture
+refuses and reports any other `fetch`). A restarted provider had the same link.
 At the first update, every TCP connection of the provider went to the
 requester's computer; UDP was not observed from outside the process, and the
 internet was reachable. Still open: a real fleet with both clouds and the public
