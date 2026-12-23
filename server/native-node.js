@@ -84,18 +84,33 @@ async function runPeers(options, runParticipant) {
   } finally { clearTimeout(starting); }
 }
 
-function createStderrThinkingWriter(enabled) {
-  if (!enabled) return { onThinking: null, finish() {} };
-  let wrote = false, endsWithNewline = true;
+/** Writes pieces of text as they arrive; finish() ends an unfinished line once. */
+export function createPieceWriter(stream) {
+  let open = false;
   return {
-    onThinking({ text }) {
+    write({ text }) {
       if (typeof text !== 'string' || !text) return;
-      wrote = true;
-      endsWithNewline = text.endsWith('\n');
-      process.stderr.write(text);
+      open = !text.endsWith('\n');
+      stream.write(text);
     },
-    finish() { if (wrote && !endsWithNewline) process.stderr.write('\n'); }
+    finish() { if (open) stream.write('\n'); open = false; }
   };
+}
+
+/** `reploid ask`: on a terminal the answer appears as it is written. Anywhere else (a pipe, a file) it is printed once,
+ * when complete, so a script never takes part of an answer for the whole. */
+export async function askAndPrint(ask, { showThinking = false, stdout = process.stdout, stderr = process.stderr } = {}) {
+  const thinking = createPieceWriter(stderr), answer = createPieceWriter(stdout);
+  let shown = false;
+  try {
+    const response = await ask({
+      ...(showThinking ? { onThinking: thinking.write } : {}),
+      ...(stdout.isTTY ? { onText: piece => { thinking.finish(); answer.write(piece); shown ||= Boolean(piece.text); } } : {})
+    });
+    thinking.finish();
+    // A route may return its answer whole, with no pieces.
+    if (!shown) stdout.write(response + '\n');
+  } finally { thinking.finish(); answer.finish(); }
 }
 
 async function runUtilityCommand(command) {
@@ -170,14 +185,10 @@ async function main() {
   const { main: runParticipant } = await import('./native-participant.js');
   if (command.peers) { await runPeers(command.peers, runParticipant); return; }
   if (command.prompt !== undefined) {
-    const thinking = createStderrThinkingWriter(command.showThinking);
-    const response = await runParticipant({ anyModel: command.anyModel === true, runOnce: (participant, model, signal) => askMesh(participant, model, command.prompt,
+    await askAndPrint(writers => runParticipant({ anyModel: command.anyModel === true, runOnce: (participant, model, signal) => askMesh(participant, model, command.prompt,
       { signal, anyModel: command.anyModel === true, ...(command.execution ? { execution: command.execution } : {}),
         ...(command.sendIntent ? { sendIntent: command.sendIntent } : {}),
-        ...(command.timeoutMs !== undefined ? { generationMs: command.timeoutMs } : {}),
-        ...(thinking.onThinking ? { onThinking: thinking.onThinking } : {}) }) });
-    thinking.finish();
-    console.log(response);
+        ...(command.timeoutMs !== undefined ? { generationMs: command.timeoutMs } : {}), ...writers }) }), { showThinking: command.showThinking });
     return;
   }
   await runParticipant();

@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { nativeCommand } from '../../server/native-node-commands.js';
 import { askMesh, askExecution, smallestServed } from '../../server/native-node-ask.js';
+import { askAndPrint } from '../../server/native-node.js';
 import { readFileSync } from 'node:fs';
 import chatModels from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createWholeModelRequester } from '../../server/whole-model-requester.js';
@@ -229,7 +230,7 @@ it('forwards thinking chunks through askMesh and whole-model requester without p
   const model = { id: 'small', identity: 'sha256:' + 'a'.repeat(64), name: 'Small', provider: 'doppler' };
   const provider = { peerId: 'connection', participantId: 'signing-id', identityVerified: true, model: model.id,
     modelIdentity: model.identity, hasInference: true, readiness: 'ready', availableSlots: 1, identityProtocol: 1, admissionProtocol: 2 };
-  const observedThinking = [];
+  const observedThinking = [], written = [];
   const mesh = {
     getSwarmSnapshot: () => ({ peers: [provider] }),
     async generate(messages, onDelta, options) {
@@ -240,9 +241,12 @@ it('forwards thinking chunks through askMesh and whole-model requester without p
         modelId: options.modelId, modelIdentity: options.modelIdentity, adapterIdentities: options.adapterIdentities,
         requestContext: options.requestContext })).toBe(true);
       options.onThinking?.('Drafting...');
-      onDelta('answer');
+      onDelta('ans');
+      // The first piece is shown while the rest is still being written.
+      await vi.waitFor(() => expect(written).toEqual(['ans']));
+      onDelta('wer');
       return { model: model.id, modelIdentity: model.identity, content: 'answer',
-        completion: { schema: GENERATION_CONTRACT.completionSchema, stopReason: 'eos-token', promptTokenCount: 1, generatedTokenCount: 1 } };
+        completion: { schema: GENERATION_CONTRACT.completionSchema, stopReason: 'eos-token', promptTokenCount: 1, generatedTokenCount: 2 } };
     }
   };
   const requester = createWholeModelRequester({ mesh, models: [model] });
@@ -251,10 +255,30 @@ it('forwards thinking chunks through askMesh and whole-model requester without p
   const answer = await askMesh(participant, model, 'query', {
     signal: new AbortController().signal,
     report: vi.fn(),
-    onThinking: ({ text }) => observedThinking.push(text)
+    onThinking: ({ text }) => observedThinking.push(text),
+    onText: ({ text }) => written.push(text)
   });
   expect(answer).toBe('answer');
+  expect(written).toEqual(['ans', 'wer']);
   expect(observedThinking).toEqual(['Drafting...']);
+});
+
+it('ask shows an answer as it is written on a terminal, and only whole anywhere else', async () => {
+  const run = async (isTTY, ask, options = {}) => {
+    const log = [], stream = name => ({ isTTY, write: text => { log.push([name, text]); } });
+    const failed = await askAndPrint(ask, { stdout: stream('out'), stderr: stream('err'), ...options }).then(() => null, error => error.message);
+    return { log, failed };
+  };
+  const answers = async ({ onText, onThinking }) => { onThinking?.({ text: 'Hm' }); onText?.({ text: 'One, ' }); onText?.({ text: 'two' }); return 'One, two'; };
+  expect(await run(true, answers)).toEqual({ log: [['out', 'One, '], ['out', 'two'], ['out', '\n']], failed: null });
+  expect(await run(true, answers, { showThinking: true })).toEqual({ log: [['err', 'Hm'], ['err', '\n'], ['out', 'One, '], ['out', 'two'], ['out', '\n']], failed: null });
+  expect(await run(false, answers, { showThinking: true })).toEqual({ log: [['err', 'Hm'], ['err', '\n'], ['out', 'One, two\n']], failed: null });
+  // An answer that arrives whole is still printed.
+  expect(await run(true, async () => 'Whole')).toEqual({ log: [['out', 'Whole\n']], failed: null });
+  // A failure part way: the terminal keeps what arrived on a line of its own, and a pipe gets nothing.
+  const breaks = async ({ onText }) => { onText?.({ text: 'One' }); throw Error('The computer left'); };
+  expect(await run(true, breaks)).toEqual({ log: [['out', 'One'], ['out', '\n']], failed: 'The computer left' });
+  expect(await run(false, breaks)).toEqual({ log: [], failed: 'The computer left' });
 });
 
 it('parses --timeout-ms and --room-token on ask, documents them in help, and rejects invalid timeout bounds', () => {

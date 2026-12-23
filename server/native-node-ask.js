@@ -63,7 +63,7 @@ function validateGenerationMs(generationMs) {
 
 /** One prompt through `@reploid/core/inference`, the same API the browser and the SDK use. */
 export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = ASK_DEFAULT_TIMEOUT_MS,
-  execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null } = {}) {
+  execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null, onText = null } = {}) {
   validateGenerationMs(generationMs);
   // Protections this command cannot run (secret-sharing, homomorphic, attested) and malformed requirements fail before
   // discovery or any message, with their stable codes. Nothing is retried as plaintext.
@@ -124,6 +124,8 @@ export async function askMesh(participant, model, prompt, { signal, report = con
       report(`Sending to ${recipients.join(', ')} in ${participant.roomId}. ${describeDisclosure(plan.disclosure)}`);
       return true;
     } });
+  // The answer as it is written. Awaited before the result, so no piece arrives after this function returns.
+  if (typeof onText === 'function') for await (const event of run.events) if (event.type === 'output.delta') onText({ text: event.text });
   const result = await run.result;
   if (result.status !== 'completed') throw Object.assign(Error(result.error.message), { code: result.error.code });
   return result.output.text;

@@ -81,7 +81,7 @@ Press Ctrl+C to stop.`;
 const details = {
   ask: `npx reploid ask [model] "Your question" [--timeout-ms MILLISECONDS] [--show-thinking] [--plan NAME]
 Send one ordinary request. The selected provider can read the prompt. Without a model, it uses the smallest model a ready provider serves; the room defaults to the public room. Private room options: --room reploid-swarm-NAME --room-token-file PATH --signaling-url URL (or --room-token TOKEN on Windows).
-Timing & output: --timeout-ms sets the generation timeout in milliseconds (default ${ASK_DEFAULT_TIMEOUT_MS}, ${ASK_MIN_TIMEOUT_MS} to ${ASK_MAX_TIMEOUT_MS}); --show-thinking streams reasoning tokens to stderr; --send-intent JSON pins an explicit send intent.
+Timing & output: on a terminal the answer appears as it is written; to a pipe or a file it is printed once, when complete. --timeout-ms sets the generation timeout in milliseconds (default ${ASK_DEFAULT_TIMEOUT_MS}, ${ASK_MIN_TIMEOUT_MS} to ${ASK_MAX_TIMEOUT_MS}); --show-thinking streams reasoning tokens to stderr; --send-intent JSON pins an explicit send intent.
 Execution: --participant ID (repeatable) limits who may read the prompt; --allow-metadata model-id,timing,length lists the metadata the route may expose;
 --route remote|split|auto chooses where the model runs (default auto: any route the protection allows; the plan names the chosen one). split-local-edges needs edge devices bound to you and is refused here.
 --protection plaintext|secret-sharing|homomorphic|attested chooses how data is processed (default plaintext, "Standard": computers that process your request can read the data they receive).
