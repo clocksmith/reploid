@@ -364,8 +364,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 106804,
-      "sha256": "69c92e27a32e5821dfa1926d47f2bccaae7a73e6f423c2c244c6bae84166c167"
+      "bytes": 107191,
+      "sha256": "4158fb7f2e676844804647f4cc755a65e4ef4fa3f2abffc95f3fb14ec91a5669"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
@@ -444,13 +444,13 @@
     },
     {
       "path": "vendor/reploid/transport/capability-directory.js",
-      "bytes": 19427,
-      "sha256": "97513e7985083783e840a59ecd9104bd8ec5f6520092a6d81d7d14f3edc3933b"
+      "bytes": 19715,
+      "sha256": "77bbbb7850215b99d3c9e5c8ee339d13e78dc65d464adad62cb4ebef132b7db5"
     },
     {
       "path": "vendor/reploid/transport/capability-leases.js",
-      "bytes": 4663,
-      "sha256": "31a68a2f2271abd2dbd381c73c220e71ceb49d0db530b7be19a9a119c5232f9e"
+      "bytes": 4915,
+      "sha256": "7f82cc3cc63aed14fde87da2b430ccaf009c923459ff9403a4c60b0a45d5f878"
     },
     {
       "path": "vendor/reploid/transport/circle-join.js",
@@ -529,8 +529,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 80085,
-      "sha256": "37267f7609c92c4c46c18e9e7989e282544abdfce6e004f15f911054eef1792f"
+      "bytes": 82327,
+      "sha256": "abe0e980857fef95d5d1598d9704898339a9ebf6197b5d1772a27d90f51906eb"
     },
     {
       "path": "zero/agent.js",
