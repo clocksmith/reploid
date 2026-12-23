@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
 import { main } from './native-participant-cli.js';
+import { nativeExitStatus } from './native-start-recovery.js';
 export { main };
 export { createChatCompletions } from './chat-completions.js';
 export { createResponses } from './responses.js';
@@ -21,5 +22,6 @@ export { readNativeRoomTokenFile, resolveNativeRoomToken } from './native-room-t
 const entered = typeof import.meta.main === 'boolean' ? import.meta.main
   : (() => { try { return Boolean(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url); } catch { return false; } })();
 if (entered) {
-  await main();
+  try { await main(); }
+  catch (error) { console.error(error); process.exitCode = nativeExitStatus(error); }
 }

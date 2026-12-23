@@ -11,17 +11,24 @@ export function summarizeNativeNetwork(network, files) {
       sizeBytes: (scope?.files || []).reduce((sum, file) => sum + file.sizeBytes, 0) })) } };
 }
 
-/** Calls `onFailed` once, when a whole model that was answering fails. Its runtime is closed by then, but part of its GPU
+/** How long a contributed stage may stay failed. An automatic contributor moves to another stage well within it. */
+const FAILED_STAGE_MS = 60_000;
+
+/** Calls `onFailed` once, when a whole model that was answering fails or, on a host that contributes a stage, when that
+ * stage stays failed: nothing prepares it again in this process. The runtime is closed by then, but part of its GPU
  * memory returns only when the process ends, so the host stops and its service manager starts a clean one. */
-export function createServingWatch(onFailed) {
-  let served = false, reported = false;
+export function createServingWatch(onFailed, { contributing = false } = {}) {
+  let served = false, reported = false, failedStage = null;
+  const report = message => { reported = true; onFailed(new Error(message)); };
   return state => {
-    if (state?.mode !== 'whole-model' || reported) return;
-    if (['ready', 'executing'].includes(state.phase)) served = true;
-    else if (served && state.phase === 'failed') {
-      reported = true;
-      onFailed(new Error('The model stopped answering: ' + (state.error || 'unknown failure')));
+    if (!state || reported) return;
+    if (state.mode !== 'whole-model') {
+      if (state.phase !== 'failed') { clearTimeout(failedStage); failedStage = null; }
+      else if (contributing) (failedStage ??= setTimeout(() => report('The stage failed: ' + (state.error || 'unknown failure')), FAILED_STAGE_MS)).unref?.();
+      return;
     }
+    if (['ready', 'executing'].includes(state.phase)) served = true;
+    else if (served && state.phase === 'failed') report('The model stopped answering: ' + (state.error || 'unknown failure'));
   };
 }
 

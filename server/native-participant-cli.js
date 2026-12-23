@@ -27,6 +27,7 @@ import { createServingWatch, summarizeNativeNetwork, summarizeNativePartitionSta
 import { createNativeRtcAdapter } from './native-rtc-adapter.js';
 import { createNativeGpuHost } from './native-gpu-host.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
+import { nativeExitStatus, openStartRecovery } from './native-start-recovery.js';
 import { createNativeParticipant } from './native-participant-runtime.js';
 import { createNativeShutdown } from './native-shutdown.js';
 import { createUpgradeGate, openUpgradeControl } from './native-upgrade-control.js';
@@ -163,6 +164,18 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     return path.isAbsolute(value) ? pathToFileURL(value).href : value;
   };
   requireValue(values['shader-cache-root'] === undefined || values.contribute, '--shader-cache-root requires --contribute');
+  // Starts that keep failing are spaced out here, before this process opens a GPU, a cache or a connection.
+  const recovery = runOnce || !values.contribute ? null : await openStartRecovery({
+    file: identityFile.replace(/\.json$/, '') + '-starts.json', subject: [model.id, model.identity, reploidVersion, releaseDirectory].join(' '),
+    onWait: ({ failures, delayMs }) => console.error(`The last ${failures} starts did not last. Waiting ${Math.round(delayMs / 1000)} s before loading the model.`),
+    onError: error => console.error('Start count not written:', error.code || error.message) });
+  if (recovery?.failures) {
+    const waiting = new AbortController(), cancel = () => waiting.abort();
+    process.once('SIGINT', cancel); process.once('SIGTERM', cancel);
+    const proceed = await recovery.wait(waiting.signal);
+    process.off('SIGINT', cancel); process.off('SIGTERM', cancel);
+    if (!proceed) { await recovery.forget(); owner?.close(); return; }
+  }
   // Bound before any native module loads, so MESA_SHADER_CACHE_DIR is set before the Vulkan driver initializes.
   let shaderCache = null;
   if (values.contribute && (process.platform === 'linux' || values['shader-cache-root'] !== undefined)) {
@@ -219,7 +232,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       profileDirectory: path.join(path.dirname(identityFile), 'browser-search-profile') }));
   }
   let failServing = () => {};
-  const watchServing = createServingWatch(error => failServing(error));
+  const watchServing = createServingWatch(error => failServing(error), { contributing: values.contribute === true });
   let ownerPairing, guestInvites, guestAccess;
   try {
     if (values['owner-pairing']) {
@@ -265,7 +278,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     onCustodyCertificate: certificate => { if (!runOnce) console.log(JSON.stringify({ event: 'custody-certificate', certificate })); },
     onChange: state => {
       statusLog('partition-state', { ...summarizeNativePartitionState(state), owner: nativeOwnerStatus(owner) });
-      watchServing(state);
+      watchServing(state); recovery?.observe(state);
       // A prepared stage is offered for before any route admits it.
       if (earning && state.descriptor?.planId) earning.ensureOffer(state.descriptor).catch(error => console.error('Earning offer deferred:', error.code || error.message));
     } })
@@ -306,9 +319,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     }
   }
   const completion = new Promise((resolve, reject) => {
-    // Ends like a model that could not load. The deadline covers a shutdown the failed runtime holds open.
-    failServing = error => { setTimeout(() => process.exit(1), FAILED_EXIT_MS).unref(); reject(error); };
-    const signalStop = () => stop().then(resolve, reject);
+    failServing = reject;
+    const signalStop = () => { recovery?.forget(); stop().then(resolve, reject); };
     process.once('SIGINT', signalStop); process.once('SIGTERM', signalStop);
   });
   const defaultCacheStatus = values.contribute ? { status: 'not-applicable', platform: process.platform } : null;
@@ -337,6 +349,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       }
     })()]);
   } catch (error) {
+    // Ends like a model that could not load. The deadline covers a shutdown the failed runtime holds open.
+    setTimeout(() => process.exit(nativeExitStatus(error)), FAILED_EXIT_MS).unref();
     try { await stop(); }
     catch (cleanup) { if (cleanup !== error) throw new AggregateError([error, cleanup], 'Native preparation and cleanup failed'); }
     throw error;

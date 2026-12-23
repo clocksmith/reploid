@@ -130,10 +130,10 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
         }
         const root = await fs.realpath(modelDirectory);
         const manifestPath = await fs.realpath(path.join(root, 'manifest.json'));
-        if (!manifestPath.startsWith(root + path.sep)) throw new Error('Native whole-model manifest escapes approved directory');
+        if (!manifestPath.startsWith(root + path.sep)) throw Object.assign(new Error('Native whole-model manifest escapes approved directory'), { code: 'NATIVE_MODEL_REFUSED' });
         const manifest = await fs.readFile(manifestPath);
         if (sha256Digest(manifest) !== model.identity) {
-          throw new Error('Native whole-model manifest differs from the catalog');
+          throw Object.assign(new Error('Native whole-model manifest differs from the catalog'), { code: 'NATIVE_MODEL_REFUSED' });
         }
         if (!enabled || closed) throw new Error('Whole-model contribution stopped');
         // The backend is chosen for this model's manifest: the first whose adapter has the features it requires.

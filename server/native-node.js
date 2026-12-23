@@ -13,6 +13,7 @@ import { runDoctor } from './native-node-doctor.js';
 import { nativeCommand, shortNames } from './native-node-commands.js';
 import { observePeers, peersText, PEERS_GRACE_MS } from './native-node-peers.js';
 import { supersededIds } from './native-model-names.js';
+import { nativeExitStatus } from './native-start-recovery.js';
 import catalog from '../shared/config/chat-models.json' with { type: 'json' };
 import os from 'node:os';
 import path from 'node:path';
@@ -206,5 +207,5 @@ if (entered) {
       await main();
     }
   }
-  catch (error) { console.error('reploid: ' + error.message); process.exitCode = 1; }
+  catch (error) { console.error('reploid: ' + error.message); process.exitCode = nativeExitStatus(error); }
 }

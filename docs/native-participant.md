@@ -352,6 +352,18 @@ faults it found and what a cancellation was seen to stop.
 Set `Restart=on-failure` in the unit. A model that fails while it is answering ends the
 process with a nonzero status, as one that fails to load does, because the graphics memory
 it held is returned only when the process ends. The service manager then starts a clean one.
+A split stage that stays failed for a minute ends its process the same way.
+
+Starts that do not last are spaced out. The first retry waits only for the unit's own delay;
+after that a contributor waits 30 s before loading, then 60 s, doubling up to 15 minutes, with
+no graphics memory held while it waits. The count is a small file beside the identity
+(`<identity file name>-starts.json`). It is cleared when the model has stayed ready for ten
+minutes, when the service is stopped, and when the model or release changes, so
+`systemctl --user restart` always tries at once.
+
+A fault in this computer's own files, such as a model directory that holds another model, ends
+with status 78. Add `RestartPreventExitStatus=78` to the unit so it stays stopped until someone
+looks. Wrong bytes from another computer never cause that status.
 
 For a Linux whole-model service, give the service a private directory (mode
 `0700`). Put a `current` symlink in it pointing to the initial release and
