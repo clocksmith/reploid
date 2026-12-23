@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createWebAccessNetwork } from '../../packages/reploid/src/mesh/web-access-network.js';
-import { createPublicWebWorker } from '../../server/public-web-worker.js';
+import { createPublicWebWorker, searchQueryPlan } from '../../server/public-web-worker.js';
 import { createContributorSearch } from '../../apps/poolday/host/contributor-search.js';
 import { createRetrieval } from '../../packages/reploid/src/retrieval/index.js';
 import { createSearchPermission, searchPermissionWording, validateSearchPermission } from '../../packages/reploid/src/chat/search-permission.js';
@@ -76,6 +76,34 @@ it('binds extracted URLs, queries and requester identity to returned results; ex
   now += 60001;
   await expect(worker.extract({ source, query: 'tower', maxCharacters: 100 }, { requester: 'a' })).rejects.toThrow('authorized');
   expect(ports.pageFetch).not.toHaveBeenCalled();
+});
+
+// Recorded from Bing's feed on 2026-12-23: the first word alone decided the results.
+it('asks again with the names in front when the first results miss the question, and keeps the best matches', async () => {
+  const rss = rows => page(`<rss><channel>${rows.map(([link, title]) => `<item><title>${title}</title><link>${link}</link><description></description></item>`).join('')}</channel></rss>`);
+  const bank = ['https://current.com/', 'Current | Future of Banking'], releases = ['https://nodejs.org/en/about/previous-releases', 'Node.js Releases: current and LTS version'];
+  const asked = [];
+  const searchFetch = vi.fn(async url => {
+    const query = new URL(url).searchParams.get('q'); asked.push(query);
+    if (query.startsWith('LTS')) throw new Error('unavailable');
+    return rss(query.startsWith('Node.js') ? [releases, bank] : [bank]);
+  });
+  const worker = createPublicWebWorker({ searchFetch });
+  const { results, usage } = await worker.search({ query: 'current LTS version of Node.js', maxResults: 1 }, { requester: 'a' });
+  expect(asked).toEqual(['current LTS version of Node.js', 'Node.js current LTS version', 'LTS current version Node.js']);
+  expect(results.map(row => row.url)).toEqual([releases[0]]);
+  expect(usage.requests).toBe(3);
+  searchFetch.mockClear();
+  // Results that already answer the question keep the service's order and cost one request.
+  const good = await worker.search({ query: 'Node.js LTS version', maxResults: 1 }, { requester: 'a' });
+  expect([good.results[0].url, good.usage.requests, searchFetch.mock.calls.length]).toEqual([releases[0], 1, 1]);
+});
+
+it('never retries a query it cannot reorder', () => {
+  expect(searchQueryPlan('tower').retries).toEqual([]);
+  expect(searchQueryPlan('東京の人口').retries).toEqual([]);
+  expect(searchQueryPlan('???').retries).toEqual([]);
+  expect(searchQueryPlan('???').match({ url: 'https://a.example/', title: '', excerpt: '' })).toBe(1);
 });
 
 it('cancels the worker, refuses replay and never accepts another peer response', async () => {

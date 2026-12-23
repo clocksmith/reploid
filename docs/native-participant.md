@@ -696,8 +696,11 @@ automated browser for human verification, which suspends that offer until someon
 resolves it in the contributor window; the Bing service needs no browser. The page
 names the service in use before Send. Each attempt binds its exact contributor, service and version;
 there is no silent mid-request switch. A new Send or Retry authorizes the query
-under the existing settings without adding a popup. Search quality and continued
-availability still depend on the external search engine and source sites.
+under the existing settings without adding a popup. Bing's feed ranks mostly on
+a query's first word, so when few of the question's words appear in its first
+results the contributor asks Bing up to twice more, with the question's names in
+front, and keeps the closest matches. Search quality and continued availability
+still depend on the external search engine and source sites.
 
 ## Bounded local worker gathering diagnostic
 

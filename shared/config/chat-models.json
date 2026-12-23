@@ -549,6 +549,7 @@
             "suppressTokenIds": []
           },
           "session": {
+            "prefillTokenChunkSize": 64,
             "kvcache": {
               "maxSeqLen": 8192
             }

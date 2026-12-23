@@ -36,3 +36,13 @@ describe('catalog model identity', () => {
     expect(mismatchSwarm.generate.mock.calls[0][1].modelIdentity).toBe(pinned.identity);
   });
 });
+
+// An unsplit prompt holds its temporary GPU memory until it ends. Inkling on 2026-12-23: 207 tokens passed 3.3 GB
+// and hit the owner's limit; 1,669 tokens in 64-token parts held about 0.1 GB.
+it('splits prompts for every model that needs a large GPU budget', () => {
+  const large = LOCAL_DOPPLER_MODELS
+    .map(model => ({ id: model.id, ...model.loadOptions?.runtimeConfig }))
+    .filter(model => model.shared?.bufferPool?.budget?.maxTotalBytes >= 24 * 2 ** 30);
+  expect(large.length).toBeGreaterThan(3);
+  expect(large.filter(model => !(model.inference?.session?.prefillTokenChunkSize > 0)).map(model => model.id)).toEqual([]);
+});
