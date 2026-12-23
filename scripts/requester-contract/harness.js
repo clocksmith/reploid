@@ -108,7 +108,10 @@ export async function withDeterministicRuntime({ now, uuids, randomValues, rando
     used.uuids.push(remainingUuids[0]);
     return remainingUuids.shift();
   });
+  let pings = 0;
   patch(globalThis.crypto, 'getRandomValues', array => {
+    // The transport's one-use ping values: 1, 2, 3 in the order the pings are sent.
+    if (array instanceof Uint32Array && array.length === 2) { array.set([0, ++pings]); return array; }
     const next = remainingRandom.shift();
     if (!next || next.length !== array.length) throw new Error(`Unexpected request for ${array.length} random bytes`);
     array.set(next);

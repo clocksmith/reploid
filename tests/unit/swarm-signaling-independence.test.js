@@ -575,8 +575,9 @@ describe('a computer ICE reports as disconnected', () => {
   it('is asked once, and 1.5 seconds of silence ends its requests without closing the connection', async () => {
     const f = await opened();
     try {
+      const pings = () => channelFrames(f).filter(frame => frame.type === 'ping').length, atOpen = pings();
       ice(f, 'disconnected'); ice(f, 'disconnected');
-      expect(channelFrames(f).filter(frame => frame.type === 'ping')).toHaveLength(1);
+      expect(pings() - atOpen).toBe(1);
       await vi.advanceTimersByTimeAsync(1499);
       expect(named(f, 'swarm:peer-unresponsive')).toHaveLength(0);
       await vi.advanceTimersByTimeAsync(1);
@@ -625,5 +626,60 @@ describe('a computer ICE reports as disconnected', () => {
     f.swarm.disconnect();
     await vi.advanceTimersByTimeAsync(5000);
     expect(named(f, 'swarm:peer-unresponsive')).toHaveLength(0);
+  });
+});
+
+describe('the delay to a computer', () => {
+  const pings = f => f.connections[0].channel.send.mock.calls.map(([value]) => JSON.parse(value)).filter(frame => frame.type === 'ping');
+  const pong = (f, ts) => f.connections[0].channel.onmessage({ data: JSON.stringify({ ...relayedEnvelope('direct', 'pong', { ts, received: 1 }),
+    protocolVersion: pings(f)[0].protocolVersion }) });
+  const delay = f => f.swarm.getPeerStates().find(peer => peer.id === 'direct').roundTripMs;
+  const opened = async () => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
+    const f = fixture({ peerTimeoutMs: 600000 }); await f.open(); return f; };
+
+  it('is measured from the moment the connection opens and smoothed after that', async () => {
+    const f = await opened();
+    try {
+      expect(delay(f)).toBeNull();
+      expect(pings(f)).toHaveLength(1);
+      await vi.advanceTimersByTimeAsync(40);
+      pong(f, pings(f)[0].payload.ts);
+      expect(delay(f)).toBeCloseTo(40);
+      expect(f.swarm.getStats().latencyByPeer.direct.roundTripMs).toBeCloseTo(40);
+      await vi.advanceTimersByTimeAsync(60); // The next heartbeat, at 100 ms, asks again.
+      expect(pings(f)).toHaveLength(2);
+      await vi.advanceTimersByTimeAsync(80);
+      pong(f, pings(f)[1].payload.ts);
+      expect(delay(f)).toBeCloseTo(50);
+    } finally { f.swarm.disconnect(); }
+  });
+
+  it('cannot be shortened by a reply that was not asked for, guessed, or already used', async () => {
+    const f = await opened();
+    try {
+      for (const ts of [Date.now(), 0, null, undefined, 'guess']) pong(f, ts);
+      expect(delay(f)).toBeNull();
+      await vi.advanceTimersByTimeAsync(90);
+      const { ts } = pings(f)[0].payload;
+      pong(f, ts); pong(f, ts); pong(f, Date.now());
+      expect(delay(f)).toBeCloseTo(90);
+      await vi.advanceTimersByTimeAsync(5);
+      pong(f, ts);
+      expect(delay(f)).toBeCloseTo(90);
+    } finally { f.swarm.disconnect(); }
+  });
+
+  it('sends each ping its own value and remembers only the last few unanswered', async () => {
+    const f = await opened();
+    try {
+      await vi.advanceTimersByTimeAsync(500);
+      const sent = pings(f).map(frame => frame.payload.ts);
+      expect(new Set(sent).size).toBe(6);
+      expect(sent.every(value => Number.isSafeInteger(value) && value > 0)).toBe(true);
+      pong(f, sent[0]);
+      expect(delay(f)).toBeNull();
+      pong(f, sent.at(-1));
+      expect(delay(f)).toBeCloseTo(0);
+    } finally { f.swarm.disconnect(); }
   });
 });

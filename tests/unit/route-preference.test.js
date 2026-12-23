@@ -89,6 +89,40 @@ describe('ranking eligible computers', () => {
     expect(rankRoutes([row('a', null), row('b', 4)], 'balanced', even)[0]).toBe('conn-b');
   });
 
+  describe('before any answer', () => {
+    const linked = (name, connectionPath, roundTripMs, slots = 1) => ({ ...candidate(name, slots), connectionPath, roundTripMs });
+    it.each(ROUTE_PREFERENCES.map(({ id }) => id))('asks a near computer first (%s)', id => {
+      const order = rankRoutes([linked('relayed', 'relayed', 60), linked('far', 'direct', 240), linked('near', 'direct', 15)], id);
+      expect(order).toEqual(['conn-near', 'conn-far', 'conn-relayed']);
+    });
+
+    it('prefers a direct connection to a relayed one even when the relayed one has more free slots', () => {
+      expect(rankRoutes([linked('relayed', 'relayed', 60, 4), linked('direct', 'direct', 20)])[0]).toBe('conn-direct');
+    });
+
+    it('needs no proven identity, because the connection itself was observed', () => {
+      const row = (name, ...link) => ({ ...linked(name, ...link), verifiedIdentity: null });
+      expect(rankRoutes([row('far', 'direct', 300), row('near', 'direct', 10)])[0]).toBe('conn-near');
+    });
+
+    it('puts a computer that never answers a ping behind any that did', () => {
+      expect(rankRoutes([linked('silent', 'direct', null), linked('slow', 'direct', 400)])[0]).toBe('conn-slow');
+      expect(rankRoutes([linked('unknown', null, null), linked('slow', 'direct', 400)])[0]).toBe('conn-slow');
+      expect(rankRoutes([linked('relayed', 'relayed', null), linked('direct', 'direct', null)])[0]).toBe('conn-direct');
+    });
+
+    it('keeps the default order between computers it cannot tell apart', () => {
+      expect(rankRoutes([linked('b', 'direct', 20), linked('a', 'direct', 20)])).toEqual(['conn-b', 'conn-a']);
+      expect(rankRoutes([linked('b', null, null), linked('a', null, null)])).toBeNull();
+    });
+  });
+
+  it('lets a measured answer decide over a nearer connection', () => {
+    const rows = [{ ...candidate('steady'), connectionPath: 'direct', roundTripMs: 5 }, { ...candidate('fast'), connectionPath: 'relayed', roundTripMs: 200 }];
+    expect(rankRoutes(rows, 'faster', seen)[0]).toBe('conn-fast');
+    expect(rankRoutes(rows, 'more-reliable', seen)[0]).toBe('conn-steady');
+  });
+
   it('offers no cost preference while no offer carries a price', () => {
     expect(ROUTE_PREFERENCES.map(({ id }) => id)).not.toContain('lower-cost');
     expect(normalizeRoutePreference('lower-cost')).toBe(DEFAULT_ROUTE_PREFERENCE);

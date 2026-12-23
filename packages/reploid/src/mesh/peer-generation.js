@@ -229,8 +229,14 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
   };
   // Why a provider was chosen, reported to the host with the disclosure it must approve.
   const placementChoices = new WeakMap();
-  const placementCandidate = peer => ({ peerId: peer.peerId, verifiedIdentity: peerIdentity?.getVerified(peer.peerId) ?? null,
-    contributionScore: peer.decayedScore ?? 0, availableSlots: peer.availableSlots ?? null });
+  // Path and delay are what this computer saw of its own connection, never what the provider says about itself.
+  const placementCandidate = peer => {
+    const connection = swarmTransport?.getPeerStates?.().find(state => state.id === peer.peerId);
+    return { peerId: peer.peerId, verifiedIdentity: peerIdentity?.getVerified(peer.peerId) ?? null,
+      contributionScore: peer.decayedScore ?? 0, availableSlots: peer.availableSlots ?? null,
+      connectionPath: connection?.transport === 'signaling-relay' ? 'relayed' : connection?.path ?? null,
+      roundTripMs: connection?.roundTripMs ?? null };
+  };
   // A request with settings considers only providers whose own advertisement says they enforce them.
   const supportsSettings = (peer, settings) => {
     try { assertSettingsSupported(peer.generationSettings, settings); return true; } catch { return false; }

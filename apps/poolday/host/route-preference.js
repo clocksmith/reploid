@@ -2,8 +2,8 @@
  * What the person wants from an automatically chosen computer. It only orders computers that have already met
  * the conversation's privacy and recipient rules: it cannot add one, and it never changes who may read a prompt.
  *
- * Evidence is what this computer saw its own answers do. Nothing here is advertised by a peer, so a computer cannot
- * rank itself up. Speed is compared only for the model being asked for, since one computer runs different models at
+ * Evidence is what this computer saw its own answers and connections do. No speed, record or delay is advertised by a
+ * peer, so a computer cannot rank itself up with one. Speed is compared only for the model being asked for, since one computer runs different models at
  * different rates. No offer carries a price, so there is no cost preference to choose yet.
  */
 import { storageEventAffectsKey } from '../../../shared/instance.js';
@@ -22,6 +22,9 @@ const WEIGHTS = Object.freeze({
 });
 const MAX_COUNTED_SLOTS = 4;
 const UNKNOWN_SCORE = 0.5;
+const RELAYED_SCORE = 0.25;
+const HALF_SCORE_ROUND_TRIP_MS = 100;
+const UNANSWERED_ROUND_TRIP_MS = 1000;
 
 export const normalizeRoutePreference = value => resolveWebSetting('answerPreference', value).requested;
 
@@ -84,24 +87,40 @@ export function routeObservations(threads = [], modelIdentity = null) {
 }
 
 /**
+ * How near a computer is, from 0 to 1: a short measured delay is best, and going through a relay costs most of the
+ * score. Once any candidate has been timed, one that has not answered counts as slow, so silence gains nothing.
+ */
+const connectionScore = ({ connectionPath = null, roundTripMs = null }, anyTimed) => {
+  const delay = Number.isFinite(roundTripMs) ? Math.max(0, roundTripMs) : anyTimed ? UNANSWERED_ROUND_TRIP_MS : null;
+  const near = delay === null ? UNKNOWN_SCORE : HALF_SCORE_ROUND_TRIP_MS / (HALF_SCORE_ROUND_TRIP_MS + delay);
+  return connectionPath === 'relayed' ? near * RELAYED_SCORE : near;
+};
+
+/**
  * Peer ids, best first, or null to keep the default order. Candidates arrive already eligible and in default
- * order, which breaks every tie. With nothing observed about any of them there is nothing to prefer. An unknown
- * rate, record or capacity scores in the middle: it is neither evidence for a computer nor against it.
+ * order, which breaks the last ties. With nothing observed about any of them there is nothing to prefer.
+ *
+ * Until a computer has a measured output rate for this model, its connection stands in for its speed, so a first
+ * question goes to a near computer. A measured rate already includes the connection, which then only breaks ties.
+ * An unknown rate, record or capacity scores in the middle: it is neither evidence for a computer nor against it.
  */
 export function rankRoutes(candidates = [], preference = DEFAULT_ROUTE_PREFERENCE, observations = new Map()) {
   const seen = candidate => observations.get(candidate.verifiedIdentity) ?? null;
-  if (candidates.length < 2 || !candidates.some(seen)) return null;
+  const anyTimed = candidates.some(candidate => Number.isFinite(candidate.roundTripMs));
+  if (candidates.length < 2 || !anyTimed && !candidates.some(candidate => seen(candidate) || candidate.connectionPath)) return null;
   const weights = WEIGHTS[normalizeRoutePreference(preference)];
   const fastest = Math.max(0, ...candidates.map(candidate => seen(candidate)?.charactersPerSecond ?? 0));
-  const score = candidate => {
+  const score = (candidate, connection) => {
     const row = seen(candidate);
-    const speed = row?.charactersPerSecond != null && fastest > 0 ? row.charactersPerSecond / fastest : UNKNOWN_SCORE;
+    const speed = row?.charactersPerSecond != null && fastest > 0 ? row.charactersPerSecond / fastest : connection;
     // One prior success and one prior failure, so a single result cannot decide a computer's standing.
     const reliability = row ? (row.completed + 1) / (row.completed + row.dropped + 2) : UNKNOWN_SCORE;
     const slots = candidate.availableSlots;
     const capacity = Number.isFinite(slots) ? Math.min(Math.max(slots, 0), MAX_COUNTED_SLOTS) / MAX_COUNTED_SLOTS : UNKNOWN_SCORE;
     return weights.speed * speed + weights.reliability * reliability + weights.capacity * capacity;
   };
-  return candidates.map((candidate, index) => ({ id: candidate.peerId, index, value: score(candidate) }))
-    .sort((a, b) => b.value - a.value || a.index - b.index).map(row => row.id);
+  return candidates.map((candidate, index) => {
+    const connection = connectionScore(candidate, anyTimed);
+    return { id: candidate.peerId, index, connection, value: score(candidate, connection) };
+  }).sort((a, b) => b.value - a.value || b.connection - a.connection || a.index - b.index).map(row => row.id);
 }

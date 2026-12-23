@@ -5,7 +5,9 @@ export type SwarmDataChannelLabel = 'reploid-custody' | 'reploid-partitions'
   | 'reploid-partitions-input' | 'reploid-partitions-control' | 'reploid-jobs' | 'reploid-partitions-ordered' | 'reploid-training';
 export declare const SWARM_AUXILIARY_CHANNELS: readonly SwarmDataChannelLabel[];
 export interface SwarmTransport {
-  getPeerStates?(): Array<{ id: string; attemptId?: string; authenticated?: boolean; failure?: string | null; phase: string; transport: string; updatedAt: number; iceState: string | null; channelState: string | null }>;
+  getPeerStates?(): Array<{ id: string; attemptId?: string; authenticated?: boolean; failure?: string | null; phase: string; transport: string; updatedAt: number; iceState: string | null; channelState: string | null;
+    /** This computer's own observations: null until the connection's statistics name its path, and until a ping is answered. */
+    path?: 'direct' | 'relayed' | null; roundTripMs?: number | null }>;
   observePeerAuthentication?(peerId: string, attemptId: string): void;
   /** Open a public direct channel within the shared pending/live budget. Callers verify remote identity and capability separately. */
   ensurePeer?(peerId: string, options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<boolean>;

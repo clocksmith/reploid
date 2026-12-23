@@ -48,7 +48,9 @@ export interface PeerGenerationMesh extends GenerationProvider {
   }): boolean;
   on(event: string, handler: (event: unknown) => void): () => void;
 }
-export interface PlacementCandidate { peerId: string; verifiedIdentity: string | null; contributionScore: number; availableSlots: number | null }
+export interface PlacementCandidate { peerId: string; verifiedIdentity: string | null; contributionScore: number; availableSlots: number | null;
+  /** Observed on this computer's own connection to it, never advertised; null while unknown. */
+  connectionPath: 'direct' | 'relayed' | null; roundTripMs: number | null }
 /** Reported with each `mesh.dispatch` authorization: why this provider, and the eligible providers in the order considered. */
 export interface PlacementChoice { reason: 'conversation-affinity' | 'host-ranking' | 'default-order'; candidates: PlacementCandidate[] }
 export interface PeerGenerationMeshPorts {

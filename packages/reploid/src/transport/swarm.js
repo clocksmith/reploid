@@ -97,6 +97,9 @@ function sendPreparedDataFrame(remotePeerId, peer, type, payload, frame, options
   return true;
 }
 // These ordinary discovery exchanges finish without establishing application work on the link.
+// Pings remembered per connection, and how far one new measurement moves its delay (one busy moment should not decide).
+const MAX_PENDING_PINGS = 4;
+const LATENCY_SMOOTHING = 0.25;
 const NEIGHBOR_CONTROL = new Set(['sync-request', 'sync-response', 'ping', 'pong', 'reploid:identity-challenge',
   'reploid:identity-proof', 'reploid:peer-advertisement', 'reploid:introduction-contact',
   'reploid:web-offer', 'reploid:custody-demand', 'reploid:tool-offer', 'reploid:tool-offer-ack', 'reploid:custody-offer', 'artifact-announce']);
@@ -192,7 +195,6 @@ const WebRTCSwarm = {
     let _messageHandlers = new Map(); // type -> handler function
     let _logicalClock = 0;
     const _pendingIceCandidates = new Map();
-    const _latencyByPeer = new Map();
     let nextSampleAt = 0, spareNeighbors = [];
     const slots = () => new Set([..._peers.keys(), ..._pendingIceCandidates.keys(), ...requestedDials.keys()]);
     const canConnectPeer = (remote, neighbor = false) => {
@@ -270,8 +272,20 @@ const WebRTCSwarm = {
       iceState: peer.connection?.iceConnectionState || null,
       channelState: peer.dataChannel?.readyState || null,
       // Observed from this browser's own statistics; null until they name the path in use.
-      path: peer.path || null
+      path: peer.path || null,
+      // Timed here from pings only this computer could have sent; null until one is answered.
+      roundTripMs: peer.latency?.roundTripMs ?? null
     });
+    const monotonicNow = () => globalThis.performance?.now?.() ?? Date.now();
+    // Every version echoes the integer `ts` unread, so it carries a one-use random value: a computer cannot answer a ping
+    // before receiving it, and so cannot appear closer than it is.
+    const pingPeer = peer => {
+      const [high, low] = globalThis.crypto.getRandomValues(new Uint32Array(2)), token = (high >>> 11) * 2 ** 32 + low || 1;
+      peer.pings ||= new Map();
+      peer.pings.set(token, monotonicNow());
+      while (peer.pings.size > MAX_PENDING_PINGS) peer.pings.delete(peer.pings.keys().next().value);
+      if (!sendToPeer(peer.id, 'ping', { ts: token })) peer.pings.delete(token);
+    };
     // Re-read on every ICE change: a restart can move a connection onto or off a relay.
     const refreshPeerPath = peer => {
       const connection = peer.connection, check = peer.pathCheck = (peer.pathCheck || 0) + 1;
@@ -300,7 +314,7 @@ const WebRTCSwarm = {
         peer.unresponsive = true;
         EventBus.emit('swarm:peer-unresponsive', { peerId: peer.id, attemptId: peer.attemptId });
       }, UNANSWERED_PROBE_MS);
-      sendToPeer(peer.id, 'ping', { ts: Date.now() });
+      pingPeer(peer);
     };
     const preparePeer = async (remote, exchange, neighbor = false, initiator = false) => {
       if (!canConnectPeer(remote, neighbor)) return null;
@@ -1143,6 +1157,8 @@ const WebRTCSwarm = {
 
         // Request initial sync
         sendToPeer(remotePeerId, 'sync-request', {});
+        // Measured now, so the first request can already prefer a close computer.
+        pingPeer(peer);
       };
 
       dataChannel.onmessage = (event) => {
@@ -1247,7 +1263,7 @@ const WebRTCSwarm = {
         _peers.delete(remotePeerId);
         retiredPeerStates.delete(remotePeerId);
         retiredPeerStates.set(remotePeerId, { ...peerState(peer), phase: peer.phase === 'failed' ? 'failed' : 'disconnected',
-          channelState: 'closed', path: null, updatedAt: Date.now() });
+          channelState: 'closed', path: null, roundTripMs: null, updatedAt: Date.now() });
         while (retiredPeerStates.size > 64) retiredPeerStates.delete(retiredPeerStates.keys().next().value);
         if (!preserveIntroduction) introductions?.retirePeer(remotePeerId, peer.exchange?.attemptId);
         peer.restart?.settle(false);
@@ -1260,7 +1276,6 @@ const WebRTCSwarm = {
         EventBus.emit('swarm:peer-disconnected', { peerId: remotePeerId, attemptId: peer.attemptId });
       }
       _pendingIceCandidates.delete(remotePeerId);
-      _latencyByPeer.delete(remotePeerId);
       // An ended negotiation may have been the last one holding this page's contact back.
       if (!_manualStop && _unannounced.size) announceContact();
     };
@@ -1512,7 +1527,7 @@ const WebRTCSwarm = {
         void refreshRtcConfiguration();
 
         // Ping all peers
-        broadcast('ping', { ts: Date.now() });
+        for (const peer of _peers.values()) if (peer.transport === 'signaling-relay' || peer.dataChannel?.readyState === 'open') pingPeer(peer);
         if (introductions) for (const remote of getConnectedPeers()) {
           introductions.announce(remote.id).catch(error => logger.warn('[WebRTCSwarm] Contact refresh failed:', error));
         }
@@ -1609,7 +1624,7 @@ const WebRTCSwarm = {
       totalPeers: _peers.size,
       ...(publicMesh ? { connectionSlots: slots().size, neighborCandidates: _roomPeers.size } : {}),
       ..._stats,
-      latencyByPeer: Object.fromEntries(_latencyByPeer),
+      latencyByPeer: Object.fromEntries([..._peers].filter(([, peer]) => peer.latency).map(([id, peer]) => [id, { ...peer.latency }])),
       pendingIceCandidateCount: Array.from(_pendingIceCandidates.values())
         .reduce((total, candidates) => total + candidates.length, 0),
       uptime: Date.now() - _stats.startTime
@@ -1626,13 +1641,14 @@ const WebRTCSwarm = {
     });
 
     onMessage('pong', (peerId, payload) => {
-      const latency = Date.now() - payload.ts;
-      _latencyByPeer.set(peerId, {
-        roundTripMs: latency,
-        measuredAt: Date.now()
-      });
-      EventBus.emit('swarm:latency', { peerId, roundTripMs: latency });
-      logger.debug(`[WebRTCSwarm] Latency to ${peerId}: ${latency}ms`);
+      const peer = _peers.get(peerId), sentAt = peer?.pings?.get(payload?.ts);
+      if (sentAt === undefined) return; // Unasked for, repeated, or older than the pings still remembered.
+      peer.pings.delete(payload.ts);
+      const sample = Math.max(0, monotonicNow() - sentAt), previous = peer.latency?.roundTripMs;
+      const roundTripMs = previous === undefined ? sample : previous + (sample - previous) * LATENCY_SMOOTHING;
+      peer.latency = { roundTripMs, measuredAt: Date.now() };
+      EventBus.emit('swarm:latency', { peerId, roundTripMs });
+      logger.debug(`[WebRTCSwarm] Latency to ${peerId}: ${Math.round(roundTripMs)}ms`);
     });
 
     const getPeerBinding = (remotePeerId) => {

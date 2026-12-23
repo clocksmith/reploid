@@ -6288,6 +6288,19 @@
         }
       },
       {
+        "direction": "provider->requester",
+        "envelope": {
+          "protocolVersion": 1,
+          "type": "ping",
+          "peerId": "c0ffee00-0000-4000-8000-000000000002",
+          "timestamp": 3,
+          "payload": {
+            "ts": 1
+          },
+          "payloadSize": 8
+        }
+      },
+      {
         "direction": "requester->provider",
         "envelope": {
           "protocolVersion": 1,
@@ -6338,9 +6351,22 @@
         "direction": "requester->provider",
         "envelope": {
           "protocolVersion": 1,
+          "type": "ping",
+          "peerId": "c0ffee00-0000-4000-8000-000000000001",
+          "timestamp": 3,
+          "payload": {
+            "ts": 2
+          },
+          "payloadSize": 8
+        }
+      },
+      {
+        "direction": "requester->provider",
+        "envelope": {
+          "protocolVersion": 1,
           "type": "reploid:identity-challenge",
           "peerId": "c0ffee00-0000-4000-8000-000000000001",
-          "timestamp": 4,
+          "timestamp": 5,
           "payload": {
             "roomId": "reploid-swarm-contract-vectors",
             "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -6353,12 +6379,26 @@
         }
       },
       {
+        "direction": "requester->provider",
+        "envelope": {
+          "protocolVersion": 1,
+          "type": "pong",
+          "peerId": "c0ffee00-0000-4000-8000-000000000001",
+          "timestamp": 8,
+          "payload": {
+            "ts": 1,
+            "received": 1767225600000
+          },
+          "payloadSize": 33
+        }
+      },
+      {
         "direction": "provider->requester",
         "envelope": {
           "protocolVersion": 1,
           "type": "reploid:identity-challenge",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 4,
+          "timestamp": 5,
           "payload": {
             "roomId": "reploid-swarm-contract-vectors",
             "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -6374,9 +6414,23 @@
         "direction": "provider->requester",
         "envelope": {
           "protocolVersion": 1,
+          "type": "pong",
+          "peerId": "c0ffee00-0000-4000-8000-000000000002",
+          "timestamp": 8,
+          "payload": {
+            "ts": 2,
+            "received": 1767225600000
+          },
+          "payloadSize": 33
+        }
+      },
+      {
+        "direction": "provider->requester",
+        "envelope": {
+          "protocolVersion": 1,
           "type": "reploid:identity-proof",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 7,
+          "timestamp": 10,
           "payload": {
             "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
             "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -6401,7 +6455,7 @@
           "protocolVersion": 1,
           "type": "reploid:identity-proof",
           "peerId": "c0ffee00-0000-4000-8000-000000000001",
-          "timestamp": 7,
+          "timestamp": 10,
           "payload": {
             "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
             "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -6426,7 +6480,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-admit",
           "peerId": "c0ffee00-0000-4000-8000-000000000001",
-          "timestamp": 9,
+          "timestamp": 13,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -6528,7 +6582,7 @@
           "protocolVersion": 1,
           "type": "reploid:request-received",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 11,
+          "timestamp": 15,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "stage": "admit",
@@ -6543,7 +6597,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-admitted",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 12,
+          "timestamp": 16,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "admissionProtocol": 2,
@@ -6558,7 +6612,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-request",
           "peerId": "c0ffee00-0000-4000-8000-000000000001",
-          "timestamp": 14,
+          "timestamp": 18,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -6668,7 +6722,7 @@
           "protocolVersion": 1,
           "type": "reploid:request-received",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 16,
+          "timestamp": 20,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "stage": "request",
@@ -6683,7 +6737,7 @@
           "protocolVersion": 1,
           "type": "reploid:peer-advertisement",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 17,
+          "timestamp": 21,
           "payload": {
             "kind": "peer_advertisement",
             "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -6738,7 +6792,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-update",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 18,
+          "timestamp": 22,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "usage": {
@@ -6754,7 +6808,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-update",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 19,
+          "timestamp": 23,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "chunk": "The capital "
@@ -6768,7 +6822,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-update",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 20,
+          "timestamp": 24,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "chunk": "of France "
@@ -6782,7 +6836,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-update",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 21,
+          "timestamp": 25,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "chunk": "is Paris."
@@ -6796,7 +6850,7 @@
           "protocolVersion": 1,
           "type": "reploid:generation-result",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 22,
+          "timestamp": 26,
           "payload": {
             "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
             "response": {
@@ -6853,7 +6907,7 @@
           "protocolVersion": 1,
           "type": "reploid:peer-advertisement",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 23,
+          "timestamp": 27,
           "payload": {
             "kind": "peer_advertisement",
             "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -6908,7 +6962,7 @@
           "protocolVersion": 1,
           "type": "reploid:receipt",
           "peerId": "c0ffee00-0000-4000-8000-000000000001",
-          "timestamp": 24,
+          "timestamp": 28,
           "payload": {
             "receipt": {
               "version": 2,
@@ -6962,7 +7016,7 @@
           "protocolVersion": 1,
           "type": "reploid:peer-advertisement",
           "peerId": "c0ffee00-0000-4000-8000-000000000002",
-          "timestamp": 26,
+          "timestamp": 30,
           "payload": {
             "kind": "peer_advertisement",
             "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -7029,7 +7083,7 @@
             "protocolVersion": 1,
             "type": "ping",
             "peerId": "c0ffee00-0000-4000-8000-000000000001",
-            "timestamp": 28,
+            "timestamp": 32,
             "payload": {
               "ts": 1767225600000
             },
@@ -7042,7 +7096,7 @@
             "protocolVersion": 1,
             "type": "pong",
             "peerId": "c0ffee00-0000-4000-8000-000000000002",
-            "timestamp": 30,
+            "timestamp": 34,
             "payload": {
               "ts": 1767225600000,
               "received": 1767225600000
@@ -7359,6 +7413,19 @@
             }
           },
           {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 3,
+              "payload": {
+                "ts": 1
+              },
+              "payloadSize": 8
+            }
+          },
+          {
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
@@ -7409,9 +7476,22 @@
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 3,
+              "payload": {
+                "ts": 2
+              },
+              "payloadSize": 8
+            }
+          },
+          {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -7424,12 +7504,26 @@
             }
           },
           {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 8,
+              "payload": {
+                "ts": 1,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -7445,9 +7539,23 @@
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 8,
+              "payload": {
+                "ts": 2,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
                 "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -7472,7 +7580,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
                 "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -7497,7 +7605,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admit",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 9,
+              "timestamp": 13,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -7599,7 +7707,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 11,
+              "timestamp": 15,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "admit",
@@ -7614,7 +7722,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-error",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 12,
+              "timestamp": 16,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "error": "The provider declined this request. The prompt was not sent."
@@ -7707,6 +7815,19 @@
             }
           },
           {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 3,
+              "payload": {
+                "ts": 1
+              },
+              "payloadSize": 8
+            }
+          },
+          {
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
@@ -7757,9 +7878,22 @@
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 3,
+              "payload": {
+                "ts": 2
+              },
+              "payloadSize": 8
+            }
+          },
+          {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -7772,12 +7906,26 @@
             }
           },
           {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 8,
+              "payload": {
+                "ts": 1,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -7793,9 +7941,23 @@
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 8,
+              "payload": {
+                "ts": 2,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
                 "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -7820,7 +7982,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
                 "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -7845,7 +8007,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admit",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 9,
+              "timestamp": 13,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -7947,7 +8109,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 11,
+              "timestamp": 15,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "admit",
@@ -7962,7 +8124,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admitted",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 12,
+              "timestamp": 16,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "admissionProtocol": 2,
@@ -7977,7 +8139,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-request",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 14,
+              "timestamp": 18,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -8087,7 +8249,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 16,
+              "timestamp": 20,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "request",
@@ -8102,7 +8264,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 17,
+              "timestamp": 21,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -8157,7 +8319,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 18,
+              "timestamp": 22,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "usage": {
@@ -8173,7 +8335,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 19,
+              "timestamp": 23,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "The capital "
@@ -8187,7 +8349,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-error",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 20,
+              "timestamp": 24,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "error": "Stub model failed after 1 chunks",
@@ -8226,7 +8388,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 21,
+              "timestamp": 25,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -8385,6 +8547,19 @@
             }
           },
           {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 3,
+              "payload": {
+                "ts": 1
+              },
+              "payloadSize": 8
+            }
+          },
+          {
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
@@ -8435,9 +8610,22 @@
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 3,
+              "payload": {
+                "ts": 2
+              },
+              "payloadSize": 8
+            }
+          },
+          {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -8450,12 +8638,26 @@
             }
           },
           {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 8,
+              "payload": {
+                "ts": 1,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -8471,9 +8673,23 @@
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 8,
+              "payload": {
+                "ts": 2,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
                 "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -8498,7 +8714,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
                 "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -8523,7 +8739,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admit",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 9,
+              "timestamp": 13,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -8625,7 +8841,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 11,
+              "timestamp": 15,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "admit",
@@ -8640,7 +8856,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admitted",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 12,
+              "timestamp": 16,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "admissionProtocol": 2,
@@ -8655,7 +8871,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-request",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 14,
+              "timestamp": 18,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -8765,7 +8981,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 16,
+              "timestamp": 20,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "request",
@@ -8780,7 +8996,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 17,
+              "timestamp": 21,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -8835,7 +9051,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 18,
+              "timestamp": 22,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "usage": {
@@ -8851,7 +9067,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 19,
+              "timestamp": 23,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "The capital "
@@ -8865,7 +9081,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-cancel",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 21,
+              "timestamp": 25,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001"
               },
@@ -8878,7 +9094,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 20,
+              "timestamp": 24,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "of France "
@@ -8892,7 +9108,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-error",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 23,
+              "timestamp": 27,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "error": "Requester stopped this job",
@@ -8931,7 +9147,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 24,
+              "timestamp": 28,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -9066,6 +9282,19 @@
             }
           },
           {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 3,
+              "payload": {
+                "ts": 1
+              },
+              "payloadSize": 8
+            }
+          },
+          {
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
@@ -9116,9 +9345,22 @@
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 3,
+              "payload": {
+                "ts": 2
+              },
+              "payloadSize": 8
+            }
+          },
+          {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -9131,12 +9373,26 @@
             }
           },
           {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 8,
+              "payload": {
+                "ts": 1,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -9152,9 +9408,23 @@
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 8,
+              "payload": {
+                "ts": 2,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
                 "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -9179,7 +9449,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
                 "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -9204,7 +9474,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admit",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 9,
+              "timestamp": 13,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -9306,7 +9576,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 11,
+              "timestamp": 15,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "admit",
@@ -9321,7 +9591,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admitted",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 12,
+              "timestamp": 16,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "admissionProtocol": 2,
@@ -9336,7 +9606,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-request",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 14,
+              "timestamp": 18,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -9446,7 +9716,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 16,
+              "timestamp": 20,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "request",
@@ -9461,7 +9731,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 17,
+              "timestamp": 21,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -9516,7 +9786,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 18,
+              "timestamp": 22,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "usage": {
@@ -9532,7 +9802,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 19,
+              "timestamp": 23,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "The capital "
@@ -9546,7 +9816,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 20,
+              "timestamp": 24,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "of France "
@@ -9560,7 +9830,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 21,
+              "timestamp": 25,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "is Paris."
@@ -9574,7 +9844,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-result",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 22,
+              "timestamp": 26,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "response": {
@@ -9631,7 +9901,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 23,
+              "timestamp": 27,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -9686,7 +9956,7 @@
               "protocolVersion": 1,
               "type": "reploid:receipt",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 24,
+              "timestamp": 28,
               "payload": {
                 "receipt": {
                   "version": 2,
@@ -9740,7 +10010,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 26,
+              "timestamp": 30,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -9805,7 +10075,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 28,
+              "timestamp": 32,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000003",
@@ -9823,7 +10093,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 30,
+              "timestamp": 34,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000003",
                 "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -9848,7 +10118,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-recover",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 32,
+              "timestamp": 36,
               "payload": {
                 "queryId": "aaaaaaaa-0000-4000-8000-000000000004",
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001"
@@ -9862,7 +10132,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 34,
+              "timestamp": 38,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000005",
@@ -9880,7 +10150,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 36,
+              "timestamp": 40,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000005",
                 "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -9905,7 +10175,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-recovery",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 38,
+              "timestamp": 42,
               "payload": {
                 "queryId": "aaaaaaaa-0000-4000-8000-000000000004",
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
@@ -9969,7 +10239,7 @@
               "protocolVersion": 1,
               "type": "reploid:receipt",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 40,
+              "timestamp": 44,
               "payload": {
                 "receipt": {
                   "version": 2,
@@ -10105,6 +10375,19 @@
             }
           },
           {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 3,
+              "payload": {
+                "ts": 1
+              },
+              "payloadSize": 8
+            }
+          },
+          {
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
@@ -10155,9 +10438,22 @@
             "direction": "requester->provider",
             "envelope": {
               "protocolVersion": 1,
+              "type": "ping",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 3,
+              "payload": {
+                "ts": 2
+              },
+              "payloadSize": 8
+            }
+          },
+          {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
@@ -10170,12 +10466,26 @@
             }
           },
           {
+            "direction": "requester->provider",
+            "envelope": {
+              "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000001",
+              "timestamp": 8,
+              "payload": {
+                "ts": 1,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
               "type": "reploid:identity-challenge",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 4,
+              "timestamp": 5,
               "payload": {
                 "roomId": "reploid-swarm-contract-vectors",
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
@@ -10191,9 +10501,23 @@
             "direction": "provider->requester",
             "envelope": {
               "protocolVersion": 1,
+              "type": "pong",
+              "peerId": "c0ffee00-0000-4000-8000-000000000002",
+              "timestamp": 8,
+              "payload": {
+                "ts": 2,
+                "received": 1767225600000
+              },
+              "payloadSize": 33
+            }
+          },
+          {
+            "direction": "provider->requester",
+            "envelope": {
+              "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000001",
                 "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -10218,7 +10542,7 @@
               "protocolVersion": 1,
               "type": "reploid:identity-proof",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 7,
+              "timestamp": 10,
               "payload": {
                 "nonce": "aaaaaaaa-0000-4000-8000-000000000002",
                 "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -10243,7 +10567,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admit",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 9,
+              "timestamp": 13,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -10343,7 +10667,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 11,
+              "timestamp": 15,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "admit",
@@ -10358,7 +10682,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-admitted",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 12,
+              "timestamp": 16,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "admissionProtocol": 2,
@@ -10373,7 +10697,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-request",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 14,
+              "timestamp": 18,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -10481,7 +10805,7 @@
               "protocolVersion": 1,
               "type": "reploid:request-received",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 16,
+              "timestamp": 20,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "stage": "request",
@@ -10496,7 +10820,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 17,
+              "timestamp": 21,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -10551,7 +10875,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 18,
+              "timestamp": 22,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "usage": {
@@ -10567,7 +10891,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 19,
+              "timestamp": 23,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "The capital "
@@ -10581,7 +10905,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 20,
+              "timestamp": 24,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "of France "
@@ -10595,7 +10919,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-update",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 21,
+              "timestamp": 25,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "chunk": "is Paris."
@@ -10609,7 +10933,7 @@
               "protocolVersion": 1,
               "type": "reploid:generation-result",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 22,
+              "timestamp": 26,
               "payload": {
                 "requestId": "d0d0d0d0-0000-4000-8000-000000000001",
                 "response": {
@@ -10666,7 +10990,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 23,
+              "timestamp": 27,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -10721,7 +11045,7 @@
               "protocolVersion": 1,
               "type": "reploid:receipt",
               "peerId": "c0ffee00-0000-4000-8000-000000000001",
-              "timestamp": 24,
+              "timestamp": 28,
               "payload": {
                 "receipt": {
                   "version": 2,
@@ -10775,7 +11099,7 @@
               "protocolVersion": 1,
               "type": "reploid:peer-advertisement",
               "peerId": "c0ffee00-0000-4000-8000-000000000002",
-              "timestamp": 26,
+              "timestamp": 30,
               "payload": {
                 "kind": "peer_advertisement",
                 "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -11571,6 +11895,19 @@
               }
             },
             {
+              "direction": "provider->requester",
+              "envelope": {
+                "protocolVersion": 1,
+                "type": "ping",
+                "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                "timestamp": 3,
+                "payload": {
+                  "ts": 1
+                },
+                "payloadSize": 8
+              }
+            },
+            {
               "direction": "requester->provider",
               "envelope": {
                 "protocolVersion": 1,
@@ -11621,9 +11958,22 @@
               "direction": "requester->provider",
               "envelope": {
                 "protocolVersion": 1,
+                "type": "ping",
+                "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                "timestamp": 3,
+                "payload": {
+                  "ts": 2
+                },
+                "payloadSize": 8
+              }
+            },
+            {
+              "direction": "requester->provider",
+              "envelope": {
+                "protocolVersion": 1,
                 "type": "reploid:identity-challenge",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 4,
+                "timestamp": 5,
                 "payload": {
                   "roomId": "reploid-swarm-contract-vectors",
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -11636,12 +11986,26 @@
               }
             },
             {
+              "direction": "requester->provider",
+              "envelope": {
+                "protocolVersion": 1,
+                "type": "pong",
+                "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                "timestamp": 8,
+                "payload": {
+                  "ts": 1,
+                  "received": 1767225600000
+                },
+                "payloadSize": 33
+              }
+            },
+            {
               "direction": "provider->requester",
               "envelope": {
                 "protocolVersion": 1,
                 "type": "reploid:identity-challenge",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 4,
+                "timestamp": 5,
                 "payload": {
                   "roomId": "reploid-swarm-contract-vectors",
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -11657,9 +12021,23 @@
               "direction": "provider->requester",
               "envelope": {
                 "protocolVersion": 1,
+                "type": "pong",
+                "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                "timestamp": 8,
+                "payload": {
+                  "ts": 2,
+                  "received": 1767225600000
+                },
+                "payloadSize": 33
+              }
+            },
+            {
+              "direction": "provider->requester",
+              "envelope": {
+                "protocolVersion": 1,
                 "type": "reploid:identity-proof",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 7,
+                "timestamp": 10,
                 "payload": {
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                   "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -11684,7 +12062,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-proof",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 7,
+                "timestamp": 10,
                 "payload": {
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                   "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -11714,7 +12092,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-challenge",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 9,
+                "timestamp": 13,
                 "payload": {
                   "roomId": "reploid-swarm-contract-vectors",
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -11732,7 +12110,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-proof",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 11,
+                "timestamp": 15,
                 "payload": {
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                   "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -11757,7 +12135,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:owner-pairing-request",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 13,
+                "timestamp": 17,
                 "payload": {
                   "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                   "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -11771,7 +12149,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-challenge",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 15,
+                "timestamp": 19,
                 "payload": {
                   "roomId": "reploid-swarm-contract-vectors",
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
@@ -11789,7 +12167,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-proof",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 17,
+                "timestamp": 21,
                 "payload": {
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
                   "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -11814,7 +12192,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:owner-pairing-result",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 19,
+                "timestamp": 23,
                 "payload": {
                   "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                   "approved": true
@@ -11833,7 +12211,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-admit",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 21,
+                "timestamp": 25,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -11939,7 +12317,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:request-received",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 23,
+                "timestamp": 27,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "stage": "admit",
@@ -11954,7 +12332,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-challenge",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 24,
+                "timestamp": 28,
                 "payload": {
                   "roomId": "reploid-swarm-contract-vectors",
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
@@ -11972,7 +12350,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-proof",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 26,
+                "timestamp": 30,
                 "payload": {
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
                   "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -11997,7 +12375,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-admitted",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 28,
+                "timestamp": 32,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "admissionProtocol": 2,
@@ -12012,7 +12390,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-request",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 30,
+                "timestamp": 34,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -12126,7 +12504,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:request-received",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 32,
+                "timestamp": 36,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "stage": "request",
@@ -12141,7 +12519,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-challenge",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 33,
+                "timestamp": 37,
                 "payload": {
                   "roomId": "reploid-swarm-contract-vectors",
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000007",
@@ -12159,7 +12537,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:identity-proof",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 35,
+                "timestamp": 39,
                 "payload": {
                   "nonce": "bbbbbbbb-1111-4000-8000-000000000007",
                   "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -12184,7 +12562,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:peer-advertisement",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 37,
+                "timestamp": 41,
                 "payload": {
                   "kind": "peer_advertisement",
                   "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -12239,7 +12617,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-update",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 38,
+                "timestamp": 42,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "usage": {
@@ -12255,7 +12633,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-update",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 39,
+                "timestamp": 43,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "chunk": "The capital "
@@ -12269,7 +12647,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-update",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 40,
+                "timestamp": 44,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "chunk": "of France "
@@ -12283,7 +12661,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-update",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 41,
+                "timestamp": 45,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "chunk": "is Paris."
@@ -12297,7 +12675,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:generation-result",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 42,
+                "timestamp": 46,
                 "payload": {
                   "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                   "response": {
@@ -12354,7 +12732,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:peer-advertisement",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 43,
+                "timestamp": 47,
                 "payload": {
                   "kind": "peer_advertisement",
                   "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -12409,7 +12787,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:receipt",
                 "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                "timestamp": 44,
+                "timestamp": 48,
                 "payload": {
                   "receipt": {
                     "version": 2,
@@ -12463,7 +12841,7 @@
                 "protocolVersion": 1,
                 "type": "reploid:peer-advertisement",
                 "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                "timestamp": 46,
+                "timestamp": 50,
                 "payload": {
                   "kind": "peer_advertisement",
                   "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -12694,6 +13072,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -12744,9 +13135,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -12759,12 +13163,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -12780,9 +13198,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -12807,7 +13239,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -12837,7 +13269,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -12855,7 +13287,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -12880,7 +13312,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 13,
+                  "timestamp": 17,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "code": "oKOmqayvsrW4u77BxMfKzdDT"
@@ -12899,7 +13331,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 14,
+                  "timestamp": 18,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
@@ -12917,7 +13349,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 16,
+                  "timestamp": 20,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -12942,7 +13374,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 18,
+                  "timestamp": 22,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000006",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -12956,7 +13388,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 20,
+                  "timestamp": 24,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000007",
@@ -12974,7 +13406,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 22,
+                  "timestamp": 26,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000007",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -12999,7 +13431,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-result",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 24,
+                  "timestamp": 28,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000006",
                     "approved": true
@@ -13150,6 +13582,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -13200,9 +13645,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -13215,12 +13673,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -13236,9 +13708,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -13263,7 +13749,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -13293,7 +13779,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -13311,7 +13797,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -13336,7 +13822,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 13,
+                  "timestamp": 17,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -13462,6 +13948,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -13512,9 +14011,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -13527,12 +14039,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -13548,9 +14074,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -13575,7 +14115,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -13605,7 +14145,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -13623,7 +14163,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -13648,7 +14188,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 13,
+                  "timestamp": 17,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -13662,7 +14202,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 15,
+                  "timestamp": 19,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
@@ -13680,7 +14220,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 17,
+                  "timestamp": 21,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -13705,7 +14245,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-result",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 19,
+                  "timestamp": 23,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "approved": true
@@ -13724,7 +14264,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 21,
+                  "timestamp": 25,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
@@ -13742,7 +14282,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 23,
+                  "timestamp": 27,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -13767,7 +14307,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 25,
+                  "timestamp": 29,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000007",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -13931,6 +14471,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -13981,9 +14534,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -13996,12 +14562,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -14017,9 +14597,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14044,7 +14638,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -14074,7 +14668,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -14092,7 +14686,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14117,7 +14711,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 13,
+                  "timestamp": 17,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -14131,7 +14725,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 15,
+                  "timestamp": 19,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
@@ -14149,7 +14743,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 17,
+                  "timestamp": 21,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -14174,7 +14768,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-result",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 19,
+                  "timestamp": 23,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "approved": false
@@ -14193,7 +14787,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 21,
+                  "timestamp": 25,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
@@ -14211,7 +14805,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 23,
+                  "timestamp": 27,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14236,7 +14830,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 25,
+                  "timestamp": 29,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000007",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -14386,6 +14980,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -14436,9 +15043,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -14451,12 +15071,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -14472,9 +15106,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14499,7 +15147,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -14529,7 +15177,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -14547,7 +15195,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14677,6 +15325,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -14727,9 +15388,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -14742,12 +15416,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -14763,9 +15451,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14790,7 +15492,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -14820,7 +15522,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -14838,7 +15540,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -14863,7 +15565,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 13,
+                  "timestamp": 17,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "code": "QEFCQ0RFRkdISUpLTE1OT1BR"
@@ -14877,7 +15579,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 15,
+                  "timestamp": 19,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
@@ -14895,7 +15597,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 17,
+                  "timestamp": 21,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000005",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -14920,7 +15622,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:owner-pairing-result",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 19,
+                  "timestamp": 23,
                   "payload": {
                     "requestId": "bbbbbbbb-1111-4000-8000-000000000004",
                     "approved": true
@@ -15000,6 +15702,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000012",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 3
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -15050,9 +15765,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000011",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 4
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
@@ -15065,12 +15793,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000011",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 3,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000007",
@@ -15086,9 +15828,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000012",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 4,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000006",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -15113,7 +15869,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000007",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -15143,7 +15899,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-admit",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -15249,7 +16005,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:request-received",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "stage": "admit",
@@ -15264,7 +16020,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 12,
+                  "timestamp": 16,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000008",
@@ -15282,7 +16038,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 14,
+                  "timestamp": 18,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000008",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -15307,7 +16063,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-admitted",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 16,
+                  "timestamp": 20,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "admissionProtocol": 2,
@@ -15322,7 +16078,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-request",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 18,
+                  "timestamp": 22,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -15436,7 +16192,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:request-received",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 20,
+                  "timestamp": 24,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "stage": "request",
@@ -15451,7 +16207,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 21,
+                  "timestamp": 25,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000009",
@@ -15469,7 +16225,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 23,
+                  "timestamp": 27,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000009",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -15494,7 +16250,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:peer-advertisement",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 25,
+                  "timestamp": 29,
                   "payload": {
                     "kind": "peer_advertisement",
                     "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -15549,7 +16305,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-update",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 26,
+                  "timestamp": 30,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "usage": {
@@ -15565,7 +16321,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-update",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 27,
+                  "timestamp": 31,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "chunk": "The capital "
@@ -15579,7 +16335,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-update",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 28,
+                  "timestamp": 32,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "chunk": "of France "
@@ -15593,7 +16349,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-update",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 29,
+                  "timestamp": 33,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "chunk": "is Paris."
@@ -15607,7 +16363,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-result",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 30,
+                  "timestamp": 34,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "response": {
@@ -15664,7 +16420,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:peer-advertisement",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 31,
+                  "timestamp": 35,
                   "payload": {
                     "kind": "peer_advertisement",
                     "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -15719,7 +16475,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:receipt",
                   "peerId": "c0ffee00-0000-4000-8000-000000000011",
-                  "timestamp": 32,
+                  "timestamp": 36,
                   "payload": {
                     "receipt": {
                       "version": 2,
@@ -15773,7 +16529,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:peer-advertisement",
                   "peerId": "c0ffee00-0000-4000-8000-000000000012",
-                  "timestamp": 34,
+                  "timestamp": 38,
                   "payload": {
                     "kind": "peer_advertisement",
                     "peerId": "peer:6a8b857f196de4a859dd669d",
@@ -15974,6 +16730,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -16024,9 +16793,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -16039,12 +16821,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -16060,9 +16856,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:2664421a201a6bda7b92f4fd",
@@ -16087,7 +16897,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -16235,6 +17045,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -16285,9 +17108,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -16300,12 +17136,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -16321,9 +17171,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -16348,7 +17212,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -16378,7 +17242,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-admit",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -16484,7 +17348,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:request-received",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "stage": "admit",
@@ -16499,7 +17363,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 12,
+                  "timestamp": 16,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -16517,7 +17381,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 14,
+                  "timestamp": 18,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -16542,7 +17406,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-error",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 16,
+                  "timestamp": 20,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "error": "The provider declined this request. The prompt was not sent."
@@ -16663,6 +17527,19 @@
                 }
               },
               {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 1
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
@@ -16713,9 +17590,22 @@
                 "direction": "requester->provider",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "ping",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 3,
+                  "payload": {
+                    "ts": 2
+                  },
+                  "payloadSize": 8
+                }
+              },
+              {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
@@ -16728,12 +17618,26 @@
                 }
               },
               {
+                "direction": "requester->provider",
+                "envelope": {
+                  "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000001",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 1,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 4,
+                  "timestamp": 5,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
@@ -16749,9 +17653,23 @@
                 "direction": "provider->requester",
                 "envelope": {
                   "protocolVersion": 1,
+                  "type": "pong",
+                  "peerId": "c0ffee00-0000-4000-8000-000000000002",
+                  "timestamp": 8,
+                  "payload": {
+                    "ts": 2,
+                    "received": 1767225600000
+                  },
+                  "payloadSize": 33
+                }
+              },
+              {
+                "direction": "provider->requester",
+                "envelope": {
+                  "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000001",
                     "participantId": "peer:6a8b857f196de4a859dd669d",
@@ -16776,7 +17694,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 7,
+                  "timestamp": 10,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000002",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -16806,7 +17724,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-admit",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 9,
+                  "timestamp": 13,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "consumer": "peer:97fc1d680c3eebc54160106e",
@@ -16912,7 +17830,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:request-received",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 11,
+                  "timestamp": 15,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "stage": "admit",
@@ -16927,7 +17845,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-challenge",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 12,
+                  "timestamp": 16,
                   "payload": {
                     "roomId": "reploid-swarm-contract-vectors",
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
@@ -16945,7 +17863,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:identity-proof",
                   "peerId": "c0ffee00-0000-4000-8000-000000000001",
-                  "timestamp": 14,
+                  "timestamp": 18,
                   "payload": {
                     "nonce": "bbbbbbbb-1111-4000-8000-000000000003",
                     "participantId": "peer:97fc1d680c3eebc54160106e",
@@ -16970,7 +17888,7 @@
                   "protocolVersion": 1,
                   "type": "reploid:generation-error",
                   "peerId": "c0ffee00-0000-4000-8000-000000000002",
-                  "timestamp": 16,
+                  "timestamp": 20,
                   "payload": {
                     "requestId": "d0d0d0d0-1111-4000-8000-000000000001",
                     "error": "The provider declined this request. The prompt was not sent."

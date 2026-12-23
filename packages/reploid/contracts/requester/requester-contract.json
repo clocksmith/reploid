@@ -1293,7 +1293,7 @@
         "properties": {
           "ts": {
             "type": "integer",
-            "description": "Sender wall clock, milliseconds."
+            "description": "Chosen by the sender. Opaque to the answerer: copy it, never read it."
           }
         },
         "required": [
@@ -1301,7 +1301,7 @@
         ],
         "additionalProperties": false
       },
-      "notes": "Sent to every peer each constants.rtc.pingIntervalMs. A peer from which no envelope of any type arrived for constants.rtc.peerSilenceMs is dropped."
+      "notes": "Sent when the data channel opens and then to every peer each constants.rtc.pingIntervalMs. The JavaScript transport sends a one-use random value and ignores a pong that does not repeat one it is waiting for; a sender's wall clock is also valid. A peer from which no envelope of any type arrived for constants.rtc.peerSilenceMs is dropped."
     },
     "pong": {
       "sentBy": "either",
@@ -1323,7 +1323,7 @@
         ],
         "additionalProperties": false
       },
-      "notes": "Answer every ping at once. Round trip = now - ts."
+      "notes": "Answer every ping at once. The ping's sender times the round trip from when it sent that ts."
     },
     "reploid:peer-advertisement": {
       "sentBy": "either",
