@@ -1,6 +1,30 @@
 // @vitest-environment node
 import { expect, it } from 'vitest';
 import { summarizeNativePartitionState } from '../../server/native-participant.js';
+import { createServingWatch, summarizeNativeNetwork } from '../../server/native-participant-state.js';
+
+it('logs live connections and the totals of each file offer, never every piece', () => {
+  const files = Array.from({ length: 1024 }, (_, i) => ({ hashAlgorithm: 'sha256', hash: String(i).padStart(64, '0'), sizeBytes: 10 }));
+  const offer = { kind: 'weight-supply', connectionId: 'one', readiness: 'ready', scope: { modelIdentities: ['sha256:m'], files } };
+  const network = { peerCount: 1, connections: [{ id: 'one', phase: 'connected' }, { id: 'gone', phase: 'disconnected' }, { id: 'lost', phase: 'failed' }] };
+  const line = summarizeNativeNetwork(network, { sharing: true, offers: [offer] });
+  expect(line).toEqual({ peerCount: 1, connections: [{ id: 'one', phase: 'connected' }], endedConnections: 2, files: { sharing: true, offers: [
+    { kind: 'weight-supply', connectionId: 'one', readiness: 'ready', modelIdentities: ['sha256:m'], fileCount: 1024, sizeBytes: 10240 }] } });
+  expect(summarizeNativeNetwork(network, null).files).toBeNull();
+});
+
+it('ends the host once when a model that was answering fails, and not while it loads, stops or never served', () => {
+  const failures = [], watch = createServingWatch(error => failures.push(error.message));
+  const state = (phase, error = null) => ({ mode: 'whole-model', phase, error });
+  for (const phase of ['idle', 'loading']) watch(state(phase));
+  watch(state('failed', 'never loaded'));
+  watch({ mode: 'partition', phase: 'ready' }); watch({ mode: 'partition', phase: 'failed' });
+  expect(failures).toEqual([]);
+  for (const phase of ['ready', 'executing', 'stopping', 'idle']) watch(state(phase));
+  expect(failures).toEqual([]);
+  watch(state('failed', 'GPU memory budget exceeded')); watch(state('failed', 'again'));
+  expect(failures).toEqual(['The model stopped answering: GPU memory budget exceeded']);
+});
 
 it('bounds routine CLI status without visiting Capsule/source bodies or losing settlement state', () => {
   const receipt = { openingMode: 'signed-capsule', memory: { allocatedBytes: 120, maxBytes: 140 },

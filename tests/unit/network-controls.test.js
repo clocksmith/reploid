@@ -58,7 +58,21 @@ it('keeps transport attempts visible before advertisements and never treats inte
   expect(projectNetworkPeers(state)[0]).toMatchObject({ status: 'Connection interrupted', phase: 'interrupted' });
   state.network.consumer.connections = []; state.network.consumer.peers = [];
   state.network.connectionFailure = { peerId: 'remote', message: 'Timed out' };
+  expect(projectNetworkPeers(state)).toEqual([]);
+  state.network.discoveryScope = 'private';
   expect(projectNetworkPeers(state)[0].status).toBe('Connection failed');
+});
+
+it('gives a computer that left the public network no row, even while its last offer is still held', () => {
+  const offer = { peerId: 'left', model: 'Qwen', readiness: 'ready', availableSlots: 1 };
+  const network = { discoveryScope: 'public', consumer: { peers: [offer], connections: [{ id: 'left', phase: 'connected' }] } };
+  expect(projectNetworkPeers({ network })).toMatchObject([{ id: 'left', status: 'Ready' }]);
+  for (const phase of ['disconnected', 'failed']) {
+    network.consumer.connections[0].phase = phase;
+    expect(projectNetworkPeers({ network })).toEqual([]);
+  }
+  network.discoveryScope = 'private';
+  expect(projectNetworkPeers({ network })).toMatchObject([{ id: 'left', status: 'Connection failed' }]);
 });
 
 it('projects only explicitly reported nonnegative integer contribution counts', () => {
@@ -90,6 +104,7 @@ it('keeps a superseded connected offer visible and distinguishes different files
   network.discoveryScope = 'private';
   expect(projectNetworkPeers({ network })[0].status).toBe('Ready');
   network.discoveryScope = 'public';
+  network.discoveryScope = 'private';
   network.consumer.connections = [{ id: 'one', phase: 'disconnected' }];
   expect(projectNetworkPeers({ network })[0].status).toBe('Disconnected');
 });

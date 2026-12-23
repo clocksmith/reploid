@@ -3,7 +3,7 @@
  * and the commands the screens may call. The host owns pairing, accounts, discovery and contribution; these
  * records are its snapshot, never a stronger claim.
  */
-export type Tone = 'ready' | 'pending' | 'unavailable';
+export type Tone = 'ready' | 'pending' | 'unavailable' | 'error';
 export type Fact = readonly [term: string, value: string];
 
 /** Computers narrowed to those serving one model, from the Answer on sheet. */

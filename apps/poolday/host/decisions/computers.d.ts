@@ -4,7 +4,7 @@
  * declaration in features/computers/infrastructure/hostComputers.ts.
  */
 import type { Computer, OfferAvailability } from '../../../../packages/reploid/src/contracts/computer-records.js';
-export type Tone = 'ready' | 'pending' | 'unavailable';
+export type Tone = 'ready' | 'pending' | 'unavailable' | 'error';
 export type Fact = readonly [term: string, value: string];
 /** A roster row's phase, from the peer's advertisement and this page's connection to it. */
 export type PeerPhase = 'ready' | 'executing' | 'loading' | 'connecting' | 'idle' | 'failed' | (string & {});

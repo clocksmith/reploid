@@ -23,7 +23,7 @@ import { createChangeOnlyLog } from './native-change-log.js';
 import { createPublicWebWorker } from './public-web-worker.js';
 import { sha256Hex } from './hashing.js';
 import { requireValue } from './native-host-utils.js';
-import { summarizeNativePartitionState } from './native-participant-state.js';
+import { createServingWatch, summarizeNativeNetwork, summarizeNativePartitionState } from './native-participant-state.js';
 import { createNativeRtcAdapter } from './native-rtc-adapter.js';
 import { createNativeGpuHost } from './native-gpu-host.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
@@ -38,6 +38,9 @@ import { createGuestAccess } from './circles/guest-access.js';
 import { createOwnerPairingTerminal, ownerPairingPrompt } from './circles/owner-pairing-terminal.js';
 import { ownerPairingRoomId, ownerPairingRoomMarker } from '../packages/reploid/src/transport/index.js';
 import { engine } from './engine/index.js';
+
+/** How long a failed model's shutdown may take before the process ends anyway. */
+const FAILED_EXIT_MS = 30000;
 
 /** `quiet` is for a one-shot caller that reports the outcome itself: transport warnings are dropped, errors still print. */
 function resolveCliAdapters(model, adapterIds) {
@@ -212,14 +215,11 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       .then(module => module.openBrowserWebWorker({ profileDirectory: values['browser-search-profile'] }))
       .catch(async error => { owner?.close(); await shaderCache?.close(); await closeReadiness('startup-failed'); throw error; });
   } else if (!runOnce && !values['no-browser-search']) {
-    const defaultProfile = path.join(path.dirname(identityFile), 'browser-search-profile');
-    webWorker = await import('./browser-web-worker.js')
-      .then(module => module.openBrowserWebWorker({ profileDirectory: defaultProfile }))
-      .catch(error => {
-        if (!quiet) console.warn('Default browser search disabled:', error.message);
-        return null;
-      });
+    webWorker = await import('./browser-web-worker.js').then(module => module.openDefaultWebWorker({
+      profileDirectory: path.join(path.dirname(identityFile), 'browser-search-profile') }));
   }
+  let failServing = () => {};
+  const watchServing = createServingWatch(error => failServing(error));
   let ownerPairing, guestInvites, guestAccess;
   try {
     if (values['owner-pairing']) {
@@ -265,6 +265,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     onCustodyCertificate: certificate => { if (!runOnce) console.log(JSON.stringify({ event: 'custody-certificate', certificate })); },
     onChange: state => {
       statusLog('partition-state', { ...summarizeNativePartitionState(state), owner: nativeOwnerStatus(owner) });
+      watchServing(state);
       // A prepared stage is offered for before any route admits it.
       if (earning && state.descriptor?.planId) earning.ensureOffer(state.descriptor).catch(error => console.error('Earning offer deferred:', error.code || error.message));
     } })
@@ -275,8 +276,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     console.error('Type pair to connect your phone, or invite to share this computer with one guest.');
     pairingTerminal.on('line', line => commands.handleLine(line));
   }
-  logNetwork = () => statusLog('network', { event: 'network', at: new Date().toISOString(), ...participant.getNetworkState(),
-    files: participant.getFileState({ includeReceipts: false }), owner: participant.getOwnerState() });
+  logNetwork = () => statusLog('network', { event: 'network', at: new Date().toISOString(),
+    ...summarizeNativeNetwork(participant.getNetworkState(), participant.getFileState({ includeReceipts: false })), owner: participant.getOwnerState() });
   if (readiness) observeReadiness = () => readiness.observe(participant.getState());
   // Polling also renews the custody certificate before it expires, and observes readiness even while a partition tick waits.
   const timer = setInterval(() => { participant.announceFiles(); logNetwork(); observeReadiness();
@@ -305,6 +306,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     }
   }
   const completion = new Promise((resolve, reject) => {
+    // Ends like a model that could not load. The deadline covers a shutdown the failed runtime holds open.
+    failServing = error => { setTimeout(() => process.exit(1), FAILED_EXIT_MS).unref(); reject(error); };
     const signalStop = () => stop().then(resolve, reject);
     process.once('SIGINT', signalStop); process.once('SIGTERM', signalStop);
   });

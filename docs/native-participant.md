@@ -349,6 +349,10 @@ faults it found and what a cancellation was seen to stop.
 
 ## Managed upgrades
 
+Set `Restart=on-failure` in the unit. A model that fails while it is answering ends the
+process with a nonzero status, as one that fails to load does, because the graphics memory
+it held is returned only when the process ends. The service manager then starts a clean one.
+
 For a Linux whole-model service, give the service a private directory (mode
 `0700`). Put a `current` symlink in it pointing to the initial release and
 configure the user systemd unit to launch through it. Keep the existing identity,
@@ -664,16 +668,17 @@ HTTP endpoint by default. Setup, the supported fields of each route and their li
 
 ## Contributor browser search
 
-Long-running Node servers enable Google search by default through an
-owned, visible Chrome session using a dedicated `browser-search-profile`
-directory beside `--identity-file`. Pass `--no-browser-search` to opt out, or
-`--browser-search-profile /absolute/path/to/new-dedicated-profile` to choose a
-different dedicated profile directory. It can run with `--connect-only`: neither
-model preparation nor file sharing is needed. When enabled by default on a host
-without Chrome or Playwright, the participant logs a warning and continues
-without browser search; passing `--browser-search-profile` explicitly fails if
-Chrome or Playwright is unavailable (`npm install --no-save playwright` in a
-native delivery; the source checkout already includes it for browser tests).
+Long-running Node servers offer web search by default. With Chrome, Playwright
+and a screen they use Google through an owned, visible Chrome session with a
+dedicated `browser-search-profile` directory beside `--identity-file`. Without
+them, as on a server with no screen, they log why and offer Bing search, which
+needs no browser. Pass `--web-search` for Bing always, `--no-browser-search` for
+no search, or `--browser-search-profile /absolute/path/to/new-dedicated-profile`
+to choose a different dedicated profile directory; that option never falls back
+and fails if Chrome or Playwright is unavailable (`npm install --no-save playwright`
+in a native delivery; the source checkout already includes it for browser tests).
+Search can run with `--connect-only`: neither model preparation nor file sharing
+is needed.
 Do not point this option at a personal Chrome profile or sign into this profile.
 Existing non-Reploid profiles are refused. Keep its local browser state private;
 it can retain search queries and Google's verification cookies.
@@ -686,7 +691,7 @@ use the browser session. Source pages go through the existing DNS-guarded public
 fetcher without browser cookies. Individual extraction failures remain recorded.
 
 The browser tab uses a browser-Google contributor when one offers search,
-and otherwise a contributor's Bing search (`--web-search`). Google usually asks an
+and otherwise a contributor's Bing search. Google usually asks an
 automated browser for human verification, which suspends that offer until someone
 resolves it in the contributor window; the Bing service needs no browser. The page
 names the service in use before Send. Each attempt binds its exact contributor, service and version;

@@ -366,10 +366,11 @@ connection. No independently operated public endpoints are installed by default.
 
 ### Contributor web search
 
-Node server contributors can explicitly add `--web-search` to `server/native-participant.js`.
-This enables Bing public search and bounded extraction of that requester's returned
-pages. It does not enable model execution, use browser sign-ins, or charge a priced
-search service. Unmeasured costs remain unpriced. Search reliability is independent
+A long-running Node server offers [web search by default](native-participant.md#contributor-browser-search):
+Google where it can open a browser, otherwise Bing. `--web-search` selects Bing and
+`--no-browser-search` offers none. A Bing contributor runs public searches and extracts
+bounded text from the pages it returned to that requester. It does not enable model
+execution, use browser sign-ins, or charge a priced search service. Unmeasured costs remain unpriced. Search reliability is independent
 of model readiness; provider refusal, inaccessible pages and empty results fail explicitly.
 
 An operator-owned browser contributor can use `scripts/run-mesh-contributor.js --contribute web --web-search --url https://replo.id/ --profile <dedicated-profile>`.

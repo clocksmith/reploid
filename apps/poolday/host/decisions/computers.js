@@ -356,9 +356,12 @@ function readyChatModel(peer, admitted, chosen, blocked) {
   return admitted && admitted.id === peer.modelId && admitted.identity === peer.modelIdentity ? admitted : null;
 }
 
-function peerTone(phase) {
+function peerTone(phase, sharingFiles) {
   if (['ready', 'executing'].includes(phase)) return 'ready';
-  return ['loading', 'preparing', 'connecting', 'connected', 'waiting'].includes(phase) ? 'pending' : 'unavailable';
+  if (['loading', 'preparing', 'connecting', 'connected', 'waiting'].includes(phase)) return 'pending';
+  if (phase === 'failed') return 'error';
+  // A computer that only shares files is doing its whole job; it must not look like one that cannot be used.
+  return sharingFiles && (!phase || ['idle', 'unknown'].includes(phase)) ? 'ready' : 'unavailable';
 }
 
 function peerReadiness(peer, { chatModel, catalog, filtered, sharingFiles }) {
@@ -367,7 +370,7 @@ function peerReadiness(peer, { chatModel, catalog, filtered, sharingFiles }) {
   const inactive = !SERVING.includes(peer.phase) && !['model-mismatch', 'unknown-model-version'].includes(peer.phase);
   return {
     status: stageReady ? 'Stage ready' : unavailable ? 'Unavailable' : peer.status,
-    tone: unavailable ? 'unavailable' : peerTone(peer.phase),
+    tone: unavailable ? 'unavailable' : peerTone(peer.phase, sharingFiles),
     model: chatModel ? modelVariantLabel(chatModel) : peer.model,
     chatSelectionId: chatModel ? modelKey(chatModel) : null,
     quiet: inactive && !sharingFiles,

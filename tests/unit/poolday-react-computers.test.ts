@@ -131,6 +131,11 @@ describe('Computers decisions', () => {
       peers: [peer('peer-ready', 'ready'), peer('peer-files', 'unknown', ''), peer('peer-idle', 'unknown', '')] },
     files: { enabled: true, sharing: true, offers: sharingFiles(['peer-ready', 'peer-files']) }, localOffers: localOffers({ files: true, filesReadiness: 'ready' }) } });
     expect(view.device).toMatchObject({ filesOn: true, computeOn: false, pauseAll: true });
+    // Sharing files is a working computer, one that offers nothing is not, and a failed one stands apart from both.
+    const failed = projectComputers({ models: [], network: { consumer: { connectionState: 'connected', peers: [peer('peer-failed', 'failed')] },
+      files: { offers: sharingFiles(['peer-failed']) } } });
+    expect(Object.fromEntries([...view.peers, ...failed.peers].map((row: { id: string; tone: string }) => [row.id, row.tone])))
+      .toEqual({ 'peer-ready': 'ready', 'peer-files': 'ready', 'peer-idle': 'unavailable', 'peer-failed': 'error' });
     const fresh = projectComputers({ models: [], network: { consumer: { connectionState: 'connected', peers: [] }, files: { enabled: false } } }).device;
     expect(fresh).toMatchObject({ filesOn: false, pauseAll: false });
   });

@@ -22,6 +22,16 @@ export async function openBrowserWebWorker({ profileDirectory, launch, pageFetch
   return Object.freeze({ ...worker, async close() { await worker.close(); await context.close(); } });
 }
 
+/** The search a long-running Node server offers by default. Google needs a visible browser on this computer; without one the
+ * server offers Bing, which needs none. The offer names its service, so a requester sees which one before sending. */
+export async function openDefaultWebWorker({ profileDirectory, open = openBrowserWebWorker, warn = console.warn }) {
+  try { return await open({ profileDirectory }); }
+  catch (error) {
+    warn(`Google search is unavailable here (${error.message}). Offering Bing search, which needs no browser; --no-browser-search offers none.`);
+    return createPublicWebWorker();
+  }
+}
+
 export function createBrowserWebWorker({ context, pageFetch }) {
   let closed = false, active = null, verificationPage = null;
   context.on?.('close', () => { closed = true; active?.controller.abort(new Error('Contributor browser closed')); });

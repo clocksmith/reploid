@@ -3,7 +3,7 @@ import { it, expect, vi } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { createBrowserWebWorker, openBrowserWebWorker } from '../../server/browser-web-worker.js';
+import { createBrowserWebWorker, openBrowserWebWorker, openDefaultWebWorker } from '../../server/browser-web-worker.js';
 
 function fixture({ goto, get, url = 'https://www.google.com/search?q=test' } = {}) {
   const response = { status: () => 302, headers: () => ({ location: 'https://example.org/article' }), dispose: vi.fn() };
@@ -63,4 +63,16 @@ it('refuses an existing unrelated profile before launching Chrome', async () => 
     expect(launch).not.toHaveBeenCalled();
     expect(await fs.readFile(path.join(directory, 'Local State'), 'utf8')).toBe('personal');
   } finally { await fs.rm(directory, { recursive: true, force: true }); }
+});
+
+it('offers Bing search on a computer without a browser, says so once, and keeps Google where a browser opens', async () => {
+  const lines = [], google = { service: 'google-browser' };
+  const fallback = await openDefaultWebWorker({ profileDirectory: '/profile', warn: line => lines.push(line),
+    open: async () => { throw new Error('Browser search requires Playwright and Chrome'); } });
+  expect(fallback.service).toBe('bing');
+  expect(lines).toHaveLength(1);
+  expect(lines[0]).toContain('requires Playwright and Chrome');
+  expect(await openDefaultWebWorker({ profileDirectory: '/profile', warn: line => lines.push(line),
+    open: async ({ profileDirectory }) => { expect(profileDirectory).toBe('/profile'); return google; } })).toBe(google);
+  expect(lines).toHaveLength(1);
 });

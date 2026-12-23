@@ -1,5 +1,30 @@
 
 
+/** The status log's network record. A connection that ended is only counted, and a file offer is written as its totals:
+ * the full inventory names every piece, which made one line about 330 KB and one day of logs hundreds of megabytes. */
+export function summarizeNativeNetwork(network, files) {
+  const connections = network?.connections || [];
+  const live = connections.filter(connection => !['disconnected', 'failed'].includes(connection.phase));
+  return { ...network, connections: live, endedConnections: connections.length - live.length,
+    files: files && { ...files, offers: (files.offers || []).map(({ scope, ...offer }) => ({ ...offer,
+      modelIdentities: scope?.modelIdentities || [], fileCount: scope?.files?.length ?? 0,
+      sizeBytes: (scope?.files || []).reduce((sum, file) => sum + file.sizeBytes, 0) })) } };
+}
+
+/** Calls `onFailed` once, when a whole model that was answering fails. Its runtime is closed by then, but part of its GPU
+ * memory returns only when the process ends, so the host stops and its service manager starts a clean one. */
+export function createServingWatch(onFailed) {
+  let served = false, reported = false;
+  return state => {
+    if (state?.mode !== 'whole-model' || reported) return;
+    if (['ready', 'executing'].includes(state.phase)) served = true;
+    else if (served && state.phase === 'failed') {
+      reported = true;
+      onFailed(new Error('The model stopped answering: ' + (state.error || 'unknown failure')));
+    }
+  };
+}
+
 /** CLI status only. Detailed receipts remain available through getState(); routine
  * notifications must not serialize signed artifact bodies or conversation text.
  * `at` (ISO 8601, UTC) is when the host observed this state. */

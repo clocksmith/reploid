@@ -43,6 +43,9 @@ export function projectNetworkPeers(state) {
     connections.set(network.connectionFailure.peerId, { id: network.connectionFailure.peerId, phase: 'failed' });
   }
   for (const peer of connections.values()) {
+    // The transport keeps ended connections for diagnosis. On the public network those computers have left, so they get
+    // no row, and the check below still drops their last advertisement. A private room says which invited computer dropped.
+    if (!privateRoom && ['disconnected', 'failed'].includes(peer.phase)) continue;
     const [status, detail] = connectionLabels[peer.phase] || connectionLabels.connecting;
     peers.set(peer.id, { id: peer.id, model: 'Model status pending', phase: peer.phase, attemptId: peer.attemptId || null, authenticated: peer.authenticated === true,
       state: peer.phase === 'connected' ? 'awaiting-advertisement' : ['disconnected', 'failed'].includes(peer.phase) ? peer.phase : 'connecting',
