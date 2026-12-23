@@ -1,1 +1,0 @@
-../../../../../esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/attn_small-fb03c1f9adfb7d11.wgsl

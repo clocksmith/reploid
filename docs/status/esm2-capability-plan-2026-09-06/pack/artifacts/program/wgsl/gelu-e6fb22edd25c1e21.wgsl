@@ -1,1 +1,0 @@
-../../../../../esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/gelu-e6fb22edd25c1e21.wgsl

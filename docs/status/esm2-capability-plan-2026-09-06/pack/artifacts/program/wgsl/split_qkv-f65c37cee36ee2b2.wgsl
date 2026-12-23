@@ -1,1 +1,0 @@
-../../../../../esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/split_qkv-f65c37cee36ee2b2.wgsl

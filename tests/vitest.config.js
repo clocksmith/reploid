@@ -27,9 +27,7 @@ const servedTreeTestImports = {
 // Kept out of the default run; `npm run test:heavy` (tests/vitest.heavy.config.js) runs them.
 // Each one decompresses or hashes multi-megabyte retained archives, or starts node/npm/git child processes.
 export const heavyTests = [
-  'tests/unit/retained-document-search.test.js',
   'tests/unit/build-record-packaged.test.js',
-  'tests/unit/retained-document-assistant.test.js',
   'tests/unit/retained-peer-pack-episode.test.js',
   'tests/unit/distributed-reference-contract.test.js',
   'tests/integration/browser-snapshot-server.test.js',

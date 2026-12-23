@@ -1,1 +1,0 @@
-../../../../../esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/layernorm-a0a78590a442e26c.wgsl

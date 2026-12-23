@@ -37,4 +37,13 @@ coordinator records below belong to the coordinator lane whose journeys were
 | 2026-09-06 | [document-search](status/document-search-2026-09-06/README.md) | Physical document search, 18 searches | Followed by [document-assistant](status/document-assistant-2026-09-06/README.md) |
 | 2026-09-06 | [document-assistant](status/document-assistant-2026-09-06/README.md) | Search plus referenced answers, 24 searches and six answers | None |
 
+The nine `2026-09-05` and `2026-09-06` records above other than
+[esm2-peer-pack](status/esm2-peer-pack-2026-09-05/README.md) keep their README and `index.json` here.
+Their episodes, archives and attachments left the tree on 2026-12-23, so links to those files and the two
+document replay tests named in the READMEs work only at `867112b37`. To put a run's files back:
+
+```sh
+node scripts/restore-evidence.js docs/status/esm2-durable-job-2026-09-06
+```
+
 Historical `2026-09-05`–`2026-09-08` status bundles removed from the working tree in commit `f592bd2a6` (including `registry-audit`, `repository-repair`, `remote-adapter`, `qwen-adapter`, `ui-review`, `product-closure`, `doppler-060-release`, `document-answer-*`, `local-fallback-ui`, `zero-boot-boundaries`, and `closure-handoff`) remain retrievable at `f592bd2a6^`; the active Doppler pin is [`shared/config/doppler-package.json`](../shared/config/doppler-package.json).

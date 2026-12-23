@@ -1,1 +1,0 @@
-../../../../../esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/rope_precompute-0aaf0cbdceb87986.wgsl

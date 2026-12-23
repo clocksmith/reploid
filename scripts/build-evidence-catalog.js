@@ -24,11 +24,27 @@ const retainedInputs = [
   'artifacts/partition-resident/20260927/installed-physical.json',
   'artifacts/first-use-preparation-20261013/conversation-workspace-before.js'
 ];
-const rows = git(['ls-tree', '-rlz', sourceCommit]).split('\0').filter(Boolean).flatMap(line => {
-  const [metadata, name] = line.split('\t'), fields = metadata.trim().split(/\s+/);
+// Runs retired from docs/status. Each keeps its README and hash index in the tree.
+const retiredStatusRuns = [
+  'document-assistant-2026-09-06', 'document-search-2026-09-06', 'esm2-attempt-v2-2026-09-06',
+  'esm2-capability-plan-2026-09-06', 'esm2-durable-job-2026-09-06', 'esm2-durable-peer-2026-09-06',
+  'esm2-pack-operation-2026-09-05', 'esm2-process-restart-2026-09-06', 'esm2-remote-operation-2026-09-06'
+].map(run => `docs/status/${run}/`);
+const isRetiredStatusFile = name => retiredStatusRuns.some(run => name.startsWith(run)
+  && !['README.md', 'index.json'].includes(name.slice(run.length)));
+const tree = new Map(git(['ls-tree', '-rlz', sourceCommit]).split('\0').filter(Boolean).map(line => {
+  const [metadata, name] = line.split('\t');
+  return [name, metadata.trim().split(/\s+/)];
+}));
+const rows = [...tree].flatMap(([name, entry]) => {
+  let fields = entry;
   if (retainedInputs.includes(name)) return [];
-  if (!name.startsWith('artifacts/') && !name.startsWith('reports/local/')
+  if (!name.startsWith('artifacts/') && !name.startsWith('reports/local/') && !isRetiredStatusFile(name)
     && !(name.startsWith('deploy/artifacts/') && name.endsWith('.tgz') && (includeCurrent || name !== `deploy/artifacts/${pin.name}-${pin.version}.tgz`))) return [];
+  if (fields[0] === '120000' && isRetiredStatusFile(name)) {
+    fields = tree.get(path.posix.join(path.posix.dirname(name), git(['cat-file', 'blob', fields[2]])));
+    if (!fields) throw new Error(`Evidence link has no target at the source revision: ${name}`);
+  }
   if (!['100644', '100755'].includes(fields[0])) throw new Error('Evidence must be an ordinary file');
   return [{ path: name, gitBlob: fields[2], bytes: Number(fields[3]), mode: fields[0], sourceCommit }];
 }).sort((left, right) => left.path.localeCompare(right.path));

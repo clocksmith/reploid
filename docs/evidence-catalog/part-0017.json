@@ -2336,651 +2336,867 @@
     "sha256": "7a26909f5fc912495566550474bb8c073d289381084192c895d3c818c195508b"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/final-state.json",
-    "gitBlob": "8b01e2ba75e8c5ff2057764ccd0c26f7ad135b54",
-    "bytes": 129277,
-    "sha256": "dc8a2f02f35106d8b78b97cfd82c788cf96fefb26ec17c4a3d77f605f56984b2",
+    "path": "docs/status/document-assistant-2026-09-06/artifact-tests.txt",
+    "gitBlob": "66d60a6aaae5c0398eff6d32ad2f901bf0b8a54d",
+    "bytes": 537,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "33898bb16a331e23fb0939573d9e405775d3d581ab35675d5b40165cd8dd08ad"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/initial.json",
-    "gitBlob": "c5b6505896211c8093a086836b13089ef3389e7e",
-    "bytes": 150706,
-    "sha256": "8d9eca6af915232317e2421b045d421a4000989eede65ede82a6e239c781bcfe",
+    "path": "docs/status/document-assistant-2026-09-06/browser.txt",
+    "gitBlob": "eb2e71b5d77caaffa92bff87d1bac651b28f0a81",
+    "bytes": 847,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "be39a45543208cfed64fb913e7f697f478567fba35dee56a444f1e9ffbc6aaf0"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/input-loss-observation.json",
-    "gitBlob": "f4db7c87633f151a707b17612509386a7e87a417",
-    "bytes": 12920,
-    "sha256": "5a11587961f7b9e1daa9a7bf491e381a093df1adf40be69980ae4a693740226a",
+    "path": "docs/status/document-assistant-2026-09-06/catscan.txt",
+    "gitBlob": "1509adf105c3b6384ccd9d76e42e035f3d54f0d8",
+    "bytes": 125,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fc29fb8220cae49fbcad4b2d1c895a00d79a55634f5a09d2b8d278ff09d3852e"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/input-off.json",
-    "gitBlob": "c77099e04cc3ea5c29a7149396cbc39e64ec010d",
-    "bytes": 81357,
-    "sha256": "0fac92a5ad592c84ca4637d5cc769f4895be125eee297128dd2dd5ef6b19a35a",
+    "path": "docs/status/document-assistant-2026-09-06/evidence.json.gz",
+    "gitBlob": "4dad82953433c02a312f726bd6789992bd0bac90",
+    "bytes": 24701677,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "caadbe9982aaa9c5bf031206fe28cf77f217719d811077a0264264f6adbe9a60"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/input-restored.json",
-    "gitBlob": "bb3fe15c84e88a494744f385240bf07ebd2451ba",
-    "bytes": 80671,
-    "sha256": "d3e704e047d3be5e9d5f2508307fd4adda693f83d5d8c3df18cdc3b4e3555439",
+    "path": "docs/status/document-assistant-2026-09-06/extract.txt",
+    "gitBlob": "eaddf1340b225ac952dd1847e4d602ecf5c800a5",
+    "bytes": 75,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "c2a4fbb03062d106eb38e65cd494732379bb400b33d57149067cd47dc41e9df6"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/local-retry-observation.json",
-    "gitBlob": "0ec41765985a1c93373b59cde34602fe462d7169",
-    "bytes": 131686,
-    "sha256": "3ee94b152391b2980a00e8a4618ae3a8484bae14a17c704e2ce94e16c6eb70e8",
+    "path": "docs/status/document-assistant-2026-09-06/full-tests.txt",
+    "gitBlob": "e74872c2f9b43d1b976cb0f19741f9d64b3505af",
+    "bytes": 88256,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "8bbde1d00932246fcc13997c36e814651683f3d7e0ba3a4c5b3bb583ad4e3efa"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/local-retry-progress.json",
-    "gitBlob": "90f4d383b3b44503b34b2a8cc5b55b669a7a95a3",
-    "bytes": 132026,
-    "sha256": "096572d963eac09b61564c232452aadb4144e205c5600ac202372cdbaffa0212",
+    "path": "docs/status/document-assistant-2026-09-06/surface-claims.txt",
+    "gitBlob": "3849223a2c804cb84ec93e1c5472dddbd2af3b0d",
+    "bytes": 130,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "00ec86808a40bbac38f28862b1ae989d6f587be83a7a2dc1f3616c28c0521bfb"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/native-control.js",
-    "gitBlob": "e5c90da95fd63caa03e884a208b57ab18626a43c",
-    "bytes": 4866,
-    "sha256": "5cf37b5c4f20f4abf055e01d06db7b173c8710c5e9bb6c2f3639807df00318b5",
+    "path": "docs/status/document-assistant-2026-09-06/validation.json",
+    "gitBlob": "3da34a3adc180acf7f03eaa6f6b5926285828342",
+    "bytes": 1745,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "4005564f0387c6a9c0c47172eaf2d193249f14b7229e776e8dba566bd122f7ae"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/supplier-loss-observation.json",
-    "gitBlob": "809f921facbf1e72d4c887ef8e62ea32e20bbf11",
-    "bytes": 131670,
-    "sha256": "ae83477b772009d1d713376d13a4eb5bb5db8f5baf3a0414a87ed81853a9ae2d",
+    "path": "docs/status/document-search-2026-09-06/evidence.json.gz",
+    "gitBlob": "15f48bccac57ef7cff7d3f8f34f175144b6df490",
+    "bytes": 18223327,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a10536951c9efdfe3c527265af923c33ec883901ac54007862b619780eaac384"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/supplier-off-local-retry.json",
-    "gitBlob": "0c4a9681fed256b39e2475c580c70bc0d814b47f",
-    "bytes": 129265,
-    "sha256": "a239aa6f8161e7e22e7139e75ae2de03fc7827e2a88f44a9e1cc2657ec7db188",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/attachments/browser-process-restart.json",
+    "gitBlob": "d40d43bc453dc54142d0b124dab6ec18321a8d6d",
+    "bytes": 105195,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "5aaa8d3d47a282f8e2f2c15ad285ff3f1e907aa7b85ac1ff69b2996cbe91f5cc"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/supplier-off.json",
-    "gitBlob": "2261ca2108cdf410a7423823df6035eb56c9634e",
-    "bytes": 129283,
-    "sha256": "062c781a68d64ecbb86acf557b912ecf1cf7e90215fca6d880c9ecf9394aad50",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/attachments/cpu-reference.json",
+    "gitBlob": "19c1d12311af6f0be8439e27ef20297dbfc0e0de",
+    "bytes": 2644,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "dbca1163755bed5e1eb2365d08a3d0f286fa7d5b6d8408281e7ba28f48948221"
   },
   {
-    "path": "reports/local/capacity-failover-20261012/supplier-restored.json",
-    "gitBlob": "d7a56544e50b4f718f5aa3a9c390893c6add45d5",
-    "bytes": 131652,
-    "sha256": "88a6c2cffe29c6fa8060febd6945ce0abe02d5d4c89f69df47e71fe60d97a7c7",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/attachments/remote-reference.json",
+    "gitBlob": "505292180f4c593e4acbb1851477968cd9a7fcbb",
+    "bytes": 362364,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "996cd656134386e90540a806a1a51a1c50a92f5970e11bc70b12e968f70d288e"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/command.json",
-    "gitBlob": "029867e288748fb7d14fafc8f7d987715a862564",
-    "bytes": 492,
-    "sha256": "ba2b6a7a36da68166ae7f1ef9dcecc237ce4e56ccf3dff66ce4e40e34d06d741",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/attachments/reploid-attempt-final-browser.txt",
+    "gitBlob": "125d0568a24815e6587042a9f4b4bdc97aeb1cbd",
+    "bytes": 2428,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "c0bf60fc981e32b6b950498d7c852304e8271bc756ff13d2e71e59abbd7de727"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/executing-host-identity.json",
-    "gitBlob": "70dcd75545371e9549abe11a95bcb643e4ed20a3",
-    "bytes": 308,
-    "sha256": "0fc91d94691a5fd819d9e299b9d1e7c7149c3a283fc3c33508df4b095063346d",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/attachments/run.txt",
+    "gitBlob": "5fc6f4e4fa34c2799890278ddbb58951c2a786da",
+    "bytes": 106,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "6ee23e2de7c54dd2081de85832b7ad98634389deb2ab09a075962274996d0473"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/exit-code.txt",
-    "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
-    "bytes": 2,
-    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/attachments/runtime-package-equivalence.json",
+    "gitBlob": "ddb948289fffee7bdc8a5cb979853c4f02d1459e",
+    "bytes": 104955,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "9ca2e3457b73df659834169994d9af2e84d6c6aaa1c75c0cee4f98a5fc09dd58"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/finished.txt",
-    "gitBlob": "d70a325775907f6c32b5577f5e0bd593f0eadc7c",
-    "bytes": 33,
-    "sha256": "f7e68384f73a28c0b39609303448747b8575b8e651b915a48bbba2d0f4f0d168",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/doppler-runtime.patch",
+    "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "bytes": 0,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/result-fresh-bathroom-comparison-extract-D1-0.json",
-    "gitBlob": "e6dedb857794edd1641be235d96a1299c4e613bf",
-    "bytes": 15497,
-    "sha256": "b8ba9b088c8fcd1e5a90c3165922af212b86f27f37d4b91516b60832cbc1f9ba",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/episode.json",
+    "gitBlob": "187668703fd2f0b7c592ba381770716e75f2ca34",
+    "bytes": 3337818,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "b2cda31724886aeb8e7bfe946a3019a379bda358d716b2d9159194e350f81e13"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/result-fresh-bathroom-comparison-extract-D2-0.json",
-    "gitBlob": "0fe59a74f44ba02d097955dcb515a5ac939ac78b",
-    "bytes": 16329,
-    "sha256": "9bee2d151507e28beb5f90bfd9de64b8a7ce9062604765852389d421cea1b0ee",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/evidence/browser-qualification.json",
+    "gitBlob": "81140274bf030bbea41041066e3a853b9e18f458",
+    "bytes": 32987,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "79ddd8cc6627577611fd026697cbc02cb507dd51489bd002f48c51edef1cd374"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/result-fresh-bathroom-comparison-extract-D2-1.json",
-    "gitBlob": "d24256e8b3aa335834726c2a4334df97d0615164",
-    "bytes": 18406,
-    "sha256": "7a5355ac4ba2ed9db1cd094b4f43785220b43017424445963e69c802f18ae5d7",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/model/manifest.json",
+    "gitBlob": "ec9fc9089a696b498c4bc5dd8217caa3d047a4a3",
+    "bytes": 83641,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "418770adfcfabb1668616ff31fb0c39a42de18fca7bab26d0b51490ea2f42642"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/result.json",
-    "gitBlob": "72c3e89e90287c31f5ed314f99277f3310ce732e",
-    "bytes": 70751,
-    "sha256": "4a510d1ae6c5e48b4000f4c2945a00a400cd9cc261093aee936ca88dc026e80a",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/model/tokenizer.json",
+    "gitBlob": "378403b88016e84059eb1e398c3893ea8f024028",
+    "bytes": 1395,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f874eed68372c76988edf4556383c10404dd27b5fee33e7dd96440aba31d9a37"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/source-pid.txt",
-    "gitBlob": "2f4cc0e52a9011e76e74e3d5a2cfd111c0f85eeb",
-    "bytes": 7,
-    "sha256": "09e30d40975c9985c086690432078d8c90bd33d7eccbb2f6700796cf8c789cf2",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program-bundle.json",
+    "gitBlob": "af6451fc0f3f0fe401f74c24b7e467b5f04e62ec",
+    "bytes": 90498,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "c2cbf995d96539b435a93264c76cb8446726a2d6645147b148cf00cdd11b3930"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/started.txt",
-    "gitBlob": "d51d3b242743cb4f4b7ade99465f7755623274c6",
-    "bytes": 33,
-    "sha256": "cd872dcf28a4dff394750530988ed655750d93a502f4b656c90c9ac0503d7cfc",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/host/sequence-encoding-1ba4eabcb4016243.js",
+    "gitBlob": "c24e92382e067354a8ea08ad5bb65693f05590e2",
+    "bytes": 776,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "1ba4eabcb4016243d7a449197ab9870c282d3503490afb29055b87468839b17f"
   },
   {
-    "path": "reports/local/cited-calculation-available-20261013/wrapper.py",
-    "gitBlob": "c1564a65517dc31e41442236eb4218b435dd1050",
-    "bytes": 630,
-    "sha256": "0577887ebf1bbb159b37b08d3882d6bea7612a5064ef1387f2e80d4ee094a2d0",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/attention_general-3ad589dc77edb932.wgsl",
+    "gitBlob": "d0eaacbfbf64bf3f7a5dcc0c64db7bf4472e70f5",
+    "bytes": 10073,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "3ad589dc77edb932d6527beaea72ebe2772ede29baa0de71d6c6639c859c9745"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/binding.json",
-    "gitBlob": "f008647e928d27db66b66cfe9203df68882d70da",
-    "bytes": 974,
-    "sha256": "8a327efda77e13bb30216eeec81a8141a2694335335b8fdac8efee773ff3c610",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/attn_small-fb03c1f9adfb7d11.wgsl",
+    "gitBlob": "0870e3930a3f4ee624b17311342582a1d1e8a685",
+    "bytes": 9651,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fb03c1f9adfb7d118e87620814f2e5f75d53b65bd2856df91ef4e444f906ef3c"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/boundary-stop.json",
-    "gitBlob": "b81db0ba6eb686b460429f9c34d4706f17938cd9",
-    "bytes": 352,
-    "sha256": "3e9e3297581461c9a49adc4fdca3a1341370aa939f4be114eb441f96517ea31a",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/bias_add-856f13e8049d8300.wgsl",
+    "gitBlob": "df3715b567213c0cd5248ccd0a17e275f861224a",
+    "bytes": 1207,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/progress-snapshot.json",
-    "gitBlob": "9273f9f93512ac5de817a53b4ac8392ddb53bb50",
-    "bytes": 880,
-    "sha256": "b8915402a9828cba0c330e6d818e6ee3a2297d874982ea3629805201a715436c",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/embed-85b2d7fff9358bf4.wgsl",
+    "gitBlob": "fb393ba6e66517f85374f748e9925cb5bccd915d",
+    "bytes": 2289,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/result-fresh-bathroom-comparison-answer.json",
-    "gitBlob": "dbf71a80b6f00e7b76dfc1d4a8d0624b72d83459",
-    "bytes": 21867,
-    "sha256": "2f5a413ad04ebfce4443553742760f51ba8cdf773ab630951cc0a0185a3a7a9e",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/embedding_pool-085f75855a89fd66.wgsl",
+    "gitBlob": "ddf1593712af0260450aa4a94aae1576e447340f",
+    "bytes": 1009,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "085f75855a89fd6612f225529d4e6e82f03888f938c04e8f40aba46bbfd2ea3b"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/result-fresh-bathroom-comparison-extract.json",
-    "gitBlob": "1b7bdfec792a4c21278c6ea480719f5b696fa2b2",
-    "bytes": 16528,
-    "sha256": "2fe4deaab6826432b839e0ce6913fd58ed5f558a9d59f0099061d8b102978a5d",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/gather_vec4-4ba3022d03c0d83b.wgsl",
+    "gitBlob": "df612ee95894faabd669e16732954a551f10d0dd",
+    "bytes": 2717,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "4ba3022d03c0d83b8db0b03724ab8cd80b316175c2ddafd3bf498479365263e5"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/result-fresh-bathroom-correction-extract.json",
-    "gitBlob": "3a901ca85048943dac0dd6ee0ea6c9294e60286c",
-    "bytes": 30634,
-    "sha256": "e44c21d0ad5b4554890e6b6a33218b22e3a3796de18d50de13428bd2eb15951d",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/gelu-e6fb22edd25c1e21.wgsl",
+    "gitBlob": "8f7854ecc856fbb5d9481c227c4c4a4f8e17c9dd",
+    "bytes": 1885,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e6fb22edd25c1e210e7dfc61e0b67d31832c1d9d3caf985e4c56f61dd7b57ac6"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/result.json",
-    "gitBlob": "6910c7779dffa1dffa0fac2c347455eff1eddad9",
-    "bytes": 46779,
-    "sha256": "cfd57ca342d01d83bce25a2407a45714b50f9544db6c39d334890666ac19839c",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/layernorm-a0a78590a442e26c.wgsl",
+    "gitBlob": "d61e04cad46c79b330af4c232f67a0162bf9ff9c",
+    "bytes": 4022,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a0a78590a442e26ccec467d48609863c538a18506aaafd29a336f1f7216f6927"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/binding.json",
-    "gitBlob": "f008647e928d27db66b66cfe9203df68882d70da",
-    "bytes": 974,
-    "sha256": "8a327efda77e13bb30216eeec81a8141a2694335335b8fdac8efee773ff3c610",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/residual_vec4-04781252bb73f1a2.wgsl",
+    "gitBlob": "0eec493a59127c27fa1c825b7907d5eac9a4bbd4",
+    "bytes": 1366,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "04781252bb73f1a24ad7f266cb10e41aa172f105ef2a51d1416802d6b1aba9cb"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/boundary-stop.json",
-    "gitBlob": "b81db0ba6eb686b460429f9c34d4706f17938cd9",
-    "bytes": 352,
-    "sha256": "3e9e3297581461c9a49adc4fdca3a1341370aa939f4be114eb441f96517ea31a",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/residual-e5d606c42ae57cb7.wgsl",
+    "gitBlob": "d1e27da970376c551679cea40969cea6b51363c6",
+    "bytes": 1712,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/progress-snapshot.json",
-    "gitBlob": "9273f9f93512ac5de817a53b4ac8392ddb53bb50",
-    "bytes": 880,
-    "sha256": "b8915402a9828cba0c330e6d818e6ee3a2297d874982ea3629805201a715436c",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/rope_precompute-0aaf0cbdceb87986.wgsl",
+    "gitBlob": "72ad73439639aecc32dcc167a8a2fdc5ef010e2d",
+    "bytes": 2598,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "0aaf0cbdceb879861872b1bd60e0d8a78818b67511c7bbb8157d7804b929500a"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/raw-identities.json",
-    "gitBlob": "a4875a1ea91e4ef44facb954d642824f39e4087f",
-    "bytes": 725,
-    "sha256": "09bffe8b52c9ff980f50e960aeef8c126c9829bb34e9dfa81a4b4dca887b4ceb",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/rope_qk-fe7f16a865b94ce0.wgsl",
+    "gitBlob": "129ac5d88b63c28949487d92a24711a01a46559a",
+    "bytes": 3259,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fe7f16a865b94ce0c0cf88a220cda96daf174cdc61b0158298f40c09298a840c"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/result-fresh-bathroom-comparison-answer.json.gz",
-    "gitBlob": "3eeb0f216cb0f3a08aad990871e438bbd1b3ba31",
-    "bytes": 5447,
-    "sha256": "95982ff3ff374be92484236cbb425448f0c34be10d14f6d294e0a70d5368bccf",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/rope-a4472c7134a08c77.wgsl",
+    "gitBlob": "35351d6bf0eed7785a220d58c00e59fbf59717db",
+    "bytes": 12251,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a4472c7134a08c77ecefc665918652a7eb4d79acb373a5dc5fdc865b9ccb937d"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/result-fresh-bathroom-comparison-extract.json.gz",
-    "gitBlob": "ce01888eee74ba8749988d9d031eb5bb98c20256",
-    "bytes": 4065,
-    "sha256": "8635f8afeb67de8e2d75fd981958a492522e424e9c3dc17ca2b386c3a272b130",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/scale_inplace-d4d98632a5d2ce10.wgsl",
+    "gitBlob": "8f57aafdbb116f8fcb4f3a9546b335ada2be4468",
+    "bytes": 1084,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d4d98632a5d2ce10b8e96b62ce00a14f4388e27f796478efadaffe473bc5f527"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/result-fresh-bathroom-correction-extract.json.gz",
-    "gitBlob": "64785f621293f111c93cb3752428914d82b7969d",
-    "bytes": 4590,
-    "sha256": "52e62c5d4ee389ecd7305897ccebad7131ab0eaaccb87de8e131101b27f2bd76",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/scale-d4d98632a5d2ce10.wgsl",
+    "gitBlob": "8f57aafdbb116f8fcb4f3a9546b335ada2be4468",
+    "bytes": 1084,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d4d98632a5d2ce10b8e96b62ce00a14f4388e27f796478efadaffe473bc5f527"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/result.json.gz",
-    "gitBlob": "7fc53c6753466cabf2f457b5ddc2f7707c7312c5",
-    "bytes": 8661,
-    "sha256": "7d547f0a79542b82a49562593cd3ac5f274f5d4a302b91cbf0f4b96f289566dc",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/split_qkv-f65c37cee36ee2b2.wgsl",
+    "gitBlob": "8b9298b61178ccdd0f95e3e29730a0bd70c99130",
+    "bytes": 2058,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f65c37cee36ee2b213d5377d2aa5c5a2d2e20c7b6d1f162e112efd388599ec23"
   },
   {
-    "path": "reports/local/cited-calculation-experiment-20261012/retained/run.log.gz",
-    "gitBlob": "e877700279dd6daa7ba7f90bb2e356870ecb35c0",
-    "bytes": 2002,
-    "sha256": "2da858980b6ae0adffd6be7925f137414b1c7a905502ede1fe7db9abc6edc050",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/tiled-035020f650612fd6.wgsl",
+    "gitBlob": "083bdd2678e074b21c1a6617f66d5b64c1ac6774",
+    "bytes": 3395,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2"
   },
   {
-    "path": "reports/local/cited-calculation-lexical-catalog-20261012/binding.json",
-    "gitBlob": "33ecec6e4e6d66d29d5650fb1745be4ab93b3162",
-    "bytes": 1179,
-    "sha256": "21a482d3c96af6c280df146761c9578d6d581ea47af51a2a540e6a577c262fb6",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/pack/pack.json",
+    "gitBlob": "7e043e83f18288f44a4ae1c1df80234b76d2cfda",
+    "bytes": 157896,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "2c05975e2f8b4b901ca8d4779d3425a7285520be310e22868e0fb916f52c3a31"
   },
   {
-    "path": "reports/local/cited-calculation-lexical-catalog-20261012/identity-before-run.json",
-    "gitBlob": "87eda795d709f14900f473959442936740b64bd3",
-    "bytes": 4468,
-    "sha256": "90ec60cdd65101ede76eff0585322429f177c7ad08718205c32c5437ded312aa",
+    "path": "docs/status/esm2-attempt-v2-2026-09-06/reploid-runtime.patch",
+    "gitBlob": "593a3f1c416016a5c5d39bc69fc3d9a10f12e314",
+    "bytes": 65526,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "2bc3dcf24bd22c467684b4698392daa32c4d817fe417561836e01ad6c6087560"
   },
   {
-    "path": "reports/local/cited-calculation-lexical-catalog-20261012/result-fresh-bathroom-comparison-extract.json",
-    "gitBlob": "d388636dac1d1e0ef1c3425c231d46cce7f9522d",
-    "bytes": 33815,
-    "sha256": "71de761a9fd041ebc03d575bf84c9ae105a499f5fb25ddc830fc4d300449bae8",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/attachments/cpu-reference.json",
+    "gitBlob": "19c1d12311af6f0be8439e27ef20297dbfc0e0de",
+    "bytes": 2644,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "dbca1163755bed5e1eb2365d08a3d0f286fa7d5b6d8408281e7ba28f48948221"
   },
   {
-    "path": "reports/local/cited-calculation-lexical-catalog-20261012/result.json",
-    "gitBlob": "000f987a17c4a84b220bda51fe0b5fb0c752439b",
-    "bytes": 93094,
-    "sha256": "910ba76d72121da4c1a4a32c03e699306752f7a5afc96606b58b079ebb678d8c",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/attachments/remote-reference.json",
+    "gitBlob": "505292180f4c593e4acbb1851477968cd9a7fcbb",
+    "bytes": 362364,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "996cd656134386e90540a806a1a51a1c50a92f5970e11bc70b12e968f70d288e"
   },
   {
-    "path": "reports/local/cited-calculation-lexical-catalog-20261012/supervisor.py",
-    "gitBlob": "de7fc26ad83d2048a8dbb607f98a7c9353ae10f9",
-    "bytes": 1680,
-    "sha256": "b636c721a5fe258ddf6d83f7c84fa90546f3b6e6dd0e4064dadb82e06dc149fc",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/attachments/reploid-capability-final-browser.txt",
+    "gitBlob": "b2e5171a65853846491289c9fb1d082306346dc7",
+    "bytes": 2430,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a96d5a03718dc0444284ad7d175d297d4068722f2adc1ca03fb14e97d6a6f61d"
   },
   {
-    "path": "reports/local/cited-calculation-official-tool-20261012/binding.json",
-    "gitBlob": "a19023ec638f49df3908be6ce35cd50b2f6aaeb1",
-    "bytes": 1034,
-    "sha256": "95c80c6896e1ad8543ec1525bbc3f8128a2fee9cfb3a5c60b4def4fd73105398",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/attachments/run.txt",
+    "gitBlob": "ae5d44e6f8f54e4dc91b9b57a44508965e13849e",
+    "bytes": 113,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "bcad160f15cf2ee7e4490147a3d4f7249b1377bcae8946dda1c5478d0831ea8b"
   },
   {
-    "path": "reports/local/cited-calculation-official-tool-20261012/boundary-stop.json",
-    "gitBlob": "9a1a64d7e34c179414e4bcc19f412130cbd2f4e9",
-    "bytes": 774,
-    "sha256": "1ab6a44add06a7622f2fbc87137efb574e69e588e9f8d1a99ac601ffbb679183",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/attachments/runtime-package-equivalence.json",
+    "gitBlob": "ddb948289fffee7bdc8a5cb979853c4f02d1459e",
+    "bytes": 104955,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "9ca2e3457b73df659834169994d9af2e84d6c6aaa1c75c0cee4f98a5fc09dd58"
   },
   {
-    "path": "reports/local/cited-calculation-official-tool-20261012/result-fresh-bathroom-comparison-answer.json",
-    "gitBlob": "fdb3f3b04f3f3ab8fad562580d7cfd7a94697cf7",
-    "bytes": 33722,
-    "sha256": "93b09f69176fd59b5428a0b8c827ad4a9e0f7102d8b1df24f17b1f080323c3d2",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/doppler-runtime.patch",
+    "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "bytes": 0,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-    "path": "reports/local/cited-calculation-official-tool-20261012/result-fresh-bathroom-comparison-extract.json",
-    "gitBlob": "3735a404602abc3fca7cc83022b52e9f7c343a27",
-    "bytes": 24979,
-    "sha256": "993270a0bd54eafd82168f7c682b73d949c744a0527c86eb607a0ec950a08224",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/episode.json",
+    "gitBlob": "3350f26ed7778c66e872fec5e71df6601cc7f9d9",
+    "bytes": 3359552,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "eab343ee3c5095036012a4005823b6aee4f572bf44cbdc52ced3a932529d8a66"
   },
   {
-    "path": "reports/local/cited-calculation-official-tool-20261012/result.json",
-    "gitBlob": "7376d97a0f2d8f9f01141415c633333c1d900b6b",
-    "bytes": 67547,
-    "sha256": "fc263571f87c7c41b03e1764bf0748606fc7329d62d020c6d18ccbe10d722811",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/evidence/browser-qualification.json",
+    "gitBlob": "81140274bf030bbea41041066e3a853b9e18f458",
+    "bytes": 32987,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "79ddd8cc6627577611fd026697cbc02cb507dd51489bd002f48c51edef1cd374"
   },
   {
-    "path": "reports/local/cited-calculation-official-tool-20261012/stop-at-case-boundary.py",
-    "gitBlob": "b259e9d5305fcf217174e0a5c43d6d08dcc14fac",
-    "bytes": 1120,
-    "sha256": "fa9986784e1571021c59e4555822cf583b9633715fbbc6db5aa982d81051826b",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/model/manifest.json",
+    "gitBlob": "ec9fc9089a696b498c4bc5dd8217caa3d047a4a3",
+    "bytes": 83641,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "418770adfcfabb1668616ff31fb0c39a42de18fca7bab26d0b51490ea2f42642"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/command.json",
-    "gitBlob": "c8dea3395ac7ad3a10793510c248669f0d2eaf8a",
-    "bytes": 494,
-    "sha256": "ab68a42b1d1f8625641db02884f221287aed1d66c4e0c2c7b523f3ce3566f2ab",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/model/tokenizer.json",
+    "gitBlob": "378403b88016e84059eb1e398c3893ea8f024028",
+    "bytes": 1395,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f874eed68372c76988edf4556383c10404dd27b5fee33e7dd96440aba31d9a37"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/executing-host-identity.json",
-    "gitBlob": "8f51515d16a1ffdd59d443e16a1b4a91f64c237a",
-    "bytes": 308,
-    "sha256": "78f9ef64a21af8c4f3288bbeff7ded37f6587648b6d9226dac0530423e437b45",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program-bundle.json",
+    "gitBlob": "af6451fc0f3f0fe401f74c24b7e467b5f04e62ec",
+    "bytes": 90498,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "c2cbf995d96539b435a93264c76cb8446726a2d6645147b148cf00cdd11b3930"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/exit-code.txt",
-    "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
-    "bytes": 2,
-    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/host/sequence-encoding-1ba4eabcb4016243.js",
+    "gitBlob": "c24e92382e067354a8ea08ad5bb65693f05590e2",
+    "bytes": 776,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "1ba4eabcb4016243d7a449197ab9870c282d3503490afb29055b87468839b17f"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/finished.txt",
-    "gitBlob": "40778107848f0b77d78d533e153d6b950cd22981",
-    "bytes": 33,
-    "sha256": "d89cbea144a9e8a4629e8c2f7f3ee4844ffb39bdfe892d4f373c172cd2b1df7d",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/attention_general-3ad589dc77edb932.wgsl",
+    "gitBlob": "d0eaacbfbf64bf3f7a5dcc0c64db7bf4472e70f5",
+    "bytes": 10073,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "3ad589dc77edb932d6527beaea72ebe2772ede29baa0de71d6c6639c859c9745"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/result-fresh-bathroom-comparison-extract-D1-0.json",
-    "gitBlob": "514a1f2dc6cf5f059fa579dfcb94a24f4c43a888",
-    "bytes": 16105,
-    "sha256": "3ec06467a40539b1f44da5921d8e69f3c21dd92b6a5d5c6e84e82c7ad20ed1df",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/attn_small-fb03c1f9adfb7d11.wgsl",
+    "gitBlob": "0870e3930a3f4ee624b17311342582a1d1e8a685",
+    "bytes": 9651,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fb03c1f9adfb7d118e87620814f2e5f75d53b65bd2856df91ef4e444f906ef3c"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/result-fresh-bathroom-comparison-extract-D1-1.json",
-    "gitBlob": "1d99e8551e967a077c480000565e159b90e78d43",
-    "bytes": 18208,
-    "sha256": "1885cc2e06f84268c7efd27027c279ee62667d48c14abe718cf795993f172181",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/bias_add-856f13e8049d8300.wgsl",
+    "gitBlob": "df3715b567213c0cd5248ccd0a17e275f861224a",
+    "bytes": 1207,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/result.json",
-    "gitBlob": "b7f93c28993b865a3dea29b9c147df1b8b7ee67c",
-    "bytes": 53542,
-    "sha256": "3b3b1e16d5434fb4f52dccb2d23a14338fc7faae88d08847bb7ecbef2b1935d4",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/embed-85b2d7fff9358bf4.wgsl",
+    "gitBlob": "fb393ba6e66517f85374f748e9925cb5bccd915d",
+    "bytes": 2289,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/source-pid.txt",
-    "gitBlob": "f805736ac8737411fa12d437cae265265439ab13",
-    "bytes": 7,
-    "sha256": "07fc82f6e51f4d7ea431eccff47b2c2ad5d2c3fbec4dbb80d7c9b7730011a21c",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/embedding_pool-085f75855a89fd66.wgsl",
+    "gitBlob": "ddf1593712af0260450aa4a94aae1576e447340f",
+    "bytes": 1009,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "085f75855a89fd6612f225529d4e6e82f03888f938c04e8f40aba46bbfd2ea3b"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/started.txt",
-    "gitBlob": "668bc777eae8cdc5226b474f1a6512e6f89c2423",
-    "bytes": 33,
-    "sha256": "c987fa92298790f1924f0db6a6bd1506227abfd29c8259046df586c1c3f2eae3",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/gather_vec4-4ba3022d03c0d83b.wgsl",
+    "gitBlob": "df612ee95894faabd669e16732954a551f10d0dd",
+    "bytes": 2717,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "4ba3022d03c0d83b8db0b03724ab8cd80b316175c2ddafd3bf498479365263e5"
   },
   {
-    "path": "reports/local/cited-calculation-qwen3-typed-20261013/wrapper.py",
-    "gitBlob": "a9f281820b8d812ab41d0758757bab0517adced2",
-    "bytes": 632,
-    "sha256": "23bd3a2deada6ac64ffe736b293dfbddb16c6c61ffe816a7000f8fa33370034e",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/gelu-e6fb22edd25c1e21.wgsl",
+    "gitBlob": "8f7854ecc856fbb5d9481c227c4c4a4f8e17c9dd",
+    "bytes": 1885,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e6fb22edd25c1e210e7dfc61e0b67d31832c1d9d3caf985e4c56f61dd7b57ac6"
   },
   {
-    "path": "reports/local/cited-calculation-source-scoped-20261013/exit-code.txt",
-    "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
-    "bytes": 2,
-    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/layernorm-a0a78590a442e26c.wgsl",
+    "gitBlob": "d61e04cad46c79b330af4c232f67a0162bf9ff9c",
+    "bytes": 4022,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a0a78590a442e26ccec467d48609863c538a18506aaafd29a336f1f7216f6927"
   },
   {
-    "path": "reports/local/cited-calculation-source-scoped-20261013/finished.txt",
-    "gitBlob": "ab2fb359b76d18f3d89a5bab37bcd44052a42e1f",
-    "bytes": 21,
-    "sha256": "370d2dea44873b7fa78c3d713863646ae343a617fedc7e330769302894cb4d41",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/residual_vec4-04781252bb73f1a2.wgsl",
+    "gitBlob": "0eec493a59127c27fa1c825b7907d5eac9a4bbd4",
+    "bytes": 1366,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "04781252bb73f1a24ad7f266cb10e41aa172f105ef2a51d1416802d6b1aba9cb"
   },
   {
-    "path": "reports/local/cited-calculation-source-scoped-20261013/result-fresh-bathroom-comparison-extract-D1.json",
-    "gitBlob": "97b8fb2f71bd767f5c51e725a126e7944d6c693e",
-    "bytes": 20570,
-    "sha256": "253ab4f3ac4e7e971597e0fbf644b2c8f408fbd08664b4d8c7128cdfb888dce7",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/residual-e5d606c42ae57cb7.wgsl",
+    "gitBlob": "d1e27da970376c551679cea40969cea6b51363c6",
+    "bytes": 1712,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698"
   },
   {
-    "path": "reports/local/cited-calculation-source-scoped-20261013/result.json",
-    "gitBlob": "a57fbce7062c0b088ca3cde0f73a05a232cea157",
-    "bytes": 57589,
-    "sha256": "b74c6c19bfd06f1ed33c634e6a95e519b7f08d242ead552cc6f373cd5be89bd3",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/rope_precompute-0aaf0cbdceb87986.wgsl",
+    "gitBlob": "72ad73439639aecc32dcc167a8a2fdc5ef010e2d",
+    "bytes": 2598,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "0aaf0cbdceb879861872b1bd60e0d8a78818b67511c7bbb8157d7804b929500a"
   },
   {
-    "path": "reports/local/cited-calculation-source-scoped-20261013/started.txt",
-    "gitBlob": "6bd3abf2839c1f195e24e6fad11bdf8838da1cee",
-    "bytes": 21,
-    "sha256": "904cda1bbff5bbb6383cd689d2a59e44976174fb2b4ddf71c60625a2d50431a0",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/rope_qk-fe7f16a865b94ce0.wgsl",
+    "gitBlob": "129ac5d88b63c28949487d92a24711a01a46559a",
+    "bytes": 3259,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fe7f16a865b94ce0c0cf88a220cda96daf174cdc61b0158298f40c09298a840c"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/command.json",
-    "gitBlob": "2231e6de3329377cc065b6d10943da275e9f6917",
-    "bytes": 528,
-    "sha256": "b118d54a228f7259b809707f2f80227b7e8e080289db1ed8a67c6a97500d9a9a",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/rope-a4472c7134a08c77.wgsl",
+    "gitBlob": "35351d6bf0eed7785a220d58c00e59fbf59717db",
+    "bytes": 12251,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a4472c7134a08c77ecefc665918652a7eb4d79acb373a5dc5fdc865b9ccb937d"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/executing-host-identity.json",
-    "gitBlob": "e2d0b1a13fd75301dc0cd927457e35b8580ef82e",
-    "bytes": 250,
-    "sha256": "c619841939d05304198d09a9b04816d760f2bf705abc6a61712b048c7217e370",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/scale_inplace-d4d98632a5d2ce10.wgsl",
+    "gitBlob": "8f57aafdbb116f8fcb4f3a9546b335ada2be4468",
+    "bytes": 1084,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d4d98632a5d2ce10b8e96b62ce00a14f4388e27f796478efadaffe473bc5f527"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/exit-code.txt",
-    "gitBlob": "573541ac9702dd3969c9bc859d2b91ec1f7e6e56",
-    "bytes": 2,
-    "sha256": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/scale-d4d98632a5d2ce10.wgsl",
+    "gitBlob": "8f57aafdbb116f8fcb4f3a9546b335ada2be4468",
+    "bytes": 1084,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d4d98632a5d2ce10b8e96b62ce00a14f4388e27f796478efadaffe473bc5f527"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/finished.txt",
-    "gitBlob": "f2f150d7380397948d09e420ecec0933348eb4b7",
-    "bytes": 33,
-    "sha256": "8108192972117738a5770b0be42b8c9dd85bceb4bcb6ca216ea04b49f07d2ae1",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/split_qkv-f65c37cee36ee2b2.wgsl",
+    "gitBlob": "8b9298b61178ccdd0f95e3e29730a0bd70c99130",
+    "bytes": 2058,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f65c37cee36ee2b213d5377d2aa5c5a2d2e20c7b6d1f162e112efd388599ec23"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/result-fresh-bathroom-comparison-extract-D1-0.json",
-    "gitBlob": "8363a73addba83f6a630289322069877ec1fb5fa",
-    "bytes": 18950,
-    "sha256": "59f5f07227ceda7e4de3f838157834c2978b6bc071cfd3719415c55ac8109663",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/artifacts/program/wgsl/tiled-035020f650612fd6.wgsl",
+    "gitBlob": "083bdd2678e074b21c1a6617f66d5b64c1ac6774",
+    "bytes": 3395,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/result-fresh-bathroom-comparison-extract-D1-1.json",
-    "gitBlob": "1bb48a107a08a5b4e1c25248132c08507ba38055",
-    "bytes": 23022,
-    "sha256": "f61605772b8596acab13fd8b9a0c1f58995b0b2982a3a6cfe80042c730bc96d4",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/pack/pack.json",
+    "gitBlob": "7e043e83f18288f44a4ae1c1df80234b76d2cfda",
+    "bytes": 157896,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "2c05975e2f8b4b901ca8d4779d3425a7285520be310e22868e0fb916f52c3a31"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/result.json",
-    "gitBlob": "c223d79dc7e061a49ff7e5668ba9928d363b292b",
-    "bytes": 120503,
-    "sha256": "4b2ccafe46151b69f7b545aaa8d03f793266a8a4a3971d89e8ca3bdb29334225",
+    "path": "docs/status/esm2-capability-plan-2026-09-06/reploid-runtime.patch",
+    "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "bytes": 0,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/source-execution-audit.json",
-    "gitBlob": "711a5469aa89c7079e60ab0a83900728cf39626b",
-    "bytes": 2399,
-    "sha256": "978938d25772a816019fb2063388821edfba2039ba747a4b2fbd371df982d7a4",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/browser-process-restart.json",
+    "gitBlob": "2c6718f45f717250eb4b307c1575c0a6e3e2b851",
+    "bytes": 70999,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "9fdc2aaba2db9c4b40dbaf90d7b68570565ea00ce5d88dffe2f661305b5eaa91"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/source-pid.txt",
-    "gitBlob": "03109d2ac7fd36036176b86a01b8f3a7e8be43a8",
-    "bytes": 7,
-    "sha256": "b0748f8cd0800dbb8dee723e41998b92e1931421203bea3bf623760d6c290fdf",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/remote-reference.json",
+    "gitBlob": "505292180f4c593e4acbb1851477968cd9a7fcbb",
+    "bytes": 362364,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "996cd656134386e90540a806a1a51a1c50a92f5970e11bc70b12e968f70d288e"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/started.txt",
-    "gitBlob": "35e95fa5d1e3137605581d7852d96fdef064237e",
-    "bytes": 33,
-    "sha256": "f1c3e1570894171ce0072ff4c91b679dd9246e94c2c6a43cb89cf03dc3c3a98b",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/reploid-durable-all-tests.txt",
+    "gitBlob": "9bd22c625ad1e675bb13178c84b74dba39b09ac0",
+    "bytes": 88660,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "6b4e973748dc803df207df18af0a5c83f5eeed11f93e1a2495e2d94f8d66bbdc"
   },
   {
-    "path": "reports/local/cited-calculation-typed-20261013/wrapper.py",
-    "gitBlob": "288836bca4ef2ba39bf5e4111e5c789c84a586f3",
-    "bytes": 626,
-    "sha256": "12bed8ee613e1f81f5fdead2f9f468030b0a20794f27a54964eb7cf878bcb7bd",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/reploid-durable-browser.txt",
+    "gitBlob": "d96100095723cb159dfb3c7909958da263832c32",
+    "bytes": 1984,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "88c023a943fe72e34fccc5619b036f3dd4eb6f6e89c98e3f0b009bd3799b6c3f"
   },
   {
-    "path": "reports/local/cited-calculation-worked-contract-20261012/binding.json",
-    "gitBlob": "3c294191032b6ea5c2bd59338833f71b3312ccbc",
-    "bytes": 1192,
-    "sha256": "91eb2750dc931326b56448cf016c47f22121abda7034f6f98e05792f7edeed60",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/reploid-durable-contracts.txt",
+    "gitBlob": "4e2bfb08df2d17da8b164aa5a6b966dcba917cab",
+    "bytes": 2656,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "82f8e2d95942de7493150fcce79fd2495a87050b5617ef99a96ad15d5247af8e"
   },
   {
-    "path": "reports/local/cited-calculation-worked-contract-20261012/result-fresh-bathroom-comparison-answer.json",
-    "gitBlob": "a97d4d61045835211c8785285473c1edec0d7e99",
-    "bytes": 38900,
-    "sha256": "b61d8878ae3962cfbb320f422dd9b5655c5e7b5301ead04db78f430f10fe735f",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/reploid-durable-registry-second.txt",
+    "gitBlob": "9a4b18210c054b1187756601bef7e00bb4221ede",
+    "bytes": 731,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "5245607f55e46b372ed37038b509384e4e0661f455d61682ecea69da3f9efd3c"
   },
   {
-    "path": "reports/local/cited-calculation-worked-contract-20261012/result-fresh-bathroom-comparison-extract.json",
-    "gitBlob": "aa78998d4e2ac8dba0256bf5e1f9497d52bbca2d",
-    "bytes": 35079,
-    "sha256": "ff121c9aa4883291fc02461457562f8659747bb2470718890c4865d8a48884b0",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/reploid-durable-registry.txt",
+    "gitBlob": "a6b742c759d734c242c30fc05f2fbd7a77966be2",
+    "bytes": 921,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a7337cf88782c0db8aab2dc8875568b92be6b4f61f011bfb276e8ece434adf49"
   },
   {
-    "path": "reports/local/cited-calculation-worked-contract-20261012/result.json",
-    "gitBlob": "f5242a86bd1a025cbab74aaa97009eeedc236417",
-    "bytes": 173056,
-    "sha256": "9a8613d3bc9682128b0a7340320da686f9e5cc612d8fe0a78488954ead832ac0",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/run.txt",
+    "gitBlob": "20e10de4e7275bfc2e4f5fc1eddf28fc1fbb88b3",
+    "bytes": 107,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f83531c7f7602e23ab622de6facb3e204726e7f16ae82dd259ae9f34d4ec5b73"
   },
   {
-    "path": "reports/local/cited-calculation-worked-contract-20261012/supervisor.py",
-    "gitBlob": "9eb7de1ca1baeb27232c762551ca5c64dffced64",
-    "bytes": 1695,
-    "sha256": "239d0edb2c8cb7b0d4b8f2460201fe5c0ecbe0c8ade75dfed1ca4548b7b45e14",
+    "path": "docs/status/esm2-durable-job-2026-09-06/attachments/runtime-package-equivalence.json",
+    "gitBlob": "e484b16b631091094ecb64ab10db8fd0e6864562",
+    "bytes": 105009,
     "mode": "100644",
-    "sourceCommit": "e543183bed54dfdf2b6e6139dd4c31c8686f47bd"
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "87ffcf6e8163023fb8f5eb439fe1ba20d6c3183d061e2ab88baf92dd45ac4bda"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/doppler-runtime.patch",
+    "gitBlob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+    "bytes": 0,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/episode.json",
+    "gitBlob": "7f0760ee2d3d5d3bebcc88bae8b6c85ea57662c7",
+    "bytes": 3330517,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d2e6d1980da9f39e0f9ab20a29bf1addb110ef7cbf34d92031a4a8ba5eebfbac"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/evidence/browser-qualification.json",
+    "gitBlob": "81140274bf030bbea41041066e3a853b9e18f458",
+    "bytes": 32987,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "79ddd8cc6627577611fd026697cbc02cb507dd51489bd002f48c51edef1cd374"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/model/manifest.json",
+    "gitBlob": "ec9fc9089a696b498c4bc5dd8217caa3d047a4a3",
+    "bytes": 83641,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "418770adfcfabb1668616ff31fb0c39a42de18fca7bab26d0b51490ea2f42642"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/model/tokenizer.json",
+    "gitBlob": "378403b88016e84059eb1e398c3893ea8f024028",
+    "bytes": 1395,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f874eed68372c76988edf4556383c10404dd27b5fee33e7dd96440aba31d9a37"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program-bundle.json",
+    "gitBlob": "af6451fc0f3f0fe401f74c24b7e467b5f04e62ec",
+    "bytes": 90498,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "c2cbf995d96539b435a93264c76cb8446726a2d6645147b148cf00cdd11b3930"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/host/sequence-encoding-1ba4eabcb4016243.js",
+    "gitBlob": "c24e92382e067354a8ea08ad5bb65693f05590e2",
+    "bytes": 776,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "1ba4eabcb4016243d7a449197ab9870c282d3503490afb29055b87468839b17f"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/attention_general-3ad589dc77edb932.wgsl",
+    "gitBlob": "d0eaacbfbf64bf3f7a5dcc0c64db7bf4472e70f5",
+    "bytes": 10073,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "3ad589dc77edb932d6527beaea72ebe2772ede29baa0de71d6c6639c859c9745"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/attn_small-fb03c1f9adfb7d11.wgsl",
+    "gitBlob": "0870e3930a3f4ee624b17311342582a1d1e8a685",
+    "bytes": 9651,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fb03c1f9adfb7d118e87620814f2e5f75d53b65bd2856df91ef4e444f906ef3c"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/bias_add-856f13e8049d8300.wgsl",
+    "gitBlob": "df3715b567213c0cd5248ccd0a17e275f861224a",
+    "bytes": 1207,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "856f13e8049d8300055b6188b56e79bc4d3cbad80614ae4d33159e7ea8088bae"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/embed-85b2d7fff9358bf4.wgsl",
+    "gitBlob": "fb393ba6e66517f85374f748e9925cb5bccd915d",
+    "bytes": 2289,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "85b2d7fff9358bf4087d9b3f0804803ba798111a3d728db9561b53789280032c"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/embedding_pool-085f75855a89fd66.wgsl",
+    "gitBlob": "ddf1593712af0260450aa4a94aae1576e447340f",
+    "bytes": 1009,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "085f75855a89fd6612f225529d4e6e82f03888f938c04e8f40aba46bbfd2ea3b"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/gather_vec4-4ba3022d03c0d83b.wgsl",
+    "gitBlob": "df612ee95894faabd669e16732954a551f10d0dd",
+    "bytes": 2717,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "4ba3022d03c0d83b8db0b03724ab8cd80b316175c2ddafd3bf498479365263e5"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/gelu-e6fb22edd25c1e21.wgsl",
+    "gitBlob": "8f7854ecc856fbb5d9481c227c4c4a4f8e17c9dd",
+    "bytes": 1885,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e6fb22edd25c1e210e7dfc61e0b67d31832c1d9d3caf985e4c56f61dd7b57ac6"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/layernorm-a0a78590a442e26c.wgsl",
+    "gitBlob": "d61e04cad46c79b330af4c232f67a0162bf9ff9c",
+    "bytes": 4022,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a0a78590a442e26ccec467d48609863c538a18506aaafd29a336f1f7216f6927"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/residual_vec4-04781252bb73f1a2.wgsl",
+    "gitBlob": "0eec493a59127c27fa1c825b7907d5eac9a4bbd4",
+    "bytes": 1366,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "04781252bb73f1a24ad7f266cb10e41aa172f105ef2a51d1416802d6b1aba9cb"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/residual-e5d606c42ae57cb7.wgsl",
+    "gitBlob": "d1e27da970376c551679cea40969cea6b51363c6",
+    "bytes": 1712,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "e5d606c42ae57cb72cca129d7ad85e95021158a7d9fbce68af3119630bbcb698"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/rope_precompute-0aaf0cbdceb87986.wgsl",
+    "gitBlob": "72ad73439639aecc32dcc167a8a2fdc5ef010e2d",
+    "bytes": 2598,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "0aaf0cbdceb879861872b1bd60e0d8a78818b67511c7bbb8157d7804b929500a"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/rope_qk-fe7f16a865b94ce0.wgsl",
+    "gitBlob": "129ac5d88b63c28949487d92a24711a01a46559a",
+    "bytes": 3259,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "fe7f16a865b94ce0c0cf88a220cda96daf174cdc61b0158298f40c09298a840c"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/rope-a4472c7134a08c77.wgsl",
+    "gitBlob": "35351d6bf0eed7785a220d58c00e59fbf59717db",
+    "bytes": 12251,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "a4472c7134a08c77ecefc665918652a7eb4d79acb373a5dc5fdc865b9ccb937d"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/scale_inplace-d4d98632a5d2ce10.wgsl",
+    "gitBlob": "8f57aafdbb116f8fcb4f3a9546b335ada2be4468",
+    "bytes": 1084,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d4d98632a5d2ce10b8e96b62ce00a14f4388e27f796478efadaffe473bc5f527"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/scale-d4d98632a5d2ce10.wgsl",
+    "gitBlob": "8f57aafdbb116f8fcb4f3a9546b335ada2be4468",
+    "bytes": 1084,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "d4d98632a5d2ce10b8e96b62ce00a14f4388e27f796478efadaffe473bc5f527"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/split_qkv-f65c37cee36ee2b2.wgsl",
+    "gitBlob": "8b9298b61178ccdd0f95e3e29730a0bd70c99130",
+    "bytes": 2058,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "f65c37cee36ee2b213d5377d2aa5c5a2d2e20c7b6d1f162e112efd388599ec23"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/artifacts/program/wgsl/tiled-035020f650612fd6.wgsl",
+    "gitBlob": "083bdd2678e074b21c1a6617f66d5b64c1ac6774",
+    "bytes": 3395,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "035020f650612fd6f8ac8322b86ec921c64a85ac802b7f4c0fd2dfd3a4c8a1f2"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/pack/pack.json",
+    "gitBlob": "7e043e83f18288f44a4ae1c1df80234b76d2cfda",
+    "bytes": 157896,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "2c05975e2f8b4b901ca8d4779d3425a7285520be310e22868e0fb916f52c3a31"
+  },
+  {
+    "path": "docs/status/esm2-durable-job-2026-09-06/reploid-runtime.patch",
+    "gitBlob": "4636dee3533e97864159ecaa226535fa103dc000",
+    "bytes": 4388,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "845c7125fa061c566742802bed61cf95255c2b95a4c00a4de90d4fc79d3c0bba"
+  },
+  {
+    "path": "docs/status/esm2-durable-peer-2026-09-06/attachments/episode.json",
+    "gitBlob": "b2c8c51f0af5c829ce029726c7c562225c13e6cf",
+    "bytes": 1435035,
+    "mode": "100644",
+    "sourceCommit": "867112b376c2744d60555c6924aebc8824792628",
+    "sha256": "94a3dd072896c143c92a31a56e044325808c2a323906186387d19dd90191086d"
   }
 ]

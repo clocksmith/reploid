@@ -1,1 +1,0 @@
-../../../../../esm2-attempt-v2-2026-09-06/pack/artifacts/program/wgsl/gather_vec4-4ba3022d03c0d83b.wgsl

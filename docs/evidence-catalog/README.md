@@ -55,4 +55,7 @@ new output and historical runtime archives from accumulating again.
 
 Five existing small frozen test inputs remain tracked at their original paths;
 the index lists them explicitly. The current `docs/status/` contracts and retained
-offline qualification fixtures retain their own ownership and acceptance.
+offline qualification fixtures retain their own ownership and acceptance. Nine
+September 2026 runs under `docs/status/` keep only their README and `index.json` in
+the tree; the catalog holds their other files, and files that were links restore as
+ordinary copies of the same bytes.
