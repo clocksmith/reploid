@@ -701,7 +701,9 @@ const WebRTCSwarm = {
         .sort(([, left], [, right]) => left.latency.roundTripMs - right.latency.roundTripMs)
         .slice(0, Math.max(0, meshLimits.maxConnections - meshLimits.onDemandReserve - spoken));
       const kept = new Set(near.map(([id]) => id));
-      for (const [id] of idle) if (!kept.has(id) && _peers.size >= meshLimits.neighborTarget) removePeer(id);
+      // Dials still opening hold a slot too, so they count; otherwise a sampled computer could wait behind an idle link.
+      const crowded = () => new Set([...slots(), ..._roomPeers]).size > meshLimits.neighborTarget;
+      for (const [id] of idle) if (!kept.has(id) && crowded()) removePeer(id);
       for (const id of _roomPeers) {
         if (_manualStop || _directRetries.get(id)?.timer) continue;
         // A local RTC preparation error belongs to the signaling retry lifecycle (including the issuer's deadline).

@@ -147,7 +147,7 @@ describe('links the directory no longer lists', () => {
     const f = await meshOf(links), dropped = Object.keys(links).length;
     try {
       const next = [...f.members.slice(dropped), ...ids(200).slice(100, 100 + dropped)];
-      for (let refresh = 0; refresh < 3; refresh += 1) await f.receive({ type: 'neighbor-sample', peers: next });
+      await f.receive({ type: 'neighbor-sample', peers: next });
       expect(f.closed()).toEqual([0, 1, 2]);
       expect(f.offered()).toEqual(expect.arrayContaining(next));
       expect(f.swarm.getStats().totalPeers).toBe(limits.neighborTarget + spare);
@@ -160,7 +160,7 @@ describe('links the directory no longer lists', () => {
       // Relay peers use the slots the near links would have had.
       for (let index = 0; index < spare; index += 1) await f.receive({ type: 'peer-joined', peerId: 'relay-' + index, metadata: { transport: 'signaling-relay' } });
       const next = [...f.members.slice(2), 'new-one', 'new-two'];
-      for (let refresh = 0; refresh < 2; refresh += 1) await f.receive({ type: 'neighbor-sample', peers: next });
+      await f.receive({ type: 'neighbor-sample', peers: next });
       expect(f.closed()).toEqual([0, 1]);
       expect(f.offered()).toEqual(expect.arrayContaining(['new-one', 'new-two']));
     } finally { f.swarm.disconnect(); }
