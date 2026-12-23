@@ -103,7 +103,6 @@ it('keeps a superseded connected offer visible and distinguishes different files
   offer.modelIdentity = oldIdentity;
   network.discoveryScope = 'private';
   expect(projectNetworkPeers({ network })[0].status).toBe('Ready');
-  network.discoveryScope = 'public';
   network.discoveryScope = 'private';
   network.consumer.connections = [{ id: 'one', phase: 'disconnected' }];
   expect(projectNetworkPeers({ network })[0].status).toBe('Disconnected');
