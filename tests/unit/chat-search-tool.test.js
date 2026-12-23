@@ -428,7 +428,8 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
 
   // Inkling 2 Mini wrote the first of these on 2026-12-23; the page discarded it and reported a blank answer as a failure.
   it.each([['misnamed arguments', '{"name":"web_search","args":{"arguments":{"query":"tower date"}}}\n</tool_call>'],
-    ['a call cut short', '{"name": "web_search", "arguments": {"query": "tow']])(
+    ['a call cut short', '{"name": "web_search", "arguments": {"query": "tow'],
+    ['a blank query', '{"name": "web_search", "arguments": {"query": "  "}}\n</tool_call>']])(
     'searches with the person\'s message when an automatic call has %s', async (_name, call) => {
       const say = messages => messages[0].content.includes('<tools>') ? `<tool_call>\n${call}` : ANSWER;
       const f = open({ say });

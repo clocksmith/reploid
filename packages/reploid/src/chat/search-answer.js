@@ -117,7 +117,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     if (proposed === null) {
       // An automatic search always sends the person's message, so a model that asked for it in a malformed call has
       // still asked. Without this its turn has no text either, and the answer would be blank.
-      if (automatic && !triedToCall) return [];
+      if (automatic && !triedToCall && !asked) return [];
       // The person's own request stands when the model's turn carries no usable call; record actual origin.
       call.origin = 'request';
       call.proposedQuery = null;

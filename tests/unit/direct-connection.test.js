@@ -77,7 +77,7 @@ describe('a provider that answers one named computer', () => {
     await refused({ ...theirs, fromPeerId: asker.keyId, publicKey: asker.publicKey }, 400, 'signature invalid');
     await refused(connect({ to: other.keyId }), 400, 'scope');
     const good = await connect();
-    await refused({ ...good, body: { ...good.body, offer: good.body.offer.replace(/(a=fingerprint:sha-256 )../, '$100') } }, 400, 'mismatch');
+    await refused({ ...good, body: { ...good.body, offer: good.body.offer.replace(/(a=fingerprint:sha-256 )(..)/, (_all, label, first) => label + (first === '00' ? '01' : '00')) } }, 400, 'mismatch');
     await refused({ ...good, body: { ...good.body, assignmentId: 'job-2' } }, 400, 'mismatch');
     // A room's connection ticket carries no offer, so it opens nothing here.
     await refused(createPackPeerConnection({ identity: asker, assignment: { assignmentId: 'job-1', requesterId: asker.keyId, providerId: identity.keyId,
