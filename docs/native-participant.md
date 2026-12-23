@@ -784,7 +784,7 @@ qualification must exercise this exact selected source separately.
 
 ## Paired connection diagnostics
 
-In **Computers**, open the desktop you paired and choose **Send test message**.
+In **Mesh**, open the desktop you paired and choose **Send test message**.
 The browser sends a 32-byte random challenge over the authenticated WebRTC
 channel. The current Node server logs `connection-echo-received` with the request
 ID and challenge. The browser distinguishes local queueing, remote receipt, and

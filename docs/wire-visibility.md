@@ -33,7 +33,7 @@ Anyone can rerun the live wire-capture check locally without a GPU or external a
 node scripts/verify-wire-visibility.js
 ```
 
-The script ([verify-wire-visibility.js](../scripts/verify-wire-visibility.js), exercised by [wire-visibility.test.js](../tests/integration/wire-visibility.test.js) and recorded in [wire-visibility-audit.json](../reports/release-015-qualification/wire-visibility-audit.json)) is not run in CI: the workflow has only the `smoke` and `design-system` jobs, and neither runs this test. Run it locally:
+The script ([verify-wire-visibility.js](../scripts/verify-wire-visibility.js), exercised by [wire-visibility.test.js](../tests/integration/wire-visibility.test.js) and recorded in [wire-visibility-audit.json](../reports/release-015-qualification/wire-visibility-audit.json)) is not run in CI: the workflow has only the `smoke` job, which does not run this test. Run it locally:
 
 1. Starts a live `SignalingServer`, a live `FleetService` SQLite credit ledger, a production-configured `createPoolRouter` (`allowPlaintextJobPrompts: false`), and an instrumented UDP packet relay socket between two `RTCPeerConnection` endpoints.
 2. Rewrites a loopback ICE candidate through the local UDP relay shim, exchanges canaries with random 128-bit suffixes, and settles signed non-cash service credits over `/v1/fleet`.

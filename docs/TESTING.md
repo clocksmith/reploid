@@ -62,17 +62,17 @@ The [physical device protocols](device-qualification.md) cover pre-choice phone 
 
 | Scope | Entry | Boundary |
 | --- | --- | --- |
-| Default unit/integration checks | `tests/vitest.config.js` | happy-dom and explicit per-file Node environments |
+| Default unit/integration checks | `tests/vitest.config.js` | Node by default; a file that needs a page asks for happy-dom |
 | Retained-artifact/process checks | `tests/vitest.heavy.config.js` | Extends the default config; explicit `npm run test:heavy` |
 | Tooling checks using `node:test` | `npm run test:scripts` | Native Node runner; excluded from Vitest |
 | Cloudflare Worker contracts | `tests/cloudflare/vitest.config.js` | Worker runtime and bindings, separately opted in |
 | Browser journeys | `tests/playwright.config.js` | Controlled browser/server fixture |
-| External mailbox | `tests/playwright.external-brain.config.js` | Default-off local mailbox and loopback server fixture |
+| Browser UI set | `tests/playwright.ui.config.js` | The `@ui` journeys (`npm run test:e2e:ui`) |
 | Fresh visitor | `tests/first-visitor.playwright.config.js` | Separate clean visitor fixture |
 
 Bare `.js` files under `tests/`, `tests/e2e/` and `tests/contracts/` are
 standalone controllers or exported qualification harnesses. For example,
-`tests/e2e/research-plugin-smoke.js` launches its own browser, while
+`tests/e2e/debug-console.js` launches its own browser, while
 `tests/contracts/doppler-partition-session.js` exports a caller-configured
 qualification function. They are not Playwright specs to rename mechanically.
 Physical controllers require their explicit model/device/environment inputs;
@@ -106,18 +106,16 @@ Representative test areas include:
 npm run test:unit
 ```
 
-**Framework:** Vitest 4.x + happy-dom
+**Framework:** Vitest 4.x; happy-dom where a file asks for it
 
 ### 2. Integration Tests (`tests/integration/`)
 
 Multi-module workflow tests with realistic state management.
 
 Representative integration areas:
-- Core cognitive loop: `agent-loop.test.js`, `rsi-loop.test.js`
-- LLM & inference: `llm-client.test.js`, `gepa-optimizer.test.js`
-- Memory & state: `prompt-memory.test.js`, `reflection-system.test.js`, `replay-engine.test.js`, `vfs.test.js`
-- Persistence: `genesis-snapshot.test.js`
-- Arena (safety): `arena-harness.test.js`
+- Service API: `chat-completions.test.js`, `messages.test.js`, `responses.test.js`
+- Fleet and credits: `fleet-service.test.js`, `fleet-self-serve.test.js`
+- Memory & state: `prompt-memory.test.js`, `replay-engine.test.js`, `vfs.test.js`
 - Networking: `signaling-server.test.js`, `public-swarm-server.test.js`
 - Routing: `websocket-routing.test.js`
 
@@ -130,13 +128,9 @@ npm run test:integration
 
 Full browser automation with Playwright.
 
-Representative browser specs:
-- `boot.spec.js` - Agent boot sequence
-- `dashboard.spec.js` - Dashboard functionality
-- `workers.spec.js` - Web worker integration
-- `accessibility.spec.js` - A11y compliance
-- `agent-goals.spec.js` - Goal completion flows
-- `modules.spec.js` - Module loading
+One spec per critical user journey, `cuj-01-first-visit-and-mesh.spec.js` to
+`cuj-09-durable-jobs-handoff.spec.js`; `npm run verify:cuj-map` keeps them matched to the
+journeys.
 
 **Run:**
 ```bash
@@ -261,11 +255,11 @@ Read the file for the exact settings. In outline:
 - `root` is the repository root. A resolver plugin maps older test imports such as
   `../../core/...` to whichever served browser root (`BROWSER_ROOTS` in
   `server/browser-roots.js`) holds the path.
-- `@reploid/poolday-ui` resolves to `packages/poolday-ui/src/index.ts`, with automatic JSX.
-- `include`: `tests/**/*.test.js` and `tests/**/*.test.tsx`. `exclude`: `tests/scripts/**`
+- `@reploid/poolday-ui` resolves to `packages/poolday-ui/src/index.ts`, with no JSX.
+- `include`: `tests/**/*.test.js` and `tests/**/*.test.ts`. `exclude`: `tests/scripts/**`
   (the `node:test` runner) and the exported `heavyTests` list, which
   `tests/vitest.heavy.config.js` runs.
-- `environment: happy-dom`, `globals: true`, a 5 s test timeout (20 s under CI).
+- `environment: node`, `globals: true`, a 5 s test timeout (20 s under CI).
 - Coverage (`npm run test:coverage`): provider `v8`, thresholds 60% for lines, functions,
   branches and statements.
 

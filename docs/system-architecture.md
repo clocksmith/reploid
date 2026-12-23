@@ -84,7 +84,13 @@ node -e 'const L=require("./self/config/genesis-levels.json").levels;const all=k
 ```
 
 Each level defines:
-- `modules`: Files to hydrate for that cumulative boot tier
+- `modules`: what that level adds to the one it extends. `moduleFiles` maps each module to
+  its files.
+
+[`module-inventory.json`](../self/config/module-inventory.json) lists every file with its owner
+and imports (`npm run build:module-inventory`). Its paths are served paths: one URL tree overlays
+`self/`, `shared/` and `apps/poolday/`, so a module listed under `core/` may live in
+`shared/core/`. [The ownership inventory](ownership-inventory.md) gives each file's source.
 
 The same config file also defines:
 - `workerTypes`: Permission configurations

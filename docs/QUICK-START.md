@@ -62,7 +62,7 @@ not assumed to survive contributor disconnection, reload or replacement.
 
 ## Your computer
 
-Open **Computers → This computer** to see what the device can offer right now.
+Open **Mesh → This computer** to see what the device can offer right now.
 **Answer requests** and **Share model files** are on by default. With a compatible
 model ready, the device can answer while the page is open. With verified files
 available, it can supply those files to another computer. Turn off either activity

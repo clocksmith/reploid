@@ -84,24 +84,16 @@ No context or decisions are written to disk by the mailbox.
 
 ## Verification scope
 
-Focused tests exercise real HTTP transport, the registered provider and the
-actual X AgentLoop with real file-tool implementations and in-memory host storage:
+Unit tests cover the registered provider and its startup:
 
 ```sh
 npx vitest run --config tests/vitest.config.js \
-  tests/unit/external-brain-provider.test.js tests/unit/external-brain-boot.test.js \
-  tests/integration/external-brain.test.js tests/integration/external-brain-agent.test.js
+  tests/unit/external-brain-provider.test.js tests/unit/external-brain-boot.test.js
 ```
 
-The separate `tests/e2e/external-brain.spec.js` exercises the browser X UI and VFS.
-Its dedicated configuration starts the opt-in loopback server:
-
-```sh
-npx playwright test --config tests/playwright.external-brain.config.js
-```
-
-It requires a working sandboxed Chromium; do not disable browser security to run
-it. Node-host tests do not qualify browser boot, model quality, GPU execution,
+The HTTP, agent-loop and browser tests of this provider were removed on 2026-11-29
+(`12277fde1`), so nothing current covers its browser UI or a full agent turn.
+Node-host tests do not qualify browser boot, model quality, GPU execution,
 remote access or all X journeys.
 
 *Last updated: October 2026*

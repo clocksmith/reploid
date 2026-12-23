@@ -27,7 +27,7 @@ instance translation is confined to application adapters.
 - Contribution heuristics and explicit local/remote placement.
 - Identity signature primitives and the signed improvement episode ledger.
 
-Old modules forward to the generated package copy. Application prompts, catalog
+Old modules forward to the package source. Application prompts, catalog
 selection, provider policy, credentials, startup and routes stay application-owned.
 The application consumes createReploid; its legacy createSelfRuntime signature
 adapts existing UI callers. Zero/X retain the exported low-level AgentLoop factory

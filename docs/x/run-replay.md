@@ -65,9 +65,9 @@ not silently truncated.
 - `tests/integration/replay-engine.test.js` and `tests/unit/proto-replay.test.js`:
   bounded legacy normalization, retained-state rejection, and the existing
   workbench caller using supported speeds and escaped passive event text.
-- `tests/integration/agent-loop.test.js`: mocked model response and real adapter
-  recording of tool attempts, results and provenance. These are synthetic tests,
-  not live model or RSI qualification runs.
+
+These are synthetic tests, not live model or RSI qualification runs. The test that recorded
+a full agent loop was removed on 2026-11-29 (`12277fde1`).
 
 A separate warm-instance browser check played 18 saved synthetic events at 256x
 without fresh model calls. Fresh-file import through the browser picker remains

@@ -111,7 +111,6 @@ showcase/
 ├── rear-sort-novelty.md
 ├── gepa-security-hardening.md
 ├── quine-self-replication.md
-├── security-analysis.md         # Pointer to self-study-report.md
 ├── self-study-report.md         # Agent loop self-description (two runs)
 ├── rsi-blocker-refactor.md
 ├── iframe-inception.md

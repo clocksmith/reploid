@@ -103,7 +103,7 @@ also pass; it has not been published to npm or enabled in the public catalog.
 
 When these experiments ran, the installed public Doppler package (then 0.5.1)
 lacked the required Pack operation surface. Doppler 0.6.0 was then published and
-pinned ([release continuation](../status/doppler-060-release-2026-09-07/README.md));
+pinned (`git show f592bd2a6^:docs/status/doppler-060-release-2026-09-07/README.md`);
 Reploid's current pin is in
 [`shared/config/doppler-package.json`](../../shared/config/doppler-package.json).
 No document model is enabled in the public catalog by this work: actual
@@ -114,18 +114,12 @@ public enablement. No production deployment of this workflow occurred.
 
 `npx vitest run --config tests/vitest.config.js tests/unit/pool-document-search.test.js` covers input bounds,
 content deduplication, retrieval, exact model admission, receipt consumption,
-cancellation, and clear-during-execution. `tests/e2e/document-search.spec.js`
-exercises Chrome desktop/mobile UI, explicit publisher trust, private payload
-non-transmission, literal rendering, and the actual Verification Worker.
-Model outputs in these fixtures are synthetic, not physical GPU evidence.
+cancellation, and clear-during-execution. Its model outputs are synthetic, not
+physical GPU evidence.
 
-`DOPPLER_TEST_CHECKOUT=/path/to/doppler npx vitest run --config tests/vitest.config.js
-tests/integration/doppler-pack-handoff.test.js` exercises the real Doppler Pack
-producer and Reploid consumer with injected model programs. Source production,
-model qualification, package release, and external adoption remain separate.
-Set `DOPPLER_TEST_FORMAT=capsule` with a Capsule runtime checkout to exercise the
-new signed producer, peer-only artifact recovery, all four operations, and exact
-receipt validation. These tests inject programs; they do not qualify model math.
+The browser test of this page and the test against a Doppler checkout were removed on
+2026-11-29 (`12277fde1`); no current test covers the page in a browser. Source
+production, model qualification, package release, and external adoption remain separate.
 
 ## Reviewed public tasks
 

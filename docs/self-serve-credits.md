@@ -25,7 +25,7 @@ It reuses the existing pieces. The non-cash ledger is the
 [fleet credits service](fleet-service.md) (`server/fleet/credits.js`), run with
 an open enrollment journal. The computer is the existing native fleet host
 (`server/fleet/native-host.js`). The browser spends through the existing
-paired-host bridge and Poolday's Computers and Service credits views. Answers
+paired-host bridge and Poolday's Mesh and Service credits views. Answers
 run through [`@reploid/core/inference`](confidential-execution.md). Nothing here adds
 a price, a balance rule or a settlement path, and credits have no cash value.
 
@@ -46,7 +46,7 @@ and [`fleet-account-view.js`](../apps/poolday/ui/pool-home/fleet-account-view.js
 
 ## The flow
 
-1. **Local account key and creation.** Computers › Account automatically
+1. **Local account key and creation.** Mesh › Account automatically
    generates a local ECDSA P-256 account root key in IndexedDB (`Account key
    XXXX-XXXX`) with zero email or third-party login. Each request sends a
    short-lived signed `Authorization: Reploid <proof>` (`30 s` TTL, single-use
@@ -98,7 +98,7 @@ and its earlier signatures still verify.
 
 ### Browser contributors
 
-A browser can earn these service credits itself. On **Computers**, under
+A browser can earn these service credits itself. On **Mesh**, under
 **Your account**, **Earn with this browser** enrolls the browser as a computer
 on the account, with its own key made and kept in the browser profile. It uses
 the pairing routes above: the browser makes the code, claims it with the
@@ -199,7 +199,7 @@ balance, enrolled computer keys and settlement history untouched in
 `accounts.sqlite` and `credits.sqlite`, and stay inaccessible to root-key auth
 until the operator explicitly rebinds each account:
 
-1. The account holder opens **Computers › Account** in their browser without
+1. The account holder opens **Mesh › Account** in their browser without
    creating a new account yet and reads the public **Account key ID**
    (`key:<24 hex chars>`). They send only that public key ID—never their
    private key backup file—and confirm the eight-character fingerprint out of
@@ -213,7 +213,7 @@ until the operator explicitly rebinds each account:
    ```
 
 3. `rebind` refuses unknown account IDs, malformed key IDs and key IDs already
-   bound to another account. After rebinding, refreshing **Computers › Account**
+   bound to another account. After rebinding, refreshing **Mesh › Account**
    recovers the original balance, computer keys and offline-verifiable statement
    immediately.
 
@@ -227,12 +227,9 @@ limits bound that loss; they do not prevent fake accounts.
   gets `starterDebt.verified`. An uninvited account in `open` mode gets
   `starterDebt.unverified`, normally 0, so it must earn before it can spend (and
   can redeem an invite code later to raise its limit once).
-  Both are at most the policy's `maxDebt`, and the ledger also caps each
-  account at `maxDebt`. Nothing lowers a balance, and
-  credits are conserved: every credit has an equal debit, so starter debt is a
-  negative balance, not newly issued credit. A shipped policy that omits
-  `maxDebt` gets the ledger's policy default; set `starterDebt.verified` no
-  higher than that.
+  Set neither above the policy's `maxDebt`, which caps every account. Nothing
+  lowers a balance. How debt limits work, and what an omitted `maxDebt` means, is in
+  [starter allowance](fleet-service.md#first-request-and-starter-allowance).
 - **Network-wide debt cap.** `creditPolicy.maxTotalDebt` bounds what all
   accounts may owe together, counting holds as spent. A reservation that would
   exceed it is refused before anything is sent. This caps the loss to fake

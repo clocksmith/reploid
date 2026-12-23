@@ -18,15 +18,8 @@ load at `reflection`.
 
 ## Modules and genesis levels
 
-[genesis-levels.json](../config/genesis-levels.json) is the one list of which module loads
-at which genesis level. The levels are `tabula`, `capsule`, `spark`, `reflection`,
-`cognition`, `substrate` and `full`, each extending the one before: `moduleFiles` maps
-each module to its files and `levels.<level>.modules` names what each level adds.
-[module-inventory.json](../config/module-inventory.json) lists every file with its owner
-and imports (`npm run build:module-inventory`). Their paths are served paths: one URL tree
-overlays `self/`, `shared/` and `apps/poolday/`, so a module listed under `core/` may
-live in `shared/core/`. [The ownership inventory](../../docs/ownership-inventory.md) gives
-each file's source. This README does not copy those lists.
+Which module loads at which level, and where each file lives:
+[genesis levels](../../docs/system-architecture.md#3-genesis-levels-configgenesis-levelsjson).
 
 ## Related
 

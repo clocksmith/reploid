@@ -108,9 +108,7 @@ not silently deactivate an already approved version. Adoption and rollback
 remain separate operator actions. The **Measured execution** disclosure shows
 the local result without adding another primary dashboard.
 
-`tests/e2e/continuing-tool-objectives.spec.js` verifies repair followed by latency
-improvement, approval, reload, use on another input, and rollback with handwritten
-fixtures. Unit tests exercise two successive latency improvements, noise,
+Unit tests exercise two successive latency improvements, noise,
 workload failures, invalid clocks, cancellation and changed objectives. This
 removes the fixed-score ceiling; it does not promise endless improvements or
 establish that an improvement helps generate its successor.
@@ -158,35 +156,23 @@ independently operated machines or network-caused capability improvement.
 
 ## Acceptance evidence
 
-`tests/unit/work-threads.test.js` and `tests/e2e/work-threads.spec.js` exercise two
-concurrent host threads, view switching, separate approvals, stopping one without
-stopping the other, and retained results after reload. Inference is injected.
-The browser thread suite also runs primary inference through two real WebRTC
-participants with injected responses and no local requester model.
+The browser tests of this page (work threads, integration, clarity, tool objectives and
+tool offers) were removed on 2026-11-29 (`12277fde1`); no current browser test covers it.
+CI runs no browser and archives no browser evidence
+([test.yml](../.github/workflows/test.yml)).
+
+`tests/unit/work-threads.test.js` exercises concurrent host threads with injected inference.
 `tests/unit/peer-generation-threads.test.js` covers compatible-peer reservations,
 queued requests, model-substitution rejection, and request-scoped cancellation.
 
-`tests/e2e/work-integration.spec.js` exercises the Work helper/evaluation/adoption
-flow, browser isolation, Verification Worker, and approved text exchange between
-two browser contexts over real WebRTC. Inference is deterministic and injected
-in these tests; they do not qualify physical GPU execution or model task quality.
 `tests/unit/code-evolution.test.js` covers signed authority, interrupted work,
-tampering, failed persistence, and rollback. `tests/e2e/work-clarity.spec.js`
-checks task visibility, mobile layout, and disclosure controls.
-`tests/e2e/tool-offer-exchange.spec.js` exercises file download, preview, local
-evaluation, separate adoption, reload, rollback, and tampering rejection across
-two isolated browser contexts. Candidate code is supplied by the test, not a model.
-`tests/e2e/peer-tool-offer.spec.js` adds real WebRTC delivery, recipient refusal,
-restart recovery, local evaluation, adoption and rollback. Protocol unit tests
-exercise redelivery, lost receipts, failed persistence, tampering, expiry and
-identity binding. The browser specs run on demand (`npm run test:e2e`); CI runs no browser
-and archives no browser evidence ([test.yml](../.github/workflows/test.yml)).
+tampering, failed persistence, and rollback. `tests/unit/tool-offer-channel.test.js`
+exercises redelivery, lost receipts, failed persistence, tampering, expiry and
+identity binding.
 
 Cancellation stops observation before borrowed model work necessarily finishes.
 The agent's `settle()` operation waits for that work; the Work host then checkpoints
 and closes its owned scope. Timeout reasons survive checkpointing and reload.
-The browser recovery test deliberately delays an injected provider after timeout
-to exercise this boundary without claiming a real model result.
 
 For the real local leg, run a current local server, then:
 

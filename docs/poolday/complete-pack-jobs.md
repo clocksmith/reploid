@@ -235,14 +235,15 @@ physical model quality or independent-computer evidence.
 - `tests/unit/pool-peer-operation-planning.test.js`: identical planning across
   operations, configured model/adapter residency, budgets, stale observations,
   permissions, duplicate ordering, immutable inputs and disabled history.
-- `tests/e2e/peer-pack-jobs.spec.js`: two browser contexts exchange all four
+- Removed browser test (`tests/e2e/peer-pack-jobs.spec.js`, deleted 2026-11-29 in
+  `12277fde1`; no current browser test covers this): two browser contexts exchanged all four
   operations over real WebRTC, including large embedding inputs and outputs;
-  model outputs are synthetic. The actual Verification Worker accepts the code.
-  Native IndexedDB tests replace the entire Chromium process after acceptance,
+  model outputs were synthetic. The actual Verification Worker accepted the code.
+  Native IndexedDB tests replaced the entire Chromium process after acceptance,
   during generation, after completion before delivery, after cancellation and
-  during an in-flight acceptance write. They count operation calls, fence two
-  journal writers, verify numbered retry and expiry/cleanup, migrate unfinished
-  legacy records, abort stalled transactions, exhaust storage bounds and reject
+  during an in-flight acceptance write. They counted operation calls, fenced two
+  journal writers, verified numbered retry and expiry/cleanup, migrated unfinished
+  legacy records, aborted stalled transactions, exhausted storage bounds and rejected
   corrupted persisted responses.
 - [Physical ESM-2 remote episode](../status/esm2-remote-operation-2026-09-06/README.md):
   actual peer-reconstructed model execution, eight frozen reference checks, and
@@ -265,19 +266,18 @@ Adapter and reviewed-task checks:
 
 ```sh
 npx vitest run --config tests/vitest.config.js tests/unit/pool-peer-pack-job.test.js tests/unit/pool-peer-adapter-execution.test.js tests/unit/pool-document-delegation.test.js
-REPLOID_E2E_SKIP_LOCAL_SERVER=1 npx playwright test --config tests/playwright.config.js tests/e2e/peer-pack-jobs.spec.js --project=chromium
 ```
 
-These protocol and browser tests use synthetic model outputs. They cover exact
-identities, adapter acquisition, revocation, native restart persistence, real
-WebRTC, reviewed disclosure and durable replay. They do not qualify a specialist
+These protocol tests use synthetic model outputs. They cover exact
+identities, adapter acquisition, revocation, reviewed disclosure and durable
+replay. They do not qualify a specialist
 adapter or establish independently operated machines. When they were written
 (September 2026), the public Doppler package (then 0.5.1) lacked this operation
 bridge. Reploid now pins the package named in
 [`shared/config/doppler-package.json`](../../shared/config/doppler-package.json);
 a public adapter claim still needs an adapter-enabled signed model release
 qualified on that pin. The
-[physical adapter diagnostic](../status/remote-adapter-2026-09-06/README.md)
+physical adapter diagnostic (`git show f592bd2a6^:docs/status/remote-adapter-2026-09-06/README.md`)
 retains direct GPU activation, declared auxiliary shaders, and unchanged model
 bytes. It separates those observations from signed execution, source comparison,
 specialist quality, and independent-machine proof.

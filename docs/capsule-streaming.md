@@ -2,7 +2,7 @@
 
 The request formats (`doppler.capsule-operation-request/v1` and `/v2`), display callbacks,
 completion evidence and cancellation are documented in the
-[browser library README](../packages/reploid/README.md#doppler-generation-and-streaming).
+[Doppler engine README](../packages/engine-doppler/README.md#doppler-generation-and-streaming).
 Selecting v2 is explicit (`requestSchema`), the signed peer intent binds it, and a runtime
 without Doppler's stream accumulator rejects v2 before execution. The Doppler package Reploid
 runs is pinned in [`shared/config/doppler-package.json`](../shared/config/doppler-package.json).
@@ -26,7 +26,7 @@ DOPPLER_TEST_CONSUMER=/path/to/candidate/consumer node tests/fixtures/doppler-in
 That fixture covers settings, stopping, cancellation, adapter replacement, signed
 peer retry without re-execution, and replay verification with injected programs.
 Its peer message bus and journal are synthetic; it is not a physical model or
-WebRTC qualification. Native journal and WebRTC behavior have separate browser
-tests in `tests/e2e/peer-pack-jobs.spec.js`, including a before/after copying probe.
+WebRTC qualification. The browser test of the native journal and WebRTC delivery was
+removed on 2026-11-29 (`12277fde1`); no current browser test covers them.
 
 *Last updated: November 2026*

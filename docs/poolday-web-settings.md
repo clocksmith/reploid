@@ -1,6 +1,6 @@
 # Poolday web settings
 
-Use the [web settings contract](../apps/poolday/config/web-settings.js) to look up a choice by ID. Each entry names its owner, value type, default, scope, persistence, primary location, mirrors, and any migration of older records. The owner's existing storage key and format keep returning visitors’ choices intact. Settings, Computers, and Chat use the same labels and options.
+Use the [web settings contract](../apps/poolday/config/web-settings.js) to look up a choice by ID. Each entry names its owner, value type, default, scope, persistence, primary location, mirrors, and any migration of older records. The owner's existing storage key and format keep returning visitors’ choices intact. Settings, Mesh, and Chat use the same labels and options.
 
 ## Which decision applies
 
@@ -19,14 +19,14 @@ Model, adapter and computer overrides belong in the optional Answer on
 controls; changing their presentation does not change a saved choice.
 Keep the selected model, recipients and any applicable charge visible
 before Send. Answer priority is an optional preference over
-[eligible routes](participation-identity-routing.md#answer-priority-across-route-types),
+[eligible routes](poolday/participation-identity-routing.md#answer-priority-across-route-types),
 not permission to use a different recipient or to spend.
 
-Settings → Appearance → Show technical details opens the technical sections for model identities, answer receipts, computer identifiers and the bundled engine. A display change never grants permission to run a model or share a file. To visit Changes, Examples or Experiments, open Apps in navigation.
+Settings → Appearance → Show technical details opens the technical sections for model identities, answer receipts, computer identifiers and the bundled engine. A display change never grants permission to run a model or share a file. Changes, Examples and Experiments open at `/improve`, `/examples` and `/experiments`.
 
 ## Owner boundaries
 
-- Computers owns contribution controls. Settings mirrors file sharing. A preference can be on while the cache is empty or discovery is paused. The display distinguishes that from an active offer.
+- Mesh owns contribution controls. Settings mirrors file sharing. A preference can be on while the cache is empty or discovery is paused. The display distinguishes that from an active offer.
 - Chat resolves an automatic model among eligible candidates. A pinned model or named audience stays restricted if a provider disappears. Ordering only ranks eligible computers. Older picks that name an adapter without its build identity require the person to select the build again.
 - Settings → Storage owns the automatic download switch. Manual acquisition shows the model and size or allowance before confirmation. Changing file-sharing or compute preferences leaves the download preference intact.
 - Settings → Advanced offers **Search Wikipedia** when no search extension is configured. The switch shows who receives the current message before you enable it. Its choice persists across reloads.

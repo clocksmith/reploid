@@ -524,7 +524,7 @@ The private configuration names `creditFile`, `stateFile`, `repository`,
 
 ## Browser workspace
 
-The existing Computers panel can pair with a Node server requester on the same computer.
+The Mesh page can pair with a Node server requester on the same computer.
 Add `browserBridge` to its private `reploid.fleet-native/v1` configuration:
 
 ```json
@@ -545,7 +545,7 @@ browser origin and bearer secret. A browser may separately request permission to
 access the local network. No signing key, private room token or model-file path
 is returned to the browser.
 
-In Computers, under **Your private computers** ("Connect the Reploid host on your
+In Mesh, under **Your private computers** ("Connect the Reploid host on your
 computers"), enter the **Host address** and **Pairing secret** the host shows when
 it starts, choose **Connect host**, and review the enrolled computer names. The
 pairing is stored only in that tab's session storage. Choose a model under **Your private computers**. This authorizes
@@ -556,7 +556,7 @@ attestation. A changed enrollment requires reconnection. Private selections neve
 fall back to public capacity or a local weight download.
 
 The answer retains actual whole-model or ordered-stage execution and service-credit
-records. Computers shows fresh observed capacity separately from execution receipts;
+records. Mesh shows fresh observed capacity separately from execution receipts;
 expired observations are offline, not ready. Service credits and receipt export are
 on demand. Opening **Service credits** reads the paired requester's own account
 (balance, held and available credits), its recent journal (credits earned by
