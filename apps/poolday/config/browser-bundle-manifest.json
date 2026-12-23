@@ -1040,8 +1040,8 @@
     },
     {
       "path": "capabilities/cognition/README.md",
-      "byteLength": 1605,
-      "sha256": "sha256:734aaf9d03832972470d6e16b6420bb765a7423bc296394d4689410b554677ab"
+      "byteLength": 997,
+      "sha256": "sha256:600292589c0e326189241b7c4518474805d264e7a4ab73f09d3706c305b36d77"
     },
     {
       "path": "capabilities/cognition/semantic/embedding-store.js",
@@ -1130,8 +1130,8 @@
     },
     {
       "path": "capabilities/README.md",
-      "byteLength": 1585,
-      "sha256": "sha256:0f555c875cbc448b9db87691f898e1852ba52020d33a154f0c46a911c8cf6210"
+      "byteLength": 983,
+      "sha256": "sha256:a83f94a61c15a7b5c9278c93f0028a30f5a33e0ace63a3c92741599aa2b3b461"
     },
     {
       "path": "capabilities/reflection/prompt-score-map.js",
@@ -1715,8 +1715,8 @@
     },
     {
       "path": "core/README.md",
-      "byteLength": 1317,
-      "sha256": "sha256:21779ac5a7a46f5d956c555311c437b669420062d801eb017aa1ecfeb8949217"
+      "byteLength": 715,
+      "sha256": "sha256:7566885f6372ffcc0bee281053035784fba22d27d714d27665f9ab2f24da4e6e"
     },
     {
       "path": "core/response-parser.js",
@@ -2760,8 +2760,8 @@
     },
     {
       "path": "infrastructure/README.md",
-      "byteLength": 1371,
-      "sha256": "sha256:ab329b4f6ccd08d6191db275eb667f7db8c212391a6d247d4bd1ea79d156dfde"
+      "byteLength": 769,
+      "sha256": "sha256:a63b9d8535fbb9557e862ebf891edb8abbb14e83568f352c88b87f480f329152"
     },
     {
       "path": "infrastructure/replay-engine.js",
@@ -13669,5 +13669,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:c82874e4cc91f33524c88acbb28d0c7e8997c665177c89d5223d5f4d10bdb4cb"
+  "bundleHash": "sha256:ae655809929d4a9c112e4842af819faa8139e85f17cdb1d532fe7dbce639d813"
 }
