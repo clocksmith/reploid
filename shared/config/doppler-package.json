@@ -1,7 +1,7 @@
 {
   "name": "dopplerx",
-  "version": "0.2.14",
-  "spec": "file:deploy/artifacts/dopplerx-0.2.14.tgz",
-  "resolved": "file:deploy/artifacts/dopplerx-0.2.14.tgz",
-  "integrity": "sha512-Qpa2xTDX5WS8jaGbKs0TfSiAip6GOoKzbZxNhszsDpp8EuT/BP3F23AdFu/Kt7BapYNul2Eb5D3OGpIHM6wA/w=="
+  "version": "0.2.15",
+  "spec": "file:deploy/artifacts/dopplerx-0.2.15.tgz",
+  "resolved": "file:deploy/artifacts/dopplerx-0.2.15.tgz",
+  "integrity": "sha512-t6pO02j1jjxRoZqqAC8Ye3ApKKXAMWOJRr9g0SbxikhuBSFPde9mmDczaK68DLeCSlSE62YZxMgFRcl8jFANTA=="
 }
