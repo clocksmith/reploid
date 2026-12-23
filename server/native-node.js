@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 const MODES = ['--connect-only', '--share-files', '--contribute'];
 // The model `reploid` serves when no model id is given: the smallest, which most computers can run. `ask` without a
 // model is not bound to it: it uses the smallest model a ready provider serves.
-export const DEFAULT_MODEL = 'qwen-3-5-0-8b-q4k-ef16-af32-vf16';
+export const DEFAULT_MODEL = 'qwen-3-5-0-8b-text-q4k-af32';
 // Options that only exist for partition execution; giving one keeps the participant's own default.
 const PARTITION_ONLY = ['--partition-index', '--ordered-config', '--canonical', '--readiness-log'];
 /** The participant arguments this command stands for. Pure, so it can be checked. */

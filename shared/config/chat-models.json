@@ -1,5 +1,49 @@
 [
   {
+    "id": "qwen-3-5-0-8b-text-q4k-af32",
+    "name": "Qwen 3.5 0.8B text",
+    "family": "Qwen",
+    "usageTier": "demo",
+    "identity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
+    "source": {
+      "baseUrl": "https://replo.id/model-files/qwen-3-5-0-8b-text-q4k-af32/",
+      "files": [
+        {
+          "path": "manifest.json",
+          "role": "model-manifest",
+          "sizeBytes": 153579,
+          "hashAlgorithm": "sha256",
+          "hash": "51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
+          "url": "/config/model-manifests/51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2.json"
+        },
+        {
+          "path": "tokenizer.json",
+          "role": "tokenizer",
+          "sizeBytes": 9088480,
+          "hashAlgorithm": "sha256",
+          "hash": "8fc3b6de02de5a8e21d3867aba335e2d9a3c2263201f55daaed1feab3541bea4"
+        },
+        {
+          "path": "qwen-0-8b-text-pieces.json",
+          "role": "model-piece-index",
+          "sizeBytes": 71766,
+          "hashAlgorithm": "sha256",
+          "hash": "1fd3db6ee881b1fac0db2608fc6b7bce1847109d5db17835da114f02e2a35e0c",
+          "url": "/config/model-pieces/qwen-0-8b-text-pieces.json"
+        }
+      ]
+    },
+    "provider": "doppler",
+    "contextLength": 262144,
+    "quantization": "q4k",
+    "size": "Q4K",
+    "executionModes": [
+      "whole-model"
+    ],
+    "largestBindingBytes": 143032320,
+    "adapters": []
+  },
+  {
     "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
     "name": "Qwen 3.5 0.8B",
     "family": "Qwen",

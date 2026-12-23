@@ -56,6 +56,9 @@ async function checkAdapter(model) {
   const binding = adapter.maxStorageBufferBindingSize == null ? '' : `, max storage binding ${adapter.maxStorageBufferBindingSize} B`;
   const f16 = adapter.shaderF16 == null ? '' : adapter.shaderF16 ? ', shader-f16' : ', no shader-f16 (f16-kernel models will not load)';
   const lines = [`${adapter.backend}, ${adapter.name}${binding}${f16}`];
+  if (model?.largestBindingBytes > Math.min(adapter.maxStorageBufferBindingSize ?? Infinity, adapter.maxBufferSize ?? Infinity)) {
+    lines.push(`      ${model.id} needs a ${model.largestBindingBytes} B storage binding, more than this GPU allows; name another model, for example reploid serve 0.8b`);
+  }
   if (adapter.modelId) {
     lines.push(`      ${adapter.modelId} requires ${adapter.required.length ? adapter.required.join(', ') : 'no optional features'}`);
   }

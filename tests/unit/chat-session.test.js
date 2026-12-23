@@ -77,7 +77,8 @@ describe('Chat host with injected execution, not actual inference', () => {
     const id = session.createThread({ sharingScope: 'local' });
     expect((await session.send(id, 'First')).status).toBe('completed');
     expect((await session.send(id, 'Second')).status).toBe('completed');
-    expect(service.calls[0].source).toBe(CANONICAL_CHAT_MODELS[1].id);
+    // Nobody picked a model: the small default, first in the profile's preference order.
+    expect(service.calls[0].source).toBe('qwen-3-5-0-8b-text-q4k-af32');
     expect(service.closed).toHaveLength(0);
     await session.close();
     const restored = createChatSession({ storage: store, service });
@@ -229,7 +230,7 @@ it('keeps mesh conversations unavailable without silently acquiring local weight
 });
 
 it('rejects the actual provider artifact rather than copying requested identity into its result', async () => {
-  const service = { open: async () => ({ loaded: true, modelId: CANONICAL_CHAT_MODELS[1].id,
+  const service = { open: async () => ({ loaded: true, modelId: CANONICAL_CHAT_MODELS[0].id,
     manifestHash: 'f'.repeat(64), resetGenerationState() {}, async *stream() { yield { type: 'text-delta', text: 'wrong artifact' }; } }), close: vi.fn() };
   const session = createChatSession({ storage: null, service });
   const id = session.createThread({ sharingScope: 'local' });

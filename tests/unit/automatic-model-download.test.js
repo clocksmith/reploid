@@ -1,16 +1,17 @@
 // @vitest-environment happy-dom
 import { webcrypto } from 'node:crypto';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { WEB_SETTINGS } from '../../apps/poolday/config/web-settings.js';
+import { isDownloadableBaseModel } from '../../apps/poolday/ui/components/model-select.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 
-const ports = vi.hoisted(() => ({ acquire: vi.fn(), lock: vi.fn() }));
+const ports = vi.hoisted(() => ({ acquire: vi.fn(), lock: vi.fn(), checkGpu: vi.fn() }));
 vi.mock('../../shared/host/model-acquisition.js', async original => {
   const actual = await original();
   return { ...actual, createModelAcquisition: options => actual.createModelAcquisition({ ...options,
-    capabilities: () => ({ gpu: true, storage: true, locks: { request: ports.lock } }),
+    capabilities: () => ({ gpu: true, storage: true, locks: { request: ports.lock }, checkGpu: ports.checkGpu }),
     load: async () => ({ ensureModelCachedSource: ports.acquire }) }) };
 });
 const id = 'qwen-3-5-0-8b-q4k-ef16-af32-vf16';
@@ -18,13 +19,13 @@ const auto = WEB_SETTINGS.automaticDownloads.storageKey;
 const sessions = [];
 let model, state, storage;
 
-async function installManifest(shardSize = 128) {
-  const bytes = new TextEncoder().encode(JSON.stringify({ modelId: id, shards: [{ size: shardSize }] }));
+async function installManifest(shardSize = 128, modelId = id) {
+  const bytes = new TextEncoder().encode(JSON.stringify({ modelId, shards: [{ size: shardSize }] }));
   const hash = Buffer.from(await webcrypto.subtle.digest('SHA-256', bytes)).toString('hex');
-  model = { id, name: 'Test model', identity: 'sha256:' + hash, contextLength: 4096,
+  model = { id: modelId, name: 'Test model', identity: 'sha256:' + hash, contextLength: 4096,
     source: { baseUrl: 'https://models.invalid/weights/', files: [{ role: 'model-manifest', path: 'manifest.json', sizeBytes: bytes.length }] } };
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, arrayBuffer: async () => bytes.buffer })));
-  ports.acquire.mockResolvedValue({ manifest: { modelId: id }, manifestHash: hash });
+  ports.acquire.mockResolvedValue({ manifest: { modelId }, manifestHash: hash });
 }
 function open(options = {}) {
   const session = createChatSession({ storage, service: createChatTestService(), models: [model], swarm: { getState: () => state }, ...options });
@@ -42,6 +43,7 @@ beforeEach(async () => {
   storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
   state = { introductionState: 'connected', discoveryScope: 'public' };
   ports.lock.mockImplementation(async (_key, _options, callback) => callback({}));
+  ports.checkGpu.mockResolvedValue({ limits: {} });
   await installManifest();
 });
 afterEach(async () => {
@@ -149,6 +151,79 @@ it.each(['same tab', 'other tab', 'paused network', 'ready peer', 'storage write
   await vi.waitFor(() => expect(session.getState().acquisition.phase).toBe('cancelled'));
   session.setAutomaticDownloads(true); await settle(open());
   expect(ports.acquire).toHaveBeenCalledOnce();
+});
+describe('a preferred model with a table some GPUs cannot bind', () => {
+  // The catalog's own pair: the text model first, today's 0.8B for the GPUs that refuse it.
+  const preferred = 'qwen-3-5-0-8b-text-q4k-af32', needed = 143032320, MiB = 1048576;
+  const gpu = (binding, buffer = 4096 * MiB) => ({ limits: { maxStorageBufferBindingSize: binding, maxBufferSize: buffer } });
+  // Both models are pinned; the fixture's network serves the manifest and files of `served`.
+  async function pair(served) {
+    const rows = {};
+    for (const modelId of served === preferred ? [id, preferred] : [preferred, id]) { await installManifest(128, modelId); rows[modelId] = model; }
+    return [{ ...rows[preferred], name: 'Text model', largestBindingBytes: needed }, rows[id]];
+  }
+  const started = () => ports.acquire.mock.calls.map(call => call[0]);
+  const shown = session => session.getState().models.map(row => [row.id, row.localLoadError ?? null]);
+  const refusal = 'Text model exceeds this computer’s GPU limit. Choose another model or computer.';
+
+  it.each([
+    ['binds it exactly', gpu(needed), preferred],
+    ['stops one byte short', gpu(needed - 1), id],
+    ['has the 128 MiB default limit', gpu(128 * MiB), id],
+    ['has a smaller whole-buffer limit', gpu(1024 * MiB, 128 * MiB), id],
+    ['reports no limits', {}, id],
+  ])('starts the right download when the GPU %s', async (_reason, adapter, expected) => {
+    ports.checkGpu.mockResolvedValue(adapter);
+    const session = open({ models: await pair(expected) });
+    await settle(session);
+    await vi.waitFor(() => expect(session.getState().acquisition.phase).toBe('complete'));
+    expect(started()).toEqual([expected]);
+  });
+
+  it('waits for the GPU check, then starts one download', async () => {
+    let answer;
+    ports.checkGpu.mockImplementationOnce(() => new Promise(resolve => { answer = resolve; }));
+    const session = open({ models: await pair(id) });
+    await settle(session);
+    expect(session.getState().localGraphics.status).toBe('checking');
+    expect(session.getState().acquisition.phase).toBe('idle');
+    answer(gpu(128 * MiB));
+    await vi.waitFor(() => expect(started()).toEqual([id]));
+  });
+
+  it('falls back when the GPU check fails, without calling the model unusable', async () => {
+    ports.checkGpu.mockRejectedValueOnce(Error('lost'));
+    const session = open({ models: await pair(id) });
+    await settle(session);
+    await vi.waitFor(() => expect(started()).toEqual([id]));
+    expect(shown(session)).toEqual([[preferred, null], [id, null]]);
+  });
+
+  it('offers the next model on this computer and says why the first is not offered', async () => {
+    ports.checkGpu.mockResolvedValue(gpu(128 * MiB));
+    storage.setItem(auto, 'off');
+    const session = open({ models: await pair(id) });
+    await settle(session);
+    expect(session.getState().defaultModel.id).toBe(preferred);
+    await session.checkLocalGraphics();
+    const current = session.getState();
+    expect(shown(session)).toEqual([[preferred, refusal], [id, null]]);
+    expect(current.defaultModel.id).toBe(id);
+    expect(current.models.map(isDownloadableBaseModel)).toEqual([false, true]);
+    // The network can still answer with it.
+    expect(current.models[0].networkAvailability).toBe('unavailable');
+    expect(started()).toEqual([]);
+  });
+
+  it('refuses a download the person started before any file is stored', async () => {
+    ports.checkGpu.mockResolvedValue(gpu(128 * MiB));
+    storage.setItem(auto, 'off');
+    const session = open({ models: await pair(preferred) });
+    await settle(session);
+    const review = await session.getModelDownload(preferred);
+    await expect(session.downloadLocalModel(preferred, true, review)).rejects.toThrow(refusal);
+    expect(started()).toEqual([]);
+  });
 });
 it('keeps manual downloads available when automatic preparation is off', async () => {
   const session = open();

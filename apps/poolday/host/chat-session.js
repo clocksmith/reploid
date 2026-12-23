@@ -15,6 +15,7 @@ import { createChatWorkspace, createRemotePermission, createSearchPermission, re
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { reviewModelDownloadSize } from './model-download-size.js';
 import { createModelAcquisition } from '../../../shared/host/model-acquisition.js';
+import { bindingLimitNotice, graphicsAccepts } from '../../../shared/host/local-graphics.js';
 import { announceModelCacheChange } from '../../../shared/host/work-model-cache.js';
 import { createTabInference } from '../../../shared/host/tab-inference.js';
 import { captureFailedRun } from '../pool/failure-capture.js';
@@ -238,7 +239,8 @@ export function createChatSession({
     if (!peerDiscoveryTimedOut && !(stage === 'connected' && servedEvidence(catalog))) return 'searching';
     return stage === 'connected' ? 'observed' : 'interrupted';
   };
-  const acquisition = createModelAcquisition({ onChange: () => notifyAll(), onGraphicsChange: () => publishState(getSessionState()) });
+  // A finished GPU check can decide the automatic download, so it runs the same pass as any other change.
+  const acquisition = createModelAcquisition({ onChange: () => notifyAll() });
   const recordAcquired = async (model, cached) => {
     if (closed) return;
     failedLocalModel = null;
@@ -566,6 +568,10 @@ export function createChatSession({
     const local = execution.getLocalState();
     if (canonicalHistory && !publishable(historyState.publication, model) && !(canonicalHistory.supportsWholeModel && !model.partition)) return { ...model, availability: 'unavailable', networkAvailability: 'unavailable', localReady: false, localCached: false, reachableProviderIds: [] };
     if (model.partition) return { ...model, localReady: false, localCached: false };
+    // This GPU cannot bind one of the model's tables: refused before a download, or found by a failed start.
+    if (graphicsAccepts(model, acquisition.graphics.snapshot()) === false) {
+      return { ...model, localLoadError: bindingLimitNotice(model.name), ...(hasStoredFiles(model) ? { localStored: true } : {}) };
+    }
     const localLoadError = local?.phase === 'failed' && local.modelIdentity === model.identity
       && localBindingLimitMessage(local.error, model.name);
     if (localLoadError && hasStoredFiles(model)) return { ...model, localLoadError, localStored: true };
@@ -585,6 +591,11 @@ export function createChatSession({
       return;
     }
     if (!model) return;
+    if (graphicsAccepts(model, state.localGraphics) === null) {
+      // The limit decides between this model and the next preference. The check publishes when it ends.
+      if (!state.localGraphics) queueMicrotask(() => { if (!closed) void acquisition.graphics.check(); });
+      return;
+    }
     triedAutomaticDownload = true;
     const stillEligible = () => automaticDownloadModel(getSessionState(), models, storage)?.identity === model.identity;
     // Finish publishing this snapshot before the downloader publishes its first progress update.
@@ -647,7 +658,8 @@ export function createChatSession({
     const wsState = { ...workspaceState, threads };
     const activeThread = threads.find(t => t.id === wsState.selectedId) || null;
     const catalog = getCatalogModels(network);
-    const preferred = candidates => candidates.find(model => model.id === profile.defaultModelId) || candidates[0];
+    const preferred = candidates => profile.chatModelPreference.map(id => candidates.find(model => model.id === id && !model.localLoadError))
+      .find(Boolean) || candidates[0];
     const defaultModels = Object.fromEntries(['auto', 'local', 'network'].map(location =>
       [location, selectAvailableChatModel(catalog, profile.chatModelPreference, location, profile.featuredChatModelFamilies)]));
     // Conversations and the execution records they hold are already frozen; only the rest is copied and frozen here.

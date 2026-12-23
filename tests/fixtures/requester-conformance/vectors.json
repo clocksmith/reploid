@@ -2073,8 +2073,8 @@
       },
       {
         "name": "another catalog model",
-        "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
-        "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+        "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+        "modelIdentity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
         "adapterIdentities": [],
         "providerParticipantId": "peer:6a8b857f196de4a859dd669d",
         "privacy": {
@@ -2103,8 +2103,8 @@
         },
         "route": {
           "schema": "reploid.execution-route/v1",
-          "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
-          "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+          "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+          "modelIdentity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
           "adapterIdentities": [],
           "backend": "doppler-plaintext/v1",
           "protocol": null,
@@ -2150,8 +2150,8 @@
           },
           "route": {
             "schema": "reploid.execution-route/v1",
-            "modelId": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
-            "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
+            "modelId": "qwen-3-5-0-8b-text-q4k-af32",
+            "modelIdentity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
             "adapterIdentities": [],
             "backend": "doppler-plaintext/v1",
             "protocol": null,
@@ -2170,10 +2170,10 @@
             ]
           },
           "policyId": "sha256:2d87ec9bb80020fd934b3322e45b53b73941568fdc2d5e70ae27c908f15e4c87",
-          "routeId": "sha256:04f1e592afc9d8f2691c5ba717a029a8670a9971f753e1a34889b0227532c44a"
+          "routeId": "sha256:61db4fcdec7170b5dfa1a2bfdbe8674b861cda4624275aa63e8c2c718fe4401d"
         },
         "policyCanonical": "{\"allowDowngrade\":false,\"attestation\":null,\"collusion\":\"none\",\"computation\":\"plaintext\",\"keyContext\":null,\"leakage\":[\"model-id\",\"timing\",\"length\",\"access-patterns\",\"plaintext\"],\"placement\":\"network-allowed\",\"protocol\":null,\"publication\":false,\"recipients\":{\"ids\":[],\"kind\":\"open\"},\"retention\":\"execution-and-recovery\",\"reuse\":false,\"schema\":\"reploid.execution-policy/v2\"}",
-        "routeCanonical": "{\"adapterIdentities\":[],\"backend\":\"doppler-plaintext/v1\",\"hops\":[{\"disclosure\":\"plaintext\",\"placement\":\"remote\",\"recipient\":\"peer:6a8b857f196de4a859dd669d\"}],\"modelId\":\"qwen-3-5-0-8b-q4k-ef16-af32-vf16\",\"modelIdentity\":\"sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d\",\"protocol\":null,\"route\":{\"backend\":\"doppler-plaintext/v1\",\"offerId\":\"ordinary-generation\",\"providerId\":\"peer:6a8b857f196de4a859dd669d\",\"schema\":\"reploid.mesh-route/v1\"},\"schema\":\"reploid.execution-route/v1\"}"
+        "routeCanonical": "{\"adapterIdentities\":[],\"backend\":\"doppler-plaintext/v1\",\"hops\":[{\"disclosure\":\"plaintext\",\"placement\":\"remote\",\"recipient\":\"peer:6a8b857f196de4a859dd669d\"}],\"modelId\":\"qwen-3-5-0-8b-text-q4k-af32\",\"modelIdentity\":\"sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2\",\"protocol\":null,\"route\":{\"backend\":\"doppler-plaintext/v1\",\"offerId\":\"ordinary-generation\",\"providerId\":\"peer:6a8b857f196de4a859dd669d\",\"schema\":\"reploid.mesh-route/v1\"},\"schema\":\"reploid.execution-route/v1\"}"
       }
     ]
   },

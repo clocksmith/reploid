@@ -6,6 +6,23 @@ const available = Object.freeze({ status: 'available', message: 'Graphics suppor
 const unavailable = Object.freeze({ status: 'unavailable', message: 'This browser cannot run models here. You can still ask the network.' });
 const unknown = Object.freeze({ status: 'unknown', message: 'Graphics support could not be checked. You can still ask the network, or reload to check again.' });
 
+/** The largest single table this GPU binds, in bytes, or null when the adapter does not say. */
+function bindingLimit(adapter) {
+  const limits = [adapter.limits?.maxStorageBufferBindingSize, adapter.limits?.maxBufferSize];
+  return limits.every(Number.isFinite) ? Math.min(...limits) : null;
+}
+
+export const graphicsPending = graphics => !graphics || graphics.status === 'checking';
+
+/** Whether this GPU binds the model's largest table: true, false, or null while the limit is not known. Only a model
+ * with a table Doppler cannot split states `largestBindingBytes` (chat-models.json). */
+export function graphicsAccepts(model, graphics) {
+  if (!Number.isFinite(model?.largestBindingBytes)) return true;
+  return Number.isFinite(graphics?.maxBindingBytes) ? model.largestBindingBytes <= graphics.maxBindingBytes : null;
+}
+
+export const bindingLimitNotice = (modelName = 'This model') => `${modelName} exceeds this computer’s GPU limit. Choose another model or computer.`;
+
 export function createLocalGraphicsCheck(capabilities, changed) {
   let result = null, pending = null;
   return {
@@ -17,7 +34,7 @@ export function createLocalGraphicsCheck(capabilities, changed) {
         const support = capabilities();
         if (!support.gpu) return unavailable;
         const adapter = await untilAborted(support.checkGpu(), AbortSignal.timeout(5000));
-        return adapter ? available : unavailable;
+        return adapter ? Object.freeze({ ...available, maxBindingBytes: bindingLimit(adapter) }) : unavailable;
       }).catch(() => unknown).then(value => {
         result = value;
         changed();

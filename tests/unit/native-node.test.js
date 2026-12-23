@@ -24,7 +24,7 @@ describe('reploid <model>: the short native command', () => {
 
   it('serves the default model when no model id is given, keeping any options', () => {
     // The smallest catalog model, which most computers can serve.
-    expect(DEFAULT_MODEL).toBe('qwen-3-5-0-8b-q4k-ef16-af32-vf16');
+    expect(DEFAULT_MODEL).toBe('qwen-3-5-0-8b-text-q4k-af32');
     expect(nodeArguments([], { home: '/h' }).args).toEqual(nodeArguments([DEFAULT_MODEL], { home: '/h' }).args);
     const withOption = nodeArguments(['--connect-only'], { home: '/h' });
     expect(withOption.model).toBe(DEFAULT_MODEL);

@@ -82,3 +82,14 @@ it('prints each backend line in doctor output for the default model', async () =
   expect(result.text).toMatch(/tried (metal|vulkan|d3d12): Fixture GPU, has every required feature/);
   expect(result.text).toMatch(/chosen (metal|vulkan|d3d12)/);
 });
+
+it('says when the GPU cannot bind the default model and names one that needs less', async () => {
+  const adapter = maxStorageBufferBindingSize => ({ info: { description: 'Fixture GPU' }, features: new Set(['shader-f16', 'subgroups']),
+    limits: { maxStorageBufferBindingSize, maxBufferSize: 1073741824 }, requestDevice });
+  const text = async limit => {
+    requestAdapter.mockResolvedValue(adapter(limit));
+    return (await runDoctor({ signalingUrl: 'https://unused.invalid', model: 'qwen-3-5-0-8b-text-q4k-af32' })).text;
+  };
+  expect(await text(134217728)).toContain('qwen-3-5-0-8b-text-q4k-af32 needs a 143032320 B storage binding, more than this GPU allows; name another model, for example reploid serve 0.8b');
+  expect(await text(143032320)).not.toContain('storage binding, more than');
+});

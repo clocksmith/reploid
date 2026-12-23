@@ -1,6 +1,13 @@
 {
   "schema": "reploid.native-model-origins/v1",
   "origins": {
+    "qwen-3-5-0-8b-text-q4k-af32": {
+      "modelIdentity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
+      "kind": "huggingface",
+      "repoId": "clocksmith/rdrr",
+      "revision": "d18e62cafc7309efe93022b9bcb8a04e5c1cd35e",
+      "path": "models/qwen-3-5-0-8b-text-q4k-af32"
+    },
     "qwen-3-5-0-8b-q4k-ef16-af32-vf16": {
       "modelIdentity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
       "kind": "huggingface",

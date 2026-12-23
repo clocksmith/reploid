@@ -33,6 +33,7 @@ const commands = {
   upgrade: 'Stage and switch a managed native service to a verified release',
 };
 export const shortNames = {
+  'qwen-3-5-0-8b-text-q4k-af32': '0.8b-text',
   'qwen-3-5-0-8b-q4k-ef16-af32-vf16': '0.8b',
   'qwen-3-5-2b-q4k-ef16-af32': '2b',
   'qwen-3-8-27b-text-q4k-ef16-af32': '27b',

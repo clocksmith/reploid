@@ -400,6 +400,16 @@
           "type": 301
         },
         {
+          "source": "/model-files/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
+          "destination": "/config/model-manifests/51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2.json",
+          "type": 302
+        },
+        {
+          "source": "/model-files/qwen-3-5-0-8b-text-q4k-af32/:file",
+          "destination": "https://huggingface.co/clocksmith/rdrr/resolve/d18e62cafc7309efe93022b9bcb8a04e5c1cd35e/models/qwen-3-5-0-8b-text-q4k-af32/:file",
+          "type": 302
+        },
+        {
           "source": "/model-files/qwen-3-5-0-8b-q4k-ehaf16/manifest.json",
           "destination": "/config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json",
           "type": 302

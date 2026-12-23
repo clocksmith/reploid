@@ -1,7 +1,8 @@
 import { modelKey, preparingStatus, servingStatus, sharedModelChoice, storedHere, usableStatus } from '../../host/decisions/model-state.js';
 
 // The browser downloader resolves weights against baseUrl. Pinned metadata alone cannot supply them.
-export const hasBrowserModelOrigin = model => !!model?.source?.baseUrl;
+/** A download this computer can use: the model has an origin and this GPU was not found to refuse it. */
+export const hasBrowserModelOrigin = model => !!model?.source?.baseUrl && !(model.localLoadError && !model.localStored);
 export const isDownloadableBaseModel = model => hasBrowserModelOrigin(model) && !model.partition && !model.adapters?.length;
 /** Retain a saved choice's identity without retaining old capacity observations. */
 export const unavailableModelChoice = model => ({ ...model, availability: 'unavailable', networkAvailability: 'unavailable',

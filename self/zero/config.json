@@ -21,6 +21,11 @@
       "maxBytes": 61440
     },
     {
+      "id": "qwen-3-5-0-8b-text-q4k-af32",
+      "identity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
+      "maxBytes": 61440
+    },
+    {
       "id": "qwen-3-5-0-8b-q4k-ef16-af32-vf16",
       "identity": "sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d",
       "maxBytes": 61440

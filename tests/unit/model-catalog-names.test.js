@@ -56,6 +56,16 @@ describe('catalog model names', () => {
     }
   });
 
+  it('states the largest binding only where one stored table has to be bound whole', () => {
+    // Doppler splits an F16 embedding and a packed output head across bindings, but not a packed Q4K embedding.
+    for (const model of catalog.filter(row => row.id.startsWith('qwen-3-5-'))) {
+      const embedding = Object.values(manifestOf(model).manifest.tensors).find(tensor => tensor.role === 'embedding');
+      expect(model.largestBindingBytes, model.id).toBe(tensorFormat(embedding.dtype) === 'q4k' ? embedding.size : undefined);
+    }
+    expect(catalog.filter(row => row.largestBindingBytes !== undefined).map(row => [row.id, row.largestBindingBytes]))
+      .toEqual([['qwen-3-5-0-8b-text-q4k-af32', 143032320]]);
+  });
+
   it('keeps local machine and cache paths out of every new public manifest', () => {
     // Existing signed manifests remain valid as-is during migration; new public manifests must
     // publish stable artifact paths rather than local filesystem or HuggingFace cache layouts.

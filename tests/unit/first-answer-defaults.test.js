@@ -30,7 +30,8 @@ function fixture({ storage = null, session: reuse = null, draft = null } = {}) {
   const derive = state => {
     const defaultModels = Object.fromEntries(['auto', 'local', 'network'].map(location =>
       [location, selectAvailableChatModel(state.models, profile.chatModelPreference, location, profile.featuredChatModelFamilies)]));
-    return { ...state, defaultModels, defaultModel: defaultModels.auto || state.models.find(model => model.id === profile.defaultModelId) || state.models[0] || null };
+    const preferred = profile.chatModelPreference.map(id => state.models.find(model => model.id === id)).find(Boolean);
+    return { ...state, defaultModels, defaultModel: defaultModels.auto || preferred || state.models[0] || null };
   };
   let state = derive({ ...session.getState(), localDownloadIssue: null, peerDiscoveryTimedOut: false, discoveryPhase: 'searching',
     network: { connecting: true, consumer: { connectionState: 'connecting', peers: [] } } });

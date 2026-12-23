@@ -4,6 +4,7 @@ import { findAnswerChoice, readAnswerChoice } from '../../ui/pool-home/answer-ch
 import { isDownloadableBaseModel } from '../../ui/components/model-select.js';
 import { servesPublicAnswers, storedHere } from './model-state.js';
 import { storageEventAffectsKey } from '../../../../shared/instance.js';
+import { graphicsAccepts, graphicsPending } from '../../../../shared/host/local-graphics.js';
 
 // One automatic model transfer per browser profile. Keep the reservation even
 // if the transfer fails or cache storage is evicted. A person can explicitly retry.
@@ -42,6 +43,8 @@ export function reserveAutomaticDownload(storage, model, sizeBytes) {
   profileStore(storage).setItem(reservationKey, JSON.stringify({ modelId: model.id, identity: model.identity, sizeBytes }));
 }
 
+/** The model to download without being asked, or null. A model this GPU refuses gives way to the next preference; while
+ * its limit is not known yet, the model is still returned and the session checks the GPU before it starts. */
 export function automaticDownloadModel(state, pinnedCatalog, storage) {
   if (!state.automaticDownloads || state.localDownloadIssue || state.zeroRequesterWeights || state.storageError || !readBrowserToggle(storage, WEB_SETTINGS.publicNetwork)
     || state.network.paused || state.network.discoveryScope !== 'public' || state.history.mode === 'refused' || state.discoveryPhase !== 'observed' || !state.peerDiscoveryTimedOut
@@ -58,7 +61,8 @@ export function automaticDownloadModel(state, pinnedCatalog, storage) {
   const localOnly = !state.remoteAnswersEnabled || choice?.route === 'device' || thread?.permissions.executionLocation === 'local'
     || thread?.privacy?.placement === 'local-only';
   if (state.models.some(model => same(model) && (storedHere(model) || !localOnly && servesPublicAnswers(model)))) return null;
-  const candidates = pinnedCatalog.filter(model => same(model) && !model.fleet && isDownloadableBaseModel(model));
+  const accepted = model => graphicsAccepts(model, state.localGraphics) ?? graphicsPending(state.localGraphics);
+  const candidates = pinnedCatalog.filter(model => same(model) && !model.fleet && isDownloadableBaseModel(model) && accepted(model));
   if (pinned) return !pinned.fleet && !pinned.partition && !pinned.adapters?.length ? candidates[0] ?? null : null;
   return profile.chatModelPreference.map(id => candidates.find(model => model.id === id)).find(Boolean) ?? null;
 }

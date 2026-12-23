@@ -4,7 +4,7 @@ import { engine } from '../engine/browser.js';
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../../packages/reploid/src/cancellation.js';
 import { formatByteSize } from './byte-size.js';
-import { createLocalGraphicsCheck } from './local-graphics.js';
+import { bindingLimitNotice, createLocalGraphicsCheck, graphicsAccepts } from './local-graphics.js';
 import files from '../config/chat-files.json' with { type: 'json' };
 
 /** `needs` names the operation the caller cannot do without; an engine that lacks it refuses before any transfer. */
@@ -90,6 +90,11 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
       const support = capabilities();
       const unsupported = supportError(); if (unsupported) throw Error(unsupported);
       if (support.checkGpu && !await untilAborted(support.checkGpu(), controller.signal)) throw Error('No WebGPU adapter is available. Reconnect to network capacity or try another browser.');
+      // Refuse before any byte is stored: the engine would refuse the same table after the whole download.
+      if (Number.isFinite(model.largestBindingBytes)
+        && graphicsAccepts(model, await untilAborted(graphics.check(), controller.signal)) === false) {
+        throw Error(bindingLimitNotice(model.name));
+      }
       controller.signal.throwIfAborted();
       const validateSize = (size, maximum) => {
         if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw Error('Model exceeds this computer’s approved storage limit. Choose a smaller model.');

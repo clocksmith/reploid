@@ -7,6 +7,7 @@
  */
 import { SERVING_STATUSES, USABLE_STATUSES, featuredRank, reachableNow, servesPublicAnswers, storedHere } from '../chat-view.js';
 import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
+import { bindingLimitNotice } from '../../../../shared/host/local-graphics.js';
 
 export { modelKey, modelDownloadKey, automaticSharingModel } from '../../../../shared/host/model-selection.js';
 export { SERVING_STATUSES, USABLE_STATUSES, reachableNow, servesPublicAnswers, storedHere };
@@ -35,5 +36,5 @@ export const sharedModelChoice = model => servingStatus(model.networkAvailabilit
 /** A storage binding limit is not a failed download or a shortage of browser disk space. */
 export const localBindingLimitMessage = (error, modelName = 'This model') =>
   /exceeds (?:device )?maxStorageBufferBindingSize/i.test(String(error ?? ''))
-    ? `${modelName} exceeds this computer’s GPU limit. Choose another model or computer.`
+    ? bindingLimitNotice(modelName)
     : null;

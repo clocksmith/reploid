@@ -100,8 +100,10 @@ The original positional form still works:
 reploid qwen-3-5-2b-q4k-ef16-af32
 ```
 
-With no model id, `reploid` serves `qwen-3-5-0-8b-q4k-ef16-af32-vf16`, the smallest
-catalog model; any options may follow directly (`reploid --connect-only`).
+With no model id, `reploid` serves `qwen-3-5-0-8b-text-q4k-af32`, the smallest
+catalog model; any options may follow directly (`reploid --connect-only`). It needs a
+GPU with a storage binding of at least 143,032,320 bytes, which `reploid doctor`
+checks. On a smaller GPU, name another model, for example `reploid serve 0.8b`.
 
 It runs `reploid-participant --contribute --execution-mode whole-model` for that
 catalog model with state under `~/.reploid` (`weights/<model id>/` and
@@ -134,10 +136,11 @@ pinned piece. The manifest always comes from the delivery's pinned copy, never
 an origin. With a pin, the fill gives peers a 15 s grace to announce and then
 uses the origin for pieces no peer offers or that peers fail to deliver, so it
 also completes with no peer online. Partition acquisition uses the same pinned
-origin as its last source. The native delivery pins three models in `clocksmith/rdrr`.
+origin as its last source. The native delivery pins four models in `clocksmith/rdrr`.
 
 | CLI name | Repository directory | Immutable revision |
 | --- | --- | --- |
+| `0.8b-text` | `models/qwen-3-5-0-8b-text-q4k-af32` | `d18e62cafc7309efe93022b9bcb8a04e5c1cd35e` |
 | `0.8b` | `models/qwen-3-5-0-8b-q4k-ehaf16` | `ea7b211b72c4d43687fa72802dee7aba74eca293` |
 | `2b` | `models/qwen-3-5-2b-q4k-ehaf16` | `3a05b346b1c86abf02c7620f2369a9a7b82cb62f` |
 | `27b` | `models/qwen-3-8-27b-text-q4k-ef16-af32` | `03345c4dde66115b9d3e26dca3362ef2fb39220e` |
