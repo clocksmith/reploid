@@ -23,7 +23,7 @@
       {
         "identityVerified": true,
         "role": "provider",
-        "model": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+        "model": "qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
         "serves": "whole",
         "stage": null,
         "sharesFiles": false,
@@ -93,7 +93,7 @@
         }
       ]
     },
-    "qwen4": {
+    "35b": {
       "schema": "reploid.history/v1",
       "scope": "served",
       "days": 2,
@@ -106,8 +106,8 @@
           "requestId": "d4",
           "provider": "peer:7d9ae32ff457b4c1e6c716e4",
           "consumer": "peer:0123456789abcdef01234567",
-          "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
-          "shortModel": "qwen4",
+          "modelId": "qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+          "shortModel": "35b",
           "outcome": "completed",
           "inputTokens": 27,
           "outputTokens": 3,
@@ -122,8 +122,8 @@
           "requestId": "d5",
           "provider": "peer:7d9ae32ff457b4c1e6c716e4",
           "consumer": "peer:dcc7473f3d419b8604fd733d",
-          "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
-          "shortModel": "qwen4",
+          "modelId": "qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
+          "shortModel": "35b",
           "outcome": "completed",
           "inputTokens": 27,
           "outputTokens": 3,

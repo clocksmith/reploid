@@ -9,14 +9,14 @@ import {
   triageEntries, usageText,
 } from '../../scripts/network-check.js';
 
-// Trimmed from `node server/native-node.js peers --json` on the public room, 2026-12-11.
+// Trimmed from `node server/native-node.js peers --json` on the public room, 2026-12-11; Orin's row names the model it serves now.
 const row = (fields) => ({ identityVerified: true, role: 'consumer', model: null, serves: null, stage: null, sharesFiles: false,
   reploidVersion: '0.2.11', ...fields });
 const roster = {
   schema: 'reploid.peers/v1', capturedAt: '2026-12-11T17:45:15.808Z', summary: { computers: 7, ready: 3 },
   rows: [
     row({ participantId: 'peer:80cfbab80044b93e44a758c1', role: 'provider', model: 'inkling-2-mini-text-bf16-af32', serves: 'whole', state: 'ready', sharesFiles: true }),
-    row({ participantId: 'peer:7d9ae32ff457b4c1e6c716e4', role: 'provider', model: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', serves: 'whole', state: 'ready', sharesFiles: true, reploidVersion: '0.2.10' }),
+    row({ participantId: 'peer:7d9ae32ff457b4c1e6c716e4', role: 'provider', model: CONFIG.routes[1].model, serves: 'whole', state: 'ready', sharesFiles: true, reploidVersion: '0.2.10' }),
     row({ participantId: 'peer:d801587a94d835354900cadd', role: 'provider', model: 'qwen-3-5-2b-q4k-ef16-af32', serves: 'stage', stage: 1, state: 'stage-ready', reploidVersion: '0.2.4' }),
     row({ participantId: null, identityVerified: false, state: 'files-only', sharesFiles: true }),
     row({ participantId: 'peer:ca76a1ac299f011a635556e7', state: 'files-only', sharesFiles: true }),
@@ -70,11 +70,11 @@ describe('network check classification', () => {
   });
 
   // Rows as `peers --json` printed them on 2026-12-11; the table shows busy as "loaded, no free slot".
-  const qwen4Row = fields => row({ participantId: 'peer:7d9ae32ff457b4c1e6c716e4', role: 'provider', model: 'qwen-4-35b-a3b-text-q4k-ehf16-af32',
+  const orinRow = fields => row({ participantId: 'peer:7d9ae32ff457b4c1e6c716e4', role: 'provider', model: CONFIG.routes[1].model,
     serves: 'whole', sharesFiles: true, ...fields });
   const splitRow = (stage, fields) => row({ participantId: `peer:d801587a94d835354900cad${stage}`, role: 'provider', model: 'qwen-3-5-2b-q4k-ef16-af32',
     serves: 'stage', stage, state: 'stage-ready', detail: null, freeSlots: 1, ...fields });
-  const qwen4 = CONFIG.routes[1];
+  const orin = CONFIG.routes[1];
   const timedOut = parseAsk({ code: -1, timedOut: true });
   const classify = (rows, route) => {
     const peers = parsePeers({ ...roster, rows });
@@ -82,31 +82,31 @@ describe('network check classification', () => {
   };
 
   it('calls a provider with no free slot busy, not down', () => {
-    const verdict = classify([qwen4Row({ state: 'busy', detail: 'no free slot', freeSlots: 0 })], qwen4);
+    const verdict = classify([orinRow({ state: 'busy', detail: 'no free slot', freeSlots: 0 })], orin);
     assert.equal(verdict.status, 'busy');
     assert.match(verdict.reason, /ask failed: timed out; peers: provider loaded, no free slot/);
   });
 
   it('calls a route with no listed provider absent, naming the absent stage of a split', () => {
-    assert.equal(classify([], qwen4).status, 'absent');
+    assert.equal(classify([], orin).status, 'absent');
     const split1 = classify([splitRow(1)], split);
     assert.equal(split1.status, 'absent');
     assert.match(split1.reason, /stage 0 absent, not observed in this snapshot; stage 1 stage ready, no usable route/);
-    assert.equal(classifyRoute({ ask: timedOut, latencyMs: 1, presence: null, route: qwen4 }).status, 'absent');
+    assert.equal(classifyRoute({ ask: timedOut, latencyMs: 1, presence: null, route: orin }).status, 'absent');
   });
 
   it('calls stages ready with no usable route, loading or waiting not-ready', () => {
     const verdict = classify([splitRow(0), splitRow(1)], split);
     assert.equal(verdict.status, 'not-ready');
     assert.match(verdict.reason, /stage 0 stage ready, no usable route; stage 1 stage ready, no usable route/);
-    assert.equal(classify([qwen4Row({ state: 'loading', detail: 'weights 40%' })], qwen4).status, 'not-ready');
+    assert.equal(classify([orinRow({ state: 'loading', detail: 'weights 40%' })], orin).status, 'not-ready');
     assert.equal(classify([splitRow(0, { state: 'not-serving', detail: 'waiting' }), splitRow(1, { state: 'ready' })], split).status, 'not-ready');
   });
 
   it('calls a route down only when peers lists its provider as failed or offline', () => {
-    assert.equal(classify([qwen4Row({ state: 'not-serving', detail: 'failed' })], qwen4).status, 'down');
+    assert.equal(classify([orinRow({ state: 'not-serving', detail: 'failed' })], orin).status, 'down');
     assert.equal(classify([splitRow(0, { state: 'not-serving', detail: 'failed' }), splitRow(1, { state: 'ready' })], split).status, 'down');
-    assert.equal(classify([qwen4Row({ state: 'not-serving', detail: 'failed' }), qwen4Row({ state: 'busy', detail: 'no free slot', freeSlots: 0 })], qwen4).status, 'busy');
+    assert.equal(classify([orinRow({ state: 'not-serving', detail: 'failed' }), orinRow({ state: 'busy', detail: 'no free slot', freeSlots: 0 })], orin).status, 'busy');
   });
 
   it('classifies the Suby file supplier from its own peer ids', () => {
@@ -182,7 +182,7 @@ describe('network check alert backoff', () => {
 
 // Trimmed from `history --served --json` on Orin, 2026-12-11 (metadata only, as the journal reports it).
 const served = (requestId, consumer, createdAt, fields = {}) => ({ requestId, provider: 'peer:7d9ae32ff457b4c1e6c716e4', consumer,
-  modelId: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', shortModel: 'qwen4', outcome: 'completed', inputTokens: 27, outputTokens: 3,
+  modelId: 'qwen-3-6-35b-a3b-text-source-q40-hq6k-af32', shortModel: '35b', outcome: 'completed', inputTokens: 27, outputTokens: 3,
   timings: { totalMs: 9739 }, finishedAt: createdAt + 9000, createdAt, bodyState: 'retained', ...fields });
 const t0 = Date.parse('2026-12-11T17:00:00Z');
 const historyOut = '(node:1) ExperimentalWarning: SQLite is an experimental feature\n' + JSON.stringify({
@@ -206,7 +206,7 @@ describe('network check real use', () => {
       'outcome', 'outputTokens', 'providerHost', 'providerPeer', 'requestId', 'route']);
     assert.equal(history.entries[0].providerHost, 'Orin');
     assert.equal(history.entries[0].route, 'whole');
-    assert.equal(history.entries[0].model, 'qwen4');
+    assert.equal(history.entries[0].model, '35b');
     assert.equal(history.truncated, false);
     assert.throws(() => parseServedHistory('reploid: Unknown option\n'));
     assert.throws(() => parseServedHistory('{"schema":"other"}'));
@@ -228,13 +228,13 @@ describe('network check real use', () => {
 
   it('summarizes counts by outcome, tokens and distinct requesters by full id', () => {
     const entries = [
-      { requestId: 'a', consumer: 'peer:0123456789abcdef01234567', model: 'qwen4', outcome: 'completed', inputTokens: 27, outputTokens: 3, at: t0 },
-      { requestId: 'b', consumer: 'peer:0123456789abcdef99999999', model: 'qwen4', outcome: 'failed', inputTokens: 10, outputTokens: 0, at: t0 + 5000 },
+      { requestId: 'a', consumer: 'peer:0123456789abcdef01234567', model: '35b', outcome: 'completed', inputTokens: 27, outputTokens: 3, at: t0 },
+      { requestId: 'b', consumer: 'peer:0123456789abcdef99999999', model: '35b', outcome: 'failed', inputTokens: 10, outputTokens: 0, at: t0 + 5000 },
       { requestId: 'c', consumer: null, model: 'inkling', outcome: 'cancelled', inputTokens: 30, outputTokens: 4, at: t0 + 1000 },
     ];
     const summary = summarizeUse(entries, own);
     assert.deepEqual(summary.models, {
-      qwen4: { requests: 2, completed: 1, failed: 1, cancelled: 0 }, inkling: { requests: 1, completed: 0, failed: 0, cancelled: 1 } });
+      '35b': { requests: 2, completed: 1, failed: 1, cancelled: 0 }, inkling: { requests: 1, completed: 0, failed: 0, cancelled: 1 } });
     assert.equal(summary.inputTokens, 67);
     assert.equal(summary.outputTokens, 7);
     // Two ids sharing a 16-character prefix are two requesters.
@@ -246,7 +246,7 @@ describe('network check real use', () => {
 
   it('alerts at once after an hour of quiet, then at most one digest an hour', () => {
     const minute = 60_000;
-    const use = (at, id = String(at)) => ({ requestId: id, consumer: 'peer:x', model: 'qwen4', outcome: 'completed', inputTokens: 1, outputTokens: 1, at });
+    const use = (at, id = String(at)) => ({ requestId: id, consumer: 'peer:x', model: '35b', outcome: 'completed', inputTokens: 1, outputTokens: 1, at });
     let state;
     const step = (now, entries) => { const next = nextUsageAlert(state, entries, now); state = next.state; return next; };
     assert.equal(step(t0, []).alert, null);
@@ -314,7 +314,7 @@ describe('network check usage email', () => {
 
   it('renders a short subject with model and outcome', () => {
     assert.equal(previewUsage(fixture('usage-first.json')).subject, 'Reploid use: Inkling 2 Mini · 3 completed');
-    assert.equal(previewUsage(fixture('usage-digest.json')).subject, 'Reploid use: Inkling 2 Mini, Qwen 4 35B-A3B · 2 completed · 1 failed · 1 cancelled');
+    assert.equal(previewUsage(fixture('usage-digest.json')).subject, 'Reploid use: Inkling 2 Mini, Qwen 3.6 35B-A3B · 2 completed · 1 failed · 1 cancelled');
     const failed = usageText({ kind: 'first', entries: [{ requestId: 'x', consumer: 'peer:aa', model: 'inkling', modelId: CONFIG.routes[0].model,
       outcome: 'failed', inputTokens: 1, outputTokens: 0, at: t0 }] });
     assert.equal(failed.subject, 'Reploid use: Inkling 2 Mini · 1 failed');
@@ -343,7 +343,7 @@ describe('network check usage email', () => {
     assert.match(body, /operation: not recorded by the journal/);
     assert.doesNotMatch(body, /\ba user\b|someone/i);
     // The fleet request (Mars default identity) was triaged out, not mailed.
-    assert.match(body, /Qwen 4 35B-A3B: 1 request, 1 completed/);
+    assert.match(body, /Qwen 3.6 35B-A3B: 1 request, 1 completed/);
   });
 
   it('renders the operation when the journal records one', () => {
@@ -354,7 +354,7 @@ describe('network check usage email', () => {
 
   it('says absent when a route is not in the snapshot, offline only when the snapshot says so', () => {
     const digest = previewUsage(fixture('usage-digest.json')).body;
-    assert.match(digest, /Qwen 4 35B-A3B: offline \(listed as offline\)/);
+    assert.match(digest, /Qwen 3.6 35B-A3B: offline \(listed as offline\)/);
     assert.match(digest, /Qwen 3\.5 2B split: absent \(not observed in this snapshot\)/);
     const health = meshHealth(parsePeers(roster));
     assert.deepEqual(health.map(h => h.status), ['ready', 'ready', 'not ready']);

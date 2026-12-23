@@ -23,7 +23,7 @@
       {
         "identityVerified": true,
         "role": "provider",
-        "model": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+        "model": "qwen-3-6-35b-a3b-text-source-q40-hq6k-af32",
         "serves": "whole",
         "stage": null,
         "sharesFiles": true,

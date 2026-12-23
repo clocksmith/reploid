@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Every tunable in one place. Measured from Mars 2026-12-11: Inkling 5 s, Qwen 4 15 s, split 10-55 s. */
+/** Every tunable in one place. Measured from Mars 2026-12-11: Inkling 5 s, split 10-55 s. Qwen 3.6 4 s on 2026-12-22. */
 export const CONFIG = {
   prompt: 'What is 7 multiplied by 8? Reply with only the number.',
   expected: '56',
@@ -29,7 +29,7 @@ export const CONFIG = {
   peersTimeoutMs: 45_000,
   routes: [
     { id: 'inkling', label: 'Inkling 2 Mini', model: 'inkling-2-mini-text-bf16-af32', route: null, host: 'Jupiter' },
-    { id: 'qwen4', label: 'Qwen 4 35B-A3B', model: 'qwen-4-35b-a3b-text-q4k-ehf16-af32', route: null, host: 'Orin' },
+    { id: '35b', label: 'Qwen 3.6 35B-A3B', model: 'qwen-3-6-35b-a3b-text-source-q40-hq6k-af32', route: null, host: 'Orin' },
     { id: 'split-2b', label: 'Qwen 3.5 2B split', model: 'qwen-3-5-2b-q4k-ef16-af32', route: 'split', host: 'Bee stage 0 + Orin stage 1', stages: [0, 1] },
   ],
   // Suby's storage-only suppliers: their peer ids come from these identity files.
@@ -48,7 +48,7 @@ export const CONFIG = {
     // Whole-model providers with a served journal. Split stages keep none, so split use (Bee + Orin) is not visible here.
     providers: [
       { id: 'inkling', host: 'Jupiter', ssh: '128', unit: 'reploid-inkling-jupiter', route: 'whole' },
-      { id: 'qwen4', host: 'Orin', ssh: 'orin', unit: 'reploid-qwen35b-orin', route: 'whole' },
+      { id: '35b', host: 'Orin', ssh: 'orin', unit: 'reploid-qwen35b-orin', route: 'whole' },
     ],
     // Known requester identities, matched by full peer id. kind: fleet (our machines) or monitor (checks and tests).
     // At run time only identities from trusted managed configuration are added: the check's own identity (monitor), Suby's
