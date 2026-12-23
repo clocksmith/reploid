@@ -27,3 +27,10 @@ it('makes a weightless requester of an ordered model a stage-less participant, a
   expect(shortcutOrderedParticipation({ model: model08, models: catalog, stageIndex: 0 })).toBeNull();
   expect(() => shortcutOrderedParticipation({ model: model27, models: catalog, stageIndex: 2 })).toThrow(/Ordered host stage/);
 });
+
+it('lets a contributor choose its own stage only when asked, and turns on no other Launch 3 mechanism', () => {
+  expect(shortcutOrderedParticipation({ model: model27, models: catalog, stageIndex: 'auto' })).toEqual({
+    stage: { modelId: model27.id, assignment: 'auto' }, ...orderedPolicy.limits, orchestration: { autoStage: { dwellMs: 60_000 } } });
+  expect(shortcutOrderedParticipation({ model: model27, models: catalog, stageIndex: 0 })).not.toHaveProperty('orchestration');
+  expect(shortcutOrderedParticipation({ model: model08, models: catalog, stageIndex: 'auto' })).toBeNull();
+});

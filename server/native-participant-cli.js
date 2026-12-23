@@ -141,7 +141,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     requireValue(ordered && typeof ordered === 'object', 'Ordered config requires an explicit configuration object');
     snapshotWorkOrderedParticipation(ordered, null, configuredModels);
   }
-  requireValue(values['partition-index'] === undefined || ['0', '1'].includes(values['partition-index'])
+  requireValue(values['partition-index'] === undefined || ['0', '1', 'auto'].includes(values['partition-index'])
     && !values['ordered-config'] && values['execution-mode'] !== 'whole-model', 'Partition index requires a two-stage partition contributor');
   const identityFile = path.resolve(values['identity-file']);
   let model = configuredModels.find(row => row.id === values.model); requireValue(model, 'Model is absent from the application catalog');
@@ -150,7 +150,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   const shortcut = ordered === null && !values.canonical && values['execution-mode'] !== 'whole-model'
     && (values['partition-index'] !== undefined || values['connect-only'])
     ? shortcutOrderedParticipation({ model, models: configuredModels,
-      stageIndex: values['partition-index'] === undefined ? null : Number(values['partition-index']) }) : null;
+      stageIndex: values['partition-index'] === undefined ? null : values['partition-index'] === 'auto' ? 'auto' : Number(values['partition-index']) }) : null;
+  requireValue(shortcut || values['partition-index'] !== 'auto', `${model.name} needs a numbered stage; only a model with an ordered plan can choose its own`);
   if (shortcut) ordered = shortcut;
   else if (values['partition-index'] !== undefined) model = { ...model, partitionContributionIndexes: [Number(values['partition-index'])] };
   // A catalog entry's whole-model gather policy remembers verified pieces beside this provider's identity.

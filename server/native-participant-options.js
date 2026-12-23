@@ -37,7 +37,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--adapter <catalog adapter id>] (repeat to prepare exact catalog adapters with their base model)
   [--execution-mode partition|whole-model] (default: partition; never falls back;
      whole-model fills an incomplete --model-directory from verified peer pieces)
-  [--partition-index 0|1] (explicit eligible stage for a two-stage route)
+  [--partition-index 0|1|auto] (explicit eligible stage for a two-stage route; auto needs an ordered plan)
   [--plan <name>] (another pinned plan of the catalog model, such as pooled; every stage and the requester name the same one)
   [--ordered-config <absolute JSON path>] (explicit stage assignment and ordered limits)
   [--model-config <absolute JSON path>] (pinned operator model and partition request; private rooms only)

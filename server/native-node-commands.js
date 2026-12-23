@@ -89,8 +89,9 @@ Execution: --participant ID (repeatable) limits who may read the prompt; --allow
 This command runs plaintext only: any other protection is refused before anything is sent, never retried as plaintext.`,
   doctor: 'npx reploid doctor [--signaling-url URL] [--origin URL]\nCheck Node, host RAM, the installed Doppler version, GPU adapter and signaling connectivity.',
   serve: 'npx reploid serve [model] [--weights DIRECTORY] [--no-share-files]\nServe the whole model; without a model, the 0.8B. Missing weights can come from authorized peers or a pinned origin. Catalog providers offer verified files to peers by default.',
-  split: `npx reploid split <model> --stage 0|1 [--plan NAME] [--weights DIRECTORY]
+  split: `npx reploid split <model> --stage 0|1|auto [--plan NAME] [--weights DIRECTORY]
 Start one contributor on each computer, using a different stage on each.
+--stage auto (a model with an ordered plan, such as 27b) picks the stage fewest computers hold, and may move while idle.
 Catalog contributors offer verified files they hold. Use --no-share-files to opt out.
 For a private room, pass these options on both computers and the requester:
   --room reploid-swarm-NAME --signaling-url URL --room-token-file /absolute/path/to/token
@@ -286,7 +287,7 @@ export function nativeCommand(argv) {
   if (values.weights !== undefined && values['model-directory'] !== undefined) throw Error('Choose --weights or --model-directory once.');
   if (values.stage !== undefined && (command !== 'split' || values['partition-index'] !== undefined)) throw Error('Use --stage with split, in place of --partition-index.');
   const stage = values.stage ?? values['partition-index'];
-  if (command === 'split' && (!name || !['0', '1'].includes(stage))) throw Error(details.split);
+  if (command === 'split' && (!name || !['0', '1', 'auto'].includes(stage))) throw Error(details.split);
   if (command === 'split' && model && !canSplit(model) && !values['model-config']) throw Error(`${model.name} supports whole-model serving only. Try reploid serve ${name}.`);
   const modes = { ask: ['--connect-only'], serve: ['--contribute', '--execution-mode', 'whole-model'], split: ['--contribute', '--execution-mode', 'partition'],
     connect: ['--connect-only'], share: ['--share-files'] };

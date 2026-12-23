@@ -159,6 +159,8 @@ describe('native command vocabulary', () => {
   it('reports catalog limits before starting contribution', () => {
     expect(() => nativeCommand(['split', '35b', '--stage', '1'])).toThrow('whole-model serving only');
     expect(() => nativeCommand(['split', '2b'])).toThrow('--stage');
+    expect(() => nativeCommand(['split', '27b', '--stage', 'any'])).toThrow('--stage');
+    expect(nativeCommand(['split', '27b', '--stage', 'auto']).args.slice(-2)).toEqual(['--partition-index', 'auto']);
     expect(() => nativeCommand(['connect', '--contribute'])).toThrow('selects its mode');
     expect(() => nativeCommand(['serve', 'typo'])).toThrow('reploid models');
     const listing = nativeCommand(['models']).text;
