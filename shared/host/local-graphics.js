@@ -8,8 +8,9 @@ const unknown = Object.freeze({ status: 'unknown', message: 'Graphics support co
 
 /** The largest single table this GPU binds, in bytes, or null when the adapter does not say. */
 function bindingLimit(adapter) {
-  const limits = [adapter.limits?.maxStorageBufferBindingSize, adapter.limits?.maxBufferSize].filter(Number.isFinite);
-  return limits.length ? Math.min(...limits) : null;
+  const { maxStorageBufferBindingSize: binding, maxBufferSize: buffer } = adapter.limits ?? {};
+  // A buffer size alone says nothing about the binding, which is often smaller.
+  return Number.isFinite(binding) ? Math.min(binding, Number.isFinite(buffer) ? buffer : binding) : null;
 }
 
 export const graphicsPending = graphics => !graphics || graphics.status === 'checking';

@@ -7,6 +7,7 @@ import { isDownloadableBaseModel } from '../../apps/poolday/ui/components/model-
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
+import { createLocalGraphicsCheck } from '../../shared/host/local-graphics.js';
 
 const ports = vi.hoisted(() => ({ acquire: vi.fn(), lock: vi.fn(), checkGpu: vi.fn() }));
 vi.mock('../../shared/host/model-acquisition.js', async original => {
@@ -153,6 +154,16 @@ it.each(['same tab', 'other tab', 'paused network', 'ready peer', 'storage write
   session.setAutomaticDownloads(true); await settle(open());
   expect(ports.acquire).toHaveBeenCalledOnce();
 });
+it.each([
+  ['both limits', { maxStorageBufferBindingSize: 200, maxBufferSize: 150 }, 150],
+  ['the binding limit alone', { maxStorageBufferBindingSize: 200 }, 200],
+  ['a buffer limit alone, which says nothing about the binding', { maxBufferSize: 150 }, null],
+  ['no limits', undefined, null],
+])('reads the largest table this GPU binds from %s', async (_name, limits, expected) => {
+  const graphics = createLocalGraphicsCheck(() => ({ gpu: true, checkGpu: async () => ({ limits }) }), () => {});
+  expect((await graphics.check()).maxBindingBytes).toBe(expected);
+});
+
 describe('the page’s own sharing connection', () => {
   const row = peerId => ({ peerId, model: id, modelIdentity: model.identity, readiness: 'ready', hasInference: true, availableSlots: 1,
     identityProtocol: 1, admissionProtocol: 2 });

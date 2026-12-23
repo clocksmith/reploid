@@ -73,7 +73,7 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
     const row = getState().models?.find(item => modelKey(item) === modelId), refused = refusedHere(row);
     if (refused) {
       // Another model is the person's choice to make: the list keeps those this computer can use.
-      download = { ...download, title: titleOf(row, mode), cached: false, size: refused, ready: false, retry: false, fit: '', info: null,
+      download = { ...download, title: titleOf(row, mode), cached: false, size: refused, ready: false, retry: false, fit: '', info: null, choose: true,
         models: downloadChoices((getState().models || []).filter(item => reviewable(item, mode))),
         confirm: confirmLabel(mode, sharingValues, false), explanation: downloadExplanation(mode, sharingValues, false) };
       notify();

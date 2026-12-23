@@ -92,6 +92,7 @@ describe('a model this GPU turns out to refuse', () => {
     const models = [{...base}, other], {dialog, session} = fixture(models, getModelDownload, {});
     session.checkLocalGraphics = vi.fn(() => new Promise(resolve => { answer = () => { models[0].localLoadError = refusal; resolve({status: 'available'}); }; }));
     dialog.open(base.id, null, mode);
+    expect(dialog.view().choose).toBe(false);
     return {dialog, session, answer: () => answer()};
   }
 
@@ -99,7 +100,7 @@ describe('a model this GPU turns out to refuse', () => {
     const {dialog, session, answer} = reviewing(async id => ({id, sizeBytes: 200}), mode);
     await vi.waitFor(() => expect(dialog.view().info).toMatchObject({sizeBytes: 200}));
     answer();
-    await vi.waitFor(() => expect(dialog.view()).toMatchObject({modelId: base.id, size: refusal, ready: false, retry: false}));
+    await vi.waitFor(() => expect(dialog.view()).toMatchObject({modelId: base.id, size: refusal, ready: false, retry: false, choose: true}));
     expect(dialog.view().models.map(choice => choice.title)).toEqual(['Other']);
     dialog.confirm();
     expect(session.downloadLocalModel).not.toHaveBeenCalled();
