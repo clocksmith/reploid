@@ -691,12 +691,17 @@ const WebRTCSwarm = {
       // Steady peers replace idle obsolete links after their dwell time. Never rotate an auxiliary channel,
       // an active negotiation, or a link handed to application work, even when this prevents a new dial.
       const now = Date.now();
-      for (const [id, peer] of _peers) {
-        if (_peers.size < meshLimits.neighborTarget || _roomPeers.has(id) || requestedDials.has(id)
-          || !isDirectPeer(peer) || peer.status !== 'connected' || peer.usedForWork || peer.keepUntil > now
-          || auxiliaryChannels.get(peer)?.size || peer.paths.size || peer.restart || peer.dataChannel.bufferedAmount) continue;
-        removePeer(id);
-      }
+      const idle = [..._peers].filter(([id, peer]) => !_roomPeers.has(id) && !requestedDials.has(id)
+        && isDirectPeer(peer) && peer.status === 'connected' && !peer.usedForWork && peer.keepUntil <= now
+        && !auxiliaryChannels.get(peer)?.size && !peer.paths.size && !peer.restart && !peer.dataChannel.bufferedAmount);
+      // The nearest direct ones stay while neighbor slots are left over once every sampled computer has one. They never
+      // displace a sampled computer, so being near cannot let anyone crowd out the links the directory chose.
+      const spoken = new Set([...slots(), ..._roomPeers]).size - idle.length;
+      const near = idle.filter(([, peer]) => peer.path === 'direct' && peer.latency)
+        .sort(([, left], [, right]) => left.latency.roundTripMs - right.latency.roundTripMs)
+        .slice(0, Math.max(0, meshLimits.maxConnections - meshLimits.onDemandReserve - spoken));
+      const kept = new Set(near.map(([id]) => id));
+      for (const [id] of idle) if (!kept.has(id) && _peers.size >= meshLimits.neighborTarget) removePeer(id);
       for (const id of _roomPeers) {
         if (_manualStop || _directRetries.get(id)?.timer) continue;
         // A local RTC preparation error belongs to the signaling retry lifecycle (including the issuer's deadline).

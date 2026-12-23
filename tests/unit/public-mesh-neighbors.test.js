@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
 import { publicNeighborSample } from '../../packages/reploid/src/transport/public-neighbors.js';
@@ -113,6 +113,58 @@ it('keeps redundant neighbors, rotates idle links, protects active work and repa
     await vi.waitFor(() => expect(f.offered()).toContain(alternate));
     expect(f.swarm.getStats().connectionSlots).toBeLessThanOrEqual(limits.maxConnections);
   } finally { f.swarm.disconnect(); }
+});
+
+describe('links the directory no longer lists', () => {
+  const relayStats = new Map([['t', { type: 'transport', selectedCandidatePairId: 'p' }],
+    ['p', { type: 'candidate-pair', localCandidateId: 'l', remoteCandidateId: 'r' }], ['l', { candidateType: 'relay' }], ['r', { candidateType: 'host' }]]);
+  const directStats = new Map([...relayStats, ['l', { candidateType: 'host' }]]);
+  /** Opens every link of a full sample; `links` maps an offered position to its path and delay (null never answers). */
+  async function meshOf(links) {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date', 'performance'] });
+    const members = ids(limits.neighborTarget), f = await fixture(members);
+    const connections = members.map((id, index) => {
+      f.peers[f.offered().indexOf(id)].getStats = async () => links[index]?.path === 'relayed' ? relayStats : directStats;
+      return f.open(id);
+    });
+    const pongs = Object.entries(links).filter(([, link]) => link.delay !== null).sort(([, a], [, b]) => a.delay - b.delay);
+    let at = 0;
+    for (const [index, { delay }] of pongs) {
+      await vi.advanceTimersByTimeAsync(delay - at); at = delay;
+      const ping = connections[index].channel.send.mock.calls.map(([data]) => JSON.parse(data)).find(frame => frame.type === 'ping');
+      const payload = { ts: ping.payload.ts, received: 1 };
+      connections[index].channel.onmessage({ data: JSON.stringify({ ...ping, type: 'pong', peerId: members[index], payload, payloadSize: JSON.stringify(payload).length }) });
+    }
+    await vi.advanceTimersByTimeAsync(limits.rotationMs);
+    const closed = () => members.map((_, index) => index).filter(index => connections[index].close.mock.calls.length);
+    return { ...f, members, closed };
+  }
+  const spare = limits.maxConnections - limits.onDemandReserve - limits.neighborTarget;
+
+  it('keeps only the nearest direct ones, up to the slots the sample leaves over', async () => {
+    const links = { 0: { path: 'relayed', delay: 1 }, 1: { path: 'direct', delay: null }, 2: { path: 'direct', delay: 90 } };
+    for (let index = 3; index < 3 + spare; index += 1) links[index] = { path: 'direct', delay: 10 + index };
+    const f = await meshOf(links), dropped = Object.keys(links).length;
+    try {
+      const next = [...f.members.slice(dropped), ...ids(200).slice(100, 100 + dropped)];
+      for (let refresh = 0; refresh < 3; refresh += 1) await f.receive({ type: 'neighbor-sample', peers: next });
+      expect(f.closed()).toEqual([0, 1, 2]);
+      expect(f.offered()).toEqual(expect.arrayContaining(next));
+      expect(f.swarm.getStats().totalPeers).toBe(limits.neighborTarget + spare);
+    } finally { f.swarm.disconnect(); }
+  });
+
+  it('gives a slot to every sampled computer before keeping a near one', async () => {
+    const f = await meshOf({ 0: { path: 'direct', delay: 1 }, 1: { path: 'direct', delay: 2 } });
+    try {
+      // Relay peers use the slots the near links would have had.
+      for (let index = 0; index < spare; index += 1) await f.receive({ type: 'peer-joined', peerId: 'relay-' + index, metadata: { transport: 'signaling-relay' } });
+      const next = [...f.members.slice(2), 'new-one', 'new-two'];
+      for (let refresh = 0; refresh < 2; refresh += 1) await f.receive({ type: 'neighbor-sample', peers: next });
+      expect(f.closed()).toEqual([0, 1]);
+      expect(f.offered()).toEqual(expect.arrayContaining(['new-one', 'new-two']));
+    } finally { f.swarm.disconnect(); }
+  });
 });
 
 it('connects a selected provider outside the sample and keeps independent deadlines on a shared dial', async () => {
