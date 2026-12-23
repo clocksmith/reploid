@@ -52,6 +52,10 @@ for every request.
   not agreed to run code. A code job names a repository, a commit and a check that the
   computer's owner approved, and never carries a command. Code from people the owner
   does not know waits for isolation qualified for it.
+- Seeing or operating a computer's screen, apps, files or input is its own permission,
+  never implied by joining a mesh, pairing, or offering any other kind of work. Only
+  that computer's owner can grant it, for a named scope and time, and can revoke it at once.
+  A model or agent cannot grant it, widen it or renew it.
 - Participation provides an otherwise unavailable capability, better results,
   greater reliability, or lower total resource cost. Each participant controls
   its contribution, disclosures, and adoption of changes, and can stop contributing.

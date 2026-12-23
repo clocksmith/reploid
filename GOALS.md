@@ -16,6 +16,13 @@ training, builds, and tests on real hardware.
   come from a check on that computer. Anything not checked is reported as unknown.
 - **The owner of each computer stays in control.** Every kind of work is its own permission, and work from
   strangers needs isolation from the owner's files and credentials.
+- **Operating another computer, by consent.** A person may let someone they choose, or an agent, see and
+  operate one of their computers for a stated task. Joining a mesh never shares a screen, files or input.
+  Each session needs that owner's informed consent and the operating system's own permissions, covers named
+  apps or windows for a limited time, shows and records no more than the task needs, keeps its log on the
+  owner's computer, asks a person before sensitive or irreversible steps, and stops the moment the owner says
+  so. What it finds is reported with its source, and anything missing is reported as missing. Goal added
+  2026-12-22.
 - **Every result is signed.** It says which computer ran what, on which hardware. A signature identifies who
   said so; it does not prove the work was done correctly.
 - **One interface**, mesh first, for people, command lines and agents.
@@ -30,6 +37,7 @@ Owner decision, 2026-12-21.
 | Tests on real hardware | **The current step.** One commit has passed the same four GPU tests on Windows, macOS and Linux, [with one signed report](docs/native-participant.md#what-has-run). A project's whole GPU suite has not passed on all three. Own computers and trusted code only | Later: needs isolation that does not exist yet |
 | Builds | After hardware tests | Later, with the same isolation |
 | Training | Not started as shared work | Not started |
+| Operating another computer | Not started | Not started; someone outside the mesh would need the same consent, each time |
 
 ## The hard bar for inference
 
