@@ -15,7 +15,7 @@ export type IntroductionRoute = (envelope: IntroductionEnvelope) => boolean | vo
 export interface IntroductionGrant { action: 'admit' | 'connect' | 'forward' | 'announce'; roomId: string;
   contact?: PeerContact; from?: PeerContact; to?: string }
 export interface DirectoryCapability {
-  modelIdentity: string; kind: 'whole-model' | 'model-stage' | 'model-files'; planId?: string | null;
+  modelIdentity: string; kind: 'whole-model' | 'model-stage' | 'model-files' | 'web-search'; planId?: string | null;
 }
 export interface DirectoryCandidate extends DirectoryCapability { peerId: string; participantId: string; ticket: string }
 export interface DirectoryCursor { bucket: number; after: string }

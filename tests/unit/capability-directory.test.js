@@ -17,6 +17,7 @@ async function network(ids, { bucket = null } = {}) {
     const transport = {
       getPeerAttempt: () => node.attempt,
       getPeerBinding: remote => node.links.has(remote) ? { local: node.certificate, remote: nodes.get(remote).certificate } : null,
+      getPeerStates: () => Object.entries(node.delays ?? {}).map(([remote, roundTripMs]) => ({ id: remote, roundTripMs })),
       getPeerId: () => id, getConnectedPeers: () => [...node.links].map(remote => ({ id: remote })),
       isPublicMesh: () => true, isDirectPeer: remote => node.links.has(remote), onMessage: (type, cb) => node.listeners.set(type, cb),
       sendToPeer(remote, type, data) {
@@ -76,6 +77,23 @@ it('replicates a signed model hint, negotiates through three surviving hops and 
     expect(await phone.controller.connectCapability(next.candidates[0])).toBe(false);
     expect(mesh.errors).toEqual([]);
     await gpu.controller.refreshCapabilities();
+    expect((await phone.controller.lookupCapabilities(selector)).candidates).toEqual([]);
+  } finally { mesh.close(); }
+});
+
+it.each([['near', 'far'], ['far', 'near']])('reaches a search contributor through the quicker of two equal routes (%s)', async (quick, slow) => {
+  const mesh = await network(['phone', 'near', 'far', 'searcher']);
+  try {
+    const phone = mesh.nodes.get('phone'), searcher = mesh.nodes.get('searcher');
+    phone.delays = { [quick]: 12, [slow]: 180 };
+    for (const relay of ['near', 'far']) { await mesh.link('phone', relay); await mesh.link(relay, 'searcher'); }
+    const search = { kind: 'web-search', modelIdentity: 'sha256:' + 'c'.repeat(64) };
+    searcher.capabilities.push(search);
+    await searcher.controller.refreshCapabilities();
+    const { candidates } = await phone.controller.lookupCapabilities(search);
+    expect(candidates).toMatchObject([{ peerId: 'searcher', ...search }]);
+    expect(await phone.controller.connectCapability(candidates[0])).toBe(true);
+    expect(mesh.frames.find(row => row.data?.body?.type === 'signal').data.body.path).toEqual(['phone', quick, 'searcher']);
     expect((await phone.controller.lookupCapabilities(selector)).candidates).toEqual([]);
   } finally { mesh.close(); }
 });

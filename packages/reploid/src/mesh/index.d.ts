@@ -56,4 +56,6 @@ export const WEB_ACCESS_POLICY: Readonly<{
   pollMs: number; timeoutMs: number; maxPending: number; maxInbound: number; maxPeers: number; maxMessageBytes: number;
   maxQueryCharacters: number; maxResults: number; maxSourceCharacters: number; maxSeen: number; resultTtlMs: number;
   services: Readonly<Record<string, string>>;
+  /** The `modelIdentity` under which each service's contributors are listed in the capability directory. */
+  directoryIdentities: Readonly<Record<string, string>>;
 }>;

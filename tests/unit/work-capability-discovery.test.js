@@ -1,4 +1,6 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { createHash } from 'node:crypto';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import webAccess from '../../packages/reploid/src/mesh/web-access-policy.json' with { type: 'json' };
 import { localCapabilitySelectors, createWorkCapabilityDiscovery } from '../../shared/host/work-capability-discovery.js';
 
 const model = { id: 'pinned', identity: 'sha256:' + 'b'.repeat(64) };
@@ -91,4 +93,57 @@ it('keeps the requested adapter local and tries the next computer when the first
   expect(await host.discover(model.identity, { adapterIdentities })).toBe(true);
   expect(directory.lookupCapabilities.mock.calls[0][0]).toEqual(selector);
   expect(directory.connectCapability.mock.calls.map(([row]) => row.peerId)).toEqual(['base', 'adapted']);
+});
+
+it('advertises a search service only under its own identifier', () => {
+  expect(localCapabilitySelectors([model], { searchService: 'bing' })).toEqual([{ kind: 'web-search', modelIdentity: webAccess.directoryIdentities.bing }]);
+  expect(localCapabilitySelectors([model], { searchService: 'unlisted' })).toEqual([]);
+  // Each identifier is the digest of the service and version an offer names, so a new version gets a new one.
+  expect(webAccess.directoryIdentities).toEqual(Object.fromEntries(Object.entries(webAccess.services).map(([service, version]) =>
+    [service, 'sha256:' + createHash('sha256').update(JSON.stringify({ service, version })).digest('hex')])));
+});
+
+describe('background lookups', () => {
+  const row = name => ({ id: name, identity: 'sha256:' + createHash('sha256').update(name).digest('hex') });
+  const catalog = ['small', 'medium', 'star-f16', 'large', 'wanted'].map(row);
+  const nameOf = request => request.kind === 'web-search' ? 'search:' + Object.entries(webAccess.directoryIdentities).find(([, id]) => id === request.modelIdentity)[0]
+    : catalog.find(item => item.identity === request.modelIdentity).id;
+  function background(options = {}) {
+    vi.useFakeTimers(); vi.spyOn(Math, 'random').mockReturnValue(0);
+    const looked = [], directory = { connectCapability: vi.fn(async () => true),
+      lookupCapabilities: vi.fn(async request => { looked.push(nameOf(request)); return { candidates: options.found?.(request) ?? [], nextCursor: null }; }) };
+    const host = createWorkCapabilityDiscovery({ catalog, directory, hasPeers: () => true, blocked: () => false, available: () => false, featured: ['star'], ...options });
+    owners.push(host);
+    return { host, looked, directory, ticks: async count => { for (let i = 0; i < count; i++) await vi.advanceTimersByTimeAsync(i || looked.length ? 5000 : 1000); } };
+  }
+  afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
+
+  it('gives every other lookup to requested and featured models and still reaches the whole catalog', async () => {
+    const f = background();
+    expect(await f.host.discover(catalog[4].identity)).toBe(false);
+    f.looked.length = 0;
+    await f.ticks(11);
+    const wanted = f.looked.filter((_, index) => index % 2 === 0);
+    expect(new Set(wanted)).toEqual(new Set(['wanted', 'star-f16']));
+    expect(new Set(f.looked.filter((_, index) => index % 2))).toEqual(new Set(catalog.map(item => item.id)));
+  });
+
+  it('skips models that already have a provider', async () => {
+    const f = background({ available: item => item.id !== 'large' });
+    await f.ticks(4);
+    expect(new Set(f.looked)).toEqual(new Set(['large']));
+  });
+
+  it('connects a search contributor only while none is connected', async () => {
+    let connected = false;
+    const f = background({ needsSearch: () => !connected, available: () => true,
+      found: request => request.kind === 'web-search' && request.modelIdentity === webAccess.directoryIdentities.bing
+        ? [{ ...request, peerId: 'searcher', participantId: 'searcher' }] : [] });
+    await f.ticks(2);
+    expect(f.looked).toEqual(['search:google-browser', 'search:bing']);
+    expect(f.directory.connectCapability).toHaveBeenCalledOnce();
+    connected = true; f.looked.length = 0;
+    await vi.advanceTimersByTimeAsync(30000);
+    expect(f.looked).toEqual([]);
+  });
 });

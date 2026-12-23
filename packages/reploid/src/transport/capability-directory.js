@@ -24,6 +24,7 @@ export function createCapabilityDirectory({ transport, identity, roomId, policy,
   const blocked = id => !!id && options.isBlocked?.(id) === true;
   const active = () => lifetime.signal.throwIfAborted();
   const binding = remote => transport.getPeerBinding?.(remote);
+  const delay = remote => transport.getPeerStates?.().find(peer => peer.id === remote)?.roundTripMs ?? Infinity;
   const directIds = () => transport.getConnectedPeers().map(peer => peer.id).filter(id =>
     directoryNodeId(id) && direct(id) && !blocked(id) && contactFor(id)?.body.expiresAt > now() && !blocked(contactFor(id).body.participantId));
   const admitContact = async contact => {
@@ -237,7 +238,8 @@ export function createCapabilityDirectory({ transport, identity, roomId, policy,
             const path = joinRoutes(route, entry.path);
             if (!validPath(path, limits.maxLookupHops * 2) || !direct(path[1]) || path.some(id => blocked(id))) continue;
             const key = providerId(body), previous = rows.get(key);
-            if (!previous || previous.path.length > path.length) rows.set(key, { lease, path });
+            // The shortest route wins, then the one whose first computer answers soonest.
+            if (!previous || previous.path.length > path.length || previous.path.length === path.length && delay(path[1]) < delay(previous.path[1])) rows.set(key, { lease, path });
           } catch { /* A corrupt hint grants no route and does not suppress other suppliers. */ }
         }
       }

@@ -156,7 +156,8 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, open
     if (closed || paused) return [];
     return localCapabilitySelectors(LOCAL_DOPPLER_MODELS, { supplierModel: model,
       ready: !stopping && computeEnabled && sharing && contributor === execution && execution?.getState().ready === true,
-      stage: !model && !stopping && computeEnabled && partitionMesh?.getState?.(), files: !model && filesEnabled && modelFiles?.getState?.() });
+      stage: !model && !stopping && computeEnabled && partitionMesh?.getState?.(), files: !model && filesEnabled && modelFiles?.getState?.(),
+      searchService: !model && webWorker && (webWorker.isAvailable?.() ?? true) ? webWorker.service : null });
   }
   function refreshCapabilities(transport) {
     const publication = transport && capabilityPublications.get(transport);
@@ -479,6 +480,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, open
         if (capabilityPublications.has(consumerTransport) && directory?.lookupCapabilities) {
           discovery = createWorkCapabilityDiscovery({ catalog: LOCAL_DOPPLER_MODELS, directory, blocked,
             hasPeers: () => consumerTransport.getConnectedPeers().length > 0,
+            featured: profile.featuredChatModelFamilies, needsSearch: () => !!webNetwork && !webWorker && !webNetwork.getOffers().length,
             available: (model, peerId, selection) => active.hasAvailableProvider(model.id, {
               ...selection, modelIdentity: model.identity, peerId, includeBusy: false
             }) });

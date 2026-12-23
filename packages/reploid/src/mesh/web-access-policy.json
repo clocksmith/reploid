@@ -13,5 +13,9 @@
   "services": {
     "google-browser": "1",
     "bing": "1"
+  },
+  "directoryIdentities": {
+    "google-browser": "sha256:ad28c8c7c53a35e199a3616561514884289092965526a3816e85569aa7064902",
+    "bing": "sha256:2cf76dd5d7e0fa7ab452e00e3d4e298c74634a0af37873cc5b860db7979a215d"
   }
 }

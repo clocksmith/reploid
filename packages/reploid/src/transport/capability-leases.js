@@ -6,8 +6,10 @@ import { signIntroductionBody, verifyIntroductionSignature, verifyContact } from
 export function requireDirectory(condition, message) {
   if (!condition) throw new Error(message);
 }
+// A 'web-search' capability names its service and version by digest in `modelIdentity` (web-access-policy.json
+// `directoryIdentities`), so one record shape serves both. A version that does not know the kind stores and returns nothing.
 export function capabilitySelector(input) {
-  requireDirectory(isDigest(input?.modelIdentity) && ['whole-model', 'model-stage', 'model-files'].includes(input.kind)
+  requireDirectory(isDigest(input?.modelIdentity) && ['whole-model', 'model-stage', 'model-files', 'web-search'].includes(input.kind)
     && (input.planId == null || isDigest(input.planId)), 'Invalid directory capability selector');
   return { modelIdentity: input.modelIdentity, kind: input.kind, planId: input.planId ?? null };
 }

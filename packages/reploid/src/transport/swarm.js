@@ -1668,7 +1668,7 @@ const WebRTCSwarm = {
       getPeerBinding,
       getPeerAttempt: id => _peers.get(id)?.attemptId || null,
       getPeerId: () => _peerId,
-      _getPeerId: () => _peerId, getConnectedPeers, onMessage, sendToPeer,
+      _getPeerId: () => _peerId, getConnectedPeers, getPeerStates, onMessage, sendToPeer,
       async connectIntroducedPeer(remote, exchange) {
         if (!canConnectPeer(remote)) throw new Error('Public connection limit reached');
         await connectToPeer(remote, exchange);
