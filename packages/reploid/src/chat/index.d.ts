@@ -103,6 +103,8 @@ export interface ChatResult extends ChatEnvelope {
   content: string; usage?:PartitionTokenUsage; execution?: Record<string, unknown>;
   /** Calls read from a model turn that offered tools; ignored on any other turn. */
   toolCalls?: import('../agent/engine-contracts.js').ToolCall[];
+  /** A tool turn that tried to call a tool in a form the transport could not read. */
+  unusableToolCall?: boolean;
 }
 export type ChatActivityEvent = { kind: 'queued' | 'loading' | 'executing' | 'reconnecting' | 'preparing' | 'thinking' | 'writing' | 'completed' | 'failed' | 'cancelled' | 'interrupted'; elapsedMs: number };
 export interface ChatAttempt {

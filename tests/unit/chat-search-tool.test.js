@@ -425,4 +425,27 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     expect(modified.log.filter(entry => entry.startsWith('search'))).toEqual([`search:${QUESTION}`]);
     expect(JSON.stringify(modified.log)).not.toContain('unapproved different search');
   });
+
+  // Inkling 2 Mini wrote the first of these on 2026-12-23; the page discarded it and reported a blank answer as a failure.
+  it.each([['misnamed arguments', '{"name":"web_search","args":{"arguments":{"query":"tower date"}}}\n</tool_call>'],
+    ['a call cut short', '{"name": "web_search", "arguments": {"query": "tow']])(
+    'searches with the person\'s message when an automatic call has %s', async (_name, call) => {
+      const say = messages => messages[0].content.includes('<tools>') ? `<tool_call>\n${call}` : ANSWER;
+      const f = open({ say });
+      const thread = f.session.createThread({ model, privacy: openPolicy });
+      const allowed = await f.session.searchPermissionRequest({ model });
+      expect(await f.session.send(thread, QUESTION, [], { search: { ...allowed, mode: 'auto' } })).toMatchObject({ status: 'completed',
+        toolCall: { origin: 'request', proposedQuery: null, query: QUESTION, status: 'completed' }, retrieval: { outcome: 'retrieved', query: QUESTION } });
+      expect(f.log.filter(entry => entry.startsWith('search'))).toEqual([`search:${QUESTION}`]);
+      expect(f.session.getState().activeThread.messages.at(-1)).toMatchObject({ content: ANSWER, status: 'completed' });
+    });
+
+  it('still answers without searching when the model writes an ordinary answer to an automatic request', async () => {
+    const f = open({ say: () => 'Hello.' });
+    const thread = f.session.createThread({ model, privacy: openPolicy });
+    const allowed = await f.session.searchPermissionRequest({ model });
+    expect(await f.session.send(thread, 'Say hello', [], { search: { ...allowed, mode: 'auto' } })).toMatchObject({ status: 'completed' });
+    expect(f.log.filter(entry => entry.startsWith('search'))).toEqual([]);
+    expect(f.session.getState().activeThread.messages.at(-1)).toMatchObject({ content: 'Hello.', status: 'completed' });
+  });
 });

@@ -27,7 +27,8 @@ const instruction = choice => `${typeof choice === 'object' ? `Call ${choice.nam
  * A request that offers tools or carries tool messages, rendered for a text-only route, or null for an ordinary
  * request. `request` is what the execution port receives: plain `{ role, content }` messages and no tool fields.
  * `read(content)` returns what the workspace reads from that turn's output: the calls of a turn that offered tools,
- * and nothing for an answer turn, whose text stays exactly as streamed.
+ * and nothing for an answer turn, whose text stays exactly as streamed. `unusableToolCall` says the turn tried to
+ * call a tool but wrote the call in a form that cannot be read.
  */
 export function renderToolTurn(request) {
   const tools = request.tools ?? [], choice = request.toolChoice ?? 'none';
@@ -42,6 +43,7 @@ export function renderToolTurn(request) {
     read(content) {
       if (!offered) return {};
       const parsed = parseToolCallOutput(content, settings);
-      return { content: parsed.text, toolCalls: parsed.toolCalls.map(call => ({ name: call.name, args: call.arguments })) };
+      return { content: parsed.text, toolCalls: parsed.toolCalls.map(call => ({ name: call.name, args: call.arguments })),
+        ...(!parsed.toolCalls.length && (parsed.error !== null || !parsed.complete) ? { unusableToolCall: true } : {}) };
     } };
 }

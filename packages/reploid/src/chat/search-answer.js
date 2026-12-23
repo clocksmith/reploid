@@ -39,7 +39,7 @@ export const pendingToolCall = (query, transport, mode = 'required') => ({ schem
 export async function answerWithSearch({ attempt, input, sourced, transport, signal, dispatch, authorize, search, save, refusalOf, provider, now, reuseSources = false, sourceCallId = null }) {
   const call = attempt.toolCall, pinned = attempt.retrieval.query, callId = sourceCallId ?? `${attempt.id}.search`;
   const automatic = call.choice === 'auto';
-  let refusal = null, answer = null;
+  let refusal = null, answer = null, triedToCall = false;
   const searchTool = createWebSearchTool({
     authorize: reuseSources ? () => false : async query => {
       signal.throwIfAborted();
@@ -98,6 +98,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     const refused = refusalOf(result.execution ?? attempt.execution);
     assert(!refused, refused);
     if (asking) {
+      triedToCall = result.unusableToolCall === true;
       call.execution = { placement: result.execution?.placement ?? null, peerId: result.execution?.peerId ?? null };
     } else {
       const nextPlacement = result.execution?.placement ?? null, nextPeerId = result.execution?.peerId ?? null;
@@ -114,8 +115,10 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     let proposed = null;
     try { proposed = asked ? webSearchQuery(asked.args) : null; } catch { /* An unusable call is no call. */ }
     if (proposed === null) {
-      if (automatic) return [];
-      // The person's explicit Search request stands when the model's turn carries no usable call; record actual origin.
+      // An automatic search always sends the person's message, so a model that asked for it in a malformed call has
+      // still asked. Without this its turn has no text either, and the answer would be blank.
+      if (automatic && !triedToCall) return [];
+      // The person's own request stands when the model's turn carries no usable call; record actual origin.
       call.origin = 'request';
       call.proposedQuery = null;
       return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }];
