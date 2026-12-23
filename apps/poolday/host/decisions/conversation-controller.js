@@ -1293,6 +1293,7 @@ export function createConversationController(session, {
     pickerChoice = pickerLocation === 'local' ? 'device' : alternative || key === 'device' ? 'contributors' : key;
     stagedDestination = null;
     sheet = { open: true, title: WEB_SETTINGS.answerChoice.label, detailsOpen: false };
+    readGraphics();
     requestFocus('sheet');
   };
   const openDestination = ({ forSend = false } = {}) => {
@@ -1483,7 +1484,11 @@ export function createConversationController(session, {
   const downloads = createDownloadDialog({ session, getState: () => sessionState, notify, requestFocus, act,
     sheetOpen: () => sheet.open, disposed: () => disposed });
 
-  const unsubscribe = session.subscribe(state => { sessionState = state; notify(); });
+  // What this computer can run depends on its GPU's limits, so they are read once someone looks at answering here.
+  function readGraphics() {
+    if (!sessionState.localGraphics) queueMicrotask(() => { if (!disposed) session.checkLocalGraphics?.()?.catch?.(() => {}); });
+  }
+  const unsubscribe = session.subscribe(state => { sessionState = state; if (executionLocation === 'local') readGraphics(); notify(); });
   // The host's intents change on their own (expiry); the page re-reads after the change that caused it returns.
   const unsubscribeIntents = intents.subscribe(() => queueMicrotask(notify));
   const unsubscribeSearch = search && session.searchPermissionRequest ? search.subscribe(() => notify()) : () => {};

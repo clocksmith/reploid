@@ -23,7 +23,7 @@ import { WEB_SETTINGS } from '../config/web-settings.js';
 import { automaticDownloadAvailable, automaticDownloadModel, automaticDownloadsChanged, automaticDownloadsEnabled,
   reserveAutomaticDownload, setAutomaticDownloadsEnabled } from './decisions/automatic-model.js';
 import { createRemoteAccessPreference } from './chat-remote-permission.js';
-import { compatibleAdapters, projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
+import { compatibleAdapters, ownPeers, projectChatCatalog, projectChatPlacements, selectAvailableChatModel, servesPublicAnswers } from './chat-view.js';
 import { createChatDrafts } from './chat-drafts.js';
 import { createChatContext } from './chat-context.js';
 import { calibrationOf, catalogContextLimit, projectContextBudget } from './decisions/context-budget.js';
@@ -57,6 +57,7 @@ const copy = value => structuredClone(value);
 const withoutFileLists = state => (state?.offers ? { ...state,
   offers: state.offers.map(offer => (offer.scope?.files ? { ...offer, scope: { ...offer.scope, files: [] } } : offer)) } : state);
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
+const otherPeers = network => { const isOwn = ownPeers(network); return (network?.consumer?.peers || []).filter(peer => !isOwn(peer)); };
 
 const STORAGE_KEY = 'reploid.chat-workspace:v1';
 /** The stable local owner of this browser profile's conversations. Ordinary and
@@ -561,7 +562,7 @@ export function createChatSession({
   };
 
   const getCatalogModels = (network = swarm?.getState?.()) => copy((externalInference ? servedCatalog() : projectChatCatalog({
-    models: [...models, ...peerModels], peers: network?.consumer?.peers || [], connections: network?.connections ?? network?.consumer?.connections,
+    models: [...models, ...peerModels], peers: otherPeers(network), connections: network?.connections ?? network?.consumer?.connections,
     releasedPartitionModels: (partitions?.getModels() || []).filter(model => availablePartitionRoute(model))
   })).map(model => {
     model = { ...model, networkAvailability: model.availability };

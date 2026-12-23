@@ -1,8 +1,10 @@
 import { modelKey, preparingStatus, servingStatus, sharedModelChoice, storedHere, usableStatus } from '../../host/decisions/model-state.js';
 
 // The browser downloader resolves weights against baseUrl. Pinned metadata alone cannot supply them.
+/** Why this GPU cannot run a model that is not stored here, or ''. A stored one keeps its own start error. */
+export const refusedHere = model => !model?.localStored && model?.localLoadError || '';
 /** A download this computer can use: the model has an origin and this GPU was not found to refuse it. */
-export const hasBrowserModelOrigin = model => !!model?.source?.baseUrl && !(model.localLoadError && !model.localStored);
+export const hasBrowserModelOrigin = model => !!model?.source?.baseUrl && !refusedHere(model);
 export const isDownloadableBaseModel = model => hasBrowserModelOrigin(model) && !model.partition && !model.adapters?.length;
 /** Retain a saved choice's identity without retaining old capacity observations. */
 export const unavailableModelChoice = model => ({ ...model, availability: 'unavailable', networkAvailability: 'unavailable',

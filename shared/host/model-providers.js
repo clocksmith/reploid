@@ -56,6 +56,13 @@ export function projectProviderEligibility({ model, peers, connections, now = Da
   return (peers || []).map(peer => ({ peerId: peer.peerId, ...providerExclusion(peer, model, open, !!connections, now) }));
 }
 
+/** Whether a reported peer is this page itself. A page shares through a second connection of its own, which the network
+ * reports like any other peer; it is never another computer that could answer or read a prompt. */
+export function ownPeers(network) {
+  const own = new Set([...(network?.localConnectionIds || []), network?.consumer?.peerId, network?.supplier?.peerId].filter(Boolean));
+  return peer => own.has(peer.peerId) || peer.identityVerified === true && (own.has(peer.participantId) || own.has(peer.computerId));
+}
+
 /** The computers a request could be sent to now, by the data-channel test admission uses: an open channel, and for a
  * computer that advertises, one opened by the connection attempt its advertisement names. */
 export function reachablePeerIds({ peers, connections }) {

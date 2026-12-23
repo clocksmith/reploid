@@ -5,7 +5,7 @@
  * requests). The button and explanation name what confirming does: answering requests (compute), sharing model
  * files only (storage), or neither. Storage alone never starts compute.
  */
-import { hasBrowserModelOrigin, modelFamilies, modelVariants } from '../../ui/components/model-select.js';
+import { hasBrowserModelOrigin, modelFamilies, modelVariants, refusedHere } from '../../ui/components/model-select.js';
 import { sharingOptionChoices } from '../../ui/pool-home/choice-availability.js';
 import { localFitText } from '../../ui/pool-home/conversation-model-picker.js';
 import { formatByteSize } from '../../../../shared/host/byte-size.js';
@@ -70,7 +70,16 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
     if (!download) return;
     downloadRequest?.abort(); const request = downloadRequest = new AbortController();
     const { modelId, mode, sharingValues } = download;
-    const model = getState().models?.find(row => modelKey(row) === modelId && reviewable(row, mode));
+    const row = getState().models?.find(item => modelKey(item) === modelId), refused = refusedHere(row);
+    if (refused) {
+      // Another model is the person's choice to make: the list keeps those this computer can use.
+      download = { ...download, title: titleOf(row, mode), cached: false, size: refused, ready: false, retry: false, fit: '', info: null,
+        models: downloadChoices((getState().models || []).filter(item => reviewable(item, mode))),
+        confirm: confirmLabel(mode, sharingValues, false), explanation: downloadExplanation(mode, sharingValues, false) };
+      notify();
+      return;
+    }
+    const model = reviewable(row, mode) ? row : undefined;
     const cached = !!model && (model.localCached === true || model.localStored === true || mode === 'contribute' && model.localReady === true);
     download = { ...download, title: titleOf(model, mode), cached, size: cached ? 'Downloaded' : 'Checking download size…',
       ready: cached && (mode === 'contribute' || !model.localLoadError), retry: false, fit: model?.localLoadError || '', info: cached ? {cached: true, downloadKey: modelDownloadKey(model)} : null,
@@ -103,6 +112,13 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
       if (!request.signal.aborted && !disposed() && download) { download = { ...download, size: cause.message, retry: true }; notify(); }
     }
   };
+  /** The GPU's limits are known only after its check. A model it turns out to refuse is reviewed again, so the dialog says why. */
+  const checkGraphics = async () => {
+    await session.checkLocalGraphics?.();
+    if (!download || disposed()) return;
+    const refused = refusedHere(getState().models?.find(row => modelKey(row) === download.modelId));
+    if (refused && download.size !== refused) await check();
+  };
   return {
     /** The dialog's record for the snapshot, or null when closed. */
     view,
@@ -121,9 +137,9 @@ export function createDownloadDialog({ session, getState, notify, requestFocus, 
         sharing: sharingOptionChoices({ canShareCompute: !!session.setComputeContribution, canShareFiles: !!session.setCachedFileContribution, compute, files: filesShared })
           .map(option => ({ value: option.value, title: option.title, status: option.status, disabled: !!option.disabled })),
         sharingValues };
-      if (reviewingCompute()) void session.checkLocalGraphics?.();
       requestFocus('download');
       void check();
+      checkGraphics().catch(() => {});
     },
     check,
     close() { downloadRequest?.abort(); download = null; downloadReview = null; requestFocus(sheetOpen() ? 'sheet' : 'composer'); notify(); },

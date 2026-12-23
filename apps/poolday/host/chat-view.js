@@ -1,7 +1,7 @@
 // Projections import only the pure provider projection (no runtime owner); this syntax check does not verify an artifact.
 import { SERVING_STATUSES, USABLE_STATUSES } from '../../../shared/host/model-providers.js';
 /** Which computers can serve a model is decided for a browser tab and a Node server alike (shared/host/model-providers.js). */
-export { SERVING_STATUSES, USABLE_STATUSES, compatibleAdapters, projectProviderEligibility, reachablePeerIds, projectChatCatalog } from '../../../shared/host/model-providers.js';
+export { SERVING_STATUSES, USABLE_STATUSES, compatibleAdapters, ownPeers, projectProviderEligibility, reachablePeerIds, projectChatCatalog } from '../../../shared/host/model-providers.js';
 // The model checks the session's projections read. This file imports no runtime owner (scripts/verify-layers.js); every
 // other reader takes them from decisions/model-state.js, which re-exports them.
 /**

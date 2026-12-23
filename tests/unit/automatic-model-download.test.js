@@ -5,6 +5,7 @@ import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { WEB_SETTINGS } from '../../apps/poolday/config/web-settings.js';
 import { isDownloadableBaseModel } from '../../apps/poolday/ui/components/model-select.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { openConversation } from '../fixtures/conversation-view.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 
 const ports = vi.hoisted(() => ({ acquire: vi.fn(), lock: vi.fn(), checkGpu: vi.fn() }));
@@ -152,6 +153,30 @@ it.each(['same tab', 'other tab', 'paused network', 'ready peer', 'storage write
   session.setAutomaticDownloads(true); await settle(open());
   expect(ports.acquire).toHaveBeenCalledOnce();
 });
+describe('the page’s own sharing connection', () => {
+  const row = peerId => ({ peerId, model: id, modelIdentity: model.identity, readiness: 'ready', hasInference: true, availableSlots: 1,
+    identityProtocol: 1, admissionProtocol: 2 });
+  const connected = (peer, own) => { state = { introductionState: 'connected', discoveryScope: 'public', consumer: { peerId: 'page', peers: [peer] },
+    connections: [{ id: peer.peerId, phase: 'connected', channelState: 'open' }], ...own }; };
+  const seen = session => { const [{ networkAvailability, reachableProviderIds }] = session.getState().models; return [networkAvailability, reachableProviderIds]; };
+
+  it.each([
+    ['its transport connection', () => connected(row('sharing-link'), { localConnectionIds: ['page-link', 'sharing-link'] })],
+    ['its participant', () => connected(row('sharing'), { supplier: { peerId: 'sharing', peers: [] } })],
+    ['a verified identity of its own', () => connected({ ...row('other-link'), identityVerified: true, participantId: 'sharing' }, { supplier: { peerId: 'sharing', peers: [] } })],
+  ])('is no computer that could answer or read a prompt (%s)', (_name, arrange) => {
+    arrange();
+    expect(seen(open())).toEqual(['unavailable', []]);
+  });
+
+  it('leaves another computer that serves the same model as it was, also one that only claims this page’s identity', () => {
+    connected(row('other'), { localConnectionIds: ['page-link', 'sharing-link'], supplier: { peerId: 'sharing', peers: [] } });
+    expect(seen(open())).toEqual(['ready', ['other']]);
+    connected({ ...row('claims'), participantId: 'sharing' }, { supplier: { peerId: 'sharing', peers: [] } });
+    expect(seen(open())).toEqual(['ready', ['claims']]);
+  });
+});
+
 describe('a preferred model with a table some GPUs cannot bind', () => {
   // The catalog's own pair: the text model first, today's 0.8B for the GPUs that refuse it.
   const preferred = 'qwen-3-5-0-8b-text-q4k-af32', needed = 143032320, MiB = 1048576;
@@ -213,6 +238,24 @@ describe('a preferred model with a table some GPUs cannot bind', () => {
     // The network can still answer with it.
     expect(current.models[0].networkAvailability).toBe('unavailable');
     expect(started()).toEqual([]);
+  });
+
+  it.each([
+    ['is already on this computer', { executionLocation: 'local' }, () => {}],
+    ['opens where to answer', {}, view => view.controller.openSheet()],
+  ])('offers what this GPU runs when the page %s, with automatic downloads off', async (_reason, viewState, act) => {
+    ports.checkGpu.mockResolvedValue(gpu(128 * MiB));
+    storage.setItem(auto, 'off');
+    const session = open({ models: await pair(id) }), view = openConversation(session, { storage: null, viewState });
+    try {
+      await settle(session);
+      act(view);
+      await vi.waitFor(() => expect(session.getState().localGraphics?.status).toBe('available'));
+      expect(shown(session)).toEqual([[preferred, refusal], [id, null]]);
+      expect(session.getState().defaultModel.id).toBe(id);
+      if (viewState.executionLocation) expect(view.composer().chip.selectionId).toBe(id);
+      expect(started()).toEqual([]);
+    } finally { view.dispose(); }
   });
 
   it('refuses a download the person started before any file is stored', async () => {

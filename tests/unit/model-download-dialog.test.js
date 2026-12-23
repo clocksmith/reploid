@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDownloadDialog } from '../../apps/poolday/host/decisions/download-dialog.js';
 
 const base = { id: 'base', identity: 'base-hash', name: 'Base', source: {baseUrl: '/models/'} };
@@ -81,4 +81,40 @@ it.each([true, false])('keeps saved model-file sharing %s when approving a chat 
   dialog.confirm();
   await vi.waitFor(() => expect(session.downloadLocalModel).toHaveBeenCalledOnce());
   expect(session.setCachedFileContribution).not.toHaveBeenCalled();
+});
+
+describe('a model this GPU turns out to refuse', () => {
+  const refusal = 'Base exceeds this computer’s GPU limit. Choose another model or computer.';
+  const other = {...base, id: 'other', identity: 'other-hash', name: 'Other'};
+  /** `answer()` ends the GPU check, which marks the first model as the session does. */
+  function reviewing(getModelDownload, mode) {
+    let answer;
+    const models = [{...base}, other], {dialog, session} = fixture(models, getModelDownload, {});
+    session.checkLocalGraphics = vi.fn(() => new Promise(resolve => { answer = () => { models[0].localLoadError = refusal; resolve({status: 'available'}); }; }));
+    dialog.open(base.id, null, mode);
+    return {dialog, session, answer: () => answer()};
+  }
+
+  it.each(['local', 'contribute'])('says why and stops a review that was ready (%s)', async mode => {
+    const {dialog, session, answer} = reviewing(async id => ({id, sizeBytes: 200}), mode);
+    await vi.waitFor(() => expect(dialog.view().info).toMatchObject({sizeBytes: 200}));
+    answer();
+    await vi.waitFor(() => expect(dialog.view()).toMatchObject({modelId: base.id, size: refusal, ready: false, retry: false}));
+    expect(dialog.view().models.map(choice => choice.title)).toEqual(['Other']);
+    dialog.confirm();
+    expect(session.downloadLocalModel).not.toHaveBeenCalled();
+    expect(session.setSharing).not.toHaveBeenCalled();
+    dialog.selectModel(other.id);
+    await vi.waitFor(() => expect(dialog.view()).toMatchObject({modelId: other.id, info: {sizeBytes: 200}}));
+  });
+
+  it('ignores the size that arrives after the refusal', async () => {
+    let quote;
+    const {dialog, answer} = reviewing(() => new Promise(resolve => { quote = resolve; }), 'local');
+    answer();
+    await vi.waitFor(() => expect(dialog.view().size).toBe(refusal));
+    quote({id: base.id, sizeBytes: 200});
+    await Promise.resolve(); await Promise.resolve();
+    expect(dialog.view()).toMatchObject({size: refusal, ready: false});
+  });
 });

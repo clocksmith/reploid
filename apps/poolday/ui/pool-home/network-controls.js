@@ -1,5 +1,6 @@
 import { isDigest } from '../../../../packages/reploid/src/contracts/computer-records.js';
 import { modelReleaseMismatch } from '../../../../shared/config/model-release.js';
+import { ownPeers } from '../../../../shared/host/model-providers.js';
 import { preparationStatus } from './model-preparation.js';
 import { publicPreparationProgress } from '../../../../packages/reploid/src/mesh/index.js';
 
@@ -19,7 +20,7 @@ function reportedContribution(peer) {
 
 export function projectNetworkPeers(state) {
   const network = state.network || {};
-  const own = new Set([...(network.localConnectionIds || []), network.consumer?.peerId, network.supplier?.peerId].filter(Boolean));
+  const isOwn = ownPeers(network);
   const privateRoom = network.discoveryScope === 'private';
   const peers = new Map(), connections = new Map();
   const connectionLabels = {
@@ -34,11 +35,11 @@ export function projectNetworkPeers(state) {
     connected: ['Connected', 'Waiting for this computer to report its model status.']
   };
   for (const snapshot of [network, network.consumer, network.supplier]) for (const peer of snapshot?.connections || []) {
-    if (own.has(peer.id)) continue;
+    if (isOwn({ peerId: peer.id })) continue;
     if (connections.get(peer.id)?.phase === 'connected') continue;
     connections.set(peer.id, peer);
   }
-  if (network.connectionFailure?.peerId && !own.has(network.connectionFailure.peerId) && !connections.has(network.connectionFailure.peerId)) {
+  if (network.connectionFailure?.peerId && !isOwn({ peerId: network.connectionFailure.peerId }) && !connections.has(network.connectionFailure.peerId)) {
     connections.set(network.connectionFailure.peerId, { id: network.connectionFailure.peerId, phase: 'failed' });
   }
   for (const peer of connections.values()) {
@@ -53,7 +54,7 @@ export function projectNetworkPeers(state) {
     advertisements.set(peer.transportId, { peerId: peer.transportId });
   }
   for (const peer of advertisements.values()) {
-    if (own.has(peer.peerId) || (peer.identityVerified === true && (own.has(peer.participantId) || own.has(peer.computerId)))) {
+    if (isOwn(peer)) {
       peers.delete(peer.peerId);
       continue;
     }
