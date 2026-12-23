@@ -22,8 +22,9 @@ export function localCapabilitySelectors(catalog, { supplierModel, ready, stage,
   }
   const shared = files?.sharing && !files.stopping && catalog.find(row => row.id === files.model?.id);
   if (shared) rows.push({ kind: 'model-files', modelIdentity: shared.identity });
-  const search = searchService && WEB_ACCESS_POLICY.directoryIdentities[searchService];
-  if (search) rows.push({ kind: 'web-search', modelIdentity: search });
+  if (Object.hasOwn(WEB_ACCESS_POLICY.directoryIdentities, searchService ?? '')) {
+    rows.push({ kind: 'web-search', modelIdentity: WEB_ACCESS_POLICY.directoryIdentities[searchService] });
+  }
   return rows;
 }
 

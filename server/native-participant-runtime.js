@@ -3,6 +3,7 @@ import { createHostRequesterRule } from './circles/guest-access.js';
 import { randomUUID } from 'node:crypto';
 import { createNativeWholeModel } from './native-whole-model.js';
 import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../shared/host/work-partition-plan.js';
+import { localCapabilitySelectors } from '../shared/host/work-capability-discovery.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
 import { createPeerIdFromPublicJwk, signGenerationTerminal, createCustodyKeyCertifier } from '../packages/reploid/src/artifacts/index.js';
 import { createAttemptEvidenceSigner } from '../packages/reploid/src/settlement/index.js';
@@ -136,6 +137,10 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     fill: cacheDirectory ? ({ signal }) => files.fillWholeModel(model, { signal, onProgress: onModelFill }) : null,
     resolveAdapter: createModelAdapterResolver({ models: [model], ...(cacheDirectory ? { acquire: (artifact, controls) => files.acquireAdapter(artifact, controls) } : {}) }),
     onChange: state => { onChange(state); mesh.refreshAdvertisement(); } }) : null;
+  // What the capability directory may say this host serves now, so a room too large to connect to everyone still finds it.
+  const servedNow = () => closed || !accepting() ? [] : [
+    ...(whole ? localCapabilitySelectors([model], { supplierModel: model, ready: whole.getState().ready && wholeEarningReady }) : []),
+    ...localCapabilitySelectors([model], { stage: partitions?.getState(), searchService: webWorker?.service })];
   // The requester's identity as proven on this exact connection (getVerified is empty once its certificates or
   // attempt change). The mesh proved it before handing over the request; a fresh proof at every admission
   // step would only add round trips between dispatch and the first token.
@@ -216,7 +221,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       getSessionId: () => identity.peerId, getRoomCredentials: () => ({ roomId, token: roomToken }),
       introductions: { getIdentity: () => identity, ...(admission ? { createAdmission: admission.create } : {}),
         authorize: async request => !closed && request.roomId === roomId && request.action !== 'forward'
-          && (!admission || (!request.contact && !request.from) || await admission.verify(request.contact || request.from)) }
+          && (!admission || (!request.contact && !request.from) || await admission.verify(request.contact || request.from)),
+        ...(roomId === bootstrap.publicRoomId ? { directory: { getLocalCapabilities: servedNow } } : {}) }
     })
   } });
   // A requester asked for no particular model watches every catalog model, so it can use whichever is served.
