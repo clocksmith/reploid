@@ -91,12 +91,11 @@ Worker origin and verify the returned configuration and release identity.
 ## Historical Doppler packages
 
 The current browser pin remains in `package-lock.json` and
-`shared/config/doppler-package.json`; its integrity-pinned archive
-(`artifacts/dopplerx-0.2.0.tgz`, the registry package bytes) is in the current tree,
-as is the previous pin `artifacts/dopplerx-0.1.7.tgz`, which `retention.json` lists
-among the archived versions. `dopplerx-0.1.5.tgz`, which the
+`shared/config/doppler-package.json`; its integrity-pinned archive in `artifacts/`
+(the registry package bytes) is in the current tree. Earlier packages, including the
+`dopplerx-0.1.5.tgz` that the
 [0.1.5 qualification receipts](../reports/release-015-qualification/README.md) name,
-and other historical packages and run output are indexed in the
+and other historical run output are indexed in the
 [evidence catalog](../docs/evidence-catalog/README.md), backed by immutable
 published Git revisions. Local bytes are preserved when they are untracked.
 
