@@ -77,13 +77,25 @@ export const NATIVE_CLOSE_DELAY_MS = 25;
  * With `safeClose`, close() silences the connection's and its channels' handlers, closes the channels, and leaves the
  * native close to a later macrotask: wrtc 0.10 was seen to end the process (exit 139) finalizing a channel closed in the
  * same turn it opened. Its handlers stop at once.
+ *
+ * wrtc 0.10 ends the process (exit 139, in SdpSerialize) when a description is read while the library changes it, and this
+ * mesh reads both for every request it identifies. Each is therefore read from the library once, when nothing can change
+ * it, and answered from that copy. The peer's is never answered from the text the peer sent: that can name certificates
+ * the library ignored, and identities are bound to the certificate in use.
  */
 export function createNativeRtcAdapter(rtc, { safeClose = false } = {}) {
   class RTCPeerConnection extends rtc.RTCPeerConnection {
     #channels = new Set();
     #closing = false;
+    #local = null;
+    #remote = null;
+    #stable = { local: null, remote: null };
+    #localsApplied = 0;
+    #adding = new Set();
+    #receiving = null;
     constructor(...args) {
       super(...args);
+      if (this._pc) this.#answerDescriptions(this._pc);
       this.addEventListener('datachannel', event => {
         // A channel that arrives while the connection closes is closed with it.
         if (this.#closing) {
@@ -94,6 +106,56 @@ export function createNativeRtcAdapter(rtc, { safeClose = false } = {}) {
         this.#channels.add(event.channel);
         normalizeNativeDataChannel(event.channel);
       });
+    }
+    /** wrtc defines these on every connection, reading its inner object, so that is the only place to answer them. */
+    #answerDescriptions(inner) {
+      const local = () => {
+        // Nothing changes the first description once every address is known, so it can be read then, once.
+        if (this.#local && this.#localsApplied === 1 && this.iceGatheringState === 'complete') {
+          const { type, sdp } = this.#read('localDescription') ?? this.#local, listed = Object.freeze({ type, sdp });
+          this.#localsApplied += 1;
+          if (this.#stable.local === this.#local) this.#stable.local = listed;
+          this.#local = listed;
+        }
+        return this.#local;
+      };
+      const remote = () => this.#remote;
+      for (const [name, get] of Object.entries({ localDescription: local, remoteDescription: remote,
+        currentLocalDescription: () => this.#stable.local, currentRemoteDescription: () => this.#stable.remote,
+        pendingLocalDescription: () => { const latest = local(); return latest === this.#stable.local ? null : latest; },
+        pendingRemoteDescription: () => this.#remote === this.#stable.remote ? null : this.#remote })) {
+        Object.defineProperty(inner, name, { get, configurable: true });
+      }
+    }
+    #read(name) { return this._pc && Reflect.get(Object.getPrototypeOf(this._pc), name, this._pc); }
+    #applied(type) {
+      if (type === 'rollback') ({ local: this.#local, remote: this.#remote } = this.#stable);
+      if (type === 'answer') this.#stable = { local: this.#local, remote: this.#remote };
+    }
+    async setLocalDescription(description) {
+      const { type, sdp } = description ?? await (this.signalingState === 'have-remote-offer' ? this.createAnswer() : this.createOffer());
+      this.#localsApplied += 1;
+      await super.setLocalDescription({ type, sdp });
+      if (type !== 'rollback') this.#local = Object.freeze({ type, sdp });
+      this.#applied(type);
+    }
+    /** Only the peer's addresses change its description afterwards, and only when they are added here. */
+    async setRemoteDescription({ type, sdp }) {
+      while (this.#receiving) await this.#receiving;
+      let received; this.#receiving = new Promise(resolve => { received = resolve; });
+      try {
+        await Promise.allSettled(this.#adding);
+        await super.setRemoteDescription({ type, sdp });
+        const accepted = type === 'rollback' ? null : this.#read('remoteDescription');
+        if (type !== 'rollback') this.#remote = accepted ? Object.freeze({ type: accepted.type, sdp: accepted.sdp }) : null;
+        this.#applied(type);
+      } finally { this.#receiving = null; received(); }
+    }
+    async addIceCandidate(candidate) {
+      while (this.#receiving) await this.#receiving;
+      const adding = super.addIceCandidate(candidate);
+      this.#adding.add(adding);
+      try { return await adding; } finally { this.#adding.delete(adding); }
     }
     createDataChannel(...args) {
       const channel = normalizeNativeDataChannel(super.createDataChannel(...args));

@@ -1,4 +1,5 @@
 import { createP2PTransport } from '../../transport/assignment.js';
+import { fingerprint } from '../../transport/sdp-fingerprint.js';
 import { createMeshPeerIdentity } from '../peer-identity.js';
 import { assertPartition as assert } from './partition-contract.js';
 import { isParticipantId } from '../../contracts/identifiers.js';
@@ -13,8 +14,6 @@ export function createPartitionLink({ identity, roomId, kind, initiator, config,
   let remoteId = null, receiver, endpoint = null, channel = null, disposed = false, codeSignals = [], connecting = null;
   const handlers = new Map(), lifetime = new AbortController();
   const signal = (type, payload) => { codeSignals.push({ type, payload }); };
-  const fingerprint = description => description?.sdp?.split(/\r?\n/)
-    .find(line => line.startsWith('a=fingerprint:sha-256 '))?.slice(14);
   const transport = createP2PTransport({ config, initiator, rtcConfig,
     signaling: { subscribe: fn => { receiver = fn; return () => { receiver = null; }; },
       sendOffer: payload => signal('offer', payload), sendAnswer: payload => signal('answer', payload),
