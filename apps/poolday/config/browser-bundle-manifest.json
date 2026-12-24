@@ -1501,7 +1501,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 655248,
-      "sha256": "sha256:476030833735144789b1527034fd2d73c69c553daddeb9fda4c577218a3ef215"
+      "sha256": "sha256:b4e9d45c60edb9230864404c18fa23c0a9f531779a32a341e8cbff79c4d2aa89"
     },
     {
       "path": "config/module-registry.json",
@@ -2636,7 +2636,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:a416190b8e08e995762eb64b44d70e1ed0080afc53e35b2911edc9870d00d30b"
+      "sha256": "sha256:3902da2b8b0db828e3eeb4de01ad81c00c59bb9746f1a0bc878f696e85f00929"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2881,7 +2881,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:f18d00fb42a8714103a461f594e58bf0e04e2cc5077c7fac531ce74f4f9fe38f"
+      "sha256": "sha256:695a68cda750155346b2749909f1250681ac6f81c5213ad75c42ee89b615877a"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4430,8 +4430,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 932409,
-      "sha256": "sha256:86fac3cc6c5ab608a10321303970f6b199d27574244437c624587330f0a2da98"
+      "byteLength": 932581,
+      "sha256": "sha256:95226c709b409fdf336fc62b62ee50d25d7157e29a7d19a360521ef87cdc2e69"
     },
     {
       "path": "ui/react/chunks/AskRoute-EBRIPQPV.js",
@@ -12625,8 +12625,8 @@
     },
     {
       "path": "vendor/reploid/chat/search-answer.js",
-      "byteLength": 12696,
-      "sha256": "sha256:b364e8852a8d75c0cc04c8588c5142589af88aaa50e31d6d7a9a4e63e6de46eb"
+      "byteLength": 13023,
+      "sha256": "sha256:f752480b2289aef5d4cc2ef48fc6379d61c8d3df52147733be279dce4bff52ff"
     },
     {
       "path": "vendor/reploid/chat/search-permission.js",
@@ -13669,5 +13669,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:4effead29b1fed95c601d882bd75374c73b17bccb9ce9c1160b04cf5cb9cf794"
+  "bundleHash": "sha256:0408231427bb74113b6e41327ca88564361f2327970bd6ad8e9c406a347e3da4"
 }
