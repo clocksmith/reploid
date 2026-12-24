@@ -210,7 +210,8 @@ export interface ChatWorkspaceOptions {
   retrieval?: RetrievalPorts | { routes: Record<string, ChatRetrievalRoute> } | null;
   /** The tool-call transport `execute` carries for this request's route ('text', 'native', ...), or null. With one, a
    * retrieval request asks the model first: `execute` receives `tools` and `toolChoice` on a turn with its own
-   * attemptId (`<attempt>.tool`), may return `toolCalls`, and then receives the result as a `tool` message. Without
+   * attemptId (`<attempt>.tool`), may return `toolCalls`, and then receives the result as a `tool` message. A model
+   * whose id starts with `inkling-2-` is told to reply with the word SEARCH, which the transport reads as that call. Without
    * one the person's request is the call and the sources travel in the question. Published answers carry no tool turn. */
   toolCalling?: ((request: ChatRequest) => string | null) | null;
   /** The host's own decision on each tool call, made when the call arrives. Only exactly `true` allows it. */

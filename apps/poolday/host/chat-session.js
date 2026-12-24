@@ -455,7 +455,7 @@ export function createChatSession({
     // Permissions are bound to the network (room) they were granted on.
     networkId: currentNetwork,
     retrieval,
-    // Search is the web_search tool. On a route that carries a tool turn the model is asked first and names it;
+    // Search is the web_search tool. On a route that carries a tool turn the model is asked first and calls it;
     // this host decides each call, runs it on the search route chosen at Send, and Stop ends it (tool-transport.js).
     toolCalling: toolTransportFor,
     authorizeTool: call => authorizeSearchCall(call),

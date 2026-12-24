@@ -26,9 +26,9 @@ const cleanups = [];
 afterEach(async () => { for (const close of cleanups.splice(0).reverse()) await close(); document.body.replaceChildren(); });
 
 /** A search-answer route over fixed documents that records each query it is sent. */
-function searchRoute(log, { hold = null, available } = {}) {
+function searchRoute(log, { hold = null, available, searchProvider = 'brave' } = {}) {
   const fixed = createFixedSearchProvider({ documents: DOCUMENTS, now: () => 1760000000000 });
-  return { provider: { ...fixed, searchProvider: 'brave', async search(query, ...rest) { log.push(`search:${query}`); await hold?.(rest[1]); return fixed.search(query, ...rest); } },
+  return { provider: { ...fixed, searchProvider, ...(searchProvider === 'brave' ? {} : { searchServer: 'en.wikipedia.org' }), async search(query, ...rest) { log.push(`search:${query}`); await hold?.(rest[1]); return fixed.search(query, ...rest); } },
     extractor: fixed, supportChecker: createLexicalSupportChecker(), permission: 'search-answer', ...(available ? { available } : {}) };
 }
 
@@ -337,8 +337,8 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
   const binding = (request, recipients) => bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients }));
   const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
   /** A contributor's computer serving the whole model. `say(messages)` is the model: it sees exactly what was disclosed. */
-  function open({ say = null, available, onTurn = () => {}, offered = model } = {}) {
-    const log = [], disclosed = [];
+  function open({ say = null, available, searchProvider, onTurn = () => {}, offered = model } = {}) {
+    const log = [], disclosed = [], required = [];
     const reply = say ?? (messages => messages[0].role === 'system' && messages[0].content.includes('<tools>')
       ? `<tool_call>\n{"name": "web_search", "arguments": {"query": ${JSON.stringify(messages.at(-1).content)}}}\n</tool_call>` : ANSWER);
     const swarm = {
@@ -350,7 +350,7 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
           modelId: offered.id, modelIdentity: offered.identity, adapterIdentities: [], privacyBinding: await binding({ model: offered, privacy: controls.privacy }, [PROVIDER]),
           expiresAt: Date.now() + 60000 };
         if (!await controls.approve(preview)) throw Error('Declined');
-        disclosed.push(structuredClone(messages));
+        disclosed.push(structuredClone(messages)); required.push(controls.requiredRecipient ?? null);
         const content = reply(messages);
         log.push(messages.some(message => message.content.includes('<tool_response>')) ? 'model:answer' : 'model:call');
         await onTurn(messages, controls);
@@ -360,10 +360,10 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       }
     };
     const session = createChatSession({ storage: memory(), service: createChatTestService(), models: [offered], swarm,
-      retrieval: { routes: { [SEARCH_ROUTE]: searchRoute(log, { available }) } } });
+      retrieval: { routes: { [SEARCH_ROUTE]: searchRoute(log, { available, searchProvider }) } } });
     cleanups.push(() => session.close());
     session.setRemoteAnswersEnabled(true);
-    return { session, log, disclosed };
+    return { session, log, disclosed, required };
   }
 
   it('Send offers a model-selected search through the same tool: model call, authorized query, search, sources back to that model, cited answer', async () => {
@@ -477,14 +477,117 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
     } finally { vi.useRealTimers(); }
   });
 
-  it('does not tell an Inkling 2 model so, whose reply to it ended the server that ran it', async () => {
-    const inkling = { ...model, id: 'inkling-2-mini-text-bf16-af32' }, read = [];
-    const f = open({ offered: inkling, say: messages => { read.push(messages); return 'Hello.'; } });
-    const thread = f.session.createThread({ model: inkling, privacy: openPolicy });
-    const allowed = await f.session.searchPermissionRequest({ model: inkling });
-    expect(await f.session.send(thread, 'Say hello', [], { search: { ...allowed, mode: 'auto' } })).toMatchObject({ status: 'completed' });
-    expect(read[0][0].content).toContain('<tools>');
-    expect(JSON.stringify(read)).not.toContain('Today is');
+  describe('with Inkling 2, which replies SEARCH and never reads the tool format', () => {
+    const inkling = { ...model, id: 'inkling-2-mini-text-bf16-af32' };
+    const asks = messages => messages[0].role === 'system' && messages[0].content.includes('SEARCH');
+    const ask = async (says, text, { mode = 'auto', query = null, ...ports } = {}) => {
+      const read = [], f = open({ ...ports, offered: inkling, say: messages => { read.push(messages); return asks(messages) || read.length === 1 ? says : ANSWER; } });
+      const thread = f.session.createThread({ model: inkling, privacy: openPolicy });
+      const search = { ...await f.session.searchPermissionRequest({ model: inkling }), ...(mode ? { mode } : {}), ...(query ? { query } : {}) };
+      const attempt = await f.session.send(thread, text, [], { search });
+      expect(JSON.stringify(read)).not.toMatch(/tool_call|<tools>|tool_response|web_search/);
+      return { ...f, attempt, read, searches: f.log.filter(entry => entry.startsWith('search')), answer: f.session.getState().activeThread.messages.at(-1) };
+    };
+
+    it.each(['SEARCH', 'SEARCH:', ' **SEARCH**\n', 'Search.', 'SEARCH: eiffel height', '**SEARCH**: eiffel', 'I am not sure.\nSEARCH', 'SEARCH\n\nI will look that up.'])('searches after %j, and the sources follow with the question', async says => {
+      const { attempt, read, searches, answer } = await ask(says, QUESTION);
+      expect(attempt).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved', query: QUESTION },
+        toolCall: { origin: 'model', transport: 'text', proposedQuery: null, query: QUESTION, status: 'completed' } });
+      expect(searches).toEqual([`search:${QUESTION}`]);
+      expect(read).toHaveLength(2);
+      expect(read[0][0].content).toMatch(/Today is [A-Z][a-z]+ \d+, \d{4}, and your own knowledge is at least a year old\. .*reply with only the word SEARCH/);
+      expect(read[0].at(-1)).toEqual({ role: 'user', content: QUESTION });
+      expect(read[1]).toEqual([{ role: 'system', content: expect.stringMatching(/Today is [A-Z][a-z]+ \d+, \d{4}\.$/) },
+        { role: 'user', content: QUESTION }, { role: 'assistant', content: 'SEARCH' },
+        { role: 'user', content: `${renderSourceContext(attempt.retrieval.sources)}\n\nQuestion: ${QUESTION}` }]);
+      expect(answer).toMatchObject({ content: ANSWER, status: 'completed' });
+    });
+
+    it('reads the whole message, and leaves "look up" out of the search', async () => {
+      const { read, searches } = await ask('SEARCH', 'Look up the Eiffel Tower', { query: 'the Eiffel Tower' });
+      expect(read[0].at(-1).content).toBe('Look up the Eiffel Tower');
+      expect(searches).toEqual(['search:the Eiffel Tower']);
+    });
+
+    it.each(['Paris.', 'Search engines index pages.', 'You could SEARCH for it.', 'SEARCH returns the position of a text in another.', 'Кнопка Search находится вверху страницы.', '点击 Search。'])('answers in that one turn with %j', async says => {
+      const { attempt, read, searches, answer } = await ask(says, 'What is the capital of France?');
+      expect(attempt.status).toBe('completed');
+      expect(attempt.retrieval).toBeUndefined();
+      expect(attempt.toolCall).toBeUndefined();
+      expect(searches).toEqual([]);
+      expect(read).toHaveLength(1);
+      expect(answer).toMatchObject({ content: says, status: 'completed' });
+    });
+
+    it('searches whatever it replies when the person asked for a search by name', async () => {
+      for (const says of ['SEARCH: other words', 'I can look that up.']) {
+        const { attempt, read, searches } = await ask(says, QUESTION, { mode: null });
+        expect(attempt).toMatchObject({ status: 'completed', toolCall: { origin: 'request', query: QUESTION, status: 'completed' }, retrieval: { outcome: 'retrieved' } });
+        expect(searches).toEqual([`search:${QUESTION}`]);
+        expect(read[0].at(-1).content).toBe(`${QUESTION}\n\nReply with only the word SEARCH.`);
+      }
+    });
+
+    it('answers from the saved sources when the answer after a search failed', async () => {
+      const read = []; let fail = true;
+      const f = open({ offered: inkling, say: messages => { read.push(messages); return asks(messages) ? 'SEARCH' : ANSWER; },
+        onTurn: (messages, controls) => { if (fail && !asks(messages)) { fail = false; controls.onPartial('It was'); throw Error('Connection lost'); } } });
+      const thread = f.session.createThread({ model: inkling, privacy: openPolicy });
+      const search = { ...await f.session.searchPermissionRequest({ model: inkling }), mode: 'auto', query: QUESTION };
+      const failed = await f.session.send(thread, QUESTION, [], { search });
+      expect(failed).toMatchObject({ status: 'failed', retrieval: { outcome: 'retrieved' } });
+      read.length = 0;
+      expect(await f.session.retry(thread, failed.id, { search })).toMatchObject({ status: 'completed', recovery: { kind: 'synthesis-from-sources' } });
+      expect(read).toHaveLength(1);
+      expect(read[0].at(-1).content).toBe(`${renderSourceContext(failed.retrieval.sources)}\n\nQuestion: ${QUESTION}`);
+      expect(f.log.filter(entry => entry.startsWith('search'))).toEqual([`search:${QUESTION}`]);
+    });
+
+    it('reads only the sources of its own search', async () => {
+      const read = [], f = open({ offered: inkling, say: messages => { read.push(messages); return asks(messages) ? 'SEARCH' : ANSWER; } });
+      const thread = f.session.createThread({ model: inkling, privacy: openPolicy }), again = 'Who completed the Eiffel Tower?';
+      let attempt;
+      for (const text of [QUESTION, again]) {
+        const search = { ...await f.session.searchPermissionRequest({ model: inkling }), mode: 'auto', query: text };
+        attempt = await f.session.send(thread, text, [], { search });
+        expect(attempt).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved', query: text } });
+      }
+      expect(read[2].map(message => message.content)).toEqual([expect.stringContaining('SEARCH'), QUESTION, ANSWER, again]);
+      expect(read[3].map(message => message.content)).toEqual([expect.stringMatching(/Today is/), QUESTION, ANSWER, again, 'SEARCH',
+        `${renderSourceContext(attempt.retrieval.sources)}\n\nQuestion: ${again}`]);
+    });
+
+    it('is told what Wikipedia can answer when that is the only search', async () => {
+      const { attempt, read, searches } = await ask('SEARCH', QUESTION, { searchProvider: 'device-browser-tab' });
+      expect(read[0][0].content).toMatch(/needs a look in Wikipedia\. .*reply with one word: SEARCH\./);
+      expect(read[0][0].content).not.toContain('Today is');
+      expect(searches).toEqual([`search:${QUESTION}`]);
+      expect(attempt).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved' } });
+    });
+
+    it('sends nothing to a search service when search is withdrawn while it replies', async () => {
+      let offered = true;
+      const { attempt, searches } = await ask('SEARCH', QUESTION, { available: () => offered, onTurn: () => { offered = false; } });
+      expect(attempt).toMatchObject({ status: 'failed', toolCall: { status: 'denied' }, retrieval: { outcome: 'failed', error: { code: 'not-authorized' } } });
+      expect(searches).toEqual([]);
+    });
+  });
+
+  it('says the connection was lost when that computer leaves between a search and its answer', async () => {
+    let turns = 0;
+    const f = open({ onTurn: () => { if (++turns === 2) throw Object.assign(Error('The computer that started this answer (peer) is not available. Nothing was sent.'), { code: 'PINNED_RECIPIENT_UNAVAILABLE' }); } });
+    const thread = f.session.createThread({ model, privacy: openPolicy });
+    const attempt = await f.session.send(thread, QUESTION, [], { search: { ...await f.session.searchPermissionRequest({ model }), mode: 'auto' } });
+    expect(attempt).toMatchObject({ status: 'failed', retrieval: { outcome: 'retrieved' } });
+    expect(attempt.error).toMatch(/disconnected/);
+  });
+
+  it.each([['inkling-2-mini-text-bf16-af32', 'SEARCH'], [model.id, null]])('sends the answer after a search to the computer that took the question (%s)', async (id, says) => {
+    const offered = { ...model, id }, f = open({ offered, ...(says ? { say: messages => messages[0].content.includes('SEARCH') ? says : ANSWER } : {}) });
+    const thread = f.session.createThread({ model: offered, privacy: openPolicy });
+    const allowed = await f.session.searchPermissionRequest({ model: offered });
+    expect(await f.session.send(thread, QUESTION, [], { search: { ...allowed, mode: 'auto' } })).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved' } });
+    expect(f.required).toEqual([null, PROVIDER]);
   });
 
   it('still answers without searching when the model writes an ordinary answer to an automatic request', async () => {

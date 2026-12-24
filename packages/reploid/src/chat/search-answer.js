@@ -20,6 +20,9 @@ import { endUnsearchedRecord, retrievalFailureMessage } from '../retrieval/sourc
 export const TOOL_CALL_SCHEMA = 'reploid.chat-tool-call/v1';
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 
+/** Whether a model asks for an automatic search with the word SEARCH instead of a tool call. */
+export const searchesByWord = model => model.id.startsWith('inkling-2-');
+
 /** The pending record of the one call a retrieval request makes. Until the model names it, the request itself is the call. */
 export const pendingToolCall = (query, transport, mode = 'required') => ({ schema: TOOL_CALL_SCHEMA, name: WEB_SEARCH_TOOL, choice: mode, origin: 'request',
   transport, proposedQuery: null, query, status: 'pending', events: [] });
@@ -61,12 +64,23 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
   // A model does not notice that what it knows is old: left to choose, Qwen 3.6 35B named a former chief executive and an
   // old champion without searching. It searches once its instructions give the date and the kinds of facts that change;
   // the same words in the tool's description were not enough. The browser tab and extension search only Wikipedia, which
-  // has no news, so they leave the choice as it was. So does Inkling 2 Mini: on 2026-12-24
-  // Doppler refused a reply to these words ("Invalid Inkling 2 text response boundary") and the server that ran it stopped.
+  // has no news, so they leave the choice as it was. Inkling 2 is asked for one word instead of a call
+  // (apps/poolday/host/tool-transport.js), so its instructions say when to write that word.
+  const encyclopedia = ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider);
+  const word = searchesByWord(input.model);
   const dated = (messages, asking) => {
-    if (!automatic || input.model.id.startsWith('inkling-2-') || ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider)) return messages;
+    if (!automatic || encyclopedia && !(word && asking)) return messages;
+    const today = `Today is ${new Date(now()).toLocaleDateString('en-US', { dateStyle: 'long' })}`;
     // The turn that answers has no tools, and would show a call to one as its answer, so it reads only the date.
-    const line = `Today is ${new Date(now()).toLocaleDateString('en-US', { dateStyle: 'long' })}.${asking ? ' Your own knowledge is at least a year old: '
+    const line = word && asking ? encyclopedia
+      ? 'Before you answer, decide whether the latest message needs a look in Wikipedia. It does if it asks for a fact about a person, place, '
+        + 'event or thing that you are not sure of. It does not for greetings, writing, translation, code, math, news, weather, and facts that '
+        + 'you know. If it does, reply with one word: SEARCH. If it does not, answer it.'
+      : `${today}, and your own knowledge is at least a year old. If the latest message asks for news, weather, prices, scores, schedules, `
+        + 'who holds an office or title, what is newest, or anything else that may have changed, or a fact that you are not sure of, '
+        + 'reply with only the word SEARCH: a web search then runs and you answer from its results. Otherwise answer normally. '
+        + 'Writing, translation, summaries, jokes, code and math never need a search.'
+      : `${today}.${asking ? ' Your own knowledge is at least a year old: '
       + `who holds an office or title, who won and what is newest may have changed since, so use ${WEB_SEARCH_TOOL} for those.` : ''}`;
     return messages[0]?.role === 'system' ? [{ ...messages[0], content: `${messages[0].content}\n${line}` }, ...messages.slice(1)]
       : [{ role: 'system', content: line }, ...messages];

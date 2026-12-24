@@ -10,7 +10,7 @@ import { remotePermissionCovers, remotePermissionNeed, validateRemotePermission 
 import { SEARCH_RECIPIENTS_CHANGED, validateSearchPermission } from './search-permission.js';
 import { createRetrieval } from '../retrieval/retrieval.js';
 import { endUnsearchedRecord, interruptRetrievalRecord, withSourceContext } from '../retrieval/sources.js';
-import { answerWithSearch, pendingToolCall } from './search-answer.js';
+import { answerWithSearch, pendingToolCall, searchesByWord } from './search-answer.js';
 import { withVerification } from '../retrieval/costs.js';
 import { prepareSynthesisRecovery, sameSynthesisScope, SYNTHESIS_RECOVERY_SCHEMA } from './synthesis-recovery.js';
 import { canRetryAttempt, isIncompleteLimitStopReason, isOutputLimitStopReason, priorRetryDisclosureRecipients, retryChangesOperator } from './retry-policy.js';
@@ -544,6 +544,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       // One model execution under this attempt. The answer runs under the attempt's own identity. A tool turn
       // runs under its own (`execution`), because execution ports admit one generation per identity; its
       // text is a call for the host and never becomes answer text. `later` marks a turn after the first.
+      let placement = null;
       const dispatch = async (input, { execution = attempt.id, tool = false, later = false } = {}) => {
         const matches = envelope => envelope?.threadId === thread.id && envelope?.attemptId === execution;
         // A longer reply only changes answer generation, not the model turn that selects a search tool.
@@ -564,6 +565,9 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           // A whole-request recovery goes only to the verified computer that held the original sources.
           ...(synthesisTarget?.placement === 'peer-whole-request' && synthesisTarget.scope?.recipientIdentity
             ? { expectedRecipient: synthesisTarget.scope.recipientIdentity } : {}),
+          // A later turn goes to the computer that took the first one, even when another is free sooner.
+          ...(!synthesisTarget && later && placement === 'peer-whole-request' && attempt.authorization?.recipientIdentity
+            ? { expectedRecipient: attempt.authorization.recipientIdentity } : {}),
           ...(published ? { publication, publisherEpoch: store.writerEpoch,
             async onPublished(record) {
               controller.signal.throwIfAborted();
@@ -777,6 +781,9 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
               run.approval = finish; notify();
             });
           }
+        }).catch(error => {
+          // The first turn reached that computer, so the mesh's "nothing was sent" would be untrue here.
+          throw later && error?.code === 'PINNED_RECIPIENT_UNAVAILABLE' ? new Error(failureMessages.CONNECTION_LOST, { cause: error }) : error;
         });
         controller.signal.throwIfAborted();
         if (synthesisTarget) {
@@ -791,6 +798,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         assert(!later || !attempt.privacyBinding || renewed, 'Execution recipients changed. Retry starts a new authorized attempt.');
         assert(matches(result), 'Response identity mismatch');
         assertModel(result);
+        placement = result.execution?.placement ?? null;
         return result;
       };
       // A search-backed answer is one web_search exchange on the shared engine (search-answer.js): the model is asked
@@ -825,7 +833,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       try {
         if (transactional) await admitted;
         controller.signal.throwIfAborted();
-        // Ordinary follow-ups retain the evidence supplied with their earlier turns, without the instruction
+        // Ordinary follow-ups retain the evidence supplied with their earlier turns (send() says when not), without the instruction
         // to answer from it alone. Validate the saved digest again, then persist exactly what the new Send will disclose. Search-only
         // grants never enter this path; they still exclude history. Retry uses this frozen input.
         if (sourceHistory.length) {
@@ -1031,7 +1039,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const permission = searchGrant(thread, route, searched, searchPermission);
       const message = { id: id(), role: 'user', content: text(content), status: 'completed' };
       thread.messages.push(message);
-      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && !mode, !!searched && mode !== 'auto');
+      // Inkling 2 reads slowly: an earlier search's sources held up even "thanks!" for half a minute. It can search again instead.
+      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && !mode, !!searched && (mode !== 'auto' || searchesByWord(thread.model)));
       try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
         ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory, null, priorRecipients); }
       catch (error) { thread.messages.pop(); throw error; }
