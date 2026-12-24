@@ -469,8 +469,8 @@
     },
     {
       "path": "vendor/reploid/transport/introduction-bootstrap.js",
-      "bytes": 7320,
-      "sha256": "1b65af48e0ec0d5c28e453df9080319d67134b22d012452547a8ac0d86a96d1e"
+      "bytes": 9795,
+      "sha256": "d8ab81753129320b8cd3a0f5bf464b9cce25753ac16fb4919b745eee32d2fd16"
     },
     {
       "path": "vendor/reploid/transport/introduction-policy.json",
@@ -484,8 +484,8 @@
     },
     {
       "path": "vendor/reploid/transport/introductions.js",
-      "bytes": 16953,
-      "sha256": "d6339b05481b95e007a45867ce8223f34d3d5f5e17b2ca1d547793c3fb7bcd69"
+      "bytes": 17229,
+      "sha256": "20136a1ac31ff52b6553d39db36566fbde7369c13208641569c1a0682deba7bd"
     },
     {
       "path": "vendor/reploid/transport/message-types.js",
@@ -529,8 +529,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 82517,
-      "sha256": "22c25e24b9c75b3c6a1a709ff021e0789572188b7de70ccfa376c7f6702b6ee7"
+      "bytes": 83434,
+      "sha256": "5db0b90c9879931169c027e9d2d9b8759217a8925dfa3dfd3a9418c192af8d91"
     },
     {
       "path": "zero/agent.js",
