@@ -27,9 +27,10 @@ const policy = { schema: 'reploid.service-credit-policy/v1', version: 'test/1', 
   maxClockSkewMs: 1000, maxRequestMs: 60000, allowSameOwner: true, wholeModelTerminalCharge: 0 };
 describe('enrolled fleet service credits', () => {
   let directory, ledger, identities, computers, options;
-  // Signed cleanup carries the signer's real clock, so the ledger clock starts now: claim windows are measured from it.
-  const at = Date.now();
+  // Signed cleanup carries the signer's real clock, so the ledger clock starts with each test: claim windows are measured from it.
+  let at;
   beforeEach(async () => {
+    at = Date.now();
     directory = await mkdtemp(path.join(tmpdir(), 'reploid-fleet-credit-'));
     identities = await Promise.all([0, 1, 2].map(() => createSigningIdentity({ algorithm: 'Ed25519' })));
     computers = identities.map((identity, index) => ({ id: `computer-${index}`, name: `Computer ${index}`, ownerId: `computer-${index}`,

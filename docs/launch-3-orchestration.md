@@ -13,7 +13,7 @@ assignment, routes use first-valid matching in peer-id order, each resident admi
 slots and the existing error codes are unchanged. Each mechanism's commit extends
 [`launch3-default-off.test.js`](../tests/unit/launch3-default-off.test.js), which pins this.
 
-A Node host turns on automatic stage assignment, and nothing else, with
+A Node server turns on automatic stage assignment, and nothing else, with
 `reploid split <model> --stage auto`. The other mechanisms need limits measured on that
 computer, so they are only available through `--ordered-config`.
 
