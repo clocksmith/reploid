@@ -383,7 +383,8 @@ test('Retry after a drop answers once on the original computer, reconnected on a
   expect(await journey(page, () => window.journey.searches)).toEqual([QUESTION]);
   const sent = await payloads(page);
   expect(sent.filter(entry => entry.recipient === PEER_B)).toEqual([]);
-  expect(sent.filter(entry => entry.passages).map(entry => [entry.recipient, entry.connection, entry.pinned])).toEqual([[PEER_A, 'conn-a1', null], [PEER_A, 'conn-a2', PEER_A]]);
+  // An answer turn is pinned to the computer that took the first turn, before the drop as well as after it.
+  expect(sent.filter(entry => entry.passages).map(entry => [entry.recipient, entry.connection, entry.pinned])).toEqual([[PEER_A, 'conn-a1', PEER_A], [PEER_A, 'conn-a2', PEER_A]]);
   // The recovery asked no model to search again: one tool call (the original), two answer turns.
   expect(sent.map(entry => entry.kind)).toEqual(['call', 'answer', 'answer']);
   const states = await attempts(page);
