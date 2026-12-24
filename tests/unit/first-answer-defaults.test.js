@@ -1071,6 +1071,9 @@ it('says a chat is too long when it no longer fits the model', async () => {
   const { failureLabel } = await import('../../apps/poolday/ui/pool-home/message-list.js');
   expect(failureLabel({ status: 'failed', error: 'Conversation plus output budget exceeds model context limit (4647 + 4096 > 4096 tokens)' }))
     .toBe('This chat is too long for this model. Start a new chat, or choose another model.');
+  expect(failureLabel({ status: 'failed', error: 'Conversation plus output budget exceeds model context limit (4647 + 4096 > 4096 tokens)',
+    request: { messages: [{ role: 'system', content: 'Be brief.' }, { role: 'user', content: 'A very long message' }] } }))
+    .toBe('This message is too long for this model. Shorten it, or choose another model.');
   expect(failureLabel({ status: 'failed', error: 'GPU memory budget exceeded' })).toBe('This answer exceeded the available resources.');
 });
 

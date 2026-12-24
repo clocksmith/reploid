@@ -8,7 +8,7 @@ import { createNativeWholeModel } from '../../server/native-whole-model.js';
 
 const roots = [];
 afterEach(async () => { for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true }); });
-async function fixture({ prepare, owner, adapter = false, omitBudget = false, fill = null, gpu = undefined,
+async function fixture({ clearIdleMemory, prepare, owner, adapter = false, omitBudget = false, fill = null, gpu = undefined,
   storage = null, beforeGathered, generation } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'native-whole-')); roots.push(root);
   const bytes = JSON.stringify({ modelId: 'model' }); await fs.writeFile(path.join(root, 'manifest.json'), bytes);
@@ -26,7 +26,7 @@ async function fixture({ prepare, owner, adapter = false, omitBudget = false, fi
     prepare: vi.fn(async () => { await prepare?.(); ready = true; }),
     close: vi.fn(async () => { ready = false; }), generate: vi.fn(async () => ({ content: 'answer' })) };
   const nativeGpu = vi.fn(async () => gpu), createResident = vi.fn(() => resident), configureMemory = vi.fn();
-  const participant = createNativeWholeModel({ model, modelDirectory: root, nativeGpu, createResident, configureMemory, owner, fill,
+  const participant = createNativeWholeModel({ model, modelDirectory: root, nativeGpu, createResident, configureMemory, owner, fill, clearIdleMemory,
     ...(storage ? { async openSource() {
       await beforeGathered?.();
       return { manifest: { modelId: 'model' }, storage };
@@ -76,8 +76,13 @@ it('enforces the owner GPU ceiling even when the model has no explicit budget', 
   expect(f.configureMemory).toHaveBeenCalledExactlyOnceWith(700);
   await f.participant.close();
 });
-it('has the engine clear idle buffers between answers when nobody set a limit', async () => {
-  const f = await fixture({ omitBudget: true });
+it('has the engine clear idle buffers between conversations only for a host that asks', async () => {
+  // A host that may load something else on the same device leaves its limit alone: the engine would refuse to change it.
+  const shared = await fixture({ omitBudget: true });
+  await shared.participant.contribute(true);
+  expect(shared.configureMemory).not.toHaveBeenCalled();
+  await shared.participant.close();
+  const f = await fixture({ omitBudget: true, clearIdleMemory: true });
   await f.participant.contribute(true);
   // The engine does so only on a device with a limit; this one is out of any model's reach, so it refuses nothing.
   expect(f.configureMemory).toHaveBeenCalledExactlyOnceWith(Number.MAX_SAFE_INTEGER);

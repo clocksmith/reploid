@@ -36,6 +36,11 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
   service = engine.wholeModel(),
   createResident = createNativeResidentProvider, providerPolicy = profile, resolveGeneration = resolvePartitionGeneration,
   retainGovernedAdapter = false,
+  // Only on a device with a memory limit does the engine clear idle buffers when a new conversation starts. Without one,
+  // each new prompt length leaves its own set behind until the driver has no more to give. A host that serves this one
+  // model for its whole life asks for that with a limit no model reaches. The engine refuses to change a device's limit
+  // while anything is allocated, so a host that later loads something else on the same device must not ask.
+  clearIdleMemory = false,
   // With `model.wholeRuntime.gather` (a catalog entry or an operator configuration) the weights are read through authenticated
   // worker gathering instead of the plain file loader; these two are replaced in tests.
   openSource = openNativeModelSource, loadGatherRuntime = () => engine.load('pieces', ['createVerifiedPieceStorage']) }) {
@@ -142,11 +147,9 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
         const loadOptions = structuredClone(model.loadOptions || {});
         const budget = loadOptions.runtimeConfig?.shared?.bufferPool?.budget;
         const maximum = owner?.gpuBufferBytes(budget?.maxTotalBytes ?? Infinity);
-        // Only under a limit does the engine clear idle buffers between answers. Without one every new prompt length
-        // leaves its own set behind, until the driver has no more to give and the model stops.
-        await configureMemory(Number.isFinite(maximum) ? maximum : Number.MAX_SAFE_INTEGER);
         if (Number.isFinite(maximum)) {
           // The pool limit alone excludes some persistent weight/state allocations.
+          await configureMemory(maximum);
           loadOptions.runtimeConfig ??= {};
           loadOptions.runtimeConfig.shared ??= {};
           loadOptions.runtimeConfig.shared.bufferPool ??= {};
@@ -155,7 +158,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
           loadOptions.runtimeConfig.inference ??= {};
           loadOptions.runtimeConfig.inference.session ??= {};
           loadOptions.runtimeConfig.inference.session.prefillChunkSubmitMode ??= 'sync';
-        }
+        } else if (clearIdleMemory) await configureMemory(Number.MAX_SAFE_INTEGER);
         // A catalog model without explicit generation runs whole with its partition route's
         // policy: the same output budget and a KV cache sized to that policy's context. The work
         // profile alone left the runtime's default context no larger than its output budget.

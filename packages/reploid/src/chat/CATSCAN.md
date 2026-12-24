@@ -25,7 +25,7 @@ Compose custody/whole-request jobs/[retrieval](../retrieval/CATSCAN.md); file po
 - One requester-owned transactional writer commits canonical/ordered records; known rejections never fence.
 - Permissions precede placement; model/adapter identity stays exact. Only marked automatic choices resolve before any message, attempt or grant; unmarked/explicit choices stay pinned.
 - Disclosure (including passages) requires covering per-send or stored permission binding wording/recipients and distinguishing setting authorization from dialog consent.
-- Search binds query/service/recipients once, excludes unrelated history, and renews grants on retry. An ordinary follow-up retains the latest digest-checked completed-turn passages under new Send authorization, and a new search retains none; retained evidence is not fresh retrieval.
+- Search binds query/service/recipients once, excludes unrelated history, and renews grants on retry. An ordinary follow-up retains the latest digest-checked completed-turn passages under new Send authorization, and a search the person asked for retains none; retained evidence is not fresh retrieval.
 - Reusable grants bind verified recipient/mesh/thread/model/adapters/scope before use; revocation cancels affected attempts/reuse; grants authorize no contribution/supply/evaluation/adoption.
 - Share bounded residency; reset conversation/adapter state between runs; schedule fairly by authenticated participant.
 - Bind queue/load/execution/failure/supply observations to attempts; unrecognized executors fail closed; files/adapters/whole-requests/Doppler-splits stay distinct.

@@ -59,7 +59,7 @@ async function reconcileGenerationJournal(generationJournal, identity, execution
 export async function createNativeParticipant({ model, modelDirectory, identity, rtc, WebSocket,
   signalingUrl, roomId, roomToken, nativeGpu, cacheDirectory, maxCacheBytes, maxSupplyBytes, supplyTo = undefined, sourceFilePaths = undefined, canonical = null, ordered = null, onFileChange = () => {}, onFileServed, onChange = () => {}, logger = console,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
-  generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel,
+  generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel, clearIdleMemory = false,
   onPartitionReceiveTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
   requesterModels = null, requestWhileServing = false, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false,
   // The owner's own computers (native-introductions.js): `routes` and `store` to reach them, `listen` to be reached.
@@ -136,7 +136,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   const wholeVariants = () => [[], ...(whole?.getState().adapterIdentities || []).map(value => [value])]
     .map(adapterIdentities => ({ modelId: model.id, modelIdentity: model.identity, executionMode: 'whole-model', adapterIdentities }));
   // A whole-model contributor completes its model directory from authorized peers before loading.
-  const whole = wholeMode ? createWholeModel({ model, modelDirectory, nativeGpu, owner: ownerGate, retainGovernedAdapter,
+  const whole = wholeMode ? createWholeModel({ model, modelDirectory, nativeGpu, owner: ownerGate, retainGovernedAdapter, clearIdleMemory,
     fill: cacheDirectory ? ({ signal }) => files.fillWholeModel(model, { signal, onProgress: onModelFill }) : null,
     resolveAdapter: createModelAdapterResolver({ models: [model], ...(cacheDirectory ? { acquire: (artifact, controls) => files.acquireAdapter(artifact, controls) } : {}) }),
     onChange: state => { onChange(state); mesh.refreshAdvertisement(); } }) : null;

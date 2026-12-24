@@ -268,6 +268,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     sourceRuntime, getRtcConfig, knownComputers,
     ...(runOnce ? { logger: { log() {}, debug() {}, info() {}, warn: quiet ? () => {} : console.warn, error: console.error } } : {}),
     executionMode: values['execution-mode'] || 'partition',
+    // This process serves one model, in one mode, until it exits.
+    clearIdleMemory: true,
     ...(runOnce && anyModel ? { requesterModels: configuredModels } : {}),
     onModelFill: (() => {
       // Piece lines at most every 5 s; every other fill event is logged.
