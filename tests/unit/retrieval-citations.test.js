@@ -47,6 +47,9 @@ describe('retrieval', () => {
     // A record saved before the instructions changed is sent, and its citations checked, with the instructions it was made with.
     const earlier = structuredClone(record), before = renderSourceContext(record.sources, undefined, '1.0.0');
     Object.assign(earlier, { policy: { ...record.policy, version: '1.0.0' }, context: { ...record.context, characters: before.length, digest: sha(before) } });
+    // Saved conversations hold digests of this exact text, so it can never be edited.
+    expect(sha(before.slice(0, before.indexOf('\n\nSources:')))).toBe('sha256:278f1ded10e6b1b57605d12be08c45be2644418a3fa99f727a875d85fc416d3e');
+    expect(renderSourceContext(record.sources, undefined, 'constructor')).toBe(context);
     expect(before).not.toBe(context);
     expect((await port.dispatch({ messages: [{ role: 'user', content: 'When was it built?' }] }, earlier)).messages[0].content.startsWith(before)).toBe(true);
     expect((await mapClaimSpans({ answer: 'It was completed in 1889 [1].', record: earlier })).claims[0].citations[0].problems).toEqual([]);

@@ -157,7 +157,8 @@ const sourceBlock = source => `[${source.number}] ${source.title}\n${source.url}
 /** The exact numbered context sent with the question. Deterministic for a record's sources and policy: a record made
  * under an earlier policy `version` keeps that version's instructions, so its digest still matches after an update. */
 export function renderSourceContext(sources, policy = defaults, version = policy.version) {
-  const instructions = policy.context.earlierInstructions?.[version] ?? policy.context.instructions;
+  const earlier = policy.context.earlierInstructions ?? {};
+  const instructions = Object.hasOwn(earlier, version) ? earlier[version] : policy.context.instructions;
   return `${instructions}\n\n${policy.context.sourcesHeading}\n\n${sources.map(sourceBlock).join('\n\n')}`;
 }
 
