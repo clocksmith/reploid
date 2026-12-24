@@ -352,7 +352,9 @@ faults it found and what a cancellation was seen to stop.
 Set `Restart=on-failure` in the unit. A model that fails while it is answering ends the
 process with a nonzero status, as one that fails to load does, because the graphics memory
 it held is returned only when the process ends. The service manager then starts a clean one.
-A split stage that stays failed for a minute ends its process the same way.
+An answer that is blank or that the engine cannot read fails only its own request, and the log
+says so; when that happens to three requesters without a good answer between them, the model
+counts as failed. A split stage that stays failed for a minute ends its process the same way.
 
 Starts that do not last are spaced out. The first retry waits only for the unit's own delay;
 after that a contributor waits 30 s before loading, then 60 s, doubling up to 15 minutes, with

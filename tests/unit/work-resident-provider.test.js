@@ -226,6 +226,52 @@ it.each([['cannot be read', 'Invalid Inkling 2 text response boundary.'], ['is b
     await f.owner.close();
   });
 
+it('retires a model whose answers cannot be read for three people in a row, not for one who asks again', async () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  try {
+    // The words before the refusal reach the requester, as Inkling's did.
+    const f = fixture({ async *stream(messages) {
+      yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: messages[0].content };
+      if (messages[0].content === 'bad') throw Object.assign(new Error('unreadable'), { code: 'DOPPLER_GENERATION_OUTPUT_INVALID' });
+      yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: messages[0].content };
+    } });
+    await f.owner.prepare();
+    const ask = (content, contextOwner) => f.owner.generate([{ content }], () => {}, { signal: signal(), contextOwner });
+    for (const owner of ['a', 'a', 'a', 'a', 'b']) await expect(ask('bad', owner)).rejects.toThrow('unreadable');
+    await expect(ask('good', 'c')).resolves.toMatchObject({ content: 'good' });
+    for (const owner of ['a', 'b']) await expect(ask('bad', owner)).rejects.toThrow('unreadable');
+    expect(f.owner.getState()).toMatchObject({ ready: true, phase: 'ready', error: null });
+    await expect(ask('bad', 'c')).rejects.toThrow('unreadable');
+    expect(f.owner.getState()).toMatchObject({ ready: false, phase: 'failed', error: 'unreadable' });
+    // Each is logged with the model and the reason, never with what was asked or answered.
+    expect(warn).toHaveBeenCalledTimes(8);
+    expect(warn.mock.calls.at(-1)).toEqual(['[Model] fixture: an answer could not be read (3 of 3 requesters): unreadable']);
+    await f.owner.close();
+  } finally { warn.mockRestore(); }
+});
+
+it('removes a kept adapter after an answer that cannot be read, and loads it again for the next', async () => {
+  const selected = { identity: 'sha256:' + 'b'.repeat(64), baseModelIdentity: 'sha256:' + 'a'.repeat(64), publication: {} };
+  let active = null, bad = false;
+  const loadLoRA = vi.fn(async () => { active = selected.identity; });
+  const f = fixture({ loadLoRA, unloadLoRA: async () => { active = null; },
+    async *stream(messages) {
+      if (bad) throw Object.assign(new Error('unreadable'), { code: 'DOPPLER_GENERATION_OUTPUT_INVALID' });
+      yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: messages[0].content };
+      yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: messages[0].content };
+    } }, { retainGovernedAdapter: true, resolveAdapter: async () => ({ manifest: { baseModel: 'fixture' }, options: {} }) });
+  Object.defineProperties(f.session, { activeLoRA: { get: () => active }, adapterDigest: { value: () => active } });
+  await f.owner.prepare();
+  const run = () => f.owner.generate([{ content: 'answer' }], () => {}, { adapters: [selected], signal: signal() });
+  try {
+    await run(); expect(active).toBe(selected.identity);
+    bad = true; await expect(run()).rejects.toThrow('unreadable');
+    expect(active).toBe(null);
+    bad = false; expect((await run()).adapterIdentities).toEqual([selected.identity]);
+    expect(loadLoRA).toHaveBeenCalledTimes(2);
+  } finally { await f.owner.close(); }
+});
+
 it('retires the model when an answer cannot be read and the session cannot be reset', async () => {
   let failing = false;
   const f = fixture({ resetGenerationState: vi.fn(() => { if (failing) throw new Error('reset failed'); }),

@@ -115,7 +115,8 @@ export function createResidentExecution({ service, model, generation, maxOutcome
         catch (cause) { console.error('[Resident] completion observer failed', cause); }
         return result;
       } catch (cause) {
-        // Cancellation or pre-execution admission rejection may reuse a clean session; runtime or reset failures may not.
+        // A stopped answer, a request refused before it ran and an answer that could not be read may reuse a clean session;
+        // runtime or reset failures may not.
         if ((!combined.aborted && cause?.recoverableSession !== true) || !current.isReady()) await fail(cause);
         throw cause;
       } finally {

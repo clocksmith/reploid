@@ -4,6 +4,8 @@ import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePr
 import { DOPPLER_PACKAGE_VERSION, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../config/doppler-local-models.js';
 import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
+
+const MAX_UNREAD_OWNERS = 3;
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
 function createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onAccepted }) {
@@ -141,6 +143,15 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
     requireValue(typeof session.resetGenerationState === 'function', 'Doppler session cannot reset conversation state');
     try { await session.resetGenerationState(); }
     catch (error) { healthy = false; throw error; }
+  };
+  // Whose answers could not be read since the last good one. One person's question may keep causing it, but with a third
+  // person the model itself is the likelier cause, and it is closed so that its host can load it again.
+  const unreadFor = new Set();
+  const unreadable = (error, owner) => {
+    unreadFor.add(owner ?? null);
+    console.warn(`[Model] ${model.id}: an answer could not be read (${unreadFor.size} of ${MAX_UNREAD_OWNERS} requesters): ${error.message}`);
+    if (unreadFor.size < MAX_UNREAD_OWNERS) error.recoverableSession = true;
+    return error;
   };
   let activeAdapterIdentity = null;
   const setAdapters = async (adapters, attemptSignal = signal) => {
@@ -354,11 +365,13 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
               'Doppler execution identity changed during generation');
           }
           combined.throwIfAborted();
+          if (!text.trim() && completion?.stopReason !== 'max-tokens') throw unreadable(new Error('Provider returned no text'), contextOwner);
           complete = true;
+          unreadFor.clear();
         } catch (error) {
           // The model ran and only its words could not be read, so this request alone fails. What it left behind is discarded
           // below, as after a stopped answer; if that fails, the cleanup's own error retires the model.
-          if (error?.code === 'DOPPLER_GENERATION_OUTPUT_INVALID') error.recoverableSession = true;
+          if (error?.code === 'DOPPLER_GENERATION_OUTPUT_INVALID' && !combined.aborted) unreadable(error, contextOwner);
           throw error;
         } finally {
           try {
@@ -371,10 +384,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
         actualModel = actualIdentity.model;
       }
       combined.throwIfAborted();
-      // A blank answer is this request's failure too: the session was reset above.
-      if (!text.trim() && completion?.stopReason !== 'max-tokens') {
-        throw Object.assign(new Error('Provider returned no text'), { recoverableSession: true });
-      }
+      requireValue(text.trim() || completion?.stopReason === 'max-tokens', 'Provider returned no text');
       // A constraint is reported only for an answer every one of whose tokens was sampled under the mask.
       if (tooling.constraintIdentity) {
         const generated = completion?.generatedTokenCount;
