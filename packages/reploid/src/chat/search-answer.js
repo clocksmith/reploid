@@ -61,8 +61,8 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
   // A model does not notice that what it knows is old: left to choose, Qwen 3.6 35B named a former chief executive and an
   // old champion without searching. It searches once its instructions give the date and the kinds of facts that change;
   // the same words in the tool's description were not enough. The browser tab and extension search only Wikipedia, which
-  // has no news, so they leave the choice as it was. So does Inkling 2 Mini: told this, it wrote that it had to look, began
-  // a message of a kind that Doppler 0.2.15 does not read, and the server that ran it stopped (2026-12-24).
+  // has no news, so they leave the choice as it was. So does Inkling 2 Mini: on 2026-12-24
+  // Doppler refused a reply to these words ("Invalid Inkling 2 text response boundary") and the server that ran it stopped.
   const dated = (messages, asking) => {
     if (!automatic || input.model.id.startsWith('inkling-2-') || ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider)) return messages;
     // The turn that answers has no tools, and would show a call to one as its answer, so it reads only the date.

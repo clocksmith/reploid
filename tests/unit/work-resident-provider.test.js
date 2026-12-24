@@ -203,6 +203,39 @@ it('retires a failed resident and prevents queued work from borrowing the retire
   await f.owner.close(); expect(f.service.close).toHaveBeenCalledOnce();
 });
 
+// Doppler refused one of Inkling 2 Mini's answers on 2026-12-24, and that one answer stopped the server.
+it.each([['cannot be read', 'Invalid Inkling 2 text response boundary.'], ['is blank', 'Provider returned no text']])(
+  'fails only the request whose answer %s and keeps serving', async (_name, message) => {
+    const f = fixture({ async *stream(messages) {
+      const bad = messages[0].content === 'A', text = bad ? '' : messages[0].content;
+      if (bad && message.startsWith('Invalid')) throw Object.assign(new Error(message), { code: 'DOPPLER_GENERATION_OUTPUT_INVALID' });
+      if (text) yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text };
+      yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: text,
+        completion: { schema: 'doppler.generation-completion/v1', stopReason: 'stop-token', promptTokenCount: 1, generatedTokenCount: 1 } };
+    } });
+    await f.owner.prepare();
+    f.session.resetGenerationState.mockClear();
+    const first = f.owner.generate([{ content: 'A' }], () => {}, { signal: signal() });
+    const second = f.owner.generate([{ content: 'B' }], () => {}, { signal: signal() });
+    await expect(first).rejects.toThrow(message);
+    // The answer that waited behind it is given, after the session was reset before and after each.
+    await expect(second).resolves.toMatchObject({ content: 'B' });
+    expect(f.session.resetGenerationState).toHaveBeenCalledTimes(4);
+    expect(f.owner.getState()).toMatchObject({ ready: true, phase: 'ready', error: null, completed: 1 });
+    expect(f.service.close).not.toHaveBeenCalled();
+    await f.owner.close();
+  });
+
+it('retires the model when an answer cannot be read and the session cannot be reset', async () => {
+  let failing = false;
+  const f = fixture({ resetGenerationState: vi.fn(() => { if (failing) throw new Error('reset failed'); }),
+    async *stream() { failing = true; throw Object.assign(new Error('unreadable'), { code: 'DOPPLER_GENERATION_OUTPUT_INVALID' }); } });
+  await f.owner.prepare();
+  await expect(f.owner.generate([{ content: 'A' }], () => {}, { signal: signal() })).rejects.toThrow('reset failed');
+  expect(f.owner.getState()).toMatchObject({ ready: false, phase: 'failed' });
+  await f.owner.close();
+});
+
 it('close keeps ownership through running execution and a failed cleanup stays observable', async () => {
   const gate = deferred(), entered = deferred();
   const f = fixture({ async *stream() { entered.resolve(); await gate.promise; yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: 'late' }; } });
