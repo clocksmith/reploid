@@ -67,7 +67,7 @@ export interface ChatRequest {
   permissions: Record<string, unknown>;
   members: string[];
   /** The requester's opt-in to retrieval for this request. Executors never receive it; they receive the sources in messages. */
-  retrieval?: RetrievalRequest & { route?: string; mode?: 'auto' };
+  retrieval?: RetrievalRequest & { route?: string; mode?: 'auto' | 'first' };
   /** Present only on a route whose host declared a tool-call transport (`toolCalling`): the tools offered on this model
    * turn and the choice asked of the model. Messages may then carry assistant `toolCalls` and `tool` results. */
   tools?: import('../agent/engine-contracts.js').ToolSchema[];
@@ -186,7 +186,7 @@ export interface ChatSendOptions {
   authorizeDisclosure?: ((input: { request: Omit<ChatRequest, 'retrieval'> & ChatEnvelope & { retrieval?: RetrievalRecord };
     preview: ChatApproval }) => boolean) | null;
   /** Opts this request into retrieval-backed answering; requires the workspace `retrieval` ports. `route` names one of `retrieval.routes`. */
-  retrieval?: (RetrievalRequestInput & { route?: string; mode?: 'auto' }) | null;
+  retrieval?: (RetrievalRequestInput & { route?: string; mode?: 'auto' | 'first' }) | null;
   /** Required by a search-answer route, for this answer only; refused anywhere else. */
   searchPermission?: SearchPermission | null;
   /** The verified recipients the conversation was sent to before. A send whose route names others is approved for
@@ -215,7 +215,7 @@ export interface ChatWorkspaceOptions {
   toolCalling?: ((request: ChatRequest) => string | null) | null;
   /** The host's own decision on each tool call, made when the call arrives. Only exactly `true` allows it. */
   authorizeTool?: ((call: { action: 'tool.execute'; name: string; args: Record<string, unknown>; threadId: string; attemptId: string;
-    route: string; origin: 'model' | 'request'; searchPermission: SearchPermission | null; mode?: 'auto' }) => boolean | Promise<boolean>) | null;
+    route: string; origin: 'model' | 'request'; searchPermission: SearchPermission | null; mode?: 'auto' | 'first' }) => boolean | Promise<boolean>) | null;
   store: { load(): unknown; save(state: unknown): void };
   execute(request: ChatRequest & ChatEnvelope & { meshId: string; participantId: string }, controls: ChatControls): Promise<ChatResult>;
   /** The conversation's computer pin after a change, decided from its attempts; null or undefined keeps the stored one. */

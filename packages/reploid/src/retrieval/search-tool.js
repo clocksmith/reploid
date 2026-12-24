@@ -29,6 +29,24 @@ export function webSearchQuery(args, policy = defaults) {
   return query;
 }
 
+// Only wording that cannot mean something else: "check the web server config" and "look up web developer salaries" are
+// ordinary questions, so apart from "search the web" the noun must be followed by punctuation or a linking word.
+const LINKED = '(?=\\s*[:,;.]|\\s+(?:for|about|on|and|to)\\s)';
+const ASKED_FOR_SEARCH = new RegExp('^(?:(?:please|can you|could you|will you|would you|hey|ok|okay)[,\\s]+)*'
+  + `(?:(?:do|run)\\s+a\\s+(?:web|internet|online)\\s+search${LINKED}`
+  + "|search(?:\\s+(?:on|through|up))?\\s+the\\s+(?:web|internet)(?![\\p{L}\\p{N}'’_-])"
+  + `|(?:search|look|browse|check)(?:\\s+(?:on|through|up|it\\s+up))?\\s+(?:the\\s+)?(?:web|internet|online)${LINKED}`
+  + '|(?:web|internet|online)\\s+search(?=\\s*:|\\s+(?:for|about|on)\\s))'
+  + '[\\s:,;.-]*(?:(?:and|to)\\s+(?:find|tell me|see)\\s+)?(?:(?:for|about|on)\\s+)?', 'iu');
+
+/** The topic of a message that opens by asking for a web search ("search the web for X" gives "X"), or null for any
+ * other message. The topic is always an unchanged part of the message, so it discloses nothing the person did not type. */
+export function askedWebSearch(message, policy = defaults) {
+  const opening = typeof message === 'string' ? message.trim().match(ASKED_FOR_SEARCH)?.[0] : null;
+  const topic = opening ? message.trim().slice(opening.length).trim() : '';
+  return /[\p{L}\p{N}]/u.test(topic) && topic.length <= policy.maxQueryCharacters ? topic : null;
+}
+
 /** What the model reads for a finished search: the record's numbered sources and citation instructions,
  * the same text whose digest the record keeps, then the question they answer. */
 export function renderSearchResult(record, question = null, policy = defaults) {

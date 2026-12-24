@@ -166,6 +166,8 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   const searchListeners = new Set();
   const searchStatus = Object.freeze({ ...search,
     available: () => contributorSearch.qualified() || search.available(),
+    // A page that asks a Node server has no contributors: once that server has answered, no search comes later.
+    mayArrive: () => !!swarm || search.state().state === 'unknown',
     state: () => contributorSearch.qualified() ? { state: 'ready', provider: contributorSearch.provider.searchProvider, peer: contributorSearch.provider.searchPeer, message: 'A contributor can search the web and read public pages when the model requests it.' } : search.state(),
     subscribe(listener) { searchListeners.add(listener); const stop = search.subscribe(() => listener(searchStatus.state()));
       return () => { stop(); searchListeners.delete(listener); }; }

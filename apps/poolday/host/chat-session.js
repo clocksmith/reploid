@@ -523,7 +523,7 @@ export function createChatSession({
    * on the current network and for the route's current service, server and contributor. */
   function authorizeSearchCall({ name, route: routeName, searchPermission, mode }) {
     if (closed || name !== WEB_SEARCH_TOOL) return false;
-    if (mode === 'auto' && !automaticSearchAllowed(routeName)) return false;
+    if (mode && !automaticSearchAllowed(routeName)) return false;
     if (!isSearchRoute(routeName)) return ((retrieval?.routes ? retrieval.routes[routeName] : retrieval)?.available?.() ?? true) === true;
     const route = searchRoute(routeName);
     return !!route && !!searchPermission && searchPermission.networkId === currentNetwork()
@@ -929,9 +929,9 @@ export function createChatSession({
         const route = search.route ?? SEARCH_ROUTE;
         const query = search.query ?? content;
         allowConfiguredRemote(threadId);
-        assert(search.mode !== 'auto' || automaticSearchAllowed(route), 'Web search is off or its recipient changed');
+        assert(!search.mode || automaticSearchAllowed(route), 'Web search is off or its recipient changed');
         const permission = searchGrant(threadId, query, search, route);
-        return pinnedRun(threadId, pin, () => workspace.send(threadId, content, { retrieval: { route, query, ...(search.mode === 'auto' ? { mode: 'auto' } : {}) },
+        return pinnedRun(threadId, pin, () => workspace.send(threadId, content, { retrieval: { route, query, ...(search.mode ? { mode: search.mode } : {}) },
           searchPermission: permission, ...elsewhere }));
       }
       allowConfiguredRemote(threadId, askBeforeRemote === true && !retrieval);

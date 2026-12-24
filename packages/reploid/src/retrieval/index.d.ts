@@ -245,6 +245,8 @@ export interface WebSearchToolSchema { name: 'web_search'; description: string; 
 export function webSearchToolSchema(policy?: RetrievalPolicy): WebSearchToolSchema;
 /** The trimmed query of a call; throws unless the arguments are exactly one bounded query. */
 export function webSearchQuery(args: unknown, policy?: RetrievalPolicy): string;
+/** The topic of a message that opens by asking for a web search, an unchanged part of it; null for any other message. */
+export function askedWebSearch(message: unknown, policy?: RetrievalPolicy): string | null;
 /** What the model reads for a finished search: the record's numbered sources, then the question when one is given. */
 export function renderSearchResult(record: RetrievalRecord | null, question?: string | null, policy?: RetrievalPolicy): string;
 export function createWebSearchTool(ports: {

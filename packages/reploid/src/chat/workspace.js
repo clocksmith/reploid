@@ -459,7 +459,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     const preExistingPermissionIds = retryOf || priorRecipients ? new Set((remotePermissions?.() || []).map(item => item.id)) : null;
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
     // A published answer is one requester-owned record per attempt, so it carries no separate tool turn.
-    const transport = request.retrieval && !published ? toolTransport(request) : null;
+    // A search the person asked for in words ('first') runs before the model, so the model cannot decline it.
+    const transport = request.retrieval && !published && request.retrieval.mode !== 'first' ? toolTransport(request) : null;
     const synthesisTarget = synthesisRecovery?.target ?? null;
     let retrievalFields = {};
     if (synthesisRecovery) {
@@ -467,7 +468,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         recovery: { schema: SYNTHESIS_RECOVERY_SCHEMA, kind: 'synthesis-from-sources',
           sourceAttemptId: synthesisRecovery.sourceAttemptId, sourceContextDigest: synthesisRecovery.sourceContextDigest },
         retrieval: copy(synthesisRecovery.retrieval),
-        toolCall: { ...pendingToolCall(request.retrieval.query, transport, request.retrieval.mode), origin: synthesisRecovery.origin, status: 'completed',
+        toolCall: { ...pendingToolCall(request.retrieval.query, transport, request.retrieval.mode === 'auto' ? 'auto' : 'required'), origin: synthesisRecovery.origin, status: 'completed',
           ...(synthesisRecovery.activity ? { activity: copy(synthesisRecovery.activity) } : {}) }
       };
     } else if (request.retrieval) {
@@ -476,7 +477,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       retrievalFields = {
         retrieval: { ...retriever.pending(request.retrieval, now()),
           ...(transport ? { progress: { stage: 'call', completed: 0, total: null, available: 0 } } : {}) },
-        toolCall: pendingToolCall(request.retrieval.query, transport, request.retrieval.mode)
+        toolCall: pendingToolCall(request.retrieval.query, transport, request.retrieval.mode === 'auto' ? 'auto' : 'required')
       };
     }
     // publicationMode 'canonical' is the persisted marker for requester-published output, from either
@@ -1013,14 +1014,14 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     reopenThread(threadId) { current(); const thread = find(threadId); thread.closed = false; selectedId = threadId; return persist([thread]); },
     supportsAutomaticSearch,
     /** `retrieval` opts this request into search-backed answering: `{ route?, query?, limits?, mode? }`, the query defaulting
-     * to the message. A search-answer route also needs `searchPermission` for this answer. */
+     * to the message. Mode 'auto' lets the model decide whether to search; 'first' searches before the model is asked. A search-answer route also needs `searchPermission` for this answer. */
     send(threadId, content, { select = true, authorizeDisclosure = null, retrieval = null, searchPermission = null, priorRecipients = null } = {}) {
       current(); const thread = find(threadId);
       assert(!thread.closed && !runs.has(threadId), 'Open an idle conversation before sending');
       assert(runs.size < limits.maxConcurrentAttempts && thread.messages.length + 2 <= limits.maxMessagesPerThread, 'Conversation allowance reached');
       const route = retrieval === null ? null : routeFor(retrieval);
       const { route: routeName = 'default', mode, ...input } = retrieval ?? {};
-      assert(mode === undefined || mode === 'auto', 'Invalid search mode');
+      assert(mode === undefined || mode === 'auto' || mode === 'first', 'Invalid search mode');
       if (mode === 'auto') assert(supportsAutomaticSearch({ model: thread.model, permissions: thread.permissions, privacy: thread.privacy }),
         'This execution route cannot offer model-driven search');
       const searched = route && { ...(routeName === 'default' ? {} : { route: routeName }), ...(mode ? { mode } : {}),
@@ -1028,7 +1029,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const permission = searchGrant(thread, route, searched, searchPermission);
       const message = { id: id(), role: 'user', content: text(content), status: 'completed' };
       thread.messages.push(message);
-      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && mode !== 'auto');
+      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && !mode);
       try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
         ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory, null, priorRecipients); }
       catch (error) { thread.messages.pop(); throw error; }

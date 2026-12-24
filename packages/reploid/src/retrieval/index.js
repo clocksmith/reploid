@@ -18,6 +18,6 @@ export { sha256Text } from './text.js';
 import pageFetchPolicy from './page-fetch.json' with { type: 'json' };
 /** Page fetch limits shared by the server fetcher and device-side extractors. */
 export const PAGE_FETCH_POLICY = pageFetchPolicy;
-export { WEB_SEARCH_TOOL, webSearchToolSchema, webSearchQuery, renderSearchResult, createWebSearchTool } from './search-tool.js';
+export { WEB_SEARCH_TOOL, webSearchToolSchema, webSearchQuery, askedWebSearch, renderSearchResult, createWebSearchTool } from './search-tool.js';
 export { SEARCH_DISCLOSURE_PROTOCOL, BRAVE_SEARCH_ORIGIN, CONTRIBUTOR_SEARCH_ORIGINS, disclosureOrigin, serverSearchPath,
   contributorSearchPath } from './disclosure-path.js';

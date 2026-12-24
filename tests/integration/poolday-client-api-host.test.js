@@ -16,6 +16,8 @@ import { createRecoveryMesh } from '../helpers/generation-recovery-mesh.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
+import { createConversationController } from '../../apps/poolday/host/decisions/conversation-controller.js';
+import { createServerSearch } from '../../apps/poolday/host/server-search.js';
 
 const cleanup = [];
 afterEach(async () => { for (const close of cleanup.splice(0).reverse()) await close(); });
@@ -223,4 +225,20 @@ it('a lost connection fails the answer once, with nothing left unhandled', async
   expect(sent.error).toMatch(/Lost contact/);
   await new Promise(resolve => { setTimeout(resolve, 50); });
   expect(unhandled).toEqual([]);
+});
+
+it('answers a message that asks for a web search at once when its server offers none: no contributor can come later', async () => {
+  const { baseUrl, inference } = await serverInference(async () => answer('I cannot browse.'));
+  const target = new EventTarget(); target.location = new URL('http://localhost/');
+  const host = await createProductSession({ storage: memoryStorage(), networkOptions: () => ({}), eventTarget: target, inference, search: createServerSearch({ baseUrl }) });
+  cleanup.push(() => host.close());
+  host.chat.setRemoteAnswersEnabled(true);
+  await expect.poll(() => host.chat.getState().discoveryPhase).toBe('observed');
+  host.chat.select(host.chat.createThread({ model, privacy: network, executionLocation: 'network' }));
+  const controller = createConversationController(host.chat, { storage: memoryStorage(), viewState: {}, webSearch: host.webSearch, search: host.search, href: () => 'http://localhost/' });
+  cleanup.push(() => controller.dispose());
+  await host.search.refresh();
+  controller.setDraft('search the web for tide tables'); controller.send();
+  await expect.poll(() => host.chat.getState().threads[0].attempts.length, { timeout: 4000 }).toBe(1);
+  expect(controller.getSnapshot().composer.error).toBe('');
 });

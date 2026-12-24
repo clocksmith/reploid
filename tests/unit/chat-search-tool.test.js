@@ -273,6 +273,20 @@ describe('workspace: a search-backed answer is one web_search exchange', () => {
     expect(() => workspace({ toolCalling: () => 'Not A Transport' }).send()).toThrow('Invalid tool-call transport');
   });
 
+  it('searches before the model is asked when the person asked for the search in words, and sends only its topic', async () => {
+    const f = workspace({ authorizeTool: () => true, model: () => [] });
+    const typed = `Search the web for ${QUESTION}`;
+    const attempt = await f.app.send(f.thread, typed, { retrieval: { route: SEARCH_ROUTE, query: QUESTION, mode: 'first' }, searchPermission: f.grant() });
+    expect(attempt).toMatchObject({ status: 'completed', retrieval: { query: QUESTION, outcome: 'retrieved' },
+      toolCall: { choice: 'required', origin: 'request', transport: null, status: 'completed' } });
+    expect(f.log).toEqual([`authorize:${QUESTION}`, `search:${QUESTION}`, 'model:answer']);
+    expect(f.executed).toHaveLength(1);
+    // The conversation stays with the model, as for a search the model chose itself.
+    expect(f.executed[0].messages[0]).toMatchObject({ role: 'system' });
+    expect(f.executed[0].messages.at(-1).content).toContain(renderSourceContext(attempt.retrieval.sources));
+    expect(() => f.app.send(f.thread, typed, { retrieval: { route: SEARCH_ROUTE, query: QUESTION, mode: 'later' }, searchPermission: f.grant() })).toThrow('Invalid search mode');
+  });
+
   it('marks a tool call left pending at reload as interrupted and never resends it', async () => {
     const gate = Promise.withResolvers(), entered = Promise.withResolvers();
     const f = workspace({ hold: () => { entered.resolve(); return gate.promise; } });

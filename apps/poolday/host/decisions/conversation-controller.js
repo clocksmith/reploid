@@ -10,6 +10,7 @@
  * list projects a few fields per thread, and each message keeps its projection until its own record changes.
  */
 import { canRecoverSynthesis, createExecutionPolicy } from '../../../../packages/reploid/src/chat/index.js';
+import { askedWebSearch } from '../../../../packages/reploid/src/retrieval/index.js';
 import { WEB_SETTINGS } from '../../config/web-settings.js';
 import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';
@@ -242,6 +243,9 @@ function projectAdapterDetails(state, model) {
 
 // The context preview waits this long after the last keystroke, so typing is never slowed by counting.
 const CONTEXT_PREVIEW_DELAY_MS = 200;
+/** How long a Send that asks for a web search waits for a computer that offers one: a page's first offers take seconds. */
+const SEARCH_OFFER_WAIT_MS = 8000;
+const NO_SEARCH_COMPUTER = 'No computer can search the web right now. Nothing was sent. Try again in a moment.';
 // The composer actions that get a conversation answered again. After a failed turn they belong to that turn.
 const RECOVERY_ACTIONS = new Set(['review-shared', 'network-opt-in', 'download-local', 'retry']);
 const NO_ANSWERING_COMPUTER = 'No computer can answer this conversation right now.';
@@ -636,6 +640,22 @@ export function createConversationController(session, {
     const request = await session.searchPermissionRequest({ model, sharingScope, executionLocation: location, ...(route ? { route } : {}) });
     return { ...request, query, source: 'send' };
   };
+  /** Whether a computer on the network may still offer the search this person has on; their own search server never comes late. */
+  const searchMayArrive = (privacy, model) => allowsOpenPlaintext(privacy) && !model?.partition && !model?.fleet
+    && !!search?.subscribe && search.mayArrive?.() !== false && !!webSearch?.wanted?.(model) && !webSearch.state().url
+    && !sessionState.network?.paused && sessionState.remoteAnswersEnabled !== false;
+  let endSearchWait = null;
+  /** Resolves when a search destination exists, `stopped()` holds, or the wait ends. */
+  const searchArrival = stopped => new Promise(resolve => {
+    let unsubscribe = () => {};
+    const settle = () => { clearTimeout(timer); unsubscribe(); listeners.delete(check); if (endSearchWait === settle) endSearchWait = null; resolve(); };
+    endSearchWait = settle;
+    const timer = setTimeout(settle, SEARCH_OFFER_WAIT_MS);
+    const check = () => { if (disposed || stopped() || searchDestination()) queueMicrotask(settle); };
+    unsubscribe = search.subscribe(check);
+    listeners.add(check);
+    check();
+  });
   const downloadableHere = (model, state) => canDownloadModelHere(model, state, canDownload);
   function pinDraftModel(state) {
     // Not during the discovery wait of a visitor who picked no model: see the pin in project().
@@ -644,11 +664,12 @@ export function createConversationController(session, {
       viewState.draftModel = state.models?.find(model => modelKey(model) === currentKey);
     }
   }
-  function queueScope(state, model) {
+  /** What a held Send was pressed on. With no search offered at the press, a computer offering one later changes nothing. */
+  function queueScope(state, model, searchAtPress = searchDestination()) {
     const privacy = explicitPrivacy(state);
     return JSON.stringify([state.selectedId, waitsForAnyModel(state) ? 'automatic' : modelIdentity(model), effectiveLocation(state), privacy,
       state.remoteNetworkId, state.remoteAnswersEnabled, state.activeThread?.permissions, contextPrompt,
-      state.activeThread?.systemContext, searchDestination(), composerRevision, draftText]);
+      state.activeThread?.systemContext, searchAtPress && searchDestination(), composerRevision, draftText]);
   }
   /** Whether a Send pressed now may be held: a whole public model while computers are being found. */
   const canWaitForPublicModel = (state, model, location) => holdable(state, model, location)
@@ -666,7 +687,7 @@ export function createConversationController(session, {
   function readyForQueuedSend(state, intent) {
     const model = state.models?.find(item => modelKey(item) === currentKey);
     return !disposed && !provisionalChoice(state) && holdable(state, model, effectiveLocation(state))
-      && queueScope(state, model) === intent.scope && model.networkAvailability === 'ready'
+      && queueScope(state, model, intent.search) === intent.scope && model.networkAvailability === 'ready'
       && reachableNow(model) && pinServes(state, model);
   }
   /** A conversation pinned to a remote computer: its sends wait for that computer, whatever its execution location. */
@@ -848,7 +869,7 @@ export function createConversationController(session, {
     // The queued Send: it waits for a computer running this model until its intent expires (30 s from the press,
     // host/send-intents.js), and lapses earlier only when its draft or route no longer permits it.
     const permitted = !busy && holdable(state, selectedModel, location);
-    if (held() && (!permitted || held().scope !== queueScope(state, selectedModel))) dropHold();
+    if (held() && (!permitted || held().scope !== queueScope(state, selectedModel, held().search))) dropHold();
     const intent = held(), ready = !!intent && readyForQueuedSend(state, intent);
     // Released when its computer is ready, or, for a model already able to answer, once the discovery wait has
     // chosen it: then it goes the way a Send pressed now would, after the host's check.
@@ -864,7 +885,7 @@ export function createConversationController(session, {
           const refusal = intents.claim(intent.intentId, { model: latest.models.find(item => modelKey(item) === currentKey),
             threadId: latest.selectedId ?? null });
           send = IDLE;
-          if (refusal) notify(); else submitDraft();
+          if (refusal) notify(); else submitDraft(null, { noSearchAtPress: !intent.search });
         }
       });
     }
@@ -963,6 +984,7 @@ export function createConversationController(session, {
     const expired = intents.state().expired;
     const expiredShown = !held() && !!expired && expired.intentId !== dismissedExpiry && !usable;
     if (expiredShown) statusText = 'No computer answered in 30 seconds. Nothing was sent.';
+    if (send.awaitingSearch) statusText = 'Waiting for a computer that can search the web…';
     if (held()) statusText = usable && !ready ? 'Waiting for capacity.' : answering ? `Waiting for ${answering.name}…`
       : waitsForAnyModel(state) ? 'Finding computers…' : `Waiting for a computer running ${modelVariantLabel(selectedModel)}…`;
     if (acquisition?.automatic && held() && acquiring) statusText = 'Waiting for a network computer. A model is downloading for this computer.';
@@ -1127,8 +1149,9 @@ export function createConversationController(session, {
    * Sends the draft, or holds it for a computer. `anyComputer` is the person's "Ask another computer" while the
    * conversation's pinned computer cannot take it: the host lets placement choose and asks them to approve that
    * computer first (chat-session.js send); nothing else ever sends a pinned conversation elsewhere.
+   * `noSearchAtPress`: the composer named no search when this Send was pressed.
    */
-  function submitDraft(intent = null, { anyComputer = false } = {}) {
+  function submitDraft(intent = null, { anyComputer = false, noSearchAtPress = !!intent && !intent.search } = {}) {
     // A closed screen sends nothing, whether the Send was pressed or held for a computer.
     if (disposed) return;
     const content = draftText.trim(), state = sessionState, original = draftText, finding = searchingNow(state);
@@ -1147,7 +1170,7 @@ export function createConversationController(session, {
       reportSelection(state);
       let created;
       try { created = intents.hold({ threadId: state.selectedId ?? null }); } catch { return; }
-      send = { kind: 'held', intentId: created.intentId, scope: queueScope(state, model), scheduled: false };
+      send = { kind: 'held', intentId: created.intentId, scope: queueScope(state, model), search: searchDestination(), scheduled: false };
       notify();
       return;
     }
@@ -1160,7 +1183,9 @@ export function createConversationController(session, {
       if (refusal) { send = IDLE; notify(); return; }
     }
     const location = intent && !pinnedRemote(state) ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
-    const searchTarget = files.length ? null : searchDestination();
+    const asked = files.length ? null : askedWebSearch(content);
+    // A question held with no search on offer goes as it was pressed; only one that asks for a search takes a later offer.
+    let searchTarget = files.length || noSearchAtPress && !asked ? null : searchDestination();
     const submission = { kind: 'submitting' };
     send = submission;
     const endSubmit = () => { if (send === submission) send = IDLE; };
@@ -1185,11 +1210,25 @@ export function createConversationController(session, {
       try {
         const sharingScope = location === 'local' ? 'local' : 'mesh';
         const target = state.activeThread || { model, permissions: { sharingScope, executionLocation: location } };
+        // Without this wait the model would be told of no search and would answer that it cannot browse.
+        if (asked && !searchTarget && searchMayArrive(reviewedPrivacy, target.model)) {
+          // The page stays usable: another destination or model picked meanwhile must not receive this question.
+          const picked = modelIdentity(choice.model);
+          const moved = () => JSON.stringify(explicitPrivacy(sessionState)) !== JSON.stringify(reviewedPrivacy)
+            || modelIdentity(choice.model) !== picked;
+          submission.awaitingSearch = true; notify();
+          await searchArrival(() => composerRevision !== revision || selectedId !== origin || moved() || !searchMayArrive(reviewedPrivacy, target.model));
+          submission.awaitingSearch = false;
+          if (disposed || composerRevision !== revision || selectedId !== origin) return;
+          if (moved()) throw new Error('Answer destination changed. Review it before sending.');
+          searchTarget = searchDestination();
+          if (!searchTarget) throw new Error(NO_SEARCH_COMPUTER);
+        }
         const searchRoute = searchRouteNow();
         let allowed = null;
-        if (searchTarget && session.canOfferAutomaticSearch?.({ model: target.model, content, route: searchRoute,
+        if (searchTarget && session.canOfferAutomaticSearch?.({ model: target.model, content: asked ?? content, route: searchRoute,
           sharingScope: target.permissions?.sharingScope, executionLocation: location, privacy: reviewedPrivacy })) {
-          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, searchRoute, location, content); }
+          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, searchRoute, location, asked ?? content); }
           catch { /* Search is optional. A route that cannot be authorized is never offered. */ }
         }
         if (allowed && (searchTarget !== searchDestination() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
@@ -1216,7 +1255,7 @@ export function createConversationController(session, {
           || committed?.privacy && JSON.stringify(committed.privacy) !== JSON.stringify(reviewedPrivacy)) {
           throw new Error('Answer destination changed. Review it before sending.');
         }
-        const sendOptions = { ...(allowed ? { search: { ...allowed, mode: 'auto' } } : state.remoteAnswersEnabled === false ? { askBeforeRemote: true } : {}),
+        const sendOptions = { ...(allowed ? { search: { ...allowed, mode: asked ? 'first' : 'auto' } } : state.remoteAnswersEnabled === false ? { askBeforeRemote: true } : {}),
           ...(anyComputer ? { anyComputer: true } : {}) };
         const completion = session.send(threadId, content, attachments, ...(Object.keys(sendOptions).length ? [sendOptions] : []));
         completion.catch(() => {});
@@ -1274,7 +1313,7 @@ export function createConversationController(session, {
     reportSelection(state);
     let created;
     try { created = intents.hold({ threadId: state.selectedId ?? null }); } catch { return; }
-    send = { kind: 'held', intentId: created.intentId, scope: queueScope(state, model), scheduled: false };
+    send = { kind: 'held', intentId: created.intentId, scope: queueScope(state, model), search: searchDestination(), scheduled: false };
   }
   const openPicker = (alternative = null) => {
     stopModelLookup();
@@ -1736,6 +1775,7 @@ export function createConversationController(session, {
       try { observe(saveDraft()); } catch (cause) { error(cause); }
       dropHold();
       disposed = true;
+      endSearchWait?.();
       clearTimeout(retryDeadline);
       stopModelLookup(); fitRequest?.abort(); clearTimeout(contextTimer); contextAbort?.abort(); downloads.dispose(); attachmentReader.close(); threadList.dispose();
       unsubscribeReload?.(); unsubscribe(); unsubscribeIntents(); ownIntents?.close(); unsubscribeSearch(); unsubscribeWebSearch(); unsubscribeBrowserSearch(); listeners.clear();

@@ -228,6 +228,8 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     provider,
     state() { refresh(); return snapshot(); },
     enabled() { refresh(); return snapshot().enabled && Boolean(settings.url); },
+    /** Whether search is on, or comes on by default with the first computer that offers it. False once turned off. */
+    wanted(model = null) { refresh(); return defaulted ? defaultSearchCovers({ consentId: 'default:' }, model) : snapshot().enabled; },
     close() {
       closed = true;
       eventTarget?.removeEventListener?.('storage', onStorage);
