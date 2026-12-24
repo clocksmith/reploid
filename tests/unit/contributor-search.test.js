@@ -101,13 +101,14 @@ it('asks again with the names in front when the first results miss the question,
 
 it('answers a question about news with dated articles first and front pages last, leaving out what the requester cannot read', async () => {
   const item = (title, link, extra = '') => `<item><title>${title}</title><link>${link}</link><description>About ${title}.</description>${extra}</item>`;
+  const today = '<pubDate>Wed, 23 Dec 2026 09:50:00 GMT</pubDate>';
   const redirect = address => `http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=${encodeURIComponent(address)}&amp;c=1`;
   const feeds = { '/search': [item('Front page', 'https://news.example/'), item('AMD quote', 'https://money.example/quote/AMD')],
-    '/news/search': [item('Chips up', redirect('https://money.example/chips-up'), '<pubDate>Wed, 23 Dec 2026 09:50:00 GMT</pubDate>'),
+    '/news/search': [item('Chips up', redirect('https://money.example/chips-up'), today),
       item('Unreadable', redirect('https://www.msn.com/en-us/money/a')), item('Broken', 'not an address'),
       item('Script', redirect('javascript:alert(1)')), item('Plain', redirect('http://money.example/plain')), item('Long', redirect(`https://money.example/${'a'.repeat(2048)}`)),
-      item('Second', redirect('https://money.example/second')), item('Second again', redirect('https://money.example/second')),
-      item('Third', redirect('https://money.example/third'))] };
+      item('Second', redirect('https://money.example/second'), today), item('Second again', redirect('https://money.example/second')),
+      item('Third', redirect('https://money.example/third'), today)] };
   let newsDown = false;
   const searchFetch = vi.fn(async address => {
     const { hostname, pathname } = new URL(address);
@@ -115,7 +116,8 @@ it('answers a question about news with dated articles first and front pages last
     if (newsDown && pathname === '/news/search') throw new Error('down');
     return page(`<rss><channel>${feeds[pathname].join('')}</channel></rss>`, address, 'application/xml');
   });
-  const search = query => createPublicWebWorker({ searchFetch }).search({ query, maxResults: 5 }, { requester: 'r' });
+  const now = () => Date.parse('2026-12-24T00:00:00Z');
+  const search = query => createPublicWebWorker({ searchFetch, now }).search({ query, maxResults: 5 }, { requester: 'r' });
   const { results, usage } = await search('latest news on AMD');
   expect(results.map(result => result.url)).toEqual(['https://money.example/chips-up', 'https://money.example/second',
     'https://money.example/third', 'https://money.example/quote/AMD', 'https://news.example/']);
@@ -134,6 +136,31 @@ it('answers a question about news with dated articles first and front pages last
   expect(performance.now() - started).toBeLessThan(4000);
   newsDown = true;
   expect((await search('AMD news')).results.map(result => result.url)).toContain('https://money.example/quote/AMD');
+});
+
+it('leads with recent articles, asking for the newest when the most relevant are old, unless the question names a year', async () => {
+  const item = (name, date) => `<item><title>${name}</title><link>https://money.example/${name}</link><description>About ${name}.</description><pubDate>${date}</pubDate></item>`;
+  const november = 'Fri, 27 Nov 2026 23:17:00 GMT', today = 'Wed, 23 Dec 2026 09:22:00 GMT';
+  let newestDown = false;
+  const searchFetch = vi.fn(async address => {
+    const { pathname, searchParams } = new URL(address), newest = searchParams.get('qft');
+    if (newest && newestDown) throw new Error('down');
+    const items = pathname === '/search' ? [] : newest ? [item('today-1', today), item('today-2', today), item('old-news-2', november)]
+      : [item('old-news-1', november), item('today-1', today), item('today-2', undefined)];
+    return page(`<rss><channel>${items.join('')}</channel></rss>`, address, 'application/xml');
+  });
+  const search = async query => {
+    searchFetch.mockClear();
+    const worker = createPublicWebWorker({ searchFetch, now: () => Date.parse('2026-12-24T00:00:00Z') });
+    const { results, usage } = await worker.search({ query, maxResults: 5 }, { requester: 'r' });
+    expect(usage.requests).toBe(searchFetch.mock.calls.length);
+    return results.map(result => result.title);
+  };
+  expect(await search('news on nvda')).toEqual(['today-1', 'today-2', 'old-news-1']);
+  expect(new URL(searchFetch.mock.calls.at(-1)[0]).hostname).toBe('www.bing.com');
+  expect(await search('news on nvda in 2024')).toEqual(['old-news-1', 'today-1', 'today-2']);
+  newestDown = true;
+  expect(await search('news on nvda')).toEqual(['today-1', 'old-news-1', 'today-2']);
 });
 
 it('never retries a query it cannot reorder', () => {

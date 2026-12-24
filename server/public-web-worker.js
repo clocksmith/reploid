@@ -33,6 +33,9 @@ const NEWS = /(?<![\p{L}\p{N}])(?:news|headlines)(?![\p{L}\p{N}])/iu;
 // A name that ends in News (Newport News, Hacker News) is not a question about news.
 const NAMED_NEWS = /\p{Lu}[\p{L}\p{N}.&'-]*\s+News(?![\p{L}\p{N}])/u;
 const NEWS_SHARE = 0.6;
+// News is recent. A question that names a year asks about its own time.
+const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
+const NAMED_YEAR = /(?<!\d)(?:19|20)\d{2}(?!\d)/;
 // The requester gives a search and its page reads 10 s together, so a slow news feed is left behind.
 const NEWS_WAIT_MS = 2500;
 // MSN builds its articles in the browser, so a page read finds no text there.
@@ -52,8 +55,9 @@ export function createPublicWebWorker({
   const grants = new Map();
   const prune = () => { for (const [token, grant] of grants) if (grant.expiresAt <= now()) grants.delete(token); };
   const queryValid = query => typeof query === 'string' && query.trim() && query.length <= policy.maxQueryCharacters;
-  const feed = async (path, query, signal) => {
-    const url = new URL(path, 'https://www.bing.com'); url.searchParams.set('format', 'rss'); url.searchParams.set('q', query);
+  const feed = async (path, query, signal, options = {}) => {
+    const url = new URL(path, 'https://www.bing.com');
+    for (const [name, value] of Object.entries({ format: 'rss', q: query, ...options })) url.searchParams.set(name, value);
     const page = await searchFetch(url.href, { signal }); signal?.throwIfAborted();
     const xml = new TextDecoder().decode(page.body);
     requireValue(page.status === 200 && /<rss[\s>]/i.test(xml) && !/<!DOCTYPE|<!ENTITY/i.test(xml), 'Search did not return results');
@@ -61,14 +65,25 @@ export function createPublicWebWorker({
   };
   const bing = async (query, signal) => (await feed('/search', query, signal)).map(item => ({
     url: field(item, 'link'), title: field(item, 'title'), excerpt: field(item, 'description') }));
-  const bingNews = async (query, signal) => (await feed('/news/search', query, signal)).map(item => ({
-    url: articleUrl(field(item, 'link')), title: field(item, 'title'),
+  const bingNews = async (query, signal, options) => (await feed('/news/search', query, signal, options)).map(item => ({
+    url: articleUrl(field(item, 'link')), title: field(item, 'title'), recent: now() - Date.parse(field(item, 'pubDate')) < RECENT_MS,
     excerpt: [field(item, 'description'), field(item, 'pubDate')].filter(Boolean).join(' ') })).filter((row, index, all) => {
     // Only what the requester accepts and can read, once each: one address it refuses would cost it the whole search.
     const url = pageOf(row.url);
     return url?.protocol === 'https:' && !url.username && !url.password && url.href.length <= 2048 && !UNREADABLE.test(url.hostname)
       && all.findIndex(other => other.url === row.url) === index;
   });
+  /** The feed's own order is by relevance, which can be weeks old. Recent articles lead; too few of them, and the newest are asked for. */
+  const latestNews = async (query, signal, lead, asked) => {
+    asked(); const ranked = await bingNews(query, signal);
+    if (NAMED_YEAR.test(query)) return ranked;
+    const recent = ranked.filter(row => row.recent);
+    if (recent.length < lead) {
+      asked(); const newest = await bingNews(query, signal, { qft: 'sortbydate="1"' }).catch(() => []);
+      recent.push(...newest.filter(row => row.recent && !recent.some(other => other.url === row.url)));
+    }
+    return [...recent, ...ranked.filter(row => !recent.some(other => other.url === row.url))];
+  };
   return Object.freeze({ service, version: '1',
     async search({ query, maxResults }, { signal, requester }) {
       requireValue(queryValid(query) && Number.isInteger(maxResults) && maxResults > 0 && maxResults <= policy.maxResults, 'Invalid search limits');
@@ -79,8 +94,8 @@ export function createPublicWebWorker({
         const wantsNews = NEWS.test(query) && !NAMED_NEWS.test(query), lead = Math.ceil(maxResults * NEWS_SHARE);
         // Without its news a question still has the web results.
         const newsSignal = wantsNews ? AbortSignal.any([AbortSignal.timeout(NEWS_WAIT_MS), ...(signal ? [signal] : [])]) : null;
-        const [web, news] = await Promise.all([bing(query, signal), wantsNews ? bingNews(query, newsSignal).catch(() => []) : []]);
-        rows = web; requests += wantsNews ? 1 : 0;
+        const [web, news] = await Promise.all([bing(query, signal), wantsNews ? latestNews(query, newsSignal, lead, () => { requests += 1; }).catch(() => []) : []]);
+        rows = web;
         const { retries, match } = searchQueryPlan(query), first = rows.slice(0, maxResults);
         // Asked again with "news" in front, the web feed returns front pages; the articles make that retry unneeded.
         if (news.length < lead && retries.length && first.reduce((sum, row) => sum + match(row), 0) < WEAK_MATCH * (first.length || 1)) {
