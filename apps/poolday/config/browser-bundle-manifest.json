@@ -1500,8 +1500,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 655103,
-      "sha256": "sha256:55324bb178ba221c811d8e6fe30e3c36c21191f31cf07647ea4eb0d2e4fcb325"
+      "byteLength": 655154,
+      "sha256": "sha256:d5d92b00ab9bc19ee8f6a0987fccb3f11e4b8b6c014c02b68dc4d3cfe4b30b54"
     },
     {
       "path": "config/module-registry.json",
@@ -2015,8 +2015,8 @@
     },
     {
       "path": "host/chat-session.js",
-      "byteLength": 82295,
-      "sha256": "sha256:42c6deba327feb6c5156de32780feb71d91e53765edf0dd54c1d5029bd1d6096"
+      "byteLength": 82268,
+      "sha256": "sha256:231591e1d331face6afb605ce421cfb354b2fc765494c47bb668c79ea63d8a0b"
     },
     {
       "path": "host/chat-view.js",
@@ -2120,8 +2120,8 @@
     },
     {
       "path": "host/decisions/conversation-controller.js",
-      "byteLength": 118919,
-      "sha256": "sha256:7d148ec97d48fad238f94a18f0727fe09cca9064f0027851166d96f90f061ba7"
+      "byteLength": 122265,
+      "sha256": "sha256:de43bb4784f1e3d7d15a5caee3907528c3c5feb2fe740e0190a290b593bb255d"
     },
     {
       "path": "host/decisions/conversation-details.js",
@@ -2405,8 +2405,8 @@
     },
     {
       "path": "host/product-session.js",
-      "byteLength": 22105,
-      "sha256": "sha256:312c6c7568131e690afd0aa597c5b5f33b9ef5793caa6156265bf0d5c95488ec"
+      "byteLength": 22286,
+      "sha256": "sha256:c7385fe2eadba0caad8af0d7e0ad2aa8b0afa52bb3ad46c7143f924c8495cbc9"
     },
     {
       "path": "host/provider-contribution-session.js",
@@ -2505,8 +2505,8 @@
     },
     {
       "path": "host/web-search.js",
-      "byteLength": 16986,
-      "sha256": "sha256:be6ee7894a42792bc2bd94488f752d5e331caf67ba8a1648b41e3307cc9e3524"
+      "byteLength": 17241,
+      "sha256": "sha256:2b3603a894bb3ae010818e7b8daadb11cda60284ef7efefc455ed758a7854bd2"
     },
     {
       "path": "host/webmcp-tools.js",
@@ -2636,7 +2636,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:eaa280a0eeef2f8815b4a6f2def8106853827aa662a7c68ac99a90cf875e8383"
+      "sha256": "sha256:c783840290f119fff101387dcd4040dbb54a9b204217996f72aac622e6050275"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2881,7 +2881,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:dd0863d3a7a7ebfd8e5f53dd5cc34319d0c4212a8196bd0ca601e3b6e9619aa2"
+      "sha256": "sha256:40e298180e1a222001365d13ff22d3d6339a51fae39016ae3a8a9d77d133aa26"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4430,8 +4430,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 925543,
-      "sha256": "sha256:740dceede524b02e6c9e141a405362d811b108d8d16fd625788be88d0a2a33e0"
+      "byteLength": 927566,
+      "sha256": "sha256:ee7748b92cab60019edf0d591ab0de2107268bb3571145a94346f88ae43f4a7a"
     },
     {
       "path": "ui/react/chunks/AskRoute-2NLRZL35.js",
@@ -12670,8 +12670,8 @@
     },
     {
       "path": "vendor/reploid/chat/workspace.js",
-      "byteLength": 87943,
-      "sha256": "sha256:a194f15ddfb0d8abc1e49024e47b54106ae11e9bfe3f7b6824d43dec54a6e028"
+      "byteLength": 88265,
+      "sha256": "sha256:d3bcddd7cac1c0e284ecdec632e8ce802883de1b118608c7d4fa4dfcf058e2c4"
     },
     {
       "path": "vendor/reploid/config/defaults.json",
@@ -13300,8 +13300,8 @@
     },
     {
       "path": "vendor/reploid/retrieval/index.js",
-      "byteLength": 2226,
-      "sha256": "sha256:ae0b4241bff2929ea52b235796b83057a9d58613da970878381743767dfac4f7"
+      "byteLength": 2242,
+      "sha256": "sha256:950489122e86ac7b2c1290b1914c105b5282a1e8d35911988b900ecd168cfbbd"
     },
     {
       "path": "vendor/reploid/retrieval/lexical-support.js",
@@ -13345,8 +13345,8 @@
     },
     {
       "path": "vendor/reploid/retrieval/search-tool.js",
-      "byteLength": 3340,
-      "sha256": "sha256:a4de956e138a0d5a62bc8770db885376ed6e866a752815160a5389e6742b017d"
+      "byteLength": 4779,
+      "sha256": "sha256:aedfed906e3b48c70fb00688b08ff0626f36655c2890102108ff6283a1ab41d0"
     },
     {
       "path": "vendor/reploid/retrieval/sources.js",
@@ -13669,5 +13669,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:848300087a1e3cba3cec39532d843a2a9e318e47343163629bef146b66eebd0f"
+  "bundleHash": "sha256:077f6147110a21971a316a56c1a966f14f4b3e6ff0ada6947b8f6dc35b62829d"
 }
