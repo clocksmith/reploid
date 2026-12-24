@@ -1159,7 +1159,7 @@
     {
       "path": "infrastructure/scoped-model-provider.js",
       "owner": "infrastructure",
-      "sha256": "sha256:5c70e4e64273ccb1354ca59c8c2db20b1e54bb27ca48707728d3ab8fb4ca0011",
+      "sha256": "sha256:618de7a07387bf842bb6811aee15ee53c70a29ff997288971bdf606944c0cdf7",
       "imports": [
         "../config/doppler-local-models.js",
         "../vendor/reploid/mesh/index.js",
@@ -5534,7 +5534,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:4d4f59e9dd7f6ab70460d1b665569dd9ce976291c7e1936223e543dc1e177644",
+      "sha256": "sha256:11f529cad5df7b8209597af4632a8d67f0505c425c1b535ec9bfd8a50a6d26c2",
       "imports": []
     },
     {
@@ -5547,6 +5547,12 @@
       "path": "ui/react/chunks/browser-ZHGVZ5OR.js",
       "owner": "ui",
       "sha256": "sha256:588b2c5533e070ab829126fab9e50a5fe66f001677365fb8f5ffb08a4635fcd5",
+      "imports": []
+    },
+    {
+      "path": "ui/react/chunks/chunk-2YR35PRB.js",
+      "owner": "ui",
+      "sha256": "sha256:8f4de9eb4000f559e61a1562a91da2e7238f7bc00a10d604b6a6a549ac1b0f89",
       "imports": []
     },
     {
@@ -5589,12 +5595,6 @@
       "path": "ui/react/chunks/chunk-5YOPW2LF.js",
       "owner": "ui",
       "sha256": "sha256:a03af9d00388d3821f3b501803450fa1dc66db322c25cc163be692fcbff12043",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-AUPOOGSD.js",
-      "owner": "ui",
-      "sha256": "sha256:3f884399a820a9bec5bb8a2a3dad4302e81bc65d84e1934f7b033f37fd4be2b7",
       "imports": []
     },
     {
@@ -5838,9 +5838,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/ImproveRoute-D22W3T7H.js",
+      "path": "ui/react/chunks/ImproveRoute-BMGJPV4D.js",
       "owner": "ui",
-      "sha256": "sha256:05a09f4d0a51f6f6f0090c853569f39731b68187ab9bbd64fc522d74467fad05",
+      "sha256": "sha256:f477fe25801bd4d04f7b1223bb5d58a4ca01362a8bdf62e2e20d8925a0bec400",
       "imports": []
     },
     {
@@ -17397,7 +17397,7 @@
     {
       "path": "vendor/reploid/chat/search-answer.js",
       "owner": "vendor",
-      "sha256": "sha256:fd6786e09bb0d1a3a1ed215bbb28fd1f82c8391c1546525655c9a5d35018c528",
+      "sha256": "sha256:3b7e270a06dd0fedac1dc304d0ed3110e379b1db938b49d3c2483b6357852df4",
       "imports": [
         "../agent/engine.js",
         "../agent/tool-activity.js",
