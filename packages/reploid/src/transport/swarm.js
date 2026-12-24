@@ -1020,6 +1020,14 @@ const WebRTCSwarm = {
       });
     };
 
+    // A peer's identity is bound to its certificate, which a restart of an open connection never changes. A description
+    // that names another one, or none that can be read, is not from that peer, and applying it would make this side
+    // report the wrong certificate.
+    const keepsCertificate = (peer, description) => {
+      const named = fingerprint(description);
+      return named !== null && named === fingerprint(peer.connection.remoteDescription);
+    };
+
     /**
      * Handle incoming WebRTC answer
      */
@@ -1027,6 +1035,7 @@ const WebRTCSwarm = {
       const peer = _peers.get(remotePeerId);
       // An answer to an offer this side already withdrew is stale, not a signaling failure.
       if (peer?.connection?.signalingState && peer.connection.signalingState !== 'have-local-offer') return;
+      if (peer?.dataChannel?.readyState === 'open' && !keepsCertificate(peer, answer)) return;
       if (peer?.connection) {
         await peer.connection.setRemoteDescription(answer);
         await flushPendingIceCandidates(remotePeerId, peer.connection);
@@ -1098,6 +1107,7 @@ const WebRTCSwarm = {
       if (!isDirectPeer(peer) || peer.exchange || !peer.connection || peer.dataChannel?.readyState !== 'open'
         || typeof offer.sdp !== 'string' || offer.type !== 'offer') return;
       const connection = peer.connection;
+      if (!keepsCertificate(peer, offer)) return;
       try {
         if (connection.signalingState === 'have-local-offer') {
           // Both sides restarted at once: the lower peer ID keeps its own offer and the other accepts it.

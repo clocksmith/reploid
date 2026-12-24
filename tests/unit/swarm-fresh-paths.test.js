@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 
+const CERT = `\r\na=fingerprint:sha-256 ${Array(32).fill("ab").join(":")}`;
 afterEach(() => vi.useRealTimers());
 
 function fixture({ peerId = 'local', remotePeerId = 'remote' } = {}) {
@@ -18,15 +19,15 @@ function fixture({ peerId = 'local', remotePeerId = 'remote' } = {}) {
   }
   const channel = label => Object.assign(new EventTarget(), { label, readyState: 'open', send: vi.fn(), close: vi.fn() });
   class Connection extends EventTarget {
-    channel = channel('reploid');
+    channel = Object.assign(channel('reploid'), { readyState: 'connecting' });
     signalingState = 'stable'; iceConnectionState = 'connected'; connectionState = 'connected';
     created = [];
     constructor() { super(); connections.push(this); }
     close = vi.fn();
     restartIce = vi.fn();
     createDataChannel(label) { if (label === 'reploid') return this.channel; const made = channel(label); this.created.push(made); return made; }
-    async createOffer(options) { this.lastOfferOptions = options; return { type: 'offer', sdp: 'offer-sdp' }; }
-    async createAnswer() { return { type: 'answer', sdp: 'answer-sdp' }; }
+    async createOffer(options) { this.lastOfferOptions = options; return { type: 'offer', sdp: 'offer-sdp' + CERT }; }
+    async createAnswer() { return { type: 'answer', sdp: 'answer-sdp' + CERT }; }
     async setLocalDescription(description) {
       if (description.type === 'rollback') this.signalingState = 'stable';
       else this.signalingState = description.type === 'offer' ? 'have-local-offer' : 'stable';
@@ -49,8 +50,8 @@ function fixture({ peerId = 'local', remotePeerId = 'remote' } = {}) {
   async function open() {
     const pending = swarm.init(); sockets[0].onopen();
     await sockets[0].receive({ type: 'joined', peerId, roomId: 'test', peers: [remotePeerId] });
-    await sockets[0].receive({ type: 'answer', peerId: remotePeerId, answer: { type: 'answer', sdp: 'first' } });
-    connections[0].channel.onopen();
+    await sockets[0].receive({ type: 'answer', peerId: remotePeerId, answer: { type: 'answer', sdp: 'first' + CERT } });
+    connections[0].channel.readyState = 'open'; connections[0].channel.onopen();
     expect(await pending).toBe(true);
     connections[0].channel.send.mockClear(); sockets[0].send.mockClear();
   }
@@ -104,9 +105,9 @@ it('restarts ICE on the open connection through a marked offer over discovery, a
     await vi.waitFor(() => expect(f.sent('offer')).toHaveLength(1));
     expect(connection.restartIce).toHaveBeenCalledOnce();
     expect(connection.lastOfferOptions).toEqual({ iceRestart: true });
-    expect(f.sent('offer')[0]).toMatchObject({ targetPeer: 'remote', offer: { type: 'offer', sdp: 'offer-sdp', reploidRenegotiation: 1 } });
+    expect(f.sent('offer')[0]).toMatchObject({ targetPeer: 'remote', offer: { type: 'offer', sdp: 'offer-sdp' + CERT, reploidRenegotiation: 1 } });
     connection.setIce('checking');
-    await f.sockets[0].receive({ type: 'answer', peerId: 'remote', answer: { type: 'answer', sdp: 'restart-answer' } });
+    await f.sockets[0].receive({ type: 'answer', peerId: 'remote', answer: { type: 'answer', sdp: 'restart-answer' + CERT } });
     connection.setIce('connected');
     expect(await restarted).toBe(true);
     expect(f.connections).toHaveLength(1);
@@ -120,14 +121,14 @@ it('answers a marked renegotiation on the same connection, and still ignores an 
   try {
     await f.open();
     const connection = f.connections[0];
-    await f.sockets[0].receive({ type: 'offer', peerId: 'alpha', offer: { type: 'offer', sdp: 'plain' } });
+    await f.sockets[0].receive({ type: 'offer', peerId: 'alpha', offer: { type: 'offer', sdp: 'plain' + CERT } });
     expect(f.sent('answer')).toEqual([]);
     // Crossing restarts: the higher peer ID withdraws its own offer and answers the lower one's.
     void f.swarm.restartPath('alpha', { timeoutMs: 2000 });
     await vi.waitFor(() => expect(connection.signalingState).toBe('have-local-offer'));
-    await f.sockets[0].receive({ type: 'offer', peerId: 'alpha', offer: { type: 'offer', sdp: 'restart', reploidRenegotiation: 1 } });
-    expect(connection.remoteDescription).toEqual({ type: 'offer', sdp: 'restart' });
-    expect(f.sent('answer')).toEqual([expect.objectContaining({ targetPeer: 'alpha', answer: { type: 'answer', sdp: 'answer-sdp' } })]);
+    await f.sockets[0].receive({ type: 'offer', peerId: 'alpha', offer: { type: 'offer', sdp: 'restart' + CERT, reploidRenegotiation: 1 } });
+    expect(connection.remoteDescription).toEqual({ type: 'offer', sdp: 'restart' + CERT });
+    expect(f.sent('answer')).toEqual([expect.objectContaining({ targetPeer: 'alpha', answer: { type: 'answer', sdp: 'answer-sdp' + CERT } })]);
     expect(f.connections).toHaveLength(1);
   } finally { f.swarm.disconnect(); }
 });
@@ -147,7 +148,7 @@ it.each([[false, 'retires it at once'], [true, 'keeps it through one ICE restart
       }
       expect(connection.close).not.toHaveBeenCalled();
       await vi.waitFor(() => expect(f.sent('offer').map(frame => frame.offer.reploidRenegotiation)).toEqual([1]));
-      await f.sockets[0].receive({ type: 'answer', peerId: 'remote', answer: { type: 'answer', sdp: 'restart-answer' } });
+      await f.sockets[0].receive({ type: 'answer', peerId: 'remote', answer: { type: 'answer', sdp: 'restart-answer' + CERT } });
       connection.connectionState = 'connected'; connection.setIce('connected');
       await vi.waitFor(() => expect(f.events.some(([name, detail]) => name === 'swarm:peer-path' && detail.ok === true)).toBe(true));
       expect(connection.close).not.toHaveBeenCalled();
