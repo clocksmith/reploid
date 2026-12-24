@@ -5534,7 +5534,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a6d2d3cb6d912929e07bffb51e1c76ca5807285673cbdaf18af5886994b0be9e",
+      "sha256": "sha256:a9c58feaa828513c851a51b5beec42f8812e99a4328cd30b412b54f15ff770aa",
       "imports": []
     },
     {
@@ -17397,7 +17397,7 @@
     {
       "path": "vendor/reploid/chat/search-answer.js",
       "owner": "vendor",
-      "sha256": "sha256:5f2e438d8560037f20842c86774d71b97b5cddd3f40c8089477bd322b1c93fae",
+      "sha256": "sha256:cf0148ecdc6d9fcaff4a01c5b8ec90aff797efdc9cf1b9bf31ac6f3d095c401e",
       "imports": [
         "../agent/engine.js",
         "../agent/tool-activity.js",
@@ -18654,7 +18654,7 @@
     {
       "path": "vendor/reploid/retrieval/search-tool.js",
       "owner": "vendor",
-      "sha256": "sha256:d8c7cd955b637e52a0044b12f67d7fc96fac521cb0c0169ff5ca7156b9788152",
+      "sha256": "sha256:c4455132f874485f10a042b93f6ae00604758898760a59298b1f3ecc77ce85a2",
       "imports": [
         "./policy.json",
         "./sources.js"
@@ -18663,7 +18663,7 @@
     {
       "path": "vendor/reploid/retrieval/sources.js",
       "owner": "vendor",
-      "sha256": "sha256:ba0ad54e732c1a5038e5402dc445981049f6b586c85c799c5dea916602a08ca4",
+      "sha256": "sha256:fb77e75fb46d4d19673559d08e671a6a5384ec9915de522e55a0d677afb81ee8",
       "imports": [
         "../cancellation.js",
         "../contracts/error.js",
