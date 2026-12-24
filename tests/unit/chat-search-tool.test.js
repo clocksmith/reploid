@@ -462,7 +462,8 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       const thread = f.session.createThread({ model, privacy: openPolicy });
       const allowed = await f.session.searchPermissionRequest({ model });
       await f.session.send(thread, 'Say hello', [], { search: { ...allowed, mode: 'auto' } });
-      expect(read[0]).toMatch(/Today is December 24, 2026\. Your own knowledge is at least a year old: [^\n]*so use web_search for those\.\n[^]*<tools>/);
+      // Without weather in this list, Qwen 3.6 35B searched for Boston's and then made up Chicago's and New York's, with source numbers.
+      expect(read[0]).toMatch(/Today is December 24, 2026\. Your own knowledge is at least a year old and holds nothing live\. Use web_search whenever [^\n]*weather, prices, scores, news[^\n]*even right after another search[^\n]*Never make up such facts\.\n[^]*<tools>/);
       // It is part of what the model reads, not of the conversation.
       expect(JSON.stringify(f.session.getState().activeThread.messages)).not.toContain('Today is');
       // After a search, the turn that answers has no tool to call: it reads the date alone.
@@ -473,7 +474,7 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
         .toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved' } });
       expect(turns).toHaveLength(2);
       expect(turns[1][0]).toMatchObject({ role: 'system', content: expect.stringContaining('Today is December 24, 2026.') });
-      expect(JSON.stringify(turns[1])).not.toContain('use web_search');
+      expect(JSON.stringify(turns[1])).not.toMatch(/use web_search/i);
     } finally { vi.useRealTimers(); }
   });
 

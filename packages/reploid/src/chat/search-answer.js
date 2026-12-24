@@ -63,9 +63,10 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     : description }]);
   // A model does not notice that what it knows is old: left to choose, Qwen 3.6 35B named a former chief executive and an
   // old champion without searching. It searches once its instructions give the date and the kinds of facts that change;
-  // the same words in the tool's description were not enough. The browser tab and extension search only Wikipedia, which
-  // has no news, so they leave the choice as it was. Inkling 2 is asked for one word instead of a call
-  // (apps/poolday/host/tool-transport.js), so its instructions say when to write that word.
+  // the same words in the tool's description were not enough. What the list leaves out, it may make up: with a search for
+  // Boston's weather before it, a question about Chicago's got an invented report. The browser tab and extension search
+  // only Wikipedia, which has no news, so they leave the choice as it was. Inkling 2 is asked for one word instead of a
+  // call (apps/poolday/host/tool-transport.js), so its instructions say when to write that word.
   const encyclopedia = ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider);
   const word = searchesByWord(input.model);
   const dated = (messages, asking) => {
@@ -80,8 +81,9 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
         + 'who holds an office or title, what is newest, or anything else that may have changed, or a fact that you are not sure of, '
         + 'reply with only the word SEARCH: a web search then runs and you answer from its results. Otherwise answer normally. '
         + 'Writing, translation, summaries, jokes, code and math never need a search.'
-      : `${today}.${asking ? ' Your own knowledge is at least a year old: '
-      + `who holds an office or title, who won and what is newest may have changed since, so use ${WEB_SEARCH_TOOL} for those.` : ''}`;
+      : `${today}.${asking ? ` Your own knowledge is at least a year old and holds nothing live. Use ${WEB_SEARCH_TOOL} whenever the latest message asks for `
+      + 'weather, prices, scores, news, who holds an office or title, who won or what is newest, even right after another search: '
+      + 'earlier sources cover only the message they were found for. Never make up such facts.' : ''}`;
     return messages[0]?.role === 'system' ? [{ ...messages[0], content: `${messages[0].content}\n${line}` }, ...messages.slice(1)]
       : [{ role: 'system', content: line }, ...messages];
   };
