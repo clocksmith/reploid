@@ -121,17 +121,21 @@ it('sends a requester cap below the provider’s model limit as the request limi
 it('settles the person’s Stop after the provider finished on the requester’s signed stop; a lost connection stays recoverable', async () => {
   const messages = [{ role: 'user', content: 'Test.' }];
   // The provider has finished; nothing more arrives, and this requester never countersigns a receipt.
+  const listening = new Map(['stopped-1', 'lost-1'].map(requestId => [requestId, Promise.withResolvers()]));
   const finishedThenStopped = requestId => ({ async generate(request, controls) {
     expect(await controls.requestApproval({ requestId, recipientIdentity: keys[1].peerId, input: { messages: request.messages } })).toBe(true);
     credits.admit(`service:${keys[0].peerId}:${requestId}`, 0);
-    await new Promise(resolve => controls.signal.addEventListener('abort', resolve, { once: true }));
+    const ended = new Promise(resolve => controls.signal.addEventListener('abort', resolve, { once: true }));
+    listening.get(requestId).resolve();
+    await ended;
     throw controls.signal.reason;
   }, recoverGeneration() { throw Error('A stop never asks the provider again'); } });
   const held = () => credits.snapshot().accounts[0].held;
   const stopper = createFleetRequester({ participant: finishedThenStopped('stopped-1'), identity: keys[0], credits: client, maxOutputTokens: 10 });
   const stop = new AbortController();
   const stopped = stopper.generate({ model, messages }, { signal: stop.signal, requestApproval: async () => true }).catch(error => error);
-  await vi.waitFor(() => expect(held()).toBe(10));
+  await listening.get('stopped-1').promise;
+  expect(held()).toBe(10);
   stop.abort(Object.assign(new DOMException('Stopped by owner', 'AbortError'), { requesterStop: true }));
   expect((await stopped).serviceCredit).toMatchObject({ status: 'cancelled', charge: 0, outputTokens: null });
   expect(held()).toBe(0);
@@ -140,7 +144,8 @@ it('settles the person’s Stop after the provider finished on the requester’s
   const lost = createFleetRequester({ participant: finishedThenStopped('lost-1'), identity: keys[0], credits: client, maxOutputTokens: 10 });
   const drop = new AbortController();
   const dropped = lost.generate({ model, messages }, { signal: drop.signal, requestApproval: async () => true }).catch(error => error);
-  await vi.waitFor(() => expect(held()).toBe(10));
+  await listening.get('lost-1').promise;
+  expect(held()).toBe(10);
   drop.abort(Error('Connection lost'));
   expect((await dropped).serviceCredit).toMatchObject({ status: 'pending' });
   expect(held()).toBe(10);
