@@ -524,8 +524,8 @@
     },
     {
       "path": "vendor/reploid/transport/sdp-fingerprint.js",
-      "bytes": 339,
-      "sha256": "a616be93464250662dcd0f07a7d9ee89f09919070e83a92926676370ae274229"
+      "bytes": 454,
+      "sha256": "da9952ea98c7ef815426a66076b4266fa7bb03aacb764a38bb011c03802d4738"
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
