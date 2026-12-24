@@ -5298,7 +5298,7 @@
     {
       "path": "ui/pool-home/message-list.js",
       "owner": "ui",
-      "sha256": "sha256:d19f5634fb29804ff20e50cb1dcbe7cf92371c3d3eced1217059cea2c3a1ec4e",
+      "sha256": "sha256:d9ddf0e4f164b65647593aa56d4f131a3a58077111124a2713335791479cf51f",
       "imports": [
         "../../config/browser-search-copy.js",
         "../../vendor/reploid/chat/index.js"
@@ -5534,7 +5534,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:0ca9b1e176cc8b632a297d894edf6c018d78d1970a402f1dca31930c3c23a1bd",
+      "sha256": "sha256:1e1e13d3362eed9fc2d394763858b5b121719f7854e3f350de03e6020008b1b4",
       "imports": []
     },
     {

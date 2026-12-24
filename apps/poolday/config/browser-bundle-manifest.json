@@ -1501,7 +1501,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 655200,
-      "sha256": "sha256:6ddb11ea83aff18ad0b89383a67396d94757ad8eaaf1c9920f48a35c2705e20c"
+      "sha256": "sha256:d8370a64750579ff79b662fabb9d0aee45320eb9209d746aef663aa9cae1886b"
     },
     {
       "path": "config/module-registry.json",
@@ -2636,7 +2636,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:ec3a1aa7fd29fea2ab0ab83c34a5335aa4003125e9599d65cb77068dbf7ed0b0"
+      "sha256": "sha256:a2a6267bd3b3518f3cf338aec63d58ced3fe42c584ff1a1fe0aec4475688d389"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2881,7 +2881,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:8a28f2d94d2a7f6af17179044bf4ecedc89911688926db57f5808e26ba9d5c20"
+      "sha256": "sha256:bdc83211bb188086f6c2a965f9da856fe4c82e6e01ef1be7226d6a473e85d23f"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4290,8 +4290,8 @@
     },
     {
       "path": "ui/pool-home/message-list.js",
-      "byteLength": 8020,
-      "sha256": "sha256:d19f5634fb29804ff20e50cb1dcbe7cf92371c3d3eced1217059cea2c3a1ec4e"
+      "byteLength": 8228,
+      "sha256": "sha256:d9ddf0e4f164b65647593aa56d4f131a3a58077111124a2713335791479cf51f"
     },
     {
       "path": "ui/pool-home/model-adapters.js",
@@ -4430,8 +4430,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 928288,
-      "sha256": "sha256:0ca9b1e176cc8b632a297d894edf6c018d78d1970a402f1dca31930c3c23a1bd"
+      "byteLength": 928427,
+      "sha256": "sha256:1e1e13d3362eed9fc2d394763858b5b121719f7854e3f350de03e6020008b1b4"
     },
     {
       "path": "ui/react/chunks/AskRoute-EGOH2VAC.js",
@@ -13669,5 +13669,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:c1f5005b2a93262943cb3a0541f83f331d5fc1464d4d54d1279e9362d6269e23"
+  "bundleHash": "sha256:d7cf24c4b76ad2113601d46ce390369665f9b2b58c7f01df55aa84a6b4e96b8f"
 }
