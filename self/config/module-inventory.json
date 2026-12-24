@@ -5534,7 +5534,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:4c6b714ba4bf3de010f8d77b865480dde0e59fa660f49ee8ac9467c34eae1fa4",
+      "sha256": "sha256:4d4f59e9dd7f6ab70460d1b665569dd9ce976291c7e1936223e543dc1e177644",
       "imports": []
     },
     {
@@ -17397,7 +17397,7 @@
     {
       "path": "vendor/reploid/chat/search-answer.js",
       "owner": "vendor",
-      "sha256": "sha256:cf0148ecdc6d9fcaff4a01c5b8ec90aff797efdc9cf1b9bf31ac6f3d095c401e",
+      "sha256": "sha256:fd6786e09bb0d1a3a1ed215bbb28fd1f82c8391c1546525655c9a5d35018c528",
       "imports": [
         "../agent/engine.js",
         "../agent/tool-activity.js",
