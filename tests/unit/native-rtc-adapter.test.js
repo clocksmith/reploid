@@ -78,6 +78,17 @@ describe('native connection descriptions', () => {
     await expect(open().addIceCandidate({ candidate: ' a' })).rejects.toThrow('no remote description');
   });
 
+  it('refuses an address that was still waiting when the real connection closed', async () => {
+    const { RTCPeerConnection } = createNativeRtcAdapter(wrtc);
+    const [caller, called] = [new RTCPeerConnection({ iceServers: [] }), new RTCPeerConnection({ iceServers: [] })];
+    caller.createDataChannel('data');
+    const applying = called.setRemoteDescription(await caller.createOffer()).catch(() => {});
+    const adding = called.addIceCandidate({ candidate: 'candidate:1 1 udp 1 127.0.0.1 9 typ host', sdpMid: '0', sdpMLineIndex: 0 });
+    called.close(); caller.close();
+    await expect(adding).rejects.toThrow('closed');
+    await applying;
+  });
+
   it('lists every address once they are all known, reading the library a single time', async () => {
     const connection = open();
     await connection.setLocalDescription(offer);

@@ -153,6 +153,8 @@ export function createNativeRtcAdapter(rtc, { safeClose = false } = {}) {
     }
     async addIceCandidate(candidate) {
       while (this.#receiving) await this.#receiving;
+      // The library never settles an addition to a closed connection.
+      if (this.signalingState === 'closed') throw new Error('The connection is closed');
       const adding = super.addIceCandidate(candidate);
       this.#adding.add(adding);
       try { return await adding; } finally { this.#adding.delete(adding); }
