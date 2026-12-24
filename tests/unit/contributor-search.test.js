@@ -99,6 +99,43 @@ it('asks again with the names in front when the first results miss the question,
   expect([good.results[0].url, good.usage.requests, searchFetch.mock.calls.length]).toEqual([releases[0], 1, 1]);
 });
 
+it('answers a question about news with dated articles first and front pages last, leaving out what the requester cannot read', async () => {
+  const item = (title, link, extra = '') => `<item><title>${title}</title><link>${link}</link><description>About ${title}.</description>${extra}</item>`;
+  const redirect = address => `http://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=${encodeURIComponent(address)}&amp;c=1`;
+  const feeds = { '/search': [item('Front page', 'https://news.example/'), item('AMD quote', 'https://money.example/quote/AMD')],
+    '/news/search': [item('Chips up', redirect('https://money.example/chips-up'), '<pubDate>Wed, 23 Dec 2026 09:50:00 GMT</pubDate>'),
+      item('Unreadable', redirect('https://www.msn.com/en-us/money/a')), item('Broken', 'not an address'),
+      item('Script', redirect('javascript:alert(1)')), item('Plain', redirect('http://money.example/plain')), item('Long', redirect(`https://money.example/${'a'.repeat(2048)}`)),
+      item('Second', redirect('https://money.example/second')), item('Second again', redirect('https://money.example/second')),
+      item('Third', redirect('https://money.example/third'))] };
+  let newsDown = false;
+  const searchFetch = vi.fn(async address => {
+    const { hostname, pathname } = new URL(address);
+    expect(hostname).toBe('www.bing.com');
+    if (newsDown && pathname === '/news/search') throw new Error('down');
+    return page(`<rss><channel>${feeds[pathname].join('')}</channel></rss>`, address, 'application/xml');
+  });
+  const search = query => createPublicWebWorker({ searchFetch }).search({ query, maxResults: 5 }, { requester: 'r' });
+  const { results, usage } = await search('latest news on AMD');
+  expect(results.map(result => result.url)).toEqual(['https://money.example/chips-up', 'https://money.example/second',
+    'https://money.example/third', 'https://money.example/quote/AMD', 'https://news.example/']);
+  expect(results[0].excerpt).toBe('About Chips up. Wed, 23 Dec 2026 09:50:00 GMT');
+  // Enough articles make the reordered retry unneeded.
+  expect(usage.requests).toBe(2);
+  // The feed is asked only about news, and a question still has its web results when the feed fails.
+  searchFetch.mockClear();
+  for (const query of ['newsletter layout for AMD', 'What is the population of Newport News, Virginia?', 'CSS headline font size']) await search(query);
+  expect(searchFetch.mock.calls.some(([address]) => address.includes('/news/'))).toBe(false);
+  // A feed that never answers is left behind, well inside the requester's own limit.
+  const hanging = vi.fn((address, { signal }) => new URL(address).pathname === '/search' ? searchFetch(address)
+    : new Promise((resolve, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); }));
+  const started = performance.now();
+  expect((await createPublicWebWorker({ searchFetch: hanging }).search({ query: 'AMD news', maxResults: 5 }, { requester: 'r' })).results).toHaveLength(2);
+  expect(performance.now() - started).toBeLessThan(4000);
+  newsDown = true;
+  expect((await search('AMD news')).results.map(result => result.url)).toContain('https://money.example/quote/AMD');
+});
+
 it('never retries a query it cannot reorder', () => {
   expect(searchQueryPlan('tower').retries).toEqual([]);
   expect(searchQueryPlan('東京の人口').retries).toEqual([]);

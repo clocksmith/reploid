@@ -28,24 +28,47 @@ export function searchQueryPlan(query) {
       return stems.length ? stems.filter(stem => seen.includes(stem)).length / stems.length : 1;
     } };
 }
+// A question about news is about dated articles, and the web feed answers it with the front pages of news sites.
+const NEWS = /(?<![\p{L}\p{N}])(?:news|headlines)(?![\p{L}\p{N}])/iu;
+// A name that ends in News (Newport News, Hacker News) is not a question about news.
+const NAMED_NEWS = /\p{Lu}[\p{L}\p{N}.&'-]*\s+News(?![\p{L}\p{N}])/u;
+const NEWS_SHARE = 0.6;
+// The requester gives a search and its page reads 10 s together, so a slow news feed is left behind.
+const NEWS_WAIT_MS = 2500;
+// MSN builds its articles in the browser, so a page read finds no text there.
+const UNREADABLE = /(^|\.)msn\.com$/i;
+const pageOf = address => { try { return new URL(address); } catch { return null; } };
+/** The article a news result points at: the feed links through a redirect that carries the address. */
+const articleUrl = link => {
+  const url = pageOf(link);
+  return !url ? '' : /(^|\.)bing\.com$/i.test(url.hostname) ? url.searchParams.get('url') || '' : url.href;
+};
 const field = (item, key) => text(item.match(new RegExp(`<${key}>([\\s\\S]*?)</${key}>`, 'i'))?.[1] || '');
 
 export function createPublicWebWorker({
-  searchFetch = createPageFetcher({ allowedTypes: ['text/xml', 'application/rss+xml'], maxBytes: 256000 }).fetchPage,
+  searchFetch = createPageFetcher({ allowedTypes: ['text/xml', 'application/xml', 'application/rss+xml'], maxBytes: 256000 }).fetchPage,
   pageFetch = createPageFetcher().fetchPage, now = Date.now, service = 'bing', searchResults = null
 } = {}) {
   const grants = new Map();
   const prune = () => { for (const [token, grant] of grants) if (grant.expiresAt <= now()) grants.delete(token); };
   const queryValid = query => typeof query === 'string' && query.trim() && query.length <= policy.maxQueryCharacters;
-  const bing = async (query, signal) => {
-    const url = new URL('https://www.bing.com/search'); url.searchParams.set('format', 'rss'); url.searchParams.set('q', query);
+  const feed = async (path, query, signal) => {
+    const url = new URL(path, 'https://www.bing.com'); url.searchParams.set('format', 'rss'); url.searchParams.set('q', query);
     const page = await searchFetch(url.href, { signal }); signal?.throwIfAborted();
     const xml = new TextDecoder().decode(page.body);
     requireValue(page.status === 200 && /<rss[\s>]/i.test(xml) && !/<!DOCTYPE|<!ENTITY/i.test(xml), 'Search did not return results');
-    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map(item => ({
-      url: field(item[1], 'link'), title: field(item[1], 'title'), excerpt: field(item[1], 'description')
-    }));
+    return [...xml.matchAll(/<item>([\s\S]*?)<\/item>/gi)].map(item => item[1]);
   };
+  const bing = async (query, signal) => (await feed('/search', query, signal)).map(item => ({
+    url: field(item, 'link'), title: field(item, 'title'), excerpt: field(item, 'description') }));
+  const bingNews = async (query, signal) => (await feed('/news/search', query, signal)).map(item => ({
+    url: articleUrl(field(item, 'link')), title: field(item, 'title'),
+    excerpt: [field(item, 'description'), field(item, 'pubDate')].filter(Boolean).join(' ') })).filter((row, index, all) => {
+    // Only what the requester accepts and can read, once each: one address it refuses would cost it the whole search.
+    const url = pageOf(row.url);
+    return url?.protocol === 'https:' && !url.username && !url.password && url.href.length <= 2048 && !UNREADABLE.test(url.hostname)
+      && all.findIndex(other => other.url === row.url) === index;
+  });
   return Object.freeze({ service, version: '1',
     async search({ query, maxResults }, { signal, requester }) {
       requireValue(queryValid(query) && Number.isInteger(maxResults) && maxResults > 0 && maxResults <= policy.maxResults, 'Invalid search limits');
@@ -53,15 +76,25 @@ export function createPublicWebWorker({
       let rows, requests = 1;
       if (searchResults) rows = await searchResults({ query, maxResults, signal });
       else {
-        rows = await bing(query, signal);
+        const wantsNews = NEWS.test(query) && !NAMED_NEWS.test(query), lead = Math.ceil(maxResults * NEWS_SHARE);
+        // Without its news a question still has the web results.
+        const newsSignal = wantsNews ? AbortSignal.any([AbortSignal.timeout(NEWS_WAIT_MS), ...(signal ? [signal] : [])]) : null;
+        const [web, news] = await Promise.all([bing(query, signal), wantsNews ? bingNews(query, newsSignal).catch(() => []) : []]);
+        rows = web; requests += wantsNews ? 1 : 0;
         const { retries, match } = searchQueryPlan(query), first = rows.slice(0, maxResults);
-        if (retries.length && first.reduce((sum, row) => sum + match(row), 0) < WEAK_MATCH * (first.length || 1)) {
+        // Asked again with "news" in front, the web feed returns front pages; the articles make that retry unneeded.
+        if (news.length < lead && retries.length && first.reduce((sum, row) => sum + match(row), 0) < WEAK_MATCH * (first.length || 1)) {
           requests += retries.length;
           // A retry that fails leaves the first results standing.
           const more = await Promise.all(retries.map(retry => bing(retry, signal).catch(() => [])));
           const seen = new Set();
           rows = [...rows, ...more.flat()].filter(row => !seen.has(row.url) && seen.add(row.url))
             .sort((left, right) => match(right) - match(left));
+        }
+        if (news.length) {
+          const listed = new Set(news.map(row => row.url)), isFront = row => pageOf(row.url)?.pathname === '/';
+          const others = rows.filter(row => !listed.has(row.url));
+          rows = [...news.slice(0, lead), ...others.filter(row => !isFront(row)), ...news.slice(lead), ...others.filter(isFront)];
         }
       }
       signal?.throwIfAborted(); prune();
