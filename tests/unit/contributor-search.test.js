@@ -258,6 +258,23 @@ describe('results and the subject of a question', () => {
     expect(await search('Lisbon weather', { web: [['Lisbon weather', 'https://a.example/a'], ['Bank', 'https://b.example/b'], ['Weather in Lisbon', 'https://c.example/c']] })).toEqual(['a', 'c', 'b']);
   });
 });
+it('asks for the thing itself when a question\'s other words return dictionaries', async () => {
+  // Bing answered all of these with dictionary pages or the South Korean won on 2026-12-24, in any order of their words.
+  expect(searchQueryPlan('who designed the golden gate bridge').retries).toEqual(['designed golden gate bridge', 'golden gate bridge']);
+  expect(searchQueryPlan('Who won the Super Bowl this year?').retries).toEqual(['Bowl won Super year', 'Super Bowl this year']);
+  expect(searchQueryPlan('how long is the golden gate bridge').retries).toContain('golden gate bridge');
+  // With nothing before "the", it only fills a place that is free: a second order of the words stays.
+  expect(searchQueryPlan('what is the best pizza in Chicago').retries).toEqual(['Chicago best pizza', 'best pizza in Chicago']);
+  expect(searchQueryPlan('what is the weather in boston today').retries).toEqual(['weather boston today', 'boston weather today']);
+  for (const none of ['the', 'who won the', 'the who?']) expect(searchQueryPlan(none).retries).not.toContain('');
+  const rss = rows => page(`<rss><channel>${rows.map(([link, title]) => `<item><title>${title}</title><link>${link}</link><description></description></item>`).join('')}</channel></rss>`);
+  const bridge = ['https://bridge.example/', 'Golden Gate Bridge'], words = ['https://dictionary.example/', 'DESIGNED | English meaning'];
+  const worker = createPublicWebWorker({ searchFetch: async url => rss(new URL(url).searchParams.get('q') === 'golden gate bridge' ? [bridge] : [words]) });
+  const { results, usage } = await worker.search({ query: 'who designed the golden gate bridge', maxResults: 2 }, { requester: 'a' });
+  expect(results.map(row => row.url)).toEqual([bridge[0], words[0]]);
+  expect(usage.requests).toBe(3);
+});
+
 it('retries with whole names in front, and never a query it cannot reorder', () => {
   expect(searchQueryPlan('tower').retries).toEqual([]);
   expect(searchQueryPlan("latest news on Dick's Sporting Goods").retries).toContain("Dick's latest news Sporting Goods");

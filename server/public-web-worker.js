@@ -34,8 +34,12 @@ export function searchQueryPlan(query) {
   const subject = stems.filter((stem, index) => !isTimely(bare(words[index])));
   const about = stems.filter((stem, index) => !isTimely(bare(words[index])) || isYear(bare(words[index])));
   const named = stems.filter((stem, index) => names.includes(words[index]));
-  const retries = [...new Set([leads.at(names.length ? -1 : 0), leads.at(names.length ? 0 : -1)].filter(Boolean)
-    .map(lead => [lead, ...words.filter(word => word !== lead)].join(' ')))].filter(retry => retry.toLowerCase() !== query.trim().toLowerCase());
+  const leading = lead => lead && [lead, ...words.filter(word => word !== lead)].join(' ');
+  // "who designed the golden gate bridge" returns dictionaries, and so does any order of its words: ask for what follows "the".
+  const the = all.findIndex(word => word.toLowerCase() === 'the'), thing = the < 0 ? '' : all.slice(the + 1).join(' ');
+  const verb = thing && all.slice(0, the).some(word => words.includes(word));
+  const retries = [...new Set([leading(leads.at(names.length ? -1 : 0)), ...(verb ? [] : [leading(leads.at(names.length ? 0 : -1))]), thing])]
+    .filter(retry => retry && retry.toLowerCase() !== query.trim().toLowerCase()).slice(0, 2);
   const share = (wanted, row) => {
     const seen = plain(`${row.url} ${row.title} ${row.excerpt}`);
     return wanted.length ? wanted.filter(stem => seen.includes(stem)).length / wanted.length : 1;
@@ -57,6 +61,8 @@ const NAMED_YEAR = /(?<!\d)(?:19|20)\d{2}(?!\d)/;
 const SECOND_WAIT_MS = 2500;
 // MSN builds its articles in the browser, so a page read finds no text there.
 const UNREADABLE = /(^|\.)msn\.com$/i;
+// Wikipedia's pages on what people ask about most take 2 to 3.3 MB (Mount Everest, a World Cup, an election), which reads in under 0.1 s.
+const MAX_PAGE_BYTES = 4_000_000;
 const pageOf = address => { try { return new URL(address); } catch { return null; } };
 /** The article a news result points at: the feed links through a redirect that carries the address. */
 const articleUrl = link => {
@@ -67,7 +73,7 @@ const field = (item, key) => text(item.match(new RegExp(`<${key}>([\\s\\S]*?)</$
 
 export function createPublicWebWorker({
   searchFetch = createPageFetcher({ allowedTypes: ['text/xml', 'application/xml', 'application/rss+xml'], maxBytes: 256000 }).fetchPage,
-  pageFetch = createPageFetcher().fetchPage, now = Date.now, service = 'bing', searchResults = null
+  pageFetch = createPageFetcher({ maxBytes: MAX_PAGE_BYTES }).fetchPage, now = Date.now, service = 'bing', searchResults = null
 } = {}) {
   const grants = new Map();
   const prune = () => { for (const [token, grant] of grants) if (grant.expiresAt <= now()) grants.delete(token); };
