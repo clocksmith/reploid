@@ -73,6 +73,19 @@ describe('assignment transport cancellation', () => {
     await f.transport.close();
   });
 
+  it('ignores an offer that arrives once it is connected', async () => {
+    const f = fixture({ initiator: false }), connected = f.transport.connect();
+    f.signal({ type: SIGNAL_TYPES.OFFER, payload: { type: 'offer', sdp: 'first' } });
+    await vi.waitFor(() => expect(f.signaling.sendAnswer).toHaveBeenCalledTimes(1), { interval: 1 });
+    f.pc.ondatachannel({ channel: f.channel });
+    f.channel.readyState = 'open'; f.channel.onopen(); await connected;
+    f.signal({ type: SIGNAL_TYPES.OFFER, payload: { type: 'offer', sdp: 'second' } });
+    await new Promise(done => setTimeout(done, 10));
+    expect(f.pc.remoteDescription.sdp).toBe('first');
+    expect(f.signaling.sendAnswer).toHaveBeenCalledTimes(1);
+    await f.transport.close();
+  });
+
   it('honors cancellation from the connecting-state observer before allocating a peer', async () => {
     vi.useFakeTimers();
     try {

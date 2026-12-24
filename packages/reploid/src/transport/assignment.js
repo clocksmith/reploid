@@ -373,7 +373,8 @@ export function createP2PTransport({
     }
 
     if (message.type === SIGNAL_TYPES.OFFER) {
-      if (transportInitiator) {
+      // This transport never restarts, so an offer that follows an open connection could only change who it seems to be with.
+      if (transportInitiator || state === P2P_TRANSPORT_STATES.CONNECTED) {
         return;
       }
 
