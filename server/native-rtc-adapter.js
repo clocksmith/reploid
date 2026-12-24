@@ -102,8 +102,8 @@ export function createNativeRtcAdapter(rtc, { safeClose = false } = {}) {
         if (this.#closing || closed) {
           for (const name of CHANNEL_HANDLERS) if (event.channel[name]) event.channel[name] = null;
           try { event.channel.close(); } catch { /* already closed */ }
-          // wrtc 0.10 keeps a channel that arrives after its connection closed, and then ends the process (exit 139)
-          // when that process finishes. Closing the connection again lets go of the channel.
+          // wrtc 0.10 keeps a channel that arrives after its connection closed, which can crash the process (exit 139)
+          // when it finishes. Closing the connection again lets go of the channel.
           if (closed) setTimeout(() => super.close(), 0);
           return;
         }
