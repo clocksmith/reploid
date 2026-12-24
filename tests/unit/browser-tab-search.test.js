@@ -220,6 +220,7 @@ describe('Search Wikipedia from this browser tab', () => {
     expect(requests.some((r) => r.url.includes('/w/rest.php/v1/search/page'))).toBe(true);
     expect(requests.some((r) => r.url === `${SERVICE}/w/rest.php/v1/page/WebGPU/html`)).toBe(true);
     expect(turns.find((t) => t.kind === 'call')?.messages[0].content).toContain('Search Wikipedia for encyclopedia articles');
+    expect(turns.find((t) => t.kind === 'call')?.messages[0].content).not.toContain('Today is');
     expect(turns.find((t) => t.kind === 'answer')?.messages.some((m) => m.content.includes('WebGPU exposes GPU compute'))).toBe(true);
     const attempt = session.getState().activeThread?.attempts.at(-1);
     expect(attempt?.searchPermission).toMatchObject({

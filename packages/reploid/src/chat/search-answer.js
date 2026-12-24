@@ -58,6 +58,18 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
   const registry = createToolRegistry([{ ...searchTool, description: automatic
     ? `${description} Call only if useful for the latest message. Copy that message exactly into query. Otherwise answer normally.`
     : description }]);
+  // A model does not notice that what it knows is old: left to choose, Qwen 3.6 35B named a former chief executive and an
+  // old champion without searching. It searches once its instructions give the date and the kinds of facts that change;
+  // the same words in the tool's description were not enough. The browser tab and extension search only Wikipedia, which
+  // has no news, so they leave the choice as it was.
+  const dated = (messages, asking) => {
+    if (!automatic || ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider)) return messages;
+    // The turn that answers has no tools, and would show a call to one as its answer, so it reads only the date.
+    const line = `Today is ${new Date(now()).toLocaleDateString('en-US', { dateStyle: 'long' })}.${asking ? ' Your own knowledge is at least a year old: '
+      + `who holds an office or title, who won and what is newest may have changed since, so use ${WEB_SEARCH_TOOL} for those.` : ''}`;
+    return messages[0]?.role === 'system' ? [{ ...messages[0], content: `${messages[0].content}\n${line}` }, ...messages.slice(1)]
+      : [{ role: 'system', content: line }, ...messages];
+  };
   const verifyStoredSources = async () => {
     signal.throwIfAborted();
     assert(attempt.retrieval?.outcome === 'retrieved', retrievalFailureMessage(attempt.retrieval));
@@ -93,7 +105,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
   const generate = async ({ messages, tools, choice }) => {
     const asking = choice !== 'none';
     // The tool turn runs under its own identity; the answer turn is the attempt's and must stay on the same participant.
-    const result = await dispatch({ ...input, messages, tools, toolChoice: choice },
+    const result = await dispatch({ ...input, messages: dated(messages, asking), tools, toolChoice: choice },
       asking ? { execution: `${attempt.id}.tool`, tool: true } : { later: !reuseSources });
     const refused = refusalOf(result.execution ?? attempt.execution);
     assert(!refused, refused);
@@ -115,7 +127,7 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     let proposed = null;
     try { proposed = asked ? webSearchQuery(asked.args) : null; } catch { /* An unusable call is no call. */ }
     if (proposed === null) {
-      // An automatic search always sends the person's message, so a model that asked for it in a malformed call has
+      // An automatic search always sends the query allowed for the person's message, so a model that asked for it in a malformed call has
       // still asked. Without this its turn has no text either, and the answer would be blank.
       if (automatic && !triedToCall && !asked) return [];
       // The person's own request stands when the model's turn carries no usable call; record actual origin.
@@ -125,8 +137,8 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
     }
     call.origin = 'model';
     call.proposedQuery = proposed !== pinned ? proposed : null;
-    // An automatic search sends the person's message, which is what the composer said a search would send, even
-    // when the model worded its call differently. The model's wording is recorded and never reaches the search
+    // An automatic search sends the person's message (without an opening "search for"), as the composer said a search
+    // would, even when the model worded its call differently. The model's wording is recorded and never reaches the search
     // service. A search the person asked for by name keeps the model's exact query, so authorization refuses a
     // changed one instead of rewriting it.
     return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: automatic ? pinned : proposed } }];

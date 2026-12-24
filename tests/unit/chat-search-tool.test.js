@@ -455,6 +455,28 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       expect(f.session.getState().activeThread.messages.at(-1)).toMatchObject({ content: ANSWER, status: 'completed' });
     });
 
+  it('tells the model the date and which facts change when it leaves the choice to search to it', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 24, 12) });
+    try {
+      const read = [], f = open({ say: messages => { read.push(messages[0].content); return 'Hello.'; } });
+      const thread = f.session.createThread({ model, privacy: openPolicy });
+      const allowed = await f.session.searchPermissionRequest({ model });
+      await f.session.send(thread, 'Say hello', [], { search: { ...allowed, mode: 'auto' } });
+      expect(read[0]).toMatch(/Today is December 24, 2026\. Your own knowledge is at least a year old: [^\n]*so use web_search for those\.\n[^]*<tools>/);
+      // It is part of what the model reads, not of the conversation.
+      expect(JSON.stringify(f.session.getState().activeThread.messages)).not.toContain('Today is');
+      // After a search, the turn that answers has no tool to call: it reads the date alone.
+      const turns = [], g = open({ say: messages => { turns.push(messages);
+        return messages[0].content.includes('<tools>') ? '<tool_call>\n{"name": "web_search", "arguments": {"query": "tower"}}\n</tool_call>' : ANSWER; } });
+      const second = g.session.createThread({ model, privacy: openPolicy });
+      expect(await g.session.send(second, QUESTION, [], { search: { ...await g.session.searchPermissionRequest({ model }), mode: 'auto' } }))
+        .toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved' } });
+      expect(turns).toHaveLength(2);
+      expect(turns[1][0]).toMatchObject({ role: 'system', content: expect.stringContaining('Today is December 24, 2026.') });
+      expect(JSON.stringify(turns[1])).not.toContain('use web_search');
+    } finally { vi.useRealTimers(); }
+  });
+
   it('still answers without searching when the model writes an ordinary answer to an automatic request', async () => {
     const f = open({ say: () => 'Hello.' });
     const thread = f.session.createThread({ model, privacy: openPolicy });

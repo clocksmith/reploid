@@ -47,8 +47,8 @@ export function askedWebSearch(message, policy = defaults) {
   return /[\p{L}\p{N}]/u.test(topic) && topic.length <= policy.maxQueryCharacters ? topic : null;
 }
 
-// "look up tables" and "look up to" are not requests, so those stay as typed.
-const SEARCH_OPENING = /^(?:(?:please|can you|could you|will you|would you|hey|ok|okay)[,\s]+)*(?:search\s+(?:up|for)|look\s+up(?!\s+(?:to|tables?)(?![\p{L}\p{N}])))[\s:]+/iu;
+// "look up tables", "look up to" and "search for text in vim" are about looking things up, so those stay as typed.
+const SEARCH_OPENING = /^(?:(?:please|can you|could you|will you|would you|hey|ok|okay)[,\s]+)*(?:search\s+(?:up|for)(?!\s+(?:an?\s+)?(?:text|strings?|words?|files?|values?)(?![\p{L}\p{N}]))|look\s+up(?!\s+(?:to|for|tables?|functions?)(?![\p{L}\p{N}])))[\s:]+/iu;
 /** What a search for this message looks up when the model decides to search: the message without an opening "search for"
  * or "look up", which a search engine would take for part of the subject. Always an unchanged part of the message. */
 export function webSearchTopic(message) {

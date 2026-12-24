@@ -97,6 +97,14 @@ describe('retrieval-backed chat requests', () => {
     expect(follow.executed[1].messages).toEqual([{ role: 'user', content: policy.context.followUpInstructions + asked.slice(from) },
       { role: 'assistant', content: ANSWER }, { role: 'user', content: 'Thanks' }]);
     expect(policy.context.followUpInstructions).not.toContain('nothing else');
+    // The same for sources found before the instructions last changed: their digest covers the earlier text.
+    const before = structuredClone(follow.store.load()), old = before.threads[0].attempts[0].retrieval, [version] = Object.keys(policy.context.earlierInstructions);
+    old.policy.version = version; old.context.digest = sha(renderSourceContext(old.sources, policy, version));
+    const sent = [], older = createChatWorkspace({ ...follow.options, retrieval: null, store: { load: () => before, save() {} },
+      execute: async request => { sent.push(structuredClone(request.messages)); return result(request, 'Paris'); } });
+    expect(await older.send(second, 'Which city is it in?')).toMatchObject({ status: 'completed' });
+    expect(sent[0][0].content).toBe(policy.context.followUpInstructions + asked.slice(from));
+    await older.close();
     expect(follow.app.getState().threads[0].attempts[1]).not.toHaveProperty('retrieval');
     await follow.app.close();
   });

@@ -270,6 +270,8 @@ describe('a model on this computer searches through the extension', () => {
           { number: 2, url: LOUVRE, title: 'Louvre', passage: 'The Louvre is the most visited art museum in the world.', passageOrigin: 'extract' }] } });
     // The model was asked first, named the tool, and its second turn read the numbered passages and their addresses.
     expect(f.local.turns.map(turn => turn.kind)).toEqual(['call', 'answer']);
+    // It searches Wikipedia only, so the model is not told to use it for news or results.
+    expect(JSON.stringify(f.local.turns)).not.toContain('Today is');
     const shown = f.local.turns[1].messages.at(-1).content;
     for (const text of ['<tool_response>', `[1] Eiffel Tower\n${EIFFEL}\nThe Eiffel Tower was completed in 1889.`, `[2] Louvre\n${LOUVRE}`]) expect(shown).toContain(text);
     expect(f.session.getState().activeThread.messages.at(-1)).toMatchObject({ role: 'assistant', content: ANSWER, status: 'completed' });

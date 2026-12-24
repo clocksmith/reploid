@@ -276,7 +276,7 @@ export async function withSourceContext(request, record, policy = defaults, { fo
   assert(record.context?.schema === policy.context.schema && await sha256Text(recorded) === record.context.digest,
     'Retrieved context does not match its recorded digest');
   const content = followUp && policy.context.followUpInstructions
-    ? renderSourceContext(record.sources, { ...policy, context: { ...policy.context, instructions: policy.context.followUpInstructions, earlierInstructions: {} } })
+    ? renderSourceContext(record.sources, { ...policy, context: { ...policy.context, instructions: policy.context.followUpInstructions } })
     : recorded;
   const { retrieval, ...executed } = request, messages = request.messages.map(message => ({ ...message }));
   const last = messages.at(-1);
