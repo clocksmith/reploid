@@ -12,6 +12,9 @@ async function setup() {
   const target = path.join(root, 'weight.bin'), filename = path.join(root, 'approved-link');
   const bytes = new Uint8Array(257).fill(3);
   await fs.writeFile(target, bytes); await fs.symlink(target, filename);
+  // Linux stamps files once per clock tick (4 ms on Orin), so a quick same-size rewrite can keep its stamp. An old time makes each one show.
+  const old = new Date(Date.now() - 60000);
+  await fs.utimes(target, old, old); await fs.lutimes(filename, old, old);
   const canonicalPath = await fs.realpath(target);
   const file = { path: filename, canonicalPath, bytes: bytes.length, sha256: hash(bytes),
     stamp: stamp(await fs.lstat(canonicalPath, { bigint: true })), aliasStamp: stamp(await fs.lstat(filename, { bigint: true })) };

@@ -671,7 +671,8 @@ it('a requester whose connection drops mid-answer is recorded as cancelled, not 
   fixture.mesh.buses[1].emit('swarm:peer-disconnected', { peerId: fixture.mesh.channels[0] });
   await expect.poll(() => credits.request(reservationId).state).toBe('settled');
   expect(credits.request(reservationId).outcome).toMatchObject({ status: 'cancelled', charge: 0 });
-  expect(fixture.providerRecords.at(-1).records.find(row => row.schema === STAGE_RECEIPT_SCHEMA)).toMatchObject({ status: 'failed', steps: 0 });
+  // The provider signs its closing receipt after the ledger has settled the terminal.
+  await expect.poll(() => fixture.providerRecords.at(-1).records.find(row => row.schema === STAGE_RECEIPT_SCHEMA)).toMatchObject({ status: 'failed', steps: 0 });
   expect(schemas(fixture.providerRecords.at(-1).records)).not.toContain(SETTLEMENT_FAULT_SCHEMA);
   fixture.mesh.buses[0].emit('swarm:peer-disconnected', { peerId: fixture.mesh.channels[1] });
   await asking;
