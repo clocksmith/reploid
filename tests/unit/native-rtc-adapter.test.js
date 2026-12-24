@@ -1,7 +1,7 @@
 import wrtc from '@roamhq/wrtc';
 import { describe, expect, it, vi } from 'vitest';
 import { fingerprint } from '../../packages/reploid/src/transport/sdp-fingerprint.js';
-import { createNativeRtcAdapter } from '../../server/native-rtc-adapter.js';
+import { createNativeRtcAdapter, NATIVE_CLOSE_DELAY_MS } from '../../server/native-rtc-adapter.js';
 
 const NAMES = ['localDescription', 'remoteDescription', 'currentLocalDescription', 'currentRemoteDescription',
   'pendingLocalDescription', 'pendingRemoteDescription'];
@@ -171,5 +171,36 @@ describe('native connection descriptions', () => {
     expect(connection.localDescription).toEqual({ type: 'offer', sdp: 'made offer' });
     await connection.setRemoteDescription(offer); await connection.setLocalDescription();
     expect(connection.localDescription).toEqual({ type: 'answer', sdp: 'made answer' });
+  });
+});
+
+describe('channels that arrive after a native connection closed', () => {
+  /** The library keeps such a channel until the connection is closed again. */
+  class Closable extends NativeConnection {
+    kept = new Set();
+    close() { this.signalingState = 'closed'; this.kept.clear(); }
+    arrive(channel) { this.kept.add(channel); this.dispatchEvent(Object.assign(new Event('datachannel'), { channel })); }
+  }
+  const channel = () => Object.assign(new EventTarget(), { readyState: 'open', bufferedAmount: 0, onmessage() {}, send() {}, close: vi.fn() });
+  const settled = () => new Promise(done => setTimeout(done, NATIVE_CLOSE_DELAY_MS * 2));
+
+  for (const safeClose of [true, false]) it(`are closed and let go, with safeClose ${safeClose}`, async () => {
+    const connection = new (createNativeRtcAdapter({ RTCPeerConnection: Closable }, { safeClose }).RTCPeerConnection)();
+    connection.close();
+    await settled();
+    expect(connection.signalingState).toBe('closed');
+    const late = channel();
+    connection.arrive(late);
+    expect([late.close.mock.calls.length, late.onmessage]).toEqual([1, null]);
+    await settled();
+    expect(connection.kept.size).toBe(0);
+  });
+
+  it('leave an open connection and its channels alone', async () => {
+    const connection = new (createNativeRtcAdapter({ RTCPeerConnection: Closable }, { safeClose: true }).RTCPeerConnection)();
+    const early = channel();
+    connection.arrive(early);
+    await settled();
+    expect([early.close.mock.calls.length, connection.kept.size, connection.signalingState]).toEqual([0, 1, 'stable']);
   });
 });
