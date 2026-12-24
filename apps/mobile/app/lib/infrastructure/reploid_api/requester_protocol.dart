@@ -334,15 +334,19 @@ final class Advertisement {
           .toList()
         ..sort((a, b) => (a['id']! as String).compareTo(b['id']! as String));
 
-  bool selectable(CatalogRow row) =>
-      readyFor(row) && !busy && eligibleOffers(row.identity).isNotEmpty;
+  /// Once the provider has [accepted] a request, a taken slot only puts that
+  /// request in the provider's queue.
+  bool selectable(CatalogRow row, {bool accepted = false}) =>
+      readyFor(row) &&
+      (accepted || !busy) &&
+      eligibleOffers(row.identity).isNotEmpty;
 
-  /// The parts that must not change between selection and sending.
+  /// The parts that must not change between selection and sending. A free slot
+  /// is not one of them: [selectable] asks for it where it is needed.
   String get placementKey => canonicalJson([
     raw['admissionProtocol'],
     raw['identityProtocol'],
     readiness,
-    busy,
     model,
     raw['modelIdentity'],
     raw['executionOffers'],

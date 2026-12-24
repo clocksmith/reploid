@@ -134,6 +134,7 @@ final class CatalogRow {
 
 /// Models that a whole computer on the network can answer with.
 const modelCatalog = [
+  CatalogRow(id: 'qwen-3-5-0-8b-text-q4k-af32', identity: 'sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2', name: 'Qwen 3.5 0.8B text'),
   CatalogRow(id: 'qwen-3-5-0-8b-q4k-ef16-af32-vf16', identity: 'sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d', name: 'Qwen 3.5 0.8B'),
   CatalogRow(id: 'qwen-3-5-2b-q4k-ef16-af32', identity: 'sha256:eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541', name: 'Qwen 3.5 2B'),
   CatalogRow(id: 'qwen-3-8-27b-text-q4k-ef16-af32', identity: 'sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972', name: 'Qwen 3.8 27B'),

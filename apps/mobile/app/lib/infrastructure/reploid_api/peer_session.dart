@@ -557,11 +557,11 @@ final class PeerSession {
           );
         }
 
-        void requireStillReady() {
+        void requireStillReady({bool accepted = false}) {
           final current = _advertisement;
           if (!usable ||
               current == null ||
-              !current.selectable(model) ||
+              !current.selectable(model, accepted: accepted) ||
               current.placementKey != before.placementKey ||
               _proven != proven) {
             throw const ProtocolFailure(
@@ -632,7 +632,7 @@ final class PeerSession {
           );
         }
         try {
-          requireStillReady();
+          requireStillReady(accepted: true);
         } on ProtocolFailure {
           _trySend(ChannelType.generationCancel, {'requestId': id});
           rethrow;

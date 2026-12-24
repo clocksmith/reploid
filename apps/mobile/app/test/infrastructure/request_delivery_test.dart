@@ -128,6 +128,58 @@ void main() {
     await session.close();
   });
 
+  // Another request may take the slot between the acceptance and the question.
+  // The provider then queues it, so only another change of the provider ends
+  // the request before the question leaves.
+  for (final (name, change, sent) in [
+    ('is sent when the slot was taken', {'availableSlots': 0}, true),
+    (
+      'is not sent when the provider is no longer ready',
+      {'availableSlots': 0, 'readiness': 'loading'},
+      false,
+    ),
+  ]) {
+    test('after the acceptance, the question $name', () async {
+      final (link, session) = await connect(_advertisement());
+      proveOnChallenge(link);
+      final errors = <Object>[];
+      final subscription = session
+          .ask(
+            model: row,
+            messages: const [
+              {'role': 'user', 'content': 'hello'},
+            ],
+          )
+          .listen((_) {}, onError: errors.add);
+      final admit =
+          (await link.nextSent(ChannelType.generationAdmit))['payload']!
+              as Json;
+      link.deliverPayload(ChannelType.peerAdvertisement, {
+        ..._advertisement(),
+        ...change,
+      });
+      await settle();
+      expect(session.advertisement?.busy, isTrue);
+      link.deliverPayload(ChannelType.generationAdmitted, {
+        'requestId': admit['requestId'],
+        'admissionProtocol': Contract.generationAdmissionProtocol,
+        'promptCommitment': admit['promptCommitment'],
+      });
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(
+        link.sentOf(ChannelType.generationRequest),
+        hasLength(sent ? 1 : 0),
+      );
+      expect(
+        link.sentOf(ChannelType.generationCancel),
+        hasLength(sent ? 0 : 1),
+      );
+      expect(errors, hasLength(sent ? 0 : 1));
+      await subscription.cancel();
+      await session.close();
+    });
+  }
+
   test('a provider without deliveryProtocol gets no delivery and no repeat, '
       'and the next request reuses the proof of this connection', () async {
     final advertisement = _advertisement()

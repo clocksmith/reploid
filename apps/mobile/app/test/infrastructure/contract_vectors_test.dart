@@ -379,6 +379,24 @@ void main() {
         );
       }
     }
+    // Another request may take the slot after this one was accepted. The
+    // provider then queues it, so only another change ends it.
+    final ready =
+        cases('readyPeer').firstWhere(
+              (c) => (c['result']! as Json)['selectableForRequest'] == true,
+            )['advertisement']!
+            as Json;
+    final free = Advertisement.accept(ready)!;
+    final taken = Advertisement.accept({...ready, 'availableSlots': 0})!;
+    final loading = Advertisement.accept({
+      ...ready,
+      'availableSlots': 0,
+      'readiness': 'loading',
+    })!;
+    expect(taken.selectable(row), isFalse);
+    expect(taken.selectable(row, accepted: true), isTrue);
+    expect(taken.placementKey, free.placementKey);
+    expect(loading.selectable(row, accepted: true), isFalse);
   });
 }
 
