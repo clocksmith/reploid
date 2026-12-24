@@ -17,10 +17,10 @@ function workerPorts() {
   const pageFetch = vi.fn(async () => page('<html><head><title>Original title</title></head><body><main>The tower opened in 1889.</main></body></html>'));
   return { searchFetch, pageFetch };
 }
-function pair(worker, { enabled = () => true, verify = async peer => `identity:${peer}` } = {}) {
+function pair(worker, { enabled = () => true, verify = async peer => `identity:${peer}`, connectedAt = 0, eventBus = null } = {}) {
   const handlers = { a: new Map(), b: new Map() }, connected = new Set(['a', 'b']), messages = [];
   const transport = id => ({
-    getConnectedPeers: () => [...connected].filter(peer => peer !== id).map(id => ({ id })),
+    getConnectedPeers: () => [...connected].filter(peer => peer !== id).map(id => ({ id, connectedAt })),
     onMessage: (type, fn) => handlers[id].set(type, fn),
     sendToPeer(peer, type, payload) {
       if (!connected.has(peer)) return false;
@@ -29,7 +29,7 @@ function pair(worker, { enabled = () => true, verify = async peer => `identity:$
     }
   });
   const a = createWebAccessNetwork({ transport: transport('a'), verifyPeer: verify });
-  const b = createWebAccessNetwork({ transport: transport('b'), verifyPeer: verify, worker, enabled });
+  const b = createWebAccessNetwork({ transport: transport('b'), verifyPeer: verify, worker, enabled, eventBus });
   owned.push(a, b); b.refresh();
   return { a, b, handlers, connected, messages };
 }
@@ -44,6 +44,35 @@ it('searches and extracts over the peer channel, retaining fetched-page provenan
   expect(record.provider.supply).toBe('contributor');
   expect(record.sources[0]).toMatchObject({ title: 'Original title', url: 'https://example.org/article', passage: 'The tower opened in 1889.' });
   expect(ports.searchFetch).toHaveBeenCalledOnce(); expect(ports.pageFetch).toHaveBeenCalledOnce();
+});
+
+it('says how long a first offer can still take: one poll after the newest connection, and nothing once an offer is in', async () => {
+  const now = Date.now(), within = network => createContributorSearch({ network: () => network, service: 'bing' }).arrivesWithin();
+  const quiet = pair(null, { connectedAt: now });
+  expect(within(quiet.a)).toBeGreaterThan(5000); expect(within(quiet.a)).toBeLessThanOrEqual(6000);
+  expect(within(pair(null, { connectedAt: now - 7000 }).a)).toBe(0);
+  // This computer's clock was set back an hour after the connection opened.
+  expect(within(pair(null, { connectedAt: now + 3600000 }).a)).toBe(6000);
+  const offered = pair(createPublicWebWorker(workerPorts()), { connectedAt: now });
+  await vi.waitFor(() => expect(offered.a.getOffers()).toHaveLength(1));
+  expect(within(offered.a)).toBe(0);
+  // A contributor whose identity cannot be proved is never used, and the wait for it still ends.
+  const unproved = pair(createPublicWebWorker(workerPorts()), { connectedAt: now - 7000, verify: async () => { throw new Error('no proof'); } });
+  await Promise.resolve(); expect(unproved.a.getOffers()).toEqual([]); expect(within(unproved.a)).toBe(0);
+  // Not connected, connected to nobody, or closed: nothing to wait for.
+  expect(within(null)).toBe(0); quiet.connected.clear(); expect(within(quiet.a)).toBe(0);
+  await offered.a.close(); expect(within(offered.a)).toBe(0);
+});
+
+it('offers its search to a computer as soon as that one connects, while search is on and until it closes', async () => {
+  const connections = new Set(), eventBus = { on(event, listener) { expect(event).toBe('swarm:peer-connected'); connections.add(listener); return () => connections.delete(listener); } };
+  const connects = peerId => { for (const listener of connections) listener({ peerId }); };
+  let on = true;
+  const { b, messages } = pair(createPublicWebWorker(workerPorts()), { eventBus, enabled: () => on }); messages.length = 0;
+  connects('a');
+  expect(messages).toEqual([{ from: 'b', peer: 'a', type: 'reploid:web-offer', payload: { service: 'bing', version: '1' } }]);
+  on = false; messages.length = 0; connects('a'); expect(messages).toEqual([]);
+  await b.close(); expect(connections.size).toBe(0);
 });
 
 it('requires the named search contributor in the permission independently of execution recipients', () => {

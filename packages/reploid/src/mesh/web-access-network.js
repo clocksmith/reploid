@@ -6,11 +6,14 @@ import { createRemoteGenerationRequests } from './remote-generation-requests.js'
 
 const OFFER = 'reploid:web-offer', REQUEST = 'reploid:web-request';
 const RESPONSE = 'reploid:web-response', CANCEL = 'reploid:web-cancel';
+/** What a requester needs to check who sent an offer, once it has arrived. */
+const OFFER_CHECK_MS = 1000;
 const validId = value => typeof value === 'string' && value.length > 0 && value.length <= 256;
 const size = value => new TextEncoder().encode(JSON.stringify(value)).length;
 const fail = message => { throw new Error(message); };
 
-export function createWebAccessNetwork({ transport, verifyPeer, worker = null, enabled = () => false, onChange = () => {} }) {
+/** With an `eventBus`, each computer that connects gets this one's offer at once instead of at the next poll. */
+export function createWebAccessNetwork({ transport, verifyPeer, worker = null, enabled = () => false, onChange = () => {}, eventBus = null }) {
   const offers = new Map(), checking = new Map(), epochs = new Map(), inbound = new Map(), seen = new Map();
   let closed = false;
   const send = (peer, type, payload) => !closed && size(payload) <= policy.maxMessageBytes && transport.sendToPeer(peer, type, payload);
@@ -86,9 +89,18 @@ export function createWebAccessNetwork({ transport, verifyPeer, worker = null, e
       .finally(() => { clearTimeout(timer); inbound.delete(key); });
   });
   const timer = setInterval(tick, policy.pollMs); timer.unref?.(); tick();
+  const unsubscribe = eventBus?.on('swarm:peer-connected', ({ peerId }) => { if (available()) publish(peerId); });
   return Object.freeze({
     getOffers: () => [...offers.values()].map(offer => ({ ...offer })),
     refresh: tick,
+    /** How long a first offer can still take, in ms: a computer that connected a moment ago makes its offer by its next
+     * poll at the latest. 0 once there is an offer, or when every connected computer has had the time to make one. */
+    arrivesWithin() {
+      if (closed || offers.size) return 0;
+      const most = policy.pollMs + OFFER_CHECK_MS, newest = Math.max(0, ...transport.getConnectedPeers().map(peer => peer.connectedAt ?? 0));
+      // Never more than one poll, also when this computer's clock was set back.
+      return Math.min(most, Math.max(0, newest + most - Date.now()));
+    },
     async request(offer, operation, args, signal) {
       offer = structuredClone(offer); args = structuredClone(args);
       signal?.throwIfAborted();
@@ -104,7 +116,7 @@ export function createWebAccessNetwork({ transport, verifyPeer, worker = null, e
     async close() {
       for (const peer of peers()) send(peer, OFFER, null);
       for (const controller of checking.values()) controller.abort();
-      pending.close(); closed = true; clearInterval(timer); offers.clear(); notify();
+      pending.close(); closed = true; clearInterval(timer); unsubscribe?.(); offers.clear(); notify();
       for (const job of inbound.values()) job.controller.abort(new Error('Web contributor closed'));
       await Promise.allSettled([...inbound.values()].map(job => job.promise));
     }

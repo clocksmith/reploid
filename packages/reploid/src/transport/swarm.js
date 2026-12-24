@@ -1174,6 +1174,7 @@ const WebRTCSwarm = {
         if (_manualStop || _peers.get(remotePeerId) !== peer) { dataChannel.close(); return; }
         logger.info(`[WebRTCSwarm] Data channel opened with ${remotePeerId}`);
         peer.status = 'connected';
+        peer.connectedAt = Date.now();
         requestedDials.settle(remotePeerId, true);
         reportPeerProgress(peer, 'connected');
         refreshPeerPath(peer);
@@ -1637,7 +1638,8 @@ const WebRTCSwarm = {
         .map(([id, peer]) => ({
           id,
           metadata: peer.metadata,
-          lastSeen: peer.lastSeen
+          lastSeen: peer.lastSeen,
+          connectedAt: peer.connectedAt
         }));
     };
 

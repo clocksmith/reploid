@@ -97,7 +97,7 @@ describe('WebRTCSwarm', () => {
         expect(f.handled).toEqual([]);
         expect(f.rejected()).toBe(1);
         expect(f.swarm.getClock()).toBe(f.clock);
-        expect(f.swarm.getConnectedPeers()).toHaveLength(1);
+        expect(f.swarm.getConnectedPeers()).toEqual([expect.objectContaining({ connectedAt: expect.any(Number) })]);
         f.receive(envelope());
         expect(f.handled).toHaveLength(1);
       } finally { f.swarm.disconnect(); }

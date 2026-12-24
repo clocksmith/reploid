@@ -52,12 +52,16 @@ export function remoteAnswersText(state) {
 /** The browser search switch names the extension or Wikipedia and discloses the recipient. */
 export const projectBrowserSearch = (state, webSearch = null) => browserSearchSetting(state, { searchServerSet: Boolean(webSearch?.url) });
 
+const SEARCH_EXPECTED = 'No computer offers search right now. When one does and the model searches, it and Google or Bing receive the current message.';
+
 /** Web search: the switch, why it is off, its fix, who receives the query and the status line. */
 export function projectWebSearch(state, search) {
   const provider = search?.available() ? knownBuiltInSearchProvider(search.state().provider) : '';
   const availability = webSearchAvailability({ url: state.url, builtInAvailable: Boolean(provider) });
-  const requested = state.url || !provider || provider === state.builtInProvider ? (state.requested ?? state.enabled) : false;
-  const reason = state.storageUnavailable ? 'Browser storage is unavailable.' : state.needsToken ? 'Enter the access token for this tab.' : availability.reason;
+  // On by default while no computer offers search yet: one may at any moment, so the switch says so and can turn it off.
+  const expected = !state.url && !provider && state.defaulted === true && search?.fromContributors === true;
+  const requested = expected ? true : state.url || !provider || provider === state.builtInProvider ? (state.requested ?? state.enabled) : false;
+  const reason = state.storageUnavailable ? 'Browser storage is unavailable.' : state.needsToken ? 'Enter the access token for this tab.' : expected ? SEARCH_EXPECTED : availability.reason;
   const resolved = resolveWebSetting('webSearch', requested, { available: !reason, reason });
   return {
     requested: resolved.requested, effective: resolved.effective, enabled: resolved.effective === true,

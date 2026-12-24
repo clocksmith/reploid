@@ -36,7 +36,7 @@ export type WebSearchView = {
   readonly tokenPlaceholder: string;
   readonly status: string;
 };
-export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly storageUnavailable?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
+export type WebSearchState = { readonly enabled: boolean; readonly url: string; readonly tool: string; readonly hasToken: boolean; readonly needsToken?: boolean; readonly storageUnavailable?: boolean; readonly defaulted?: boolean; readonly requested?: boolean; readonly credentialId?: string; readonly builtInProvider?: string; readonly recipient?: string; readonly status: { readonly message?: string } };
 export type BrowserSearchState = { readonly attached: boolean; readonly granted: boolean; readonly serviceMatches: boolean; readonly service: { readonly host: string }; readonly storageUnavailable?: boolean; readonly requested: boolean; readonly enabled: boolean };
 export type BrowserSearchView = {
   readonly title: string;
@@ -47,7 +47,7 @@ export type BrowserSearchView = {
   readonly enabled: boolean;
   readonly disabled: boolean;
 };
-export type SearchStatus = { readonly available: () => boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
+export type SearchStatus = { readonly available: () => boolean; readonly fromContributors?: boolean; readonly state: () => { readonly message?: string; readonly provider?: string } };
 
 export type CreditAccountView = {
   readonly ready: boolean;

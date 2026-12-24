@@ -144,7 +144,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
   };
   // The person's MCP search server, used only for sends made while web search is on (Settings).
   // Web search starts on through a search contributor: the query leaves this computer for that contributor and the
-  // search service, which the composer names before Send. A saved off, or a search server the person adds, wins.
+  // search service, which Settings names and each answer records. A saved off, or a search server the person adds, wins.
   let defaultSearchProvider = () => '';
   const webSearch = createWebSearch({ storage, eventTarget, defaultBuiltInProvider: () => defaultSearchProvider() });
   const deviceSearch = createDeviceSearch({ source: webSearch.provider, enabled: () => webSearch.enabled(),
@@ -168,6 +168,9 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
     available: () => contributorSearch.qualified() || search.available(),
     // A page that asks a Node server has no contributors: once that server has answered, no search comes later.
     mayArrive: () => !!swarm || search.state().state === 'unknown',
+    arrivesWithin: contributorSearch.arrivesWithin,
+    /** Whether search comes from other computers on the network here, not from this page's own server. */
+    fromContributors: !!swarm,
     state: () => contributorSearch.qualified() ? { state: 'ready', provider: contributorSearch.provider.searchProvider, peer: contributorSearch.provider.searchPeer, message: 'A contributor can search the web and read public pages when the model requests it.' } : search.state(),
     subscribe(listener) { searchListeners.add(listener); const stop = search.subscribe(() => listener(searchStatus.state()));
       return () => { stop(); searchListeners.delete(listener); }; }

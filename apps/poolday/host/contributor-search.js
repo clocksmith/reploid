@@ -49,5 +49,7 @@ export function createContributorSearch({ network, service = 'google-browser' })
   });
   // Qualified once a contributor offers the exact service: its advert selects nothing, and the recipients above
   // come from the installed service table and the verified participant identity.
-  return Object.freeze({ provider, extractor, available: () => Boolean(selected()), qualified: () => Boolean(selected()) });
+  return Object.freeze({ provider, extractor, available: () => Boolean(selected()), qualified: () => Boolean(selected()),
+    // How long a contributor's first offer can still take, in ms (web-access-network.js).
+    arrivesWithin: () => network()?.arrivesWithin() ?? 0 });
 }

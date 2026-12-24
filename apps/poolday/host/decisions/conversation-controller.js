@@ -243,8 +243,11 @@ function projectAdapterDetails(state, model) {
 
 // The context preview waits this long after the last keystroke, so typing is never slowed by counting.
 const CONTEXT_PREVIEW_DELAY_MS = 200;
-/** How long a Send that asks for a web search waits for a computer that offers one: a page's first offers take seconds. */
+/** How long a Send that asks for a web search waits for a computer that offers one: a page's first offers take seconds.
+ * Any other question waits only while a first offer can still arrive (`search.arrivesWithin`), and then goes without a search. */
 const SEARCH_OFFER_WAIT_MS = 8000;
+/** A held Send's search wait ends this long before the Send itself would expire. */
+const RELEASE_MARGIN_MS = 1000;
 const NO_SEARCH_COMPUTER = 'No computer can search the web right now. Nothing was sent. Try again in a moment.';
 // The composer actions that get a conversation answered again. After a failed turn they belong to that turn.
 const RECOVERY_ACTIONS = new Set(['review-shared', 'network-opt-in', 'download-local', 'retry']);
@@ -644,18 +647,34 @@ export function createConversationController(session, {
   const searchMayArrive = (privacy, model) => allowsOpenPlaintext(privacy) && !model?.partition && !model?.fleet
     && !!search?.subscribe && search.mayArrive?.() !== false && !!webSearch?.wanted?.(model) && !webSearch.state().url
     && !sessionState.network?.paused && sessionState.remoteAnswersEnabled !== false;
-  let endSearchWait = null;
-  /** Resolves when a search destination exists, `stopped()` holds, or the wait ends. */
-  const searchArrival = stopped => new Promise(resolve => {
+  let endSearchWait = null, noFirstOffer = false;
+  /** How long this question may wait for a search offer. One that does not ask for a search waits in vain only once. */
+  const searchWait = asked => asked ? SEARCH_OFFER_WAIT_MS : noFirstOffer ? 0 : search?.arrivesWithin?.() ?? 0;
+  /** Resolves when a search destination exists, `stopped()` holds, or `ms` have passed. */
+  const searchArrival = (ms, stopped) => new Promise(resolve => {
     let unsubscribe = () => {};
     const settle = () => { clearTimeout(timer); unsubscribe(); listeners.delete(check); if (endSearchWait === settle) endSearchWait = null; resolve(); };
     endSearchWait = settle;
-    const timer = setTimeout(settle, SEARCH_OFFER_WAIT_MS);
+    const timer = setTimeout(settle, ms);
     const check = () => { if (disposed || stopped() || searchDestination()) queueMicrotask(settle); };
     unsubscribe = search.subscribe(check);
     listeners.add(check);
     check();
   });
+  /** The search wait of a held Send, before it is released and within the time it has left; null when it need not wait. */
+  function heldForSearch(intent, model) {
+    const asked = files.length ? null : askedWebSearch(draftText.trim()), privacy = explicitPrivacy(sessionState);
+    if (files.length || intent.searchWaited || disposed || send !== intent || searchDestination() || !searchMayArrive(privacy, model)) return null;
+    const full = searchWait(asked), left = (intents.state().intent?.expiresAt ?? 0) - Date.now() - RELEASE_MARGIN_MS, wait = Math.min(full, left);
+    // A message that asks for a search gets its whole wait: with less time left here, it waits after its release.
+    if (!(full > 0) || asked && left < full) return null;
+    intent.searchWaited = true;
+    if (!(wait > 0)) return null;
+    intent.awaitingSearch = true; notify();
+    return searchArrival(wait, () => send !== intent || !searchMayArrive(privacy, model)).then(() => {
+      if (!asked && !disposed && send === intent && !searchDestination() && searchMayArrive(privacy, model)) noFirstOffer = true;
+    });
+  }
   const downloadableHere = (model, state) => canDownloadModelHere(model, state, canDownload);
   function pinDraftModel(state) {
     // Not during the discovery wait of a visitor who picked no model: see the pin in project().
@@ -664,7 +683,7 @@ export function createConversationController(session, {
       viewState.draftModel = state.models?.find(model => modelKey(model) === currentKey);
     }
   }
-  /** What a held Send was pressed on. With no search offered at the press, a computer offering one later changes nothing. */
+  /** What a held Send was pressed on. With no search offered at the press, a computer offering one later does not drop it. */
   function queueScope(state, model, searchAtPress = searchDestination()) {
     const privacy = explicitPrivacy(state);
     return JSON.stringify([state.selectedId, waitsForAnyModel(state) ? 'automatic' : modelIdentity(model), effectiveLocation(state), privacy,
@@ -875,18 +894,24 @@ export function createConversationController(session, {
     // chosen it: then it goes the way a Send pressed now would, after the host's check.
     if (intent && !intent.scheduled && (ready || usable && choiceWaitOver(state))) {
       intent.scheduled = true;
-      queueMicrotask(() => {
-        intent.scheduled = false;
+      queueMicrotask(async () => {
+        // It stays held meanwhile: if its computer turns busy or leaves, it goes on waiting for one.
+        // Without a wait it is released in this same step.
+        let waiting = null;
+        try {
+          waiting = heldForSearch(intent, selectedModel);
+          if (waiting) await waiting;
+        } finally { intent.scheduled = intent.awaitingSearch = false; }
         if (disposed || send !== intent) return;
         const latest = sessionState;
-        if (readyForQueuedSend(latest, intent)) submitDraft(intent);
+        if (readyForQueuedSend(latest, intent)) submitDraft(intent, { searchWaited: intent.searchWaited });
         else if (choiceWaitOver(latest) && !sendDisabled
           && modelExecutionState(latest.models?.find(item => modelKey(item) === currentKey), effectiveLocation(latest)).usable) {
           const refusal = intents.claim(intent.intentId, { model: latest.models.find(item => modelKey(item) === currentKey),
             threadId: latest.selectedId ?? null });
           send = IDLE;
-          if (refusal) notify(); else submitDraft(null, { noSearchAtPress: !intent.search });
-        }
+          if (refusal) notify(); else submitDraft(null, { searchWaited: intent.searchWaited });
+        } else if (waiting) notify(); // Still held for a computer: the status no longer says it waits for search.
       });
     }
     const invite = viewState.guestInvite, guest = state.guestAccess;
@@ -984,9 +1009,9 @@ export function createConversationController(session, {
     const expired = intents.state().expired;
     const expiredShown = !held() && !!expired && expired.intentId !== dismissedExpiry && !usable;
     if (expiredShown) statusText = 'No computer answered in 30 seconds. Nothing was sent.';
-    if (send.awaitingSearch) statusText = 'Waiting for a computer that can search the web…';
     if (held()) statusText = usable && !ready ? 'Waiting for capacity.' : answering ? `Waiting for ${answering.name}…`
       : waitsForAnyModel(state) ? 'Finding computers…' : `Waiting for a computer running ${modelVariantLabel(selectedModel)}…`;
+    if (send.awaitingSearch) statusText = 'Waiting for a computer that can search the web…';
     if (acquisition?.automatic && held() && acquiring) statusText = 'Waiting for a network computer. A model is downloading for this computer.';
     if (acquisition?.automatic && acquisition.phase === 'complete' && expired && expired.intentId !== dismissedExpiry
       && freshVisitor && !held() && draftText.trim() && usable && execution.source === 'local')
@@ -1149,9 +1174,9 @@ export function createConversationController(session, {
    * Sends the draft, or holds it for a computer. `anyComputer` is the person's "Ask another computer" while the
    * conversation's pinned computer cannot take it: the host lets placement choose and asks them to approve that
    * computer first (chat-session.js send); nothing else ever sends a pinned conversation elsewhere.
-   * `noSearchAtPress`: the composer named no search when this Send was pressed.
+   * `searchWaited`: this Send already waited for a search offer while it was held.
    */
-  function submitDraft(intent = null, { anyComputer = false, noSearchAtPress = !!intent && !intent.search } = {}) {
+  function submitDraft(intent = null, { anyComputer = false, searchWaited = false } = {}) {
     // A closed screen sends nothing, whether the Send was pressed or held for a computer.
     if (disposed) return;
     const content = draftText.trim(), state = sessionState, original = draftText, finding = searchingNow(state);
@@ -1185,9 +1210,11 @@ export function createConversationController(session, {
     const location = intent && !pinnedRemote(state) ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
     const asked = files.length ? null : askedWebSearch(content);
     const lookedUp = asked ?? webSearchTopic(content);
-    // A question held with no search on offer goes as it was pressed; only one that asks for a search takes a later offer.
-    let searchTarget = files.length || noSearchAtPress && !asked ? null : searchDestination();
+    let searchTarget = files.length ? null : searchDestination();
     const submission = { kind: 'submitting' };
+    // A press while a question is held sends it now: the old intent must not expire as unsent later. The destination
+    // above was read first, since it depends on the hold.
+    if (!intent) dropHold();
     send = submission;
     const endSubmit = () => { if (send === submission) send = IDLE; };
     const revision = composerRevision, origin = state.selectedId, attachments = files.map(file => ({ ...file }));
@@ -1212,26 +1239,36 @@ export function createConversationController(session, {
         const sharingScope = location === 'local' ? 'local' : 'mesh';
         const target = state.activeThread || { model, permissions: { sharingScope, executionLocation: location } };
         // Without this wait the model would be told of no search and would answer that it cannot browse.
-        if (asked && !searchTarget && searchMayArrive(reviewedPrivacy, target.model)) {
+        const wait = searchTarget || attachments.length || searchWaited || !searchMayArrive(reviewedPrivacy, target.model) ? 0 : searchWait(asked);
+        const waited = searchWaited || wait > 0;
+        if (wait > 0) {
           // The page stays usable: another destination or model picked meanwhile must not receive this question.
           const picked = modelIdentity(choice.model);
           const moved = () => JSON.stringify(explicitPrivacy(sessionState)) !== JSON.stringify(reviewedPrivacy)
             || modelIdentity(choice.model) !== picked;
           submission.awaitingSearch = true; notify();
-          await searchArrival(() => composerRevision !== revision || selectedId !== origin || moved() || !searchMayArrive(reviewedPrivacy, target.model));
+          await searchArrival(wait, () => composerRevision !== revision || selectedId !== origin || moved() || !searchMayArrive(reviewedPrivacy, target.model));
           submission.awaitingSearch = false;
           if (disposed || composerRevision !== revision || selectedId !== origin) return;
           if (moved()) throw new Error('Answer destination changed. Review it before sending.');
           searchTarget = searchDestination();
-          if (!searchTarget) throw new Error(NO_SEARCH_COMPUTER);
+          if (!asked && !searchTarget && searchMayArrive(reviewedPrivacy, target.model)) noFirstOffer = true;
         }
-        const searchRoute = searchRouteNow();
         let allowed = null;
-        if (searchTarget && session.canOfferAutomaticSearch?.({ model: target.model, content: lookedUp, route: searchRoute,
-          sharingScope: target.permissions?.sharingScope, executionLocation: location, privacy: reviewedPrivacy })) {
-          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, searchRoute, location, lookedUp); }
-          catch { /* Search is optional. A route that cannot be authorized is never offered. */ }
+        const allow = async route => {
+          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, route, location, lookedUp); }
+          catch { allowed = null; /* Search is optional. A route that cannot be authorized is never offered. */ }
+        };
+        const searchable = route => !!searchTarget && !!session.canOfferAutomaticSearch?.({ model: target.model, content: lookedUp, route,
+          sharingScope: target.permissions?.sharingScope, executionLocation: location, privacy: reviewedPrivacy });
+        // A Send with no search to permit goes out in this same step.
+        if (searchable(searchRouteNow())) await allow(searchRouteNow());
+        // First offers can come together, and a preferred service just after the one this Send waited for.
+        if (waited && searchTarget !== searchDestination() && composerRevision === revision) {
+          searchTarget = searchDestination(); allowed = null;
+          if (searchable(searchRouteNow())) await allow(searchRouteNow());
         }
+        if (asked && !searchTarget && waited) throw new Error(NO_SEARCH_COMPUTER);
         if (allowed && (searchTarget !== searchDestination() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');
         if (intent && !heldIntentStillValid(sessionState, origin)) {
           if (!disposed && selectedId === origin && composerRevision === revision) await saveDraft();

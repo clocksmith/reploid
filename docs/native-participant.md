@@ -730,9 +730,12 @@ fetcher without browser cookies. Individual extraction failures remain recorded.
 The browser tab uses a browser-Google contributor when one offers search,
 and otherwise a contributor's Bing search. Google usually asks an
 automated browser for human verification, which suspends that offer until someone
-resolves it in the contributor window; the Bing service needs no browser. The page
-names the service in use before Send. Each attempt binds its exact contributor, service and version;
-there is no silent mid-request switch. A new Send or Retry authorizes the query
+resolves it in the contributor window; the Bing service needs no browser. Settings
+names the service in use, and the answer records it. A Node server sends its offer
+to each computer that connects, and every contributor repeats its own every five seconds. A question sent
+while a first offer can still arrive waits for it, at most about six seconds, and
+then goes out without a search. Each attempt binds its exact contributor, service
+and version; there is no silent mid-request switch. A new Send or Retry authorizes the query
 under the existing settings without adding a popup. Bing's feed ranks mostly on
 a query's first word, so when few of the question's words appear in its first
 results the contributor asks Bing up to twice more, with the question's names in

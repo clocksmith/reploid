@@ -16,7 +16,7 @@ import { memoryNetworkPort } from '../helpers/memory-peer-network.js';
 import orderedPolicy from '../../shared/config/ordered-participation.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
 
-const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [] }));
+const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [], peers: [] }));
 // Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). Each test approves the exact fixture route it sends on.
 const releases = vi.hoisted(() => []);
@@ -32,7 +32,7 @@ vi.mock('../../packages/reploid/src/mesh/index.js', async original => ({ ...awai
   createAutomaticPartitions: options => { ports.bound.push(options.identity.peerId); return ports.partitions; }
 }));
 vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(),
-  createSwarmTransport: () => ({ disconnect() {}, onMessage() {}, offMessage() {}, sendToPeer() {}, getPeerId: () => 'transport-requester', getConnectedPeers: () => [] }) }));
+  createSwarmTransport: () => ({ disconnect() {}, onMessage() {}, offMessage() {}, sendToPeer() {}, getPeerId: () => 'transport-requester', getConnectedPeers: () => ports.peers }) }));
 vi.mock('../../shared/host/work-model-files.js', async original => ({ ...await original(),
   createWorkModelFiles: () => ({ async attach() {}, async close() {}, announce() {}, getState: () => ({ sharing: false, preparing: false }) }) }));
 vi.mock('../../apps/poolday/host/work-peer-offers.js', () => ({ createWorkPeerOffers: () => ({
@@ -46,7 +46,7 @@ const DISCLOSURE_MISMATCH = 'Verified, policy-bound execution recipients are req
 const cleanups = [];
 afterEach(async () => {
   const results = await Promise.allSettled(cleanups.splice(0).reverse().map(close => close()));
-  Object.assign(ports, { identity: null, partitions: null, bound: [] }); releases.length = 0;
+  Object.assign(ports, { identity: null, partitions: null, bound: [], peers: [] }); releases.length = 0;
   const failures = results.filter(row => row.status === 'rejected').map(row => row.reason);
   if (failures.length) throw new AggregateError(failures, 'Product session cleanup failed');
 });
@@ -77,6 +77,15 @@ const readyModel = (chat, match) => vi.waitFor(() => {
   const model = chat.getState().models.find(row => match(row) && row.availability === 'ready');
   expect(model).toBeTruthy(); return model;
 }, { timeout: 5000 });
+
+it('tells the composer how long a computer that has just connected may take to offer search', async () => {
+  const f = await automaticOrderedMesh({ modelFields: { provider: 'doppler' } }); cleanups.push(() => f.close());
+  ports.identity = f.identities[5]; ports.partitions = f.meshes[5];
+  const host = await openProduct(weightlessRequester);
+  expect(host.search).toMatchObject({ fromContributors: true }); expect(host.search.arrivesWithin()).toBe(0);
+  ports.peers = [{ id: 'server', connectedAt: Date.now() }];
+  await vi.waitFor(() => expect(host.search.arrivesWithin()).toBeGreaterThan(4000), { timeout: 5000 });
+});
 
 it('admits ordered Send from the shipped product session under the authenticated swarm requester', async () => {
   const f = await automaticOrderedMesh({ modelFields: { provider: 'doppler' } }); cleanups.push(() => f.close());

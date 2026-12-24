@@ -106,7 +106,7 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
     return settings;
   };
   const snapshot = () => ({ ...followDefault(), token: settings.token ? '••••' : '', hasToken: Boolean(settings.token),
-    storageUnavailable: readFailed, requested: settings.enabled, enabled: !readFailed && settings.enabled && (!settings.credentialId || !!settings.token),
+    storageUnavailable: readFailed, defaulted, requested: settings.enabled, enabled: !readFailed && settings.enabled && (!settings.credentialId || !!settings.token),
     needsToken: !!settings.credentialId && !settings.token, recipient: host(settings.url), status: { ...status } });
   const notify = () => { for (const listener of listeners) listener(snapshot()); };
   const persist = () => {
@@ -262,7 +262,8 @@ export function createWebSearch({ storage = globalThis.localStorage, eventTarget
       assert(!enabled || settings.url || builtInProvider, 'Add an MCP server URL first');
       assert(!enabled || !snapshot().needsToken, 'Enter the access token for this tab');
       const recipient = enabled && !settings.url ? builtInProvider : '';
-      if (!writeFailed && settings.enabled === Boolean(enabled) && recipient === settings.builtInProvider) return;
+      // An off before any computer has offered search is a choice too: unsaved, the default would turn search on later.
+      if (!writeFailed && !defaulted && settings.enabled === Boolean(enabled) && recipient === settings.builtInProvider) return;
       save({ ...settings, enabled: Boolean(enabled), builtInProvider: recipient, enabledAt: enabled ? now() : null,
         consentId: enabled ? crypto.randomUUID() : '' });
     },

@@ -2,6 +2,7 @@
 // Web search through a remote MCP server: the Streamable HTTP exchange, tool choice, result parsing and
 // the permission rules, with results run through the library's retrieval. The server here is a fake.
 import { describe, expect, it } from 'vitest';
+import { projectWebSearch } from '../../apps/poolday/host/decisions/settings.js';
 import { createWebSearch, defaultSearchCovers, parseSearchResults, chooseSearchTool } from '../../apps/poolday/host/web-search.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 import { readSearchJson, parseSearchJson, SEARCH_RESPONSE_BYTES } from '../../shared/infrastructure/search-response.js';
@@ -261,6 +262,20 @@ describe('default built-in search', () => {
     expect(search.state()).toMatchObject({ enabled: false, builtInProvider: '' });
     expect(JSON.parse(storage.getItem(WEB_SEARCH_STORAGE_KEY))).toMatchObject({ enabled: false });
     expect(createWebSearch({ storage, defaultBuiltInProvider: provider }).state()).toMatchObject({ enabled: false, builtInProvider: '' });
+  });
+
+  it('saves an off chosen before any computer offered search, so a later offer does not turn it on', () => {
+    let offered = '';
+    const storage = memoryStorage(), search = createWebSearch({ storage, defaultBuiltInProvider: () => offered });
+    const status = { available: () => !!offered, fromContributors: true, state: () => ({ provider: offered }) };
+    expect(projectWebSearch(search.state(), status)).toMatchObject({ requested: true, enabled: false, disabled: false, reason: expect.stringContaining('Google or Bing receive the current message') });
+    search.setEnabled(false); offered = 'contributor-bing';
+    expect(search.state()).toMatchObject({ enabled: false, builtInProvider: '' }); expect(search.wanted()).toBe(false);
+    expect(createWebSearch({ storage, defaultBuiltInProvider: () => offered }).state().enabled).toBe(false);
+    expect(projectWebSearch(search.state(), status)).toMatchObject({ requested: false, enabled: false });
+    // A page whose server offers no search keeps the plain reason.
+    const none = createWebSearch({ storage: memoryStorage(), defaultBuiltInProvider: () => '' });
+    expect(projectWebSearch(none.state(), { ...status, available: () => false, fromContributors: false })).toMatchObject({ enabled: false, disabled: true, reason: expect.stringContaining('No search service') });
   });
 
   it('gives way to a search server the person adds, which starts off', () => {

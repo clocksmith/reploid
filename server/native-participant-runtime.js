@@ -309,7 +309,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       ...(typeof onSettlementRecords === 'function' ? { onSettlementRecords } : {}),
       dispatch: (envelope, signal) => dispatchMeshOperation(whole, envelope, { signal }) });
     webNetwork = createWebAccessNetwork({ transport, worker: webWorker, enabled: () => !closed && webWorker !== null,
-      verifyPeer: (peer, signal) => mesh.verifyPeerIdentity(peer, signal) });
+      verifyPeer: (peer, signal) => mesh.verifyPeerIdentity(peer, signal), eventBus });
     if (cacheDirectory) {
       files = await createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, maxSupplyBytes, sourceFilePaths: approvedSourceFilePaths, onChange: onFileChange, observeServed: onFileServed, owner: ownerGate, canSupply: accepting, supplyEnabled,
         authorizeRequester: supplyRecipients ? async (peer, signal) => {
