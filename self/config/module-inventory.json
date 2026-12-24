@@ -5534,7 +5534,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:ee7748b92cab60019edf0d591ab0de2107268bb3571145a94346f88ae43f4a7a",
+      "sha256": "sha256:afddbc9c271590da29897ca4e7738ee4af7021407cc37887b75cc325eaa594f4",
       "imports": []
     },
     {
@@ -18540,7 +18540,7 @@
     {
       "path": "vendor/reploid/retrieval/claim-support.js",
       "owner": "vendor",
-      "sha256": "sha256:808bc0703d54727f80c7dc95dcd5ff78afe59538db3326d1064a8238bce2e675",
+      "sha256": "sha256:9e4d2c65305e1094e3d62ef9a54e273be0bc0080c3cfec63a02563513b6cf228",
       "imports": [
         "./citations.js",
         "./policy.json",
@@ -18653,7 +18653,7 @@
     {
       "path": "vendor/reploid/retrieval/search-tool.js",
       "owner": "vendor",
-      "sha256": "sha256:aedfed906e3b48c70fb00688b08ff0626f36655c2890102108ff6283a1ab41d0",
+      "sha256": "sha256:43f4ca2115ba891be1ae668122a806b5485196afe3ac956c9b6dca0d5371ddb3",
       "imports": [
         "./policy.json",
         "./sources.js"
@@ -18662,7 +18662,7 @@
     {
       "path": "vendor/reploid/retrieval/sources.js",
       "owner": "vendor",
-      "sha256": "sha256:406fd4a800d7adb78f4d43c48755c218da825d10b65cde83155ad2341754c05e",
+      "sha256": "sha256:952d6a088289b2bd04cf63a6e37e03643d6c09cc658092a71881b90bd1044bbe",
       "imports": [
         "../cancellation.js",
         "../contracts/error.js",
