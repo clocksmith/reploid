@@ -170,13 +170,12 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     file: identityFile.replace(/\.json$/, '') + '-starts.json', subject: [model.id, model.identity, reploidVersion, releaseDirectory].join(' '),
     onWait: ({ failures, delayMs }) => console.error(`The last ${failures} starts did not last. Waiting ${Math.round(delayMs / 1000)} s before loading the model.`),
     onError: error => console.error('Start count not written:', error.code || error.message) });
-  if (recovery?.failures) {
-    const waiting = new AbortController(), cancel = () => waiting.abort();
-    process.once('SIGINT', cancel); process.once('SIGTERM', cancel);
-    const proceed = await recovery.wait(waiting.signal);
-    process.off('SIGINT', cancel); process.off('SIGTERM', cancel);
-    if (!proceed) { await recovery.forget(); owner?.close(); return; }
-  }
+  // A stop asked for before this host can shut down in order is not a failed start: forget it, then let the signal act.
+  const early = new AbortController();
+  const stopEarly = signal => { early.abort(); void recovery.forget().finally(() => process.kill(process.pid, signal)); };
+  const watchEarlyStop = method => { if (recovery) for (const signal of ['SIGINT', 'SIGTERM']) process[method](signal, stopEarly); };
+  watchEarlyStop('once');
+  if (recovery && !await recovery.wait(early.signal)) { owner?.close(); return; }
   // Bound before any native module loads, so MESA_SHADER_CACHE_DIR is set before the Vulkan driver initializes.
   let shaderCache = null;
   if (values.contribute && (process.platform === 'linux' || values['shader-cache-root'] !== undefined)) {
@@ -319,9 +318,12 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       await stop();
     }
   }
+  let failed = false;
   const completion = new Promise((resolve, reject) => {
     failServing = reject;
-    const signalStop = () => { recovery?.forget(); stop().then(resolve, reject); };
+    // A stop that arrives once this host has failed leaves the failed start counted.
+    const signalStop = () => { Promise.all([failed ? null : recovery?.forget(), stop()]).then(resolve, reject); };
+    watchEarlyStop('off');
     process.once('SIGINT', signalStop); process.once('SIGTERM', signalStop);
   });
   const defaultCacheStatus = values.contribute ? { status: 'not-applicable', platform: process.platform } : null;
@@ -352,6 +354,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   } catch (error) {
     // Ends like a model that could not load. The deadline covers a shutdown the failed runtime holds open.
     setTimeout(() => process.exit(nativeExitStatus(error)), FAILED_EXIT_MS).unref();
+    failed = true;
     try { await stop(); }
     catch (cleanup) { if (cleanup !== error) throw new AggregateError([error, cleanup], 'Native preparation and cleanup failed'); }
     throw error;

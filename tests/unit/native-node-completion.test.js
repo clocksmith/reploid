@@ -58,7 +58,7 @@ for (const [shell, commands] of Object.entries(cases)) {
     const args = { bash: ['--noprofile', '--norc'], zsh: ['-f'], fish: ['--no-config'] }[shell];
     const result = spawnSync(shell, args, { input: script, encoding: 'utf8' });
     expect(result.status, result.stderr).toBe(0);
-    expect(result.stdout.trim().split('\n').sort()).toEqual(['--help', '--origin', '--signaling-url', '0', '1', '35b', 'untouched'].sort());
+    expect(result.stdout.trim().split('\n').sort()).toEqual(['--help', '--origin', '--signaling-url', '0', '1', '35b', 'auto', 'untouched'].sort());
   });
 }
 

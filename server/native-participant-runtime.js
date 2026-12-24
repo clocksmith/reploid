@@ -140,7 +140,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   // What the capability directory may say this host serves now, so a room too large to connect to everyone still finds it.
   const servedNow = () => closed || !accepting() ? [] : [
     ...(whole ? localCapabilitySelectors([model], { supplierModel: model, ready: whole.getState().ready && wholeEarningReady }) : []),
-    ...localCapabilitySelectors([model], { stage: partitions?.getState(), searchService: webWorker?.service })];
+    ...localCapabilitySelectors([model], { stage: partitions?.getState(), searchService: webWorker && (webWorker.isAvailable?.() ?? true) ? webWorker.service : null })];
   // The requester's identity as proven on this exact connection (getVerified is empty once its certificates or
   // attempt change). The mesh proved it before handing over the request; a fresh proof at every admission
   // step would only add round trips between dispatch and the first token.

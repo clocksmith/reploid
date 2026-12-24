@@ -66,7 +66,7 @@ export function shellCompletion(shell, { commands, models, splitModels, flags, a
             if test "$cmd" = split; printf '%s\\n' ${words(splitModels)}; else; printf '%s\\n' ${words(models)}; end
             return
         case --stage --partition-index
-            set choices 0 1
+            set choices 0 1 auto
         case --execution-mode
             set choices whole-model partition
         end
@@ -104,7 +104,7 @@ complete -c npx -n __reploid_npx_active -f -a '(__reploid_words npx)'`;
     case "$expecting" in
       ${pathFlags.join('|')}) paths=1 ;;
       --model) if [[ "$cmd" == split ]]; then choices='${words(splitModels)}'; else choices='${words(models)}'; fi ;;
-      --stage|--partition-index) choices='0 1' ;;
+      --stage|--partition-index) choices='0 1 auto' ;;
       --execution-mode) choices='whole-model partition' ;;
     esac
   else
