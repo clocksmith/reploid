@@ -41,6 +41,19 @@ describe('chat model manifest delivery', () => {
     } finally { await rm(checkout, { recursive: true, force: true }); }
   });
 
+  it('gives adapters kept in this repository an address that outlives its commits, for the exact pinned bytes', async () => {
+    const text = await readFile(resolveServedFile('config/chat-models.json'), 'utf8');
+    expect(text).not.toMatch(/clocksmith\/reploid\/(?:blob\/|tree\/)?[0-9a-f]{40}/);
+    const kept = 'https://raw.githubusercontent.com/clocksmith/reploid/main/';
+    const own = JSON.parse(text).flatMap(model => model.availableAdapters || []).filter(adapter => adapter.artifact.url.startsWith(kept));
+    expect(own).toHaveLength(2);
+    for (const { artifact, manifest } of own) {
+      expect(manifest.weightsPath).toBe(artifact.url);
+      const bytes = await readFile(artifact.url.slice(kept.length));
+      expect([bytes.length, 'sha256:' + createHash('sha256').update(bytes).digest('hex')]).toEqual([artifact.sizeBytes, artifact.hash]);
+    }
+  });
+
   it('ships every pinned manifest in the ordinary browser bundle with unchanged bytes', async () => {
     const selfDir = resolve('self');
     const models = JSON.parse(await readFile(resolveServedFile('config/chat-models.json')));

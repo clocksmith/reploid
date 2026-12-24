@@ -2631,7 +2631,7 @@
         "purpose": {
           "statement": "Calculate an inclusive HTTP byte range from a tensor’s offset and stored length.",
           "source": "owner",
-          "url": "https://github.com/clocksmith/reploid/blob/fcae0ee14c8b9fb0022e9cbcfb116cee80e7a6df/docs/evidence/inkling-adapter-studies/tensor-byte-range/README.md"
+          "url": "https://github.com/clocksmith/reploid/blob/main/docs/evidence/inkling-adapter-studies/tensor-byte-range/README.md"
         },
         "evaluation": {
           "spec": {
@@ -2649,7 +2649,7 @@
           "path": "adapter_model.safetensors",
           "sizeBytes": 2218848,
           "hash": "sha256:723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
-          "url": "https://raw.githubusercontent.com/clocksmith/reploid/fcae0ee14c8b9fb0022e9cbcfb116cee80e7a6df/docs/evidence/inkling-adapter-studies/tensor-byte-range/adapter_model.safetensors"
+          "url": "https://raw.githubusercontent.com/clocksmith/reploid/main/docs/evidence/inkling-adapter-studies/tensor-byte-range/adapter_model.safetensors"
         },
         "manifest": {
           "id": "inkling-tensor-byte-range-723d55cd6fd306fc",
@@ -2666,7 +2666,7 @@
             "v_proj"
           ],
           "weightsFormat": "safetensors",
-          "weightsPath": "https://raw.githubusercontent.com/clocksmith/reploid/fcae0ee14c8b9fb0022e9cbcfb116cee80e7a6df/docs/evidence/inkling-adapter-studies/tensor-byte-range/adapter_model.safetensors",
+          "weightsPath": "https://raw.githubusercontent.com/clocksmith/reploid/main/docs/evidence/inkling-adapter-studies/tensor-byte-range/adapter_model.safetensors",
           "weightsSize": 2218848,
           "checksum": "723d55cd6fd306fc7cc7d8e1f90ceab34a809e64bdb4ab2aa82d61e7d82b22ec",
           "checksumAlgorithm": "sha256"
@@ -2681,7 +2681,7 @@
         "purpose": {
           "statement": "Return a strict JSON HTTP byte range string for an unchanged downstream consumer.",
           "source": "owner",
-          "url": "https://github.com/clocksmith/reploid/blob/af5a915dde66838b48adc8736e05db56be481782/docs/evidence/inkling-adapter-studies/strict-range-string/README.md"
+          "url": "https://github.com/clocksmith/reploid/blob/main/docs/evidence/inkling-adapter-studies/strict-range-string/README.md"
         },
         "evaluation": {
           "spec": {
@@ -2699,7 +2699,7 @@
           "path": "adapter_model.safetensors",
           "sizeBytes": 2218848,
           "hash": "sha256:11ea4b7da3fc20e348dea00be65d3e0d2f8bfa3ff135d36d80d6d23619349509",
-          "url": "https://raw.githubusercontent.com/clocksmith/reploid/af5a915dde66838b48adc8736e05db56be481782/docs/evidence/inkling-adapter-studies/strict-range-string/adapter_model.safetensors"
+          "url": "https://raw.githubusercontent.com/clocksmith/reploid/main/docs/evidence/inkling-adapter-studies/strict-range-string/adapter_model.safetensors"
         },
         "manifest": {
           "id": "inkling-strict-range-string-11ea4b7da3fc20e3",
@@ -2716,7 +2716,7 @@
             "v_proj"
           ],
           "weightsFormat": "safetensors",
-          "weightsPath": "https://raw.githubusercontent.com/clocksmith/reploid/af5a915dde66838b48adc8736e05db56be481782/docs/evidence/inkling-adapter-studies/strict-range-string/adapter_model.safetensors",
+          "weightsPath": "https://raw.githubusercontent.com/clocksmith/reploid/main/docs/evidence/inkling-adapter-studies/strict-range-string/adapter_model.safetensors",
           "weightsSize": 2218848,
           "checksum": "11ea4b7da3fc20e348dea00be65d3e0d2f8bfa3ff135d36d80d6d23619349509",
           "checksumAlgorithm": "sha256"
