@@ -47,6 +47,15 @@ export function askedWebSearch(message, policy = defaults) {
   return /[\p{L}\p{N}]/u.test(topic) && topic.length <= policy.maxQueryCharacters ? topic : null;
 }
 
+// "look up tables" and "look up to" are not requests, so those stay as typed.
+const SEARCH_OPENING = /^(?:(?:please|can you|could you|will you|would you|hey|ok|okay)[,\s]+)*(?:search\s+(?:up|for)|look\s+up(?!\s+(?:to|tables?)(?![\p{L}\p{N}])))[\s:]+/iu;
+/** What a search for this message looks up when the model decides to search: the message without an opening "search for"
+ * or "look up", which a search engine would take for part of the subject. Always an unchanged part of the message. */
+export function webSearchTopic(message) {
+  const topic = message.trim().replace(SEARCH_OPENING, '').trim();
+  return /[\p{L}\p{N}]/u.test(topic) ? topic : message;
+}
+
 /** What the model reads for a finished search: the record's numbered sources and citation instructions,
  * the same text whose digest the record keeps, then the question they answer. */
 export function renderSearchResult(record, question = null, policy = defaults) {

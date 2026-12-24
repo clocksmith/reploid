@@ -267,12 +267,17 @@ export async function retrieveSources({ record, provider, extractor = null, sign
   }
 }
 
-/** The request executors receive: the latest user turn carries the numbered sources, checked against the record's digest. */
-export async function withSourceContext(request, record, policy = defaults) {
+/** The request executors receive: the latest user turn carries the numbered sources, checked against the record's digest.
+ * With `followUp` that turn is an earlier one. Its sources stay, but an instruction to answer from them and nothing else
+ * would hold for the new question too, and a model that follows it says they hold no answer instead of searching. */
+export async function withSourceContext(request, record, policy = defaults, { followUp = false } = {}) {
   assert(record?.outcome === 'retrieved' && record.sources.length, retrievalFailureMessage(record));
-  const content = renderSourceContext(record.sources, policy, record.policy?.version);
-  assert(record.context?.schema === policy.context.schema && await sha256Text(content) === record.context.digest,
+  const recorded = renderSourceContext(record.sources, policy, record.policy?.version);
+  assert(record.context?.schema === policy.context.schema && await sha256Text(recorded) === record.context.digest,
     'Retrieved context does not match its recorded digest');
+  const content = followUp && policy.context.followUpInstructions
+    ? renderSourceContext(record.sources, { ...policy, context: { ...policy.context, instructions: policy.context.followUpInstructions, earlierInstructions: {} } })
+    : recorded;
   const { retrieval, ...executed } = request, messages = request.messages.map(message => ({ ...message }));
   const last = messages.at(-1);
   assert(last?.role === 'user', 'Retrieval requires a user question');

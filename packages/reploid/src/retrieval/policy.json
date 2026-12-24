@@ -11,6 +11,7 @@
     "earlierInstructions": {
       "1.0.0": "Answer using only the numbered sources below. Cite each factual sentence with the number of every source that states it, for example [1] or [1][2]. If the sources do not answer the question, say that the retrieved sources do not answer it. Do not name or cite any other source."
     },
+    "followUpInstructions": "A web search for the question at the end of this message returned the numbered sources below. They were not searched for any later message.",
     "sourcesHeading": "Sources:",
     "questionLabel": "Question:"
   }

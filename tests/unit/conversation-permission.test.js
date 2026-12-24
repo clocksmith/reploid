@@ -68,6 +68,15 @@ describe('Conversation Send authorization', () => {
     page.view.dispose();
   });
 
+  it('leaves the choice to the model for "search for", and looks up what follows it', async () => {
+    const page = searchVisitor();
+    page.offer();
+    page.view.send('search for Taco Bell news today');
+    await vi.waitFor(() => expect(page.send).toHaveBeenCalledWith('thread', 'search for Taco Bell news today', [],
+      { search: { mode: 'auto', query: 'Taco Bell news today', route: 'contributor-search', source: 'send' } }));
+    page.view.dispose();
+  });
+
   it('says so, sends nothing and keeps the text when no computer offers a search in time', async () => {
     vi.useFakeTimers();
     try {

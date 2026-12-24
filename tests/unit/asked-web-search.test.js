@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { askedWebSearch } from '../../packages/reploid/src/retrieval/index.js';
+import { askedWebSearch, webSearchTopic } from '../../packages/reploid/src/retrieval/index.js';
 
 it.each([
   ['search the web for the latest news on nvda', 'the latest news on nvda'],
@@ -17,3 +17,11 @@ it.each(['What is the capital of France?', 'search the web', 'Search the web for
   'check web accessibility of this HTML: <img>', 'look up web developer salaries in Texas', 'Look up internet explorer end of life date',
   'Check online banking terms I paste here: my account 123-456', 'do a web search engine comparison', 'search online-only stores', 'web search engines compared', '', null, `search the web for ${'x'.repeat(600)}`
 ])('is no request for a search with a topic: %s', message => { expect(askedWebSearch(message)).toBeNull(); });
+
+it.each([
+  ['search for Taco Bell news today', 'Taco Bell news today'],
+  ['Please look up: ferry times to Capri', 'ferry times to Capri'],
+  ['can you search up who won the 2026 World Cup?', 'who won the 2026 World Cup?'],
+  ...['What is the latest news on Tesla?', 'search for', 'look up tables versus dictionaries', 'look up to someone meaning', 'search forums for errors',
+    'How do I search for text in vim?', 'search engines compared', ''].map(message => [message, message])
+])('a search for "%s" looks up "%s"', (message, topic) => { expect(webSearchTopic(message)).toBe(topic); });

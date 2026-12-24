@@ -9,6 +9,7 @@ import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { orderedPartitionDisclosure } from '../../packages/reploid/src/mesh/partitions/partition-grants.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
+import policy from '../../packages/reploid/src/retrieval/policy.json' with { type: 'json' };
 
 // Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
 // checked in; docs/partition-releases.md). The injected ordered route below is approved so the host admits it.
@@ -86,12 +87,16 @@ describe('retrieval-backed chat requests', () => {
       expect(sha(renderSourceContext(again.sources))).toBe(again.context.digest);
       await restored.close();
     }
-    // A follow-up without a new search retains its earlier evidence under the new Send.
+    // A follow-up without a new search retains its earlier evidence under the new Send, but not the instruction to answer
+    // from it alone: that would stop the model from searching for a new question.
     const follow = fixture();
     const second = follow.app.createThread({ model });
     await follow.app.send(second, QUESTION, { retrieval: {} }); await follow.app.send(second, 'Thanks');
-    expect(follow.executed[1].messages).toEqual([{ role: 'user', content: follow.executed[0].messages[0].content }, { role: 'assistant', content: ANSWER },
-      { role: 'user', content: 'Thanks' }]);
+    const asked = follow.executed[0].messages[0].content, from = asked.indexOf('\n\nSources:');
+    expect(asked.slice(0, from)).toContain('nothing else');
+    expect(follow.executed[1].messages).toEqual([{ role: 'user', content: policy.context.followUpInstructions + asked.slice(from) },
+      { role: 'assistant', content: ANSWER }, { role: 'user', content: 'Thanks' }]);
+    expect(policy.context.followUpInstructions).not.toContain('nothing else');
     expect(follow.app.getState().threads[0].attempts[1]).not.toHaveProperty('retrieval');
     await follow.app.close();
   });

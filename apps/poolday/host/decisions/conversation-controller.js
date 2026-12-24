@@ -10,7 +10,7 @@
  * list projects a few fields per thread, and each message keeps its projection until its own record changes.
  */
 import { canRecoverSynthesis, createExecutionPolicy } from '../../../../packages/reploid/src/chat/index.js';
-import { askedWebSearch } from '../../../../packages/reploid/src/retrieval/index.js';
+import { askedWebSearch, webSearchTopic } from '../../../../packages/reploid/src/retrieval/index.js';
 import { WEB_SETTINGS } from '../../config/web-settings.js';
 import { describeCircleHost, parseCircleInviteUrl } from '../circle-invites.js';
 import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/privacy-controls.js';
@@ -1184,6 +1184,7 @@ export function createConversationController(session, {
     }
     const location = intent && !pinnedRemote(state) ? 'network' : effectiveLocation(state), reviewedPrivacy = explicitPrivacy(state);
     const asked = files.length ? null : askedWebSearch(content);
+    const lookedUp = asked ?? webSearchTopic(content);
     // A question held with no search on offer goes as it was pressed; only one that asks for a search takes a later offer.
     let searchTarget = files.length || noSearchAtPress && !asked ? null : searchDestination();
     const submission = { kind: 'submitting' };
@@ -1226,9 +1227,9 @@ export function createConversationController(session, {
         }
         const searchRoute = searchRouteNow();
         let allowed = null;
-        if (searchTarget && session.canOfferAutomaticSearch?.({ model: target.model, content: asked ?? content, route: searchRoute,
+        if (searchTarget && session.canOfferAutomaticSearch?.({ model: target.model, content: lookedUp, route: searchRoute,
           sharingScope: target.permissions?.sharingScope, executionLocation: location, privacy: reviewedPrivacy })) {
-          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, searchRoute, location, asked ?? content); }
+          try { allowed = await prepareSearch(target.model, target.permissions?.sharingScope, searchRoute, location, lookedUp); }
           catch { /* Search is optional. A route that cannot be authorized is never offered. */ }
         }
         if (allowed && (searchTarget !== searchDestination() || composerRevision !== revision)) throw new Error('Search destination changed. Review it before sending.');

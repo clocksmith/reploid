@@ -825,13 +825,13 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       try {
         if (transactional) await admitted;
         controller.signal.throwIfAborted();
-        // Ordinary follow-ups retain the evidence supplied with their earlier turns. Validate the
-        // saved digest again, then persist exactly what the new Send will disclose. Search-only
+        // Ordinary follow-ups retain the evidence supplied with their earlier turns, without the instruction
+        // to answer from it alone. Validate the saved digest again, then persist exactly what the new Send will disclose. Search-only
         // grants never enter this path; they still exclude history. Retry uses this frozen input.
         if (sourceHistory.length) {
           dispatched = copy(request);
           for (const { index, record } of sourceHistory) {
-            const restored = await withSourceContext({ messages: [dispatched.messages[index]] }, record);
+            const restored = await withSourceContext({ messages: [dispatched.messages[index]] }, record, undefined, { followUp: true });
             controller.signal.throwIfAborted();
             dispatched.messages[index] = restored.messages[0];
           }

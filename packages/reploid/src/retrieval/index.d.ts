@@ -211,8 +211,9 @@ export interface RetrievalCosts {
 }
 export interface RetrievalPolicy {
   id: string; version: string; defaults: RetrievalLimits; maxima: RetrievalLimits; maxQueryCharacters: number; maxSupportChecks: number;
-  /** `earlierInstructions`: the instructions of earlier policy versions, by version, for records made under them. */
-  context: { schema: string; instructions: string; earlierInstructions?: Record<string, string>; sourcesHeading: string; questionLabel: string };
+  /** `earlierInstructions`: the instructions of earlier policy versions, by version, for records made under them.
+   * `followUpInstructions`: what stands in their place once the sources belong to an earlier turn. */
+  context: { schema: string; instructions: string; earlierInstructions?: Record<string, string>; followUpInstructions?: string; sourcesHeading: string; questionLabel: string };
 }
 export interface RetrievalPorts { disclosures?: Partial<Record<'search' | 'extract' | 'check', import('../chat/execution-policy.js').AuxiliaryPath>>; provider: SearchProvider; extractor?: PassageExtractor | null; supportChecker?: SupportChecker | null }
 export const RETRIEVAL_RECORD_SCHEMA: 'reploid.retrieval-record/v1';
@@ -233,7 +234,7 @@ export function retrieveSources(options: { record: RetrievalRecord; provider: Se
   signal?: AbortSignal | null; now?: () => number; policy?: RetrievalPolicy; answer?: string | null; onProgress?: (progress: RetrievalProgress) => void }): Promise<RetrievalRecord>;
 export function renderSourceContext(sources: RetrievedSource[], policy?: RetrievalPolicy, version?: string): string;
 export function withSourceContext<T extends { messages: Array<{ role: string; content: string }> }>(request: T, record: RetrievalRecord,
-  policy?: RetrievalPolicy): Promise<Omit<T, 'retrieval'>>;
+  policy?: RetrievalPolicy, options?: { followUp?: boolean }): Promise<Omit<T, 'retrieval'>>;
 export function retrievalFailureMessage(record: RetrievalRecord | null): string;
 export function interruptRetrievalRecord(record: RetrievalRecord, finishedAt: number): RetrievalRecord;
 /** Ends a pending record whose search never ran (refused, stopped or failed before the call): zero requests, nothing sent. */
@@ -248,6 +249,7 @@ export function webSearchToolSchema(policy?: RetrievalPolicy): WebSearchToolSche
 export function webSearchQuery(args: unknown, policy?: RetrievalPolicy): string;
 /** The topic of a message that opens by asking for a web search, an unchanged part of it; null for any other message. */
 export function askedWebSearch(message: unknown, policy?: RetrievalPolicy): string | null;
+export function webSearchTopic(message: string): string;
 /** What the model reads for a finished search: the record's numbered sources, then the question when one is given. */
 export function renderSearchResult(record: RetrievalRecord | null, question?: string | null, policy?: RetrievalPolicy): string;
 export function createWebSearchTool(ports: {
