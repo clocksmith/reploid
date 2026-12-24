@@ -47,8 +47,8 @@ function fixture(meshOverrides = {}, execution = {}) {
               publicJwk: identity.publicJwk, signature: reject ? toBase64Url(new Uint8Array(64)) : toBase64Url(signature) });
           });
         } else if (name === 'reploid:generation-admit') {
-          queueMicrotask(() => handlers.get('reploid:generation-admitted')(peer, { requestId: payload.requestId,
-            admissionProtocol: 2, promptCommitment: payload.promptCommitment }));
+          queueMicrotask(() => { execution.onAdmit?.(peer); return handlers.get('reploid:generation-admitted')(peer, { requestId: payload.requestId,
+            admissionProtocol: 2, promptCommitment: payload.promptCommitment }); });
         } else if (name !== 'reploid:generation-admitted') sent.push({ peer, name, payload });
         return true;
       } })
@@ -397,6 +397,20 @@ it('waits for an approved provider whose last slot another requester took, and s
   f.advertise('east', 'qwen', { availableSlots: 1 });
   await vi.waitFor(() => expect(f.sent).toHaveLength(1)); expect(f.sent[0].peer).toBe('east');
   await f.respond(f.sent[0]); await expect(request).resolves.toMatchObject({ model: 'qwen' }); await f.mesh.close();
+});
+
+it('sends an accepted request to a provider whose slot another requester took meanwhile, unless the provider changed', async () => {
+  for (const [change, sent] of [[{ availableSlots: 0 }, 1], [{ availableSlots: 0, readiness: 'loading' }, 0]]) {
+    // The provider's acceptance is on its way when it announces the other requester's work.
+    const execution = {}, f = fixture({}, execution); execution.onAdmit = () => f.advertise('east', 'qwen', change);
+    await f.mesh.connect(); f.advertise('east', 'qwen');
+    const request = f.mesh.generate([], null, { modelId: 'qwen' });
+    const settled = request.catch(error => error);
+    if (sent) { await vi.waitFor(() => expect(f.sent).toHaveLength(1)); await f.respond(f.sent[0]); expect(await settled).toMatchObject({ model: 'qwen' }); }
+    else { expect((await settled).message).toContain('Selected contributor is no longer ready');
+      expect(f.sent.map(item => item.name)).not.toContain('reploid:generation-request'); }
+    await f.mesh.close();
+  }
 });
 
 it('cancels and settles when a stream consumer throws, without retaining a dead request', async () => {

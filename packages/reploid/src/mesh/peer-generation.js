@@ -1414,8 +1414,8 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
         || JSON.stringify(currentProvider.executionOffers ?? null) !== JSON.stringify(provider.executionOffers ?? null)
         || JSON.stringify(snapshotJson(currentProvider.generationSettings ?? null)) !== JSON.stringify(snapshotJson(provider.generationSettings ?? null));
       };
-      const verifyCurrentRecipient = () => {
-        if (recipientChanged()) throw new Error('Selected contributor is no longer ready; retry requires new placement');
+      const verifyCurrentRecipient = (slotsAside = false) => {
+        if (recipientChanged(slotsAside)) throw new Error('Selected contributor is no longer ready; retry requires new placement');
       };
       // Two requesters can choose the same provider at once; the first takes its last slot before the second
       // dispatches. Nothing has been disclosed and the approved provider is otherwise unchanged, so wait for that same
@@ -1486,7 +1486,9 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
         }
         admission.send = () => {
           signal?.throwIfAborted();
-          verifyCurrentRecipient();
+          // The provider has accepted this request. Another one that took its slot since then only puts this one in the
+          // provider's queue, so a full slot count is no reason to fail here; a changed provider still is.
+          verifyCurrentRecipient(true);
           return swarmTransport.sendToPeer(provider.peerId, 'reploid:generation-request', frame(requestPayload, 1), onPath(paths?.path));
         };
         const sent = swarmTransport.sendToPeer(provider.peerId, 'reploid:generation-admit', frame(admitPayload, 1), onPath(paths?.path));

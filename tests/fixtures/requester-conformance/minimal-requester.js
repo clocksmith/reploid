@@ -139,9 +139,10 @@ export function createMinimalRequester({ link, identity, timeoutMs = constants.g
   }
 
   // procedures.readyPeerRule and procedures.providerSelectionRule, for the one connected provider
-  const usable = model => advertisement && advertisement.identityProtocol === constants.generation.identityProtocol
+  // Once the provider has accepted the request, a taken slot only queues it.
+  const usable = (model, accepted = false) => advertisement && advertisement.identityProtocol === constants.generation.identityProtocol
     && advertisement.admissionProtocol === constants.generation.admissionProtocol && advertisement.hasInference === true
-    && advertisement.readiness === 'ready' && advertisement.availableSlots > 0
+    && advertisement.readiness === 'ready' && (accepted || advertisement.availableSlots > 0)
     && advertisement.model === model.id && advertisement.modelIdentity === model.identity;
   const offerFor = model => (advertisement.executionOffers || []).filter(offer => offer.operation === 'generate' && offer.kind === 'plaintext'
     && offer.protocol === null && offer.backend === constants.generation.backend && offer.modelIdentities.includes(model.identity))
@@ -260,7 +261,7 @@ export function createMinimalRequester({ link, identity, timeoutMs = constants.g
           send('reploid:generation-cancel', { requestId });
           fail('The provider admitted a different request. The prompt was not sent.');
         }
-        if (!usable(model)) { send('reploid:generation-cancel', { requestId }); fail('Selected contributor is no longer ready; retry requires new placement'); }
+        if (!usable(model, true)) { send('reploid:generation-cancel', { requestId }); fail('Selected contributor is no longer ready; retry requires new placement'); }
 
         const chunks = [];
         let earlyInputTokens = null;
