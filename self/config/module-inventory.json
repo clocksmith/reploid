@@ -3419,7 +3419,7 @@
     {
       "path": "self/host/decisions/conversation-controller.js",
       "owner": "self",
-      "sha256": "sha256:de43bb4784f1e3d7d15a5caee3907528c3c5feb2fe740e0190a290b593bb255d",
+      "sha256": "sha256:d47f929bae4ce66184f71e836b2ef71d83ac51000b257cdf3f6596d52075d657",
       "imports": [
         "../../config/web-settings.js",
         "../../config/work-profile.json",
@@ -5534,7 +5534,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:1e1e13d3362eed9fc2d394763858b5b121719f7854e3f350de03e6020008b1b4",
+      "sha256": "sha256:a6d2d3cb6d912929e07bffb51e1c76ca5807285673cbdaf18af5886994b0be9e",
       "imports": []
     },
     {
@@ -17468,7 +17468,7 @@
     {
       "path": "vendor/reploid/chat/workspace.js",
       "owner": "vendor",
-      "sha256": "sha256:de5d843dfb633fd4fb25fc1abd3f4f8befd1d34a428ae6bbd349d095e88f1bc5",
+      "sha256": "sha256:37cd0d9293e40201373d0f03f19094aa6ea04e274579b2daac203b9e42d9c187",
       "imports": [
         "../contracts/partition-activity.js",
         "../contracts/partition-publication.js",
@@ -18580,7 +18580,7 @@
     {
       "path": "vendor/reploid/retrieval/index.js",
       "owner": "vendor",
-      "sha256": "sha256:950489122e86ac7b2c1290b1914c105b5282a1e8d35911988b900ecd168cfbbd",
+      "sha256": "sha256:779e8d96813a4102262531004cab92e78a634a5393992c692b0ddf391e33869c",
       "imports": [
         "./citations.js",
         "./claim-support.js",
@@ -18654,7 +18654,7 @@
     {
       "path": "vendor/reploid/retrieval/search-tool.js",
       "owner": "vendor",
-      "sha256": "sha256:43f4ca2115ba891be1ae668122a806b5485196afe3ac956c9b6dca0d5371ddb3",
+      "sha256": "sha256:d8c7cd955b637e52a0044b12f67d7fc96fac521cb0c0169ff5ca7156b9788152",
       "imports": [
         "./policy.json",
         "./sources.js"
@@ -18663,7 +18663,7 @@
     {
       "path": "vendor/reploid/retrieval/sources.js",
       "owner": "vendor",
-      "sha256": "sha256:2bf7be2d3d4b569f99e7908810059f0296a7948f8835eafe9f343fa1af501a26",
+      "sha256": "sha256:ba0ad54e732c1a5038e5402dc445981049f6b586c85c799c5dea916602a08ca4",
       "imports": [
         "../cancellation.js",
         "../contracts/error.js",
