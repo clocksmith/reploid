@@ -12,21 +12,33 @@ const text = value => extractDocumentText({ body: new TextEncoder().encode(value
 const FILLER = new Set(('a an the of in on at to for with by from is are was were be been do does did how what when where who whom '
   + 'which why whose can could should would will i you we they it its this that these those and or not me my your our give get tell '
   + 'show find search look up web internet online source sources please about there as if than then so').split(' '));
+// Words that a question about any news can hold, so a page that has only these is not on the question's subject.
+const TIMELY = new Set(('news headlines headline latest recent newest current breaking update updates today tonight yesterday now new top '
+  + 'story stories week month year day any happened happening').split(' '));
+const isTimely = word => TIMELY.has(word.toLowerCase()) || /^(?:19|20)\d{2}$/.test(word);
+// Without accents: people leave them out of names that articles write with them. These four letters do not decompose.
+const LETTERS = { '\u0142': 'l', '\u00f8': 'o', '\u0111': 'd', '\u0131': 'i' };
+const plain = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\u0142\u00f8\u0111\u0131]/g, letter => LETTERS[letter]);
 const WEAK_MATCH = 0.6;
 const isName = (word, index) => /[\p{L}\p{N}]\.[\p{L}\p{N}]/u.test(word) || /\p{L}/u.test(word) && /\p{N}/u.test(word) || index > 0 && /\p{Lu}/u.test(word);
 export function searchQueryPlan(query) {
-  const all = (query.match(/[\p{L}\p{N}][\p{L}\p{N}_.+#'-]*/gu) || []).map(word => word.replace(/[.'-]+$/, ''));
-  const words = [...new Set(all.filter(word => !FILLER.has(word.toLowerCase())))];
+  const all = (query.replace(/\u2019/g, "'").match(/[\p{L}\p{N}][\p{L}\p{N}_.+#'-]*/gu) || []).map(word => word.replace(/[.'-]+$/, ''));
+  // Only for comparing: a question about Christie's is still asked with the whole name.
+  const bare = word => word.replace(/'s$/i, '');
+  const words = [...new Set(all.filter(word => !FILLER.has(bare(word).toLowerCase())))];
   const names = words.filter(word => isName(word, all.indexOf(word)));
   const leads = names.length ? names : [...words].sort((a, b) => b.length - a.length);
-  const stems = words.map(word => word.toLowerCase().replace(/s+$/, '') || word.toLowerCase());
+  const stems = words.map(word => plain(bare(word)).replace(/s+$/, '') || plain(bare(word)));
+  const subject = stems.filter((stem, index) => !isTimely(bare(words[index])));
   const retries = [...new Set([leads.at(names.length ? -1 : 0), leads.at(names.length ? 0 : -1)].filter(Boolean)
     .map(lead => [lead, ...words.filter(word => word !== lead)].join(' ')))].filter(retry => retry.toLowerCase() !== query.trim().toLowerCase());
+  const share = (wanted, row) => {
+    const seen = plain(`${row.url} ${row.title} ${row.excerpt}`);
+    return wanted.length ? wanted.filter(stem => seen.includes(stem)).length / wanted.length : 1;
+  };
   return { retries, /** Share of the question's own words that a result's address, title and excerpt contain. */
-    match(row) {
-      const seen = `${row.url} ${row.title} ${row.excerpt}`.toLowerCase();
-      return stems.length ? stems.filter(stem => seen.includes(stem)).length / stems.length : 1;
-    } };
+    match: row => share(stems, row), /** The same for its subject alone, without words such as "latest" and "news". */
+    subject: row => share(subject, row) };
 }
 // A question about news is about dated articles, and the web feed answers it with the front pages of news sites.
 const NEWS = /(?<![\p{L}\p{N}])(?:news|headlines)(?![\p{L}\p{N}])/iu;
@@ -96,7 +108,7 @@ export function createPublicWebWorker({
         const newsSignal = wantsNews ? AbortSignal.any([AbortSignal.timeout(NEWS_WAIT_MS), ...(signal ? [signal] : [])]) : null;
         const [web, news] = await Promise.all([bing(query, signal), wantsNews ? latestNews(query, newsSignal, lead, () => { requests += 1; }).catch(() => []) : []]);
         rows = web;
-        const { retries, match } = searchQueryPlan(query), first = rows.slice(0, maxResults);
+        const { retries, match, subject } = searchQueryPlan(query), first = rows.slice(0, maxResults);
         // Asked again with "news" in front, the web feed returns front pages; the articles make that retry unneeded.
         if (news.length < lead && retries.length && first.reduce((sum, row) => sum + match(row), 0) < WEAK_MATCH * (first.length || 1)) {
           requests += retries.length;
@@ -108,9 +120,13 @@ export function createPublicWebWorker({
         }
         if (news.length) {
           const listed = new Set(news.map(row => row.url)), isFront = row => pageOf(row.url)?.pathname === '/';
-          const others = rows.filter(row => !listed.has(row.url));
-          rows = [...news.slice(0, lead), ...others.filter(row => !isFront(row)), ...news.slice(lead), ...others.filter(isFront)];
-        }
+          // The web feed fills a question about news with pages about something else entirely. Once an article shows that the
+          // subject is found by its words, a page with none of them is left out; a misspelled subject usually leaves nothing out.
+          const found = news.some(row => subject(row) > 0);
+          const others = rows.filter(row => !listed.has(row.url) && (!found || subject(row) > 0));
+          const close = others.filter(row => !isFront(row) && subject(row) >= WEAK_MATCH), rest = others.filter(row => !close.includes(row));
+          rows = [...news.slice(0, lead), ...close, ...news.slice(lead), ...rest.filter(row => !isFront(row)), ...rest.filter(isFront)];
+        } else rows = [...rows.filter(row => subject(row) > 0), ...rows.filter(row => subject(row) === 0)];
       }
       signal?.throwIfAborted(); prune();
       requireValue(grants.size + maxResults <= policy.maxSeen, 'Search result capacity reached');

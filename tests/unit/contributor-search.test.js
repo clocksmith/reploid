@@ -1,4 +1,4 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createWebAccessNetwork } from '../../packages/reploid/src/mesh/web-access-network.js';
 import { createPublicWebWorker, searchQueryPlan } from '../../server/public-web-worker.js';
 import { createContributorSearch } from '../../apps/poolday/host/contributor-search.js';
@@ -163,8 +163,41 @@ it('leads with recent articles, asking for the newest when the most relevant are
   expect(await search('news on nvda')).toEqual(['today-1', 'old-news-1', 'today-2']);
 });
 
-it('never retries a query it cannot reorder', () => {
+describe('results and the subject of a question', () => {
+  const item = ([title, link]) => `<item><title>${title}</title><link>${link}</link><description></description></item>`;
+  const articles = (subject, count) => Array.from({ length: count }, (_, n) => [`${subject} story ${n + 1}`, `https://paper.example/${n + 1}`]);
+  const search = async (query, { web, news = [] }) => {
+    const searchFetch = async address => page(`<rss><channel>${(new URL(address).pathname === '/search' ? web : news).map(item).join('')}</channel></rss>`, address, 'application/xml');
+    return (await createPublicWebWorker({ searchFetch }).search({ query, maxResults: 5 }, { requester: 'r' })).results.map(row => new URL(row.url).pathname.slice(1));
+  };
+  const films = ['Latest Bollywood News Today', 'https://films.example/films'], taco = ['Taco - Wikipedia', 'https://wiki.example/taco'], menu = ['Taco Bell menu', 'https://food.example/menu'];
+
+  it('puts further articles before pages that only partly name it, and leaves out pages that do not', async () => {
+    expect(await search('Taco Bell news today', { web: [films, taco, menu], news: articles('Taco Bell', 5) })).toEqual(['1', '2', '3', 'menu', '4']);
+    expect(await search('Taco Bell news today', { web: [films, taco, menu], news: articles('Taco Bell', 1) })).toEqual(['1', 'menu', 'taco']);
+  });
+  it('knows the subject however the question is put', async () => {
+    const web = [films, ['Tesla recalls two models', 'https://cars.example/recall'], ['Tesla opens a plant', 'https://cars.example/plant']];
+    for (const query of ["What's the latest news on Tesla?", 'What\u2019s the latest news on Tesla?', "Tesla's latest news", 'Tesla news this week', 'top news stories about Tesla',
+      'What happened with Tesla in the news', 'Tesla news 2026', 'any news about Tesla']) {
+      expect([query, await search(query, { web, news: articles('Tesla', 1) })]).toEqual([query, ['1', 'recall', 'plant']]);
+    }
+    // The words around it do not dilute it: a page that names it comes before the fourth article.
+    expect(await search('top Tesla stories in the news this week in 2026', { web, news: articles('Tesla', 5) })).toEqual(['1', '2', '3', 'recall', 'plant']);
+    expect(await search('Wroclaw news', { web: [films, ['Wroc\u0142aw', 'https://wiki.example/city']], news: articles('Wroclaw', 1) })).toEqual(['1', 'city']);
+    expect(await search('Beyonce news', { web: [films, ['Beyonc\u00e9 tour', 'https://music.example/tour']], news: articles('Beyonc\u00e9', 1) })).toEqual(['1', 'tour']);
+  });
+  it('leaves nothing out when no article shows that the subject is found by its words', async () => {
+    const web = [films, ['Tesla recalls two models', 'https://cars.example/recall']];
+    for (const query of ['tessla news', '\u6771\u4eac\u306e\u5730\u9707 news', 'latest news', "What's today's news?"]) expect((await search(query, { web, news: articles('Tesla', 1) })).sort()).toEqual(['1', 'films', 'recall']);
+  });
+  it('puts pages that do not name it last when the question is not about news', async () => {
+    expect(await search('Lisbon weather', { web: [['Lisbon weather', 'https://a.example/a'], ['Bank', 'https://b.example/b'], ['Weather in Lisbon', 'https://c.example/c']] })).toEqual(['a', 'c', 'b']);
+  });
+});
+it('retries with whole names in front, and never a query it cannot reorder', () => {
   expect(searchQueryPlan('tower').retries).toEqual([]);
+  expect(searchQueryPlan("latest news on Dick's Sporting Goods").retries).toContain("Dick's latest news Sporting Goods");
   expect(searchQueryPlan('東京の人口').retries).toEqual([]);
   expect(searchQueryPlan('???').retries).toEqual([]);
   expect(searchQueryPlan('???').match({ url: 'https://a.example/', title: '', excerpt: '' })).toBe(1);
