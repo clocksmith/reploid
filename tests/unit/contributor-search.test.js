@@ -99,6 +99,40 @@ it('asks again with the names in front when the first results miss the question,
   expect([good.results[0].url, good.usage.requests, searchFetch.mock.calls.length]).toEqual([releases[0], 1, 1]);
 });
 
+it('puts a page on the question\'s subject before one that shares only its other words', async () => {
+  // Bing answered "what is the weather in Boston today" with the pages of an Arizona town on 2026-12-24.
+  const rss = rows => page(`<rss><channel>${rows.map(([link, title]) => `<item><title>${title}</title><link>${link}</link><description></description></item>`).join('')}</channel></rss>`);
+  const town = ['https://weather.example/sierra-vista', 'Sierra Vista weather today'], other = ['https://weather.example/tucson', 'Tucson weather today'];
+  const boston = ['https://weather.example/boston', 'Boston weather forecast'];
+  const worker = createPublicWebWorker({ searchFetch: async url => rss(new URL(url).searchParams.get('q').startsWith('Boston') ? [boston] : [town, other]) });
+  const { results } = await worker.search({ query: 'what is the weather in Boston today', maxResults: 2 }, { requester: 'a' });
+  expect(results.map(row => row.url)).toEqual([boston[0], town[0]]);
+  // Between pages that hold as much of the subject, the one with a name leads.
+  const video = ['https://video.example/prime', 'Prime Video now'], japan = ['https://japan.example/', 'Japan travel guide'];
+  const second = createPublicWebWorker({ searchFetch: async url => rss(new URL(url).searchParams.get('q').startsWith('Japan') ? [japan] : [video]) });
+  expect((await second.search({ query: 'who is the prime minister of Japan now', maxResults: 2 }, { requester: 'a' })).results.map(row => row.url))
+    .toEqual([japan[0], video[0]]);
+  // Without capitals there is no name to lead with; the place still does, and "today" does not.
+  const asked = [], lower = createPublicWebWorker({ searchFetch: async url => { const query = new URL(url).searchParams.get('q'); asked.push(query);
+    return rss(query.startsWith('boston') ? [boston] : [town, other]); } });
+  expect((await lower.search({ query: 'what is the weather in boston today', maxResults: 1 }, { requester: 'a' })).results[0].url).toBe(boston[0]);
+  expect(asked).toEqual(['what is the weather in boston today', 'weather boston today', 'boston weather today']);
+});
+
+it('keeps the page of the year a question names in front, and its first results when asking again takes too long', async () => {
+  const rss = rows => page(`<rss><channel>${rows.map(([link, title]) => `<item><title>${title}</title><link>${link}</link><description></description></item>`).join('')}</channel></rss>`);
+  const right = ['https://cup.example/2022', '2022 FIFA World Cup'], wrong = ['https://cup.example/1998', 'World Cup 1998: who won'], bank = ['https://bank.example/', 'Bank'];
+  const late = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => new AbortController().signal);
+  try {
+    const search = async first => (await createPublicWebWorker({ searchFetch: async (url, { signal }) => { signal?.throwIfAborted();
+      return rss(new URL(url).searchParams.get('q').startsWith('who') ? first : [right, wrong]); } })
+      .search({ query: 'who won the 2022 World Cup', maxResults: 3 }, { requester: 'a' })).results.map(row => row.url);
+    expect(await search([bank])).toEqual([right[0], wrong[0], bank[0]]);
+    late.mockImplementation(() => AbortSignal.abort());
+    expect(await search([bank])).toEqual([bank[0]]);
+  } finally { late.mockRestore(); }
+});
+
 it('answers a question about news with dated articles first and front pages last, leaving out what the requester cannot read', async () => {
   const item = (title, link, extra = '') => `<item><title>${title}</title><link>${link}</link><description>About ${title}.</description>${extra}</item>`;
   const today = '<pubDate>Wed, 23 Dec 2026 09:50:00 GMT</pubDate>';

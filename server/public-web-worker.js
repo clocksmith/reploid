@@ -15,7 +15,7 @@ const FILLER = new Set(('a an the of in on at to for with by from is are was wer
 // Words that a question about any news can hold, so a page that has only these is not on the question's subject.
 const TIMELY = new Set(('news headlines headline latest recent newest current breaking update updates today tonight yesterday now new top '
   + 'story stories week month year day any happened happening').split(' '));
-const isTimely = word => TIMELY.has(word.toLowerCase()) || /^(?:19|20)\d{2}$/.test(word);
+const isYear = word => /^(?:19|20)\d{2}$/.test(word), isTimely = word => TIMELY.has(word.toLowerCase()) || isYear(word);
 // Without accents: people leave them out of names that articles write with them. These four letters do not decompose.
 const LETTERS = { '\u0142': 'l', '\u00f8': 'o', '\u0111': 'd', '\u0131': 'i' };
 const plain = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\u0142\u00f8\u0111\u0131]/g, letter => LETTERS[letter]);
@@ -27,9 +27,13 @@ export function searchQueryPlan(query) {
   const bare = word => word.replace(/'s$/i, '');
   const words = [...new Set(all.filter(word => !FILLER.has(bare(word).toLowerCase())))];
   const names = words.filter(word => isName(word, all.indexOf(word)));
-  const leads = names.length ? names : [...words].sort((a, b) => b.length - a.length);
+  // Typed without capitals, a question shows no names; what it is about still leads, and not "today".
+  const topics = words.filter(word => !isTimely(bare(word)));
+  const leads = names.length ? names : [...(topics.length ? topics : words)].sort((a, b) => b.length - a.length);
   const stems = words.map(word => plain(bare(word)).replace(/s+$/, '') || plain(bare(word)));
   const subject = stems.filter((stem, index) => !isTimely(bare(words[index])));
+  const about = stems.filter((stem, index) => !isTimely(bare(words[index])) || isYear(bare(words[index])));
+  const named = stems.filter((stem, index) => names.includes(words[index]));
   const retries = [...new Set([leads.at(names.length ? -1 : 0), leads.at(names.length ? 0 : -1)].filter(Boolean)
     .map(lead => [lead, ...words.filter(word => word !== lead)].join(' ')))].filter(retry => retry.toLowerCase() !== query.trim().toLowerCase());
   const share = (wanted, row) => {
@@ -38,7 +42,8 @@ export function searchQueryPlan(query) {
   };
   return { retries, /** Share of the question's own words that a result's address, title and excerpt contain. */
     match: row => share(stems, row), /** The same for its subject alone, without words such as "latest" and "news". */
-    subject: row => share(subject, row) };
+    subject: row => share(subject, row), /** The subject with any year it names. */ about: row => share(about, row),
+    /** Its names alone. */ named: row => share(named, row) };
 }
 // A question about news is about dated articles, and the web feed answers it with the front pages of news sites.
 const NEWS = /(?<![\p{L}\p{N}])(?:news|headlines)(?![\p{L}\p{N}])/iu;
@@ -48,8 +53,8 @@ const NEWS_SHARE = 0.6;
 // News is recent. A question that names a year asks about its own time.
 const RECENT_MS = 7 * 24 * 60 * 60 * 1000;
 const NAMED_YEAR = /(?<!\d)(?:19|20)\d{2}(?!\d)/;
-// The requester gives a search and its page reads 10 s together, so a slow news feed is left behind.
-const NEWS_WAIT_MS = 2500;
+// The requester gives a search and its page reads 10 s together, so a slow news feed or a slow second question is left behind.
+const SECOND_WAIT_MS = 2500;
 // MSN builds its articles in the browser, so a page read finds no text there.
 const UNREADABLE = /(^|\.)msn\.com$/i;
 const pageOf = address => { try { return new URL(address); } catch { return null; } };
@@ -105,18 +110,22 @@ export function createPublicWebWorker({
       else {
         const wantsNews = NEWS.test(query) && !NAMED_NEWS.test(query), lead = Math.ceil(maxResults * NEWS_SHARE);
         // Without its news a question still has the web results.
-        const newsSignal = wantsNews ? AbortSignal.any([AbortSignal.timeout(NEWS_WAIT_MS), ...(signal ? [signal] : [])]) : null;
+        const newsSignal = wantsNews ? AbortSignal.any([AbortSignal.timeout(SECOND_WAIT_MS), ...(signal ? [signal] : [])]) : null;
         const [web, news] = await Promise.all([bing(query, signal), wantsNews ? latestNews(query, newsSignal, lead, () => { requests += 1; }).catch(() => []) : []]);
         rows = web;
-        const { retries, match, subject } = searchQueryPlan(query), first = rows.slice(0, maxResults);
+        const { retries, match, subject, about, named } = searchQueryPlan(query), first = rows.slice(0, maxResults);
         // Asked again with "news" in front, the web feed returns front pages; the articles make that retry unneeded.
-        if (news.length < lead && retries.length && first.reduce((sum, row) => sum + match(row), 0) < WEAK_MATCH * (first.length || 1)) {
+        const weak = share => first.reduce((sum, row) => sum + share(row), 0) < WEAK_MATCH * (first.length || 1);
+        if (news.length < lead && retries.length && (weak(match) || weak(about))) {
           requests += retries.length;
-          // A retry that fails leaves the first results standing.
-          const more = await Promise.all(retries.map(retry => bing(retry, signal).catch(() => [])));
+          // A retry that fails or is slow leaves the first results standing.
+          const retrySignal = AbortSignal.any([AbortSignal.timeout(SECOND_WAIT_MS), ...(signal ? [signal] : [])]);
+          const more = await Promise.all(retries.map(retry => bing(retry, retrySignal).catch(() => [])));
           const seen = new Set();
           rows = [...rows, ...more.flat()].filter(row => !seen.has(row.url) && seen.add(row.url))
-            .sort((left, right) => match(right) - match(left));
+            // Its subject first: another city's weather page can hold as many of the question's words, "today" among them.
+            // Between equals, the one that holds a name: for "prime minister of Japan", Japan before Prime Video.
+            .sort((left, right) => about(right) - about(left) || named(right) - named(left) || match(right) - match(left));
         }
         if (news.length) {
           const listed = new Set(news.map(row => row.url)), isFront = row => pageOf(row.url)?.pathname === '/';
