@@ -61,9 +61,10 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
   // A model does not notice that what it knows is old: left to choose, Qwen 3.6 35B named a former chief executive and an
   // old champion without searching. It searches once its instructions give the date and the kinds of facts that change;
   // the same words in the tool's description were not enough. The browser tab and extension search only Wikipedia, which
-  // has no news, so they leave the choice as it was.
+  // has no news, so they leave the choice as it was. So does Inkling 2 Mini: told this, it wrote that it had to look, began
+  // a message of a kind that Doppler 0.2.15 does not read, and the server that ran it stopped (2026-12-24).
   const dated = (messages, asking) => {
-    if (!automatic || ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider)) return messages;
+    if (!automatic || input.model.id.startsWith('inkling-2-') || ['device-browser-tab', 'device-browser-extension'].includes(attempt.searchPermission?.searchProvider)) return messages;
     // The turn that answers has no tools, and would show a call to one as its answer, so it reads only the date.
     const line = `Today is ${new Date(now()).toLocaleDateString('en-US', { dateStyle: 'long' })}.${asking ? ' Your own knowledge is at least a year old: '
       + `who holds an office or title, who won and what is newest may have changed since, so use ${WEB_SEARCH_TOOL} for those.` : ''}`;

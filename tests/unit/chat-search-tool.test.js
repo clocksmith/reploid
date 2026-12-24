@@ -337,17 +337,17 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
   const binding = (request, recipients) => bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients }));
   const memory = () => { const values = new Map(); return { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) }; };
   /** A contributor's computer serving the whole model. `say(messages)` is the model: it sees exactly what was disclosed. */
-  function open({ say = null, available, onTurn = () => {} } = {}) {
+  function open({ say = null, available, onTurn = () => {}, offered = model } = {}) {
     const log = [], disclosed = [];
     const reply = say ?? (messages => messages[0].role === 'system' && messages[0].content.includes('<tools>')
       ? `<tool_call>\n{"name": "web_search", "arguments": {"query": ${JSON.stringify(messages.at(-1).content)}}}\n</tool_call>` : ANSWER);
     const swarm = {
-      getState: () => ({ consumer: { peers: [{ peerId: 'connection', model: model.id, modelIdentity: model.identity, identityProtocol: 1, admissionProtocol: 2,
+      getState: () => ({ consumer: { peers: [{ peerId: 'connection', model: offered.id, modelIdentity: offered.identity, identityProtocol: 1, admissionProtocol: 2,
         readiness: 'ready', hasInference: true, availableSlots: 1 }] } }),
       verifyPeerIdentity: async () => PROVIDER, connect: async () => {}, hasProvider: () => true,
       async generate(messages, controls) {
         const preview = { id: 'preview-' + disclosed.length, operation: 'generate', disclosure: 'public', providerId: 'connection', recipientIdentity: PROVIDER,
-          modelId: model.id, modelIdentity: model.identity, adapterIdentities: [], privacyBinding: await binding({ model, privacy: controls.privacy }, [PROVIDER]),
+          modelId: offered.id, modelIdentity: offered.identity, adapterIdentities: [], privacyBinding: await binding({ model: offered, privacy: controls.privacy }, [PROVIDER]),
           expiresAt: Date.now() + 60000 };
         if (!await controls.approve(preview)) throw Error('Declined');
         disclosed.push(structuredClone(messages));
@@ -356,10 +356,10 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
         await onTurn(messages, controls);
         controls.signal.throwIfAborted();
         controls.onPartial(content);
-        return { model: model.id, modelIdentity: model.identity, provider: 'doppler', peerId: 'connection', adapterIdentities: [], content };
+        return { model: offered.id, modelIdentity: offered.identity, provider: 'doppler', peerId: 'connection', adapterIdentities: [], content };
       }
     };
-    const session = createChatSession({ storage: memory(), service: createChatTestService(), models: [model], swarm,
+    const session = createChatSession({ storage: memory(), service: createChatTestService(), models: [offered], swarm,
       retrieval: { routes: { [SEARCH_ROUTE]: searchRoute(log, { available }) } } });
     cleanups.push(() => session.close());
     session.setRemoteAnswersEnabled(true);
@@ -475,6 +475,16 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       expect(turns[1][0]).toMatchObject({ role: 'system', content: expect.stringContaining('Today is December 24, 2026.') });
       expect(JSON.stringify(turns[1])).not.toContain('use web_search');
     } finally { vi.useRealTimers(); }
+  });
+
+  it('does not tell an Inkling 2 model so, whose reply to it ended the server that ran it', async () => {
+    const inkling = { ...model, id: 'inkling-2-mini-text-bf16-af32' }, read = [];
+    const f = open({ offered: inkling, say: messages => { read.push(messages); return 'Hello.'; } });
+    const thread = f.session.createThread({ model: inkling, privacy: openPolicy });
+    const allowed = await f.session.searchPermissionRequest({ model: inkling });
+    expect(await f.session.send(thread, 'Say hello', [], { search: { ...allowed, mode: 'auto' } })).toMatchObject({ status: 'completed' });
+    expect(read[0][0].content).toContain('<tools>');
+    expect(JSON.stringify(read)).not.toContain('Today is');
   });
 
   it('still answers without searching when the model writes an ordinary answer to an automatic request', async () => {
