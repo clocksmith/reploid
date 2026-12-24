@@ -154,9 +154,11 @@ function bounded(text, limit) {
 }
 
 const sourceBlock = source => `[${source.number}] ${source.title}\n${source.url}\n${source.passage}`;
-/** The exact numbered context sent with the question. Deterministic for a record's sources and policy. */
-export function renderSourceContext(sources, policy = defaults) {
-  return `${policy.context.instructions}\n\n${policy.context.sourcesHeading}\n\n${sources.map(sourceBlock).join('\n\n')}`;
+/** The exact numbered context sent with the question. Deterministic for a record's sources and policy: a record made
+ * under an earlier policy `version` keeps that version's instructions, so its digest still matches after an update. */
+export function renderSourceContext(sources, policy = defaults, version = policy.version) {
+  const instructions = policy.context.earlierInstructions?.[version] ?? policy.context.instructions;
+  return `${instructions}\n\n${policy.context.sourcesHeading}\n\n${sources.map(sourceBlock).join('\n\n')}`;
 }
 
 
@@ -267,7 +269,7 @@ export async function retrieveSources({ record, provider, extractor = null, sign
 /** The request executors receive: the latest user turn carries the numbered sources, checked against the record's digest. */
 export async function withSourceContext(request, record, policy = defaults) {
   assert(record?.outcome === 'retrieved' && record.sources.length, retrievalFailureMessage(record));
-  const content = renderSourceContext(record.sources, policy);
+  const content = renderSourceContext(record.sources, policy, record.policy?.version);
   assert(record.context?.schema === policy.context.schema && await sha256Text(content) === record.context.digest,
     'Retrieved context does not match its recorded digest');
   const { retrieval, ...executed } = request, messages = request.messages.map(message => ({ ...message }));

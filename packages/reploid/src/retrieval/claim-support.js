@@ -73,7 +73,7 @@ export async function mapClaimSpans({ answer, record, policy = defaults }) {
   const parsed = parseCitations(answer), sources = record?.sources || [];
   const byNumber = new Map(sources.map(source => [source.number, source]));
   const contextValid = !!record?.context && sources.length > 0
-    && await sha256Text(renderSourceContext(sources, policy)) === record.context.digest;
+    && await sha256Text(renderSourceContext(sources, policy, record.policy?.version)) === record.context.digest;
   const integrity = new Map();
   for (const source of sources) integrity.set(source.number, [...await sourceProblems(record, source), ...(contextValid ? [] : ['context-digest-mismatch'])]);
   // "[2] https://..." in a source list must name source 2's own URL.

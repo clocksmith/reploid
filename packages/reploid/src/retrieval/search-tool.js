@@ -51,7 +51,7 @@ export function askedWebSearch(message, policy = defaults) {
  * the same text whose digest the record keeps, then the question they answer. */
 export function renderSearchResult(record, question = null, policy = defaults) {
   if (record?.outcome !== 'retrieved' || !record.sources?.length) return retrievalFailureMessage(record);
-  const sources = renderSourceContext(record.sources, policy);
+  const sources = renderSourceContext(record.sources, policy, record.policy?.version);
   if (question === null) return sources;
   return `${sources}\n\n${record.query !== question ? `Search query: ${record.query}\n` : ''}${policy.context.questionLabel} ${question}`;
 }

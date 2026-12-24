@@ -3,7 +3,7 @@
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { createFixedSearchProvider, createLexicalSupportChecker, createRetrieval, normalizeRetrievalLimits, parseCitations,
-  renderSourceContext, verifyCitations } from '../../packages/reploid/src/retrieval/index.js';
+  mapClaimSpans, renderSourceContext, verifyCitations } from '../../packages/reploid/src/retrieval/index.js';
 
 const RETRIEVED_AT = 1760000000000;
 const sha = text => 'sha256:' + createHash('sha256').update(text).digest('hex');
@@ -44,6 +44,12 @@ describe('retrieval', () => {
     expect(sent).not.toHaveProperty('retrieval');
     expect(sent.messages.slice(0, 2)).toEqual([{ role: 'user', content: 'Earlier' }, { role: 'assistant', content: 'Reply' }]);
     expect(sent.messages[2].content).toBe(`${context}\n\nSearch query: Eiffel Tower Paris completed\nQuestion: When was it built?`);
+    // A record saved before the instructions changed is sent, and its citations checked, with the instructions it was made with.
+    const earlier = structuredClone(record), before = renderSourceContext(record.sources, undefined, '1.0.0');
+    Object.assign(earlier, { policy: { ...record.policy, version: '1.0.0' }, context: { ...record.context, characters: before.length, digest: sha(before) } });
+    expect(before).not.toBe(context);
+    expect((await port.dispatch({ messages: [{ role: 'user', content: 'When was it built?' }] }, earlier)).messages[0].content.startsWith(before)).toBe(true);
+    expect((await mapClaimSpans({ answer: 'It was completed in 1889 [1].', record: earlier })).claims[0].citations[0].problems).toEqual([]);
     // A record whose sources no longer match their digest cannot be dispatched.
     const altered = structuredClone(record); altered.sources[0].passage += ' Altered.';
     await expect(port.dispatch({ messages: [{ role: 'user', content: 'q' }] }, altered)).rejects.toThrow('does not match its recorded digest');
