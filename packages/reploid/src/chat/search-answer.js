@@ -84,8 +84,15 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       : `${today}.${asking ? ` Your own knowledge is at least a year old and holds nothing live. Use ${WEB_SEARCH_TOOL} whenever the latest message asks for `
       + 'weather, prices, scores, news, who holds an office or title, who won or what is newest, even right after another search: '
       + 'earlier sources cover only the message they were found for. Never make up such facts.' : ''}`;
-    return messages[0]?.role === 'system' ? [{ ...messages[0], content: `${messages[0].content}\n${line}` }, ...messages.slice(1)]
-      : [{ role: 'system', content: line }, ...messages];
+    // Some answers into a conversation, a model follows those instead of its instructions: asked about New York after Boston,
+    // both Qwen 3.6 35B and Inkling 2 made up a report. A reminder with the question holds. Every question but the first has
+    // it, so that a request still begins with all of the one before, which the computer that answers has already read.
+    const first = messages.findIndex(message => message.role === 'user');
+    const asked = asking && !encyclopedia ? messages.map((message, index) => message.role !== 'user' || index === first ? message
+      : { ...message, content: `${message.content}\n\n(If this asks for current facts that no earlier answer gives, ${word ? 'reply only SEARCH' : `call ${WEB_SEARCH_TOOL} first`}. `
+        + 'Writing, translating and summarizing never need that.)' }) : messages;
+    return asked[0]?.role === 'system' ? [{ ...asked[0], content: `${asked[0].content}\n${line}` }, ...asked.slice(1)]
+      : [{ role: 'system', content: line }, ...asked];
   };
   const verifyStoredSources = async () => {
     signal.throwIfAborted();
@@ -153,7 +160,8 @@ export async function answerWithSearch({ attempt, input, sourced, transport, sig
       return [{ id: callId, name: WEB_SEARCH_TOOL, args: { query: pinned } }];
     }
     call.origin = 'model';
-    call.proposedQuery = proposed !== pinned ? proposed : null;
+    // A model that only asks with a word proposes no query of its own.
+    call.proposedQuery = word || proposed === pinned ? null : proposed;
     // An automatic search sends the person's message (without an opening "search for"), as the composer said a search
     // would, even when the model worded its call differently. The model's wording is recorded and never reaches the search
     // service. A search the person asked for by name keeps the model's exact query, so authorization refuses a

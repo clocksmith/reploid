@@ -383,7 +383,9 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       retrieval: { outcome: 'retrieved', query: QUESTION } });
     // Both turns reached the verified answer computer. Only the current question reached search.
     const [call, answer] = f.disclosed;
-    expect(call.at(-1)).toEqual({ role: 'user', content: QUESTION });
+    // A question into a conversation comes with a reminder that the search service never gets.
+    expect(call.at(-1)).toEqual({ role: 'user', content: `${QUESTION}\n\n(If this asks for current facts that no earlier answer gives, call web_search first. Writing, translating and summarizing never need that.)` });
+    expect(call.filter(message => message.role === 'user' && message.content.includes('call web_search first'))).toHaveLength(1);
     expect(call[0].content).not.toContain('Call web_search now');
     expect(answer.at(-2).content).toContain('<tool_call>');
     expect(answer.at(-1).content).toBe(`<tool_response>\n${renderSourceContext(attempt.retrieval.sources)}\n</tool_response>`);
@@ -490,6 +492,8 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       return { ...f, attempt, read, searches: f.log.filter(entry => entry.startsWith('search')), answer: f.session.getState().activeThread.messages.at(-1) };
     };
 
+    const REMINDER = '\n\n(If this asks for current facts that no earlier answer gives, reply only SEARCH. Writing, translating and summarizing never need that.)';
+
     it.each(['SEARCH', 'SEARCH:', ' **SEARCH**\n', 'Search.', 'SEARCH: eiffel height', '**SEARCH**: eiffel', 'I am not sure.\nSEARCH', 'SEARCH\n\nI will look that up.'])('searches after %j, and the sources follow with the question', async says => {
       const { attempt, read, searches, answer } = await ask(says, QUESTION);
       expect(attempt).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved', query: QUESTION },
@@ -553,7 +557,10 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
         attempt = await f.session.send(thread, text, [], { search });
         expect(attempt).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved', query: text } });
       }
-      expect(read[2].map(message => message.content)).toEqual([expect.stringContaining('SEARCH'), QUESTION, ANSWER, again]);
+      // Asked about Miami after a search for Chicago's weather, Inkling 2 Mini gave Miami the weather of Chicago without this
+      // reminder. The first question has none, so that a request begins with all of the one before.
+      expect(read[2].map(message => message.content)).toEqual([expect.stringContaining('SEARCH'), QUESTION, ANSWER, again + REMINDER]);
+      expect(read[2].slice(0, 2)).toEqual(read[0]);
       expect(read[3].map(message => message.content)).toEqual([expect.stringMatching(/Today is/), QUESTION, ANSWER, again, 'SEARCH',
         `${renderSourceContext(attempt.retrieval.sources)}\n\nQuestion: ${again}`]);
     });
@@ -562,6 +569,7 @@ describe('Poolday host: Search enters the tool path on a whole-model route', () 
       const { attempt, read, searches } = await ask('SEARCH', QUESTION, { searchProvider: 'device-browser-tab' });
       expect(read[0][0].content).toMatch(/needs a look in Wikipedia\. .*reply with one word: SEARCH\./);
       expect(read[0][0].content).not.toContain('Today is');
+      expect(read[0].at(-1).content).toBe(QUESTION);
       expect(searches).toEqual([`search:${QUESTION}`]);
       expect(attempt).toMatchObject({ status: 'completed', retrieval: { outcome: 'retrieved' } });
     });
