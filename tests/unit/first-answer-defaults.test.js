@@ -1067,6 +1067,13 @@ describe('a reply that stopped before its answer: the computer it was sent to', 
   });
 });
 
+it('says a chat is too long when it no longer fits the model', async () => {
+  const { failureLabel } = await import('../../apps/poolday/ui/pool-home/message-list.js');
+  expect(failureLabel({ status: 'failed', error: 'Conversation plus output budget exceeds model context limit (4647 + 4096 > 4096 tokens)' }))
+    .toBe('This chat is too long for this model. Start a new chat, or choose another model.');
+  expect(failureLabel({ status: 'failed', error: 'GPU memory budget exceeded' })).toBe('This answer exceeded the available resources.');
+});
+
 it('says plainly when the host refused a changed placement', async () => {
   const { failureLabel } = await import('../../apps/poolday/ui/pool-home/message-list.js');
   expect(failureLabel({ status: 'failed', error: 'Execution placement changed. Retry starts a new authorized attempt.' }))

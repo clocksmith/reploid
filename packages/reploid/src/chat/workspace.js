@@ -69,9 +69,11 @@ const clearGenerationPhase = execution => {
 /**
  * The messages one Send dispatches: completed turns, the new `message` (already last in `thread.messages`), and the
  * thread's context prompt and purpose as one system message. A search-answer request carries only this question;
- * history, context prompt and purpose stay here. `sourceHistory` indexes earlier retrieved turns for restoration.
+ * history, context prompt and purpose stay here. `sourceHistory` indexes the earlier retrieved turn whose sources go
+ * along again. One search's sources take over a third of a small model's room, so a request carries one set at most: its
+ * own when it `searches`, otherwise the latest. The answers given from the others stay in the conversation.
  */
-export function composeSendMessages(thread, message, searched = false) {
+export function composeSendMessages(thread, message, searched = false, searches = false) {
   const completed = new Map(thread.attempts.filter(attempt => attempt.status === 'completed').map(attempt => [attempt.userMessageId, attempt]));
   const sourceHistory = [];
   if (searched) return { messages: [{ role: 'user', content: message.content }], sourceHistory };
@@ -79,7 +81,7 @@ export function composeSendMessages(thread, message, searched = false) {
     && (item.role === 'assistant' || completed.has(item.id) || item === message))
     .map(({ id, role, content }, index) => {
       const record = role === 'user' && completed.get(id)?.retrieval;
-      if (record?.outcome === 'retrieved') sourceHistory.push({ index, record: copy(record) });
+      if (record?.outcome === 'retrieved' && !searches) sourceHistory.splice(0, 1, { index, record: copy(record) });
       return { role, content };
     });
   const system = [thread.systemContext?.content, thread.purpose].filter(Boolean).join('\n\n');
@@ -1029,7 +1031,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       const permission = searchGrant(thread, route, searched, searchPermission);
       const message = { id: id(), role: 'user', content: text(content), status: 'completed' };
       thread.messages.push(message);
-      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && !mode);
+      const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && !mode, !!searched && mode !== 'auto');
       try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
         ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory, null, priorRecipients); }
       catch (error) { thread.messages.pop(); throw error; }

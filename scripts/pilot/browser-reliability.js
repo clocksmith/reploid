@@ -75,7 +75,7 @@ export function labelOf({ activity = '', statusText = '', outputChars, timedOut,
   if (/^Not sent\b|not enough service credits|still unfinished|spending limit|Community Access|declined sharing/i.test(text)) return 'refused';
   if (/\bInterrupted\b|went away|was interrupted/i.test(text) || /^(Interrupted|Disconnected)\b/.test(activity)) return 'transport';
   if (/no (public |ready )?computer|nobody is serving|not available right now|unavailable/i.test(text)) return 'unavailable';
-  if (/exceeded the available resources/i.test(text)) return 'resources';
+  if (/exceeded the available resources|too long for this model/i.test(text)) return 'resources';
   return 'other';
 }
 

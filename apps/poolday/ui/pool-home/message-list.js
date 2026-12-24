@@ -99,6 +99,7 @@ function failureReason(attempt, retryReady, hasOutput) {
   }
   if (attempt.error === 'The model returned no visible answer.') return `The model did not write an answer.${retryReady ? ' Retry or choose another model.' : ''}`;
   if (attempt.error === 'The answer exceeded the text size limit.') return 'The answer was too long to display. Ask for a shorter answer.';
+  if (/exceeds model context limit/.test(attempt.error || '')) return 'This chat is too long for this model. Start a new chat, or choose another model.';
   if (/memory|allocation|resource.*exhaust|budget/i.test(attempt.error || '')) return 'This answer exceeded the available resources.';
   if (/quoted terms were not accepted/i.test(attempt.error || '')) return 'Not sent. The quote is above your spending limit, or no limit is set (Settings, Credits).';
   if (/Community Access (is not available|refused)/i.test(attempt.error || '')) return 'Not sent. Community Access cannot take this answer now.';

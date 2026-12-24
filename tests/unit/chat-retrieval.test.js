@@ -96,6 +96,23 @@ describe('retrieval-backed chat requests', () => {
     await follow.app.close();
   });
 
+  it('sends one set of sources at a time: its own when it searches, otherwise the latest', async () => {
+    const f = fixture(), thread = f.app.createThread({ model }), LOUVRE = 'Which art museum in Paris is the most visited?';
+    const sources = messages => messages.filter(message => message.role === 'user').map(message => message.content.startsWith('Question') ? 0
+      : message.content.split('https://fixed.example/').length - 1);
+    await f.app.send(thread, QUESTION, { retrieval: { mode: 'first' } }); await f.app.send(thread, LOUVRE, { retrieval: { mode: 'first' } });
+    await f.app.send(thread, QUESTION, { retrieval: { mode: 'first' } }); await f.app.send(thread, 'Thanks');
+    const sent = f.executed.map(request => request.messages);
+    expect(sources(sent[0])[0]).toBeGreaterThan(0);
+    expect(sources(sent[1])).toEqual([0, expect.any(Number)]); expect(sources(sent[1])[1]).toBeGreaterThan(0);
+    expect(sources(sent[2])).toEqual([0, 0, expect.any(Number)]); expect(sources(sent[2])[2]).toBeGreaterThan(0);
+    // Every earlier question and answer is still there, as typed and as given.
+    expect(sent[2].slice(0, 4)).toEqual([{ role: 'user', content: QUESTION }, { role: 'assistant', content: ANSWER },
+      { role: 'user', content: LOUVRE }, { role: 'assistant', content: ANSWER }]);
+    expect(sources(sent[3])).toEqual([0, 0, sources(sent[2])[2], 0]);
+    await f.app.close();
+  });
+
   it('retains checked source context after reload without a search provider, including on retry', async () => {
     const first = fixture(), thread = first.app.createThread({ model,
       systemContext: { content: 'Be concise.', metadata: {} } });
