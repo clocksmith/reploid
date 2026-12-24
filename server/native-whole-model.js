@@ -142,9 +142,11 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
         const loadOptions = structuredClone(model.loadOptions || {});
         const budget = loadOptions.runtimeConfig?.shared?.bufferPool?.budget;
         const maximum = owner?.gpuBufferBytes(budget?.maxTotalBytes ?? Infinity);
+        // Only under a limit does the engine clear idle buffers between answers. Without one every new prompt length
+        // leaves its own set behind, until the driver has no more to give and the model stops.
+        await configureMemory(Number.isFinite(maximum) ? maximum : Number.MAX_SAFE_INTEGER);
         if (Number.isFinite(maximum)) {
           // The pool limit alone excludes some persistent weight/state allocations.
-          await configureMemory(maximum);
           loadOptions.runtimeConfig ??= {};
           loadOptions.runtimeConfig.shared ??= {};
           loadOptions.runtimeConfig.shared.bufferPool ??= {};

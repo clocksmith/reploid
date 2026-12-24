@@ -76,6 +76,14 @@ it('enforces the owner GPU ceiling even when the model has no explicit budget', 
   expect(f.configureMemory).toHaveBeenCalledExactlyOnceWith(700);
   await f.participant.close();
 });
+it('has the engine clear idle buffers between answers when nobody set a limit', async () => {
+  const f = await fixture({ omitBudget: true });
+  await f.participant.contribute(true);
+  // The engine does so only on a device with a limit; this one is out of any model's reach, so it refuses nothing.
+  expect(f.configureMemory).toHaveBeenCalledExactlyOnceWith(Number.MAX_SAFE_INTEGER);
+  expect(f.createResident.mock.calls[0][0].loadOptions.runtimeConfig?.shared).toBeUndefined();
+  await f.participant.close();
+});
 it('keeps prepared capacity discoverable during execution without overriding owner withdrawal', async () => {
   let action = 'admit';
   const f = await fixture({ owner: { decide: () => ({ action }), gpuBufferBytes: () => 700 } });
