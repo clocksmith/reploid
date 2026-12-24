@@ -5,6 +5,9 @@
  */
 import { contentWords, wordTokens } from './text.js';
 
+// Wikipedia's footnotes: lines that open with an arrow, or with one number for each place that cites them. They repeat the
+// words of the page's subject more often than the text does, and hold titles and dates of other pages in place of facts.
+const isFootnotes = text => /^(?:↑|1 2 )/.test(text) && /^↑ /m.test(text);
 const PARAGRAPH = /\S[\s\S]*?(?=\n[ \t]*\n|$)/g;
 
 function trimmedEnd(text, start, end) {
@@ -14,7 +17,7 @@ function trimmedEnd(text, start, end) {
   return end;
 }
 
-/** { text, start, end }: the best-matching paragraph (earliest on ties), extended with following paragraphs within maxCharacters. */
+/** { text, start, end }: the best-matching paragraph (earliest on ties, never footnotes), extended with following paragraphs within maxCharacters. */
 export function selectPassage({ text, query = '', maxCharacters }) {
   if (!Number.isSafeInteger(maxCharacters) || maxCharacters < 1) throw new Error('maxCharacters must be a positive integer');
   const document = String(text ?? '');
@@ -22,7 +25,9 @@ export function selectPassage({ text, query = '', maxCharacters }) {
     end: trimmedEnd(document, match.index, match.index + match[0].length) })).filter(item => item.end > item.start);
   if (!paragraphs.length) return { text: '', start: 0, end: 0 };
   const terms = contentWords(query);
-  const score = item => { const words = new Set(wordTokens(document.slice(item.start, item.end))); return terms.filter(term => words.has(term)).length; };
+  const footnotes = item => isFootnotes(document.slice(item.start, item.end));
+  const score = item => { if (footnotes(item)) return -1;
+    const words = new Set(wordTokens(document.slice(item.start, item.end))); return terms.filter(term => words.has(term)).length; };
   let best = 0, bestScore = -1;
   paragraphs.forEach((item, index) => { const value = score(item); if (value > bestScore) { best = index; bestScore = value; } });
   const start = paragraphs[best].start;
@@ -31,7 +36,7 @@ export function selectPassage({ text, query = '', maxCharacters }) {
     const cut = start + maxCharacters, window = document.slice(start, cut), space = window.search(/\s\S*$/);
     end = trimmedEnd(document, start, space > maxCharacters * 0.8 ? start + space : cut);
   } else {
-    for (const next of paragraphs.slice(best + 1)) { if (next.end - start > maxCharacters) break; end = next.end; }
+    for (const next of paragraphs.slice(best + 1)) { if (next.end - start > maxCharacters || footnotes(next)) break; end = next.end; }
   }
   return { text: document.slice(start, end), start, end };
 }

@@ -149,6 +149,18 @@ describe('passage selection', () => {
     expect(passage.text).toBe('The Eiffel Tower was completed in 1889.\n\nIt is 330 metres tall.');
     expect(selectPassage({ text: doc, query: 'zebra', maxCharacters: 1000 })).toMatchObject({ start: 0, end: doc.length });
   });
+  it('never sends the footnotes of a Wikipedia page as the passage', () => {
+    // With such a list as the passage, "how far away is the moon" got titles of articles about it.
+    const facts = 'The Moon orbits Earth at an average distance of 384,399 km.', scores = '1 2 3 4 Total\nMoon far away 7 0 10 12 29';
+    const notes = ['↑ "How far away is the Moon?". Royal Museums Greenwich. Retrieved 2025-03-05.\n1 2 "How Far Away Is the Moon?". NASA.',
+      '1 2 3 Moon, far away (2020). "Far Moon".\n↑ Away, F. (2021). "The Moon".'];
+    for (const list of notes) {
+      expect(selectPassage({ text: `${facts}\n\n${list}`, query: 'how far away is the moon', maxCharacters: 1000 }).text).toBe(facts);
+      expect(selectPassage({ text: list, query: 'moon', maxCharacters: 1000 }).text).toBe(list);
+    }
+    expect(selectPassage({ text: `${facts}\n\n${scores}`, query: 'how far away is the moon', maxCharacters: 1000 }).text).toBe(scores);
+  });
+
   it('cuts an over-long paragraph at a word boundary and never includes surrounding whitespace', () => {
     const text = '  \n\n' + 'word '.repeat(50).trim() + '\n\n';
     const passage = selectPassage({ text, query: 'word', maxCharacters: 42 });
