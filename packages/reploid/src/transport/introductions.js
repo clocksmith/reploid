@@ -199,6 +199,14 @@ export async function createPeerIntroductions({ transport, identity, roomId, aut
       }
     } else if (!publicMesh && peerId < record.body.peerId) await connectRecord(record, directRoute(via));
   }
+  /** A contact expires, and a computer with no peers announces to nobody, so whoever hands it out renews it first. */
+  async function renewContact() {
+    if (contact.record.body.expiresAt > now() + policy.messageTtlMs) return;
+    assert(attempts.size === 0, 'Cannot rotate contact during negotiation');
+    rotating ||= createContact({ identity, peerId, roomId, sequence: Math.max(now(), contact.record.body.sequence + 1),
+      policy, createAdmission, now: now() }).then(next => { alive(); contact = next; }).finally(() => { rotating = null; });
+    await rotating;
+  }
   const receive = (via, type, value, replyRoute) => {
     if (type === CAPABILITY_DIRECTORY_MESSAGE && directory) return directory.receive(via, value);
     // Snapshot before the first asynchronous authority check.
@@ -228,15 +236,11 @@ export async function createPeerIntroductions({ transport, identity, roomId, aut
       });
     },
     exportContact() { alive(); return structuredClone(contact.record); },
+    async currentContact() { alive(); prune(); await renewContact(); return structuredClone(contact.record); },
     async announce(remote) {
       alive(); prune();
       await permitted('announce', { to: remote });
-      if (contact.record.body.expiresAt <= now() + policy.messageTtlMs) {
-        assert(attempts.size === 0, 'Cannot rotate contact during negotiation');
-        rotating ||= createContact({ identity, peerId, roomId, sequence: Math.max(now(), contact.record.body.sequence + 1),
-          policy, createAdmission, now: now() }).then(next => { alive(); contact = next; }).finally(() => { rotating = null; });
-        await rotating;
-      }
+      await renewContact();
       transport.sendToPeer(remote, INTRODUCTION_CONTACT, { contact: contact.record, forwarded: false });
     },
     async connect(input, route, signal) {

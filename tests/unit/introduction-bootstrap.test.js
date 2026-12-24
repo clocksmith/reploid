@@ -79,3 +79,23 @@ it('bounds a stalled route and attempts the next route', async () => {
     expect(close).toHaveBeenCalledOnce();
   } finally { timeout.mockRestore(); }
 });
+
+it('with `every`, tries each computer that is not connected yet with a current contact, and keeps every verified record', async () => {
+  const contacts = await Promise.all(['one', 'two', 'three'].map(async peerId =>
+    (await createContact({ identity: await createSigningIdentity({ algorithm: 'ECDSA' }), peerId, roomId: 'room', sequence: 1, policy })).record));
+  const tried = [], store = { load: async () => [{ routeId: 'one', contact: contacts[0] }], save: vi.fn() };
+  const introductions = { currentContact: vi.fn(async () => ({ body: { roomId: 'room', fresh: true } })), connect: vi.fn(), receive: vi.fn() };
+  const route = (id, contact) => ({ id, open: async ({ contact: local }) => { tried.push(id); expect(local.body.fresh).toBe(true);
+    if (!contact) throw new Error('unreachable'); return { contact, publish() {}, close() {} }; } });
+  const run = connected => bootstrapIntroductions({ introductions, store, every: true, isConnected: id => connected.has(id),
+    routes: [route('one', contacts[0]), route('two', contacts[1]), route('off', null), route('three', contacts[2])] });
+  const all = new Set(['one', 'two', 'three']), result = await run(all);
+  expect(tried).toEqual(['two', 'off', 'three']); // 'one' was already connected.
+  expect(result.connected).toEqual([{ routeId: 'two', peerId: 'two' }, { routeId: 'three', peerId: 'three' }]);
+  expect(result.failures).toEqual([{ routeId: 'off', message: 'unreachable' }]);
+  expect(store.save.mock.lastCall[0].map(row => row.routeId)).toEqual(['one', 'two', 'three']);
+  // Nothing left to connect is not a failure; nobody reachable is.
+  await expect(bootstrapIntroductions({ introductions, store, every: true, isConnected: () => true, routes: [route('one', contacts[0])] }))
+    .resolves.toMatchObject({ connected: [], failures: [] });
+  await expect(bootstrapIntroductions({ introductions, every: true, isConnected: () => false, routes: [route('off', null)] })).rejects.toThrow('No introduction route');
+});

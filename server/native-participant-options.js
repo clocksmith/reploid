@@ -6,6 +6,7 @@ export const participantOptions = Object.fromEntries(['model', 'model-directory'
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
 participantOptions['no-relay'] = { type: 'boolean', default: false };
 participantOptions['upgrade-socket'] = { type: 'string' };
+participantOptions['introductions'] = { type: 'string' };
 // A catalog row's further pinned plan, by name (`partitionPlans`); the row's default plan when absent.
 participantOptions['plan'] = { type: 'string' };
 
@@ -26,6 +27,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   --browser-search-profile <dedicated absolute directory> (override default profile beside --identity-file)
   --rtc-module @roamhq/wrtc --ws-module ws [--gpu-module webgpu]
   [--rtc-config-file <absolute private JSON path>] (expiring TURN credentials; reread on negotiation and heartbeat)
+  [--introductions <absolute JSON path>] (your own computers, used to connect while the signaling server is down)
   [--no-relay] (skip the default replo.id TURN relay credentials; direct STUN connections only)
   [--cache-directory <verified piece cache>] [--signaling-url <ws(s) URL>]
   [--room <namespace>] [--room-token-file <absolute path>] [--origin <allowed origin>]

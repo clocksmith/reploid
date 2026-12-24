@@ -44,13 +44,13 @@ export const shortNames = {
 };
 const canSplit = model => !model.executionModes || model.executionModes.includes('partition');
 const modelNames = models => models.flatMap(m => [shortNames[m.id], m.id].filter(Boolean));
-const askOptions = ['model', 'model-config', 'ordered-config', 'plan', 'room', 'room-token', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const askOptions = ['model', 'model-config', 'ordered-config', 'plan', 'room', 'room-token', 'room-token-file', 'rtc-config-file', 'no-relay', 'introductions', 'signaling-url', 'origin', 'identity-file'];
 // Execution requirements for ask. They configure the inference request, never the participant process.
 const askExecutionOptions = { participant: { type: 'string', multiple: true }, protection: { type: 'string' }, route: { type: 'string' },
   'allow-metadata': { type: 'string' }, 'send-intent': { type: 'string' }, 'show-thinking': { type: 'boolean' }, 'timeout-ms': { type: 'string' } };
 const doctorOptions = ['origin', 'signaling-url'];
 // peers joins discovery as connect does; --json and --wait-ms are its own and never reach the participant.
-const peersOptions = ['model', 'plan', 'room', 'room-token', 'room-token-file', 'rtc-config-file', 'no-relay', 'signaling-url', 'origin', 'identity-file'];
+const peersOptions = ['model', 'plan', 'room', 'room-token', 'room-token-file', 'rtc-config-file', 'no-relay', 'introductions', 'signaling-url', 'origin', 'identity-file'];
 const peersOwnOptions = { json: { type: 'boolean' }, 'wait-ms': { type: 'string' } };
 const historyOwnOptions = {
   served: { type: 'boolean' },

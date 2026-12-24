@@ -1,16 +1,19 @@
 import defaults from './introduction-policy.json' with { type: 'json' };
 import { boundedSnapshot, verifyContact } from './introduction-records.js';
 import { abortable, untilAborted } from '../cancellation.js';
+import { freezeJson } from '../config/index.js';
 
-/** Host-owned entry points, tried in retained-contact order, then configured order. */
-export async function bootstrapIntroductions({ introductions, routes, store, signal, isConnected,
+/** Host-owned entry points, tried in retained-contact order, then configured order. Returns at the first that connects,
+ * or with `every` tries each one whose computer is not connected yet. */
+export async function bootstrapIntroductions({ introductions, routes, store, signal, isConnected, every = false,
   policy = defaults, onState = () => {} }) {
   if (!Array.isArray(routes) || routes.length > policy.maxBootstrapRoutes
     || new Set(routes.map(route => route.id)).size !== routes.length
     || routes.some(route => typeof route.id !== 'string' || !route.id || typeof route.open !== 'function')) {
     throw new Error('Explicit bounded introduction routes required');
   }
-  const local = introductions.exportContact(), roomId = local.body.roomId;
+  signal?.throwIfAborted();
+  const local = await (introductions.currentContact?.() ?? introductions.exportContact()), roomId = local.body.roomId;
   signal?.throwIfAborted();
   const loadSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(policy.messageTtlMs)]) : AbortSignal.timeout(policy.messageTtlMs);
   const loaded = store ? await abortable(() => store.load(), loadSignal) : [];
@@ -23,9 +26,10 @@ export async function bootstrapIntroductions({ introductions, routes, store, sig
     catch { /* Expired/corrupt records grant no authority. Reopen only configured routes. */ }
   }
   const ordered = [...routes].sort((a, b) => Number(retained.has(b.id)) - Number(retained.has(a.id)));
-  const failures = [];
+  const failures = [], connected = [];
   for (const route of ordered) {
     signal?.throwIfAborted();
+    if (every && retained.has(route.id) && isConnected(retained.get(route.id).body.peerId)) continue;
     const timeout = AbortSignal.timeout(policy.messageTtlMs);
     const lifetime = signal ? AbortSignal.any([signal, timeout]) : timeout;
     let session, remotePeerId, expired = false;
@@ -57,16 +61,48 @@ export async function bootstrapIntroductions({ introductions, routes, store, sig
       if (store) await step(store.save([...retained].slice(-policy.maxBootstrapRoutes)
         .map(([routeId, contact]) => ({ routeId, contact }))));
       onState({ state: 'connected', routeId: route.id, peerId: remote.body.peerId });
-      return { routeId: route.id, peerId: remote.body.peerId, failures };
+      connected.push({ routeId: route.id, peerId: remote.body.peerId });
+      if (!every) return { ...connected[0], failures };
     } catch (error) {
       signal?.throwIfAborted();
       failures.push({ routeId: route.id, message: error.message });
       onState({ state: 'unavailable', routeId: route.id, message: error.message });
     } finally { expired = true; if (remotePeerId && !isConnected(remotePeerId)) introductions.cancelPending?.(remotePeerId); session?.close(); }
   }
+  if (every && (connected.length || !failures.length)) return { ...(connected[0] ?? { routeId: null, peerId: null }), connected, failures };
   const error = new Error('No introduction route connected; supply a current invitation or reachable participant');
   error.failures = failures;
   throw error;
+}
+
+/** The limits both sides of an introduction keep to by default. */
+export const introductionPolicy = freezeJson(structuredClone(defaults));
+
+/**
+ * The answering side of createWebSocketIntroductionRoute, for one connection of a host-owned endpoint: `receive` takes
+ * its messages in order and rejects when the connection should end. Only `participants` are answered. The first message
+ * must be a contact one of them signed for this room; after it, only that participant's own sealed records pass.
+ */
+export function createIntroductionEndpointSession({ getIntroductions, participants, send, policy = defaults }) {
+  let sender = null, received = 0, work = Promise.resolve();
+  const answer = async text => {
+    if (typeof text !== 'string' || ++received > policy.maxMessagesPerWindow) throw new Error('Introduction endpoint allocation exhausted');
+    const message = boundedSnapshot(JSON.parse(text), policy.maxMessageBytes), introductions = getIntroductions();
+    if (!introductions) throw new Error('Introductions are closed');
+    if (sender) {
+      if (message?.type !== 'signal' || message.envelope?.forwarded !== false || message.envelope.record?.body?.participantId !== sender) {
+        throw new Error('Unexpected introduction record');
+      }
+      await introductions.receive(null, 'reploid:introduction-signal', message.envelope, envelope => send({ type: 'signal', envelope }));
+      return;
+    }
+    if (message?.type !== 'contact' || !participants.includes(message.contact?.body?.participantId)) throw new Error('This computer does not answer that participant');
+    const contact = await introductions.currentContact();
+    await verifyContact(message.contact, { roomId: contact.body.roomId, policy });
+    sender = message.contact.body.participantId;
+    send({ type: 'contact', contact });
+  };
+  return Object.freeze({ receive(text) { return work = work.then(() => answer(text)); } });
 }
 
 /** A participant-operated endpoint speaks contact/signal JSON; admission stays at endpoints. */

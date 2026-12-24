@@ -28,6 +28,7 @@ import { createNativeRtcAdapter } from './native-rtc-adapter.js';
 import { createNativeGpuHost } from './native-gpu-host.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
 import { nativeExitStatus, openStartRecovery } from './native-start-recovery.js';
+import { createIntroductionContactStore, readNativeIntroductions } from './native-introductions.js';
 import { createNativeParticipant } from './native-participant-runtime.js';
 import { createNativeShutdown } from './native-shutdown.js';
 import { createUpgradeGate, openUpgradeControl } from './native-upgrade-control.js';
@@ -201,6 +202,13 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   const rtc = createNativeRtcAdapter(rtcModule.default || rtcModule);
   const Socket = wsModule.default || wsModule.WebSocket;
   class HostWebSocket extends Socket { constructor(url) { super(url, { origin: values.origin || 'http://localhost:8000' }); } }
+  let knownComputers = null;
+  if (values.introductions !== undefined) {
+    requireValue(path.isAbsolute(values.introductions), '--introductions requires an absolute file path');
+    const { listen, routes } = await readNativeIntroductions(values.introductions, { WebSocket: HostWebSocket });
+    // A one-shot request enters through other computers; it is not up long enough to let others in.
+    knownComputers = { listen: runOnce ? null : listen, routes, store: createIntroductionContactStore(identityFile.replace(/\.json$/, '') + '-contacts.json') };
+  }
   // The backend report names every backend tried, the required features each lacked and the one chosen.
   const gpuHost = createNativeGpuHost(() => importModule(values['gpu-module']), {
     onBackend: report => { if (!runOnce) console.log(JSON.stringify({ event: 'gpu-backend', ...report })); },
@@ -257,7 +265,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     roomToken: roomToken || (values['owner-pairing'] && values.room && values.room !== bootstrap.publicRoomId && ownerPairingRoomId(values.room)
       ? ownerPairingRoomMarker(values.room) : bootstrap.publicJoinMarker),
     maxSupplyBytes, supplyTo, cacheDirectory: sourceRuntime ? null : values['cache-directory'] || path.join(path.dirname(identityFile), 'model-cache'),
-    sourceRuntime, getRtcConfig,
+    sourceRuntime, getRtcConfig, knownComputers,
     ...(runOnce ? { logger: { log() {}, debug() {}, info() {}, warn: quiet ? () => {} : console.warn, error: console.error } } : {}),
     executionMode: values['execution-mode'] || 'partition',
     ...(runOnce && anyModel ? { requesterModels: configuredModels } : {}),

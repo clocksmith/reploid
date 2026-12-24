@@ -33,6 +33,8 @@ export interface PeerIntroductions {
   getDirectoryState(): { leases: number; candidates: number; publications: (DirectoryCapability & { replicas: number })[] } | null;
   connectKnownPeer(peerId: string, signal?: AbortSignal): Promise<boolean>;
   exportContact(): PeerContact;
+  /** The same record, renewed first when it is about to expire. */
+  currentContact(): Promise<PeerContact>;
   announce(peerId: string): Promise<void>;
   connect(contact: PeerContact, route: IntroductionRoute, signal?: AbortSignal): Promise<void>;
   receive(via: string | null, type: string, value: unknown, replyRoute?: IntroductionRoute): Promise<void>;

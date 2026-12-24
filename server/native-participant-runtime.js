@@ -3,6 +3,7 @@ import { createHostRequesterRule } from './circles/guest-access.js';
 import { randomUUID } from 'node:crypto';
 import { createNativeWholeModel } from './native-whole-model.js';
 import { snapshotWorkOrderedParticipation, bindWorkOrderedParticipation } from '../shared/host/work-partition-plan.js';
+import { openIntroductionEndpoint } from './native-introductions.js';
 import { localCapabilitySelectors } from '../shared/host/work-capability-discovery.js';
 import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
 import { createPeerIdFromPublicJwk, signGenerationTerminal, createCustodyKeyCertifier } from '../packages/reploid/src/artifacts/index.js';
@@ -60,7 +61,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
   generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel,
   onPartitionReceiveTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
-  requesterModels = null, requestWhileServing = false, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false }) {
+  requesterModels = null, requestWhileServing = false, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false,
+  // The owner's own computers (native-introductions.js): `routes` and `store` to reach them, `listen` to be reached.
+  knownComputers = null }) {
   requireValue(getRtcConfig === null || typeof getRtcConfig === 'function', 'RTC configuration provider must be a function');
   if (localStageWitness) requireValue(roomId && roomId !== bootstrap.publicRoomId && roomToken && ordered && !canonical && typeof localStageWitness.wrap === 'function',
     'Token parity witnesses require a private ordered stage');
@@ -219,6 +222,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       // @roamhq/wrtc deadlocked on macOS with about eight negotiations at once; see the swarm's negotiation limit.
       RTCIceCandidate: rtc.RTCIceCandidate, ...(getRtcConfig ? { getRtcConfig } : {}), maxConcurrentNegotiations: 4,
       getSessionId: () => identity.peerId, getRoomCredentials: () => ({ roomId, token: roomToken }),
+      ...(knownComputers?.routes?.length ? { introductionBootstrap: { routes: knownComputers.routes, store: knownComputers.store, standby: true } } : {}),
       introductions: { getIdentity: () => identity, ...(admission ? { createAdmission: admission.create } : {}),
         authorize: async request => !closed && request.roomId === roomId && request.action !== 'forward'
           && (!admission || (!request.contact && !request.from) || await admission.verify(request.contact || request.from)),
@@ -275,6 +279,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   if (generationJournal) await reconcileGenerationJournal(generationJournal, identity, executionAdmission, logger);
     if (canonical) epochs = await openNativeCanonicalEpochs({ directory: canonical.epochDirectory, participantId: identity.peerId, meshId: roomId });
     await mesh.connect();
+    if (knownComputers?.listen) networks.add(await openIntroductionEndpoint({ listen: knownComputers.listen,
+      getIntroductions: () => closed ? null : transport.getIntroductions(), onError: error => logger.warn('Introduction refused:', error.message) }));
     ownerPairing?.attach({ transport, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity });
     guestAccess?.attach({ transport, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity });
     // A score is served only as an admitted, accounted mesh operation (below). A requester on a release before the

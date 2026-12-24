@@ -457,7 +457,7 @@ const WebRTCSwarm = {
         if (_manualStop || generation !== _generation) { created.close(); return false; }
         introductions = created;
         startHeartbeat();
-        if (deps.introductionBootstrap) {
+        if (deps.introductionBootstrap && !deps.introductionBootstrap.standby) {
           bootstrapLifetime = new AbortController();
           try {
             await bootstrapIntroductions({ ...deps.introductionBootstrap, introductions, signal: bootstrapLifetime.signal,
@@ -626,11 +626,24 @@ const WebRTCSwarm = {
       });
     };
 
+    // Known computers a host keeps for when the signaling server cannot be reached. One round at a time, beside the retries.
+    let reopening = null;
+    const reopenKnownRoutes = () => {
+      if (!deps.introductionBootstrap?.standby || !introductions || reopening) return;
+      const { signal } = bootstrapLifetime ??= new AbortController();
+      reopening = bootstrapIntroductions({ ...deps.introductionBootstrap, every: true, introductions, signal,
+        policy: deps.introductions.policy, isConnected: id => _peers.get(id)?.dataChannel?.readyState === 'open',
+        onState: state => EventBus.emit('swarm:bootstrap-state', state) })
+        .catch(error => { if (!signal.aborted) EventBus.emit('swarm:bootstrap-error', { message: error.message, failures: error.failures || [] }); })
+        .finally(() => { reopening = null; });
+    };
+
     /**
      * Schedule reconnection with exponential backoff
      */
     const scheduleReconnect = (retryAfterMs = 0) => {
       if (_manualStop || _reconnectTimer) return;
+      reopenKnownRoutes();
 
       _reconnectAttempt++;
       const exponentialBackoff = Math.min(

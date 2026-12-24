@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
 import { createGenerationRecovery, createMemoryGenerationJournal } from '../../packages/reploid/src/mesh/generation-recovery.js';
 import applicationProfile from '../../shared/config/reploid-library.json' with { type: 'json' };
@@ -682,4 +683,39 @@ describe('the delay to a computer', () => {
       expect(delay(f)).toBeCloseTo(0);
     } finally { f.swarm.disconnect(); }
   });
+});
+
+it('tries standby routes only while signaling is down, with each reconnect, and keeps retrying signaling', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
+  const sockets = [], states = [], open = vi.fn(async () => { throw new Error('unreachable'); });
+  class Socket {
+    static OPEN = 1; readyState = 1; send = vi.fn();
+    constructor() { sockets.push(this); }
+    close() { this.readyState = 3; }
+  }
+  const signer = await createSigningIdentity({ algorithm: 'ECDSA' });
+  const swarm = createWebRTCSwarm({
+    config: resolveConfig({ overrides: { mesh: { enabled: true, roomId: 'test' },
+      webrtc: { signalingUrl: 'wss://fixture.invalid', sessionId: 'session', reconnectBaseMs: 1000, connectTimeoutMs: 30000 } } }),
+    peerId: 'local', getRoomCredentials: () => ({ roomId: 'test', token: 'x'.repeat(32) }), WebSocket: Socket,
+    introductions: { getIdentity: () => signer, authorize: async () => true },
+    introductionBootstrap: { standby: true, routes: [{ id: 'desk', open }] },
+    Utils: { generateId: () => 'local', logger: { info() {}, debug() {}, warn() {}, error() {} } },
+    EventBus: { emit: (name, value) => { if (name.startsWith('swarm:bootstrap')) states.push([name, value]); } } });
+  const settled = count => vi.waitFor(() => expect(states.filter(([name]) => name === 'swarm:bootstrap-error')).toHaveLength(count));
+  try {
+    const first = swarm.init();
+    await vi.waitFor(() => expect(sockets).toHaveLength(1));
+    sockets[0].onopen(); sockets[0].onmessage({ data: JSON.stringify({ type: 'joined', peerId: 'local', roomId: 'test', peers: [] }) });
+    expect(await first).toBe(true);
+    expect(open).not.toHaveBeenCalled(); // Signaling answered: the routes stay unused.
+    sockets[0].onclose(); await settled(1);
+    expect(open).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(sockets).toHaveLength(2); // Signaling is still retried beside the routes.
+    sockets[1].onerror(new Error('refused')); await settled(2);
+    expect(open).toHaveBeenCalledTimes(2);
+  } finally { swarm.disconnect(); }
+  await vi.advanceTimersByTimeAsync(60000);
+  expect(sockets).toHaveLength(2); expect(open).toHaveBeenCalledTimes(2);
 });

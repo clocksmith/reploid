@@ -430,6 +430,29 @@ regular file owned by the participant's user with mode `0600`; the token is read
 once at startup and one trailing newline is removed. Any other path, owner or
 mode stops startup before the identity, modules or network are touched.
 
+### Your own computers while discovery is down
+
+Nodes find each other through the signaling server. `--introductions /absolute/path/introductions.json` adds a second
+way for computers you own: a node that cannot reach the signaling server connects to the computers in `routes`, and
+goes on retrying the server. While the server answers, the routes stay unused.
+
+```json
+{
+  "listen": { "host": "127.0.0.1", "port": 8790, "participants": ["peer:<the other computer>"] },
+  "routes": [{ "id": "desk", "url": "wss://desk.example/introductions", "participantId": "peer:<that computer>" }]
+}
+```
+
+- `routes` (at most 8) says how to reach a computer and which participant must answer there. The address is WSS, or
+  loopback WS for a port you forwarded, for example over SSH.
+- `listen` lets the named participants enter through this computer. It accepts loopback only, so put a TLS proxy or a
+  forwarded port in front of it. Nothing listens without it.
+- Each side keeps the last verified contact of every route beside its identity file, as `<identity>-contacts.json`. A
+  contact holds public keys and signatures, expires after five minutes and only decides which route is tried first.
+
+An introduction opens the WebRTC connection and nothing more: room admission, compute and files are authorized as
+before. `ask` and `peers` take the option too, and use only its `routes`.
+
 ### Named catalog plans
 
 A catalog model may pin more than one ordered plan. The row's default plan is used unless `--plan <name>`

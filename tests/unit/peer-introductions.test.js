@@ -206,3 +206,17 @@ it('never replaces a direct negotiation that is still opening with an introducti
     expect(a.errors).toEqual([]);
   } finally { a.controller.close(); b.controller.close(); c.controller.close(); }
 });
+
+it('renews its own contact for a computer that has no peers to announce to', async () => {
+  let time = Date.now();
+  const a = await endpoint('a', { now: () => time });
+  try {
+    const first = a.controller.exportContact();
+    expect(await a.controller.currentContact()).toEqual(first);
+    time = first.body.expiresAt + 1;
+    const [next, same] = await Promise.all([a.controller.currentContact(), a.controller.currentContact()]);
+    expect(next.body.sequence).toBeGreaterThan(first.body.sequence); expect(same).toEqual(next);
+    await expect(verifyContact(next, { roomId: 'room', policy, now: time })).resolves.toEqual(next);
+  } finally { a.controller.close(); }
+  await expect(a.controller.currentContact()).rejects.toThrow('closed');
+});
