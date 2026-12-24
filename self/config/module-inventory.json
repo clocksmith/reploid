@@ -5535,7 +5535,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:95226c709b409fdf336fc62b62ee50d25d7157e29a7d19a360521ef87cdc2e69",
+      "sha256": "sha256:83a468b1bc1fdf0a8acfca4438eef7603f79f6616520edd0c4e65cebfed31cad",
       "imports": []
     },
     {
@@ -17398,7 +17398,7 @@
     {
       "path": "vendor/reploid/chat/search-answer.js",
       "owner": "vendor",
-      "sha256": "sha256:f752480b2289aef5d4cc2ef48fc6379d61c8d3df52147733be279dce4bff52ff",
+      "sha256": "sha256:a7c4f868f429763fcb426d037f4aca40bba45b5bdfceea2fabf7a301f790c568",
       "imports": [
         "../agent/engine.js",
         "../agent/tool-activity.js",
@@ -18627,7 +18627,7 @@
     {
       "path": "vendor/reploid/retrieval/passage.js",
       "owner": "vendor",
-      "sha256": "sha256:5691cc6b8bd78959b90c2311feb71304773677352a141e72cf437631472d43bd",
+      "sha256": "sha256:03db9a15be321d3607bebe6f9550d84821d69ac3274a75e89da8993dc0bbbb8b",
       "imports": [
         "./text.js"
       ]
