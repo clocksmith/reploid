@@ -209,6 +209,15 @@ export function projectComputers(state: State, options?: {
   readonly names?: Readonly<Record<string, string>>;
   readonly selected?: string | null;
 }): ComputersProjection;
+export function projectServedWork(state: State): {
+  readonly running: {
+    readonly model: string;
+    readonly working: boolean;
+    readonly status: string;
+    readonly progress: { readonly value: number; readonly max: number } | null;
+  } | null;
+  readonly served: ReadonlyArray<{ readonly id: string; readonly model: string; readonly at: number; readonly tokens: number | null }>;
+};
 export function projectFleetAccount(port: unknown, state?: State | null): FleetAccountView;
 export function projectPrivateComputers(fleet: unknown): PrivateComputersView;
 export function projectDiagnostic(view: unknown): DiagnosticView;

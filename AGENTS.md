@@ -46,15 +46,15 @@ Mesh opens first and Chat is one of its applications: see
 [pages and navigation](docs/poolday-ui-architecture.md#pages-and-navigation). Inside Chat, the conversation comes
 first and diagnostics on demand: see the [conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract).
 The required `npm run lint` includes `verify:poolday-ui` (boundary and legacy UI guards,
-artifacts and types). Poolday UI changes also require the checks below.
+artifacts and types), `verify:poolday-types` (host declarations) and `verify:pool:css` (the CSS layer
+manifest and token references). Poolday UI changes also require the checks below.
 
-- `npm run verify:pool:css`: the CSS layer manifest and token references.
 - `npm run test:poolday-ui`: component and check tests.
 - `npm run test:e2e:ui`: keyboard, focus and 320/390 px checks in headless Chromium with the GPU
   disabled (`tests/e2e/cuj-02-ask-and-models.spec.js`, a scripted executor, no model).
 
 CI runs `npm run lint` (which includes `verify:poolday-ui` and `verify:rd:css`) and no browser.
-Run the CSS checks, the component tests and the browser checks locally for UI changes.
+Run the component tests and the browser checks locally for UI changes.
 
 ## Zero / X design system (RD)
 
