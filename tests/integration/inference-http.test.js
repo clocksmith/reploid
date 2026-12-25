@@ -25,9 +25,9 @@ const collect = async (events, until = () => false) => {
   return seen.map(event => event.type === 'output.delta' ? event.text : event.type);
 };
 
-async function boot({ parts = ['one ', 'two'], gate = Promise.resolve(), authorize = async () => true, inference = {}, recipients = { kind: 'open', ids: [] } } = {}) {
+async function boot({ parts = ['one ', 'two'], gate = Promise.resolve(), authorize = async () => true, inference = {}, recipients = { kind: 'open', ids: [] }, ...ports } = {}) {
   const seen = { generated: 0, signals: [] };
-  const participant = { executionClass: 'public-pool', getState: () => ({ models: [model] }), async generate(request, controls) {
+  const participant = { ...ports, executionClass: 'public-pool', getState: () => ({ models: [model] }), async generate(request, controls) {
     seen.generated++; seen.signals.push(controls.signal);
     const { threadId, attemptId } = request;
     const privacyBinding = await bindExecutionRoute(request, plaintextExecutionRoute(request, { recipients: ['peer:provider'] }));
@@ -122,6 +122,49 @@ it('refuses callers without a credential, operations the operator denies, and ma
   denied.clear();
   expect(await (await start(client(), 'after')).result).toMatchObject({ status: 'completed' });
 });
+
+it('answers an oversized body as too large', async () => {
+  const { post } = await boot();
+  const refused = await post('prepare', { filler: 'x'.repeat(200_000) });
+  expect(refused.status).toBe(413);
+  expect((await refused.json()).error.code).toBe('too_large');
+});
+
+it('never starts a run its caller could not reach, when the caller loses its place while its body arrives', async () => {
+  const { baseUrl, client, post, seen } = await boot({ gate: new Promise(() => {}) });
+  const plan = await client().prepare({ model: { id: model.id, identity: model.identity }, execution });
+  const body = JSON.stringify({ planId: plan.id, requestId: 'slow', input: { messages } });
+  const status = new Promise((resolve, reject) => {
+    const slow = http.request(`${baseUrl}${INFERENCE_HTTP_PATH}/run`, { method: 'POST', headers: { 'content-type': 'application/json',
+      'content-length': body.length, authorization: 'Bearer ann' } }, res => { res.destroy(); resolve(res.statusCode); });
+    slow.once('error', reject);
+    slow.write(body.slice(0, 10));
+    (async () => {
+      await new Promise(done => { setTimeout(done, 20); });
+      for (let index = 0; index < 64; index++) {
+        await post('prepare', { model: { id: model.id, identity: model.identity }, execution }, { authorization: `Bearer other${index}` });
+      }
+      slow.end(body.slice(10));
+    })().catch(reject);
+  });
+  expect(await status).toBe(409);
+  expect(seen.generated).toBe(0);
+});
+
+it('stops a run that is still starting when the server closes', async () => {
+  let api, closing = null, calls = 0;
+  const booted = await boot({ gate: new Promise(() => {}), recipients: { kind: 'named', ids: ['peer:provider'] }, async hasNamedProvider() {
+    // The second call is the check a run makes just before it is sent.
+    if (++calls === 2) { closing = api.close(); await new Promise(resolve => { setTimeout(resolve, 10); }); }
+    return true;
+  } });
+  ({ api } = booted);
+  const starting = start(booted.client(), 'late').then(run => run.result).catch(() => null);
+  await vi.waitFor(() => expect(closing).not.toBeNull());
+  await closing;
+  expect(booted.seen.signals.map(signal => signal.aborted)).toEqual(booted.seen.signals.map(() => true));
+  await starting;
+}, 10_000);
 
 it('lists models only to a caller the operator lets list them', async () => {
   const { client, post } = await boot({ authorize: async ({ action }) => action !== 'models.list' });

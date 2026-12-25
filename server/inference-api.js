@@ -170,7 +170,9 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     const attemptId = randomUUID().replaceAll('-', '');
     const ready = Promise.withResolvers();
     ready.promise.catch(() => {});
-    const entry = { caller, run: null, ready: ready.promise, readers: new Set(), approval: null, detached: null };
+    // Every stop goes through one signal, so it also ends a wait for the caller's approval, and a start not yet sent.
+    const stop = new AbortController();
+    const entry = { caller, run: null, stop: reason => stop.abort(reason), ready: ready.promise, readers: new Set(), approval: null, detached: null };
     // The slot is held until the run ends, not until this connection does.
     // Both are taken before anything is awaited, so the same request sent twice at once finds this entry.
     admitted.add(entry);
@@ -183,15 +185,13 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
       if (request && await authorize({ action: 'chat.execute', principal: caller.principal, request, signal }) !== true) throw fail(403, 'Request execution denied');
       signal.throwIfAborted();
       let written = 0;
-      const stop = new AbortController();
       const controls = { principal: caller.principal, onDelta({ text }) {
         written += text.length;
         if (written > maxOutputCharacters) throw Error('Output text limit exceeded');
       } };
       const started = await caller.inference.run(input, { context: { controls }, attemptId, signal: stop.signal,
         approve: (preview, route) => approveDisclosure(entry, request, approval === 'caller', preview, route, stop.signal) });
-      // Every stop goes through one signal, so it also ends a wait for the caller's approval.
-      entry.run = { ...started, cancel: reason => stop.abort(reason) };
+      entry.run = { ...started, cancel: entry.stop };
       entry.deadline = setTimeout(() => entry.run.cancel(new Error('The request reached this server\'s time limit')), runTimeoutMs);
       entry.deadline.unref?.();
       entry.run.result.finally(settle).catch(() => {});
@@ -296,10 +296,12 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
       if (!/^application\/json(?:;|$)/i.test(req.headers['content-type'] || '')) throw fail(415, 'application/json required');
       const principal = await authenticate(req, { signal: scope.signal }); scope.signal.throwIfAborted();
       if (typeof principal?.subject !== 'string' || !principal.subject || principal.subject.length > 512) throw fail(401, 'Authentication required');
-      const caller = callerOf(principal.subject);
       const body = await readBody(req, scope.signal, value => value); scope.signal.throwIfAborted();
+      // Only now: a caller found before its body arrived could lose its place meanwhile, and start a run it cannot reach.
+      const caller = callerOf(principal.subject);
       reading = await (operations[operation] ?? jobOperations[operation])(caller, body, res, scope.signal);
-    } catch (error) { refuse(res, scope.signal.aborted ? scope.signal.reason : error); }
+    // Leaving an oversized body unread also ends the request, so an error with its own status comes before that reason.
+    } catch (error) { refuse(res, scope.signal.aborted && !error?.status ? scope.signal.reason : error); }
     // Reading is not a request in progress: it has no deadline, and closing it does not cancel anything.
     finally { scope.finish(); }
     if (reading) await stream(reading.entry, res, reading.afterEvent);
@@ -309,7 +311,7 @@ export function createInferenceApi({ participant, authenticate, authorize, origi
     handle,
     async close() {
       const running = [...active];
-      for (const entry of running) entry.run?.cancel(new Error('Inference API closing'));
+      for (const entry of running) entry.stop(new Error('Inference API closing'));
       await requests.close(() => Error('Inference API closing'), () => Error('Inference API cleanup remains unsettled'));
       await Promise.allSettled(running.map(entry => entry.run?.result));
     }
