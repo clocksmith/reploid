@@ -528,6 +528,7 @@
     "self/host/start-reploid.js",
     "self/host/sw-module-loader.js",
     "self/host/tab-inference.js",
+    "self/host/tab-model.js",
     "self/host/verified-inkling-cache.js",
     "self/host/vfs-bootstrap.js",
     "self/host/weight-supply-host.js",
