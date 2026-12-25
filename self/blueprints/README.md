@@ -6,7 +6,7 @@
 
 ## Authority
 
-1. Numbered canonical specifications are contiguous from `0x000000` through `0x0000AF`.
+1. Numbered canonical specifications run from `0x000000` through `0x0000AF`. Removed specifications leave gaps at `0x00008D`, `0x000090`, `0x000092` and `0x0000A9`.
 2. [`canonical-inventory.md`](canonical-inventory.md) is the human-readable sitemap.
 3. `self/config/blueprint-registry.json` projects each specification's explicit **Owned Source Files**. Generated output and affected-artifact mentions never establish ownership.
 4. [`deduplication-audit.md`](deduplication-audit.md) records every merged or removed numbered file and its replacement authority.

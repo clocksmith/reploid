@@ -15,7 +15,7 @@ import { createChatWorkspace, createRemotePermission, createSearchPermission, re
 import { storageEventAffectsKey } from '../../../shared/instance.js';
 import { reviewModelDownloadSize } from './model-download-size.js';
 import { createModelAcquisition } from '../../../shared/host/model-acquisition.js';
-import { bindingLimitNotice, graphicsAccepts } from '../../../shared/host/local-graphics.js';
+import { graphicsAccepts, refusalNotice } from '../../../shared/host/local-graphics.js';
 import { announceModelCacheChange } from '../../../shared/host/work-model-cache.js';
 import { createTabInference } from '../../../shared/host/tab-inference.js';
 import { captureFailedRun } from '../pool/failure-capture.js';
@@ -569,9 +569,10 @@ export function createChatSession({
     const local = execution.getLocalState();
     if (canonicalHistory && !publishable(historyState.publication, model) && !(canonicalHistory.supportsWholeModel && !model.partition)) return { ...model, availability: 'unavailable', networkAvailability: 'unavailable', localReady: false, localCached: false, reachableProviderIds: [] };
     if (model.partition) return { ...model, localReady: false, localCached: false };
-    // This GPU cannot bind one of the model's tables: refused before a download, or found by a failed start.
+    // This computer has too little memory or cannot bind one of the model's tables: refused before a download, or
+    // found by a failed start.
     if (graphicsAccepts(model, acquisition.graphics.snapshot()) === false) {
-      return { ...model, localLoadError: bindingLimitNotice(model.name), ...(hasStoredFiles(model) ? { localStored: true } : {}) };
+      return { ...model, localLoadError: refusalNotice(model, acquisition.graphics.snapshot()), ...(hasStoredFiles(model) ? { localStored: true } : {}) };
     }
     const localLoadError = local?.phase === 'failed' && local.modelIdentity === model.identity
       && localBindingLimitMessage(local.error, model.name);
@@ -806,9 +807,12 @@ export function createChatSession({
         const info = await getModelDownload(modelKey(model), { signal });
         sizeBytes = info.sizeBytes;
       }
-      const freeBytes = Number.isFinite(storage?.quota) && Number.isFinite(storage?.usage)
+      const reported = Number.isFinite(storage?.quota) && Number.isFinite(storage?.usage)
         ? Math.max(0, storage.quota - storage.usage) : null;
-      return { sizeBytes, freeBytes, gpuBytes: model.adapters?.length ? null : entry?.gpuBytes ?? null };
+      // Chrome reports 10 GiB at most, whatever the disk holds, so that answer says nothing about a larger model.
+      const freeBytes = reported >= 10 * 2 ** 30 && sizeBytes > reported ? null : reported;
+      const gpuBytes = entry?.gpuBytes ?? model.tab?.runtimeConfig.shared.bufferPool.budget.maxTotalBytes ?? null;
+      return { sizeBytes, freeBytes, gpuBytes: model.adapters?.length ? null : gpuBytes };
     },
     checkLocalGraphics() {
       assertOpen();

@@ -26,5 +26,5 @@ export function reviewModelDownloadSize(model, manifest) {
   if (!Number.isSafeInteger(sizeBytes) || sizeBytes <= 0) throw Error('Model download size is unavailable');
   // Only a whole base downloads through createModelAcquisition. Adapter contribution uses its own artifact budgets.
   if (model.partition || model.adapters?.length) return { sizeBytes };
-  return { sizeBytes, downloadLimitBytes: policy.maxStoredBytes };
+  return { sizeBytes, downloadLimitBytes: policy.maxApprovedModelBytes };
 }

@@ -43,6 +43,8 @@ export const ENGINE_CAPABILITIES = Object.freeze({
   modelFiles: Object.freeze(['createArtifactStorageContext']),
   /** Open a downloaded model's stored files directly. */
   modelDirectory: Object.freeze(['openModelDirectory', 'usesPinnedFiles']),
+  /** Read ranges of stored model files off the page's thread, and keep the files from changing meanwhile. */
+  fileReaders: Object.freeze(['createOpfsRangeReaders']),
   /** Say how large each model is. */
   modelSizes: Object.freeze(['readModelSizes']),
   /** Train an adapter. */

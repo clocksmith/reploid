@@ -52,6 +52,49 @@ test('browser WASM verifies full declared shards; subsequent range and tokenizer
   assert.throws(() => source.storageContext.loadShard(0), /Invalid verified/);
 });
 
+test('shards are held before they are hashed, read through the held files, and let go with the source', async () => {
+  for (const pipeline of [false, true]) {
+    const f = await fixture(), events = [];
+    const openReaders = async (directory, paths) => {
+      assert.equal(directory, f.directory); events.push('hold ' + paths.join(' '));
+      return { read: async (path, at, length) => { events.push(`read ${path} ${at} ${length}`); return f.records.get(path).slice(at, at + length).arrayBuffer(); },
+        close: async () => { events.push('close'); } };
+    };
+    const openWorker = async () => ({ verify: (index, file) => { events.push('hash'); return digestFile(file, implementation); }, close() {} });
+    const source = await verifySnapshotSource(f.model, f.directory, { openWorker, openReaders, pipeline });
+    await source.verificationReady;
+    assert.deepEqual(events, ['hold shard-0 shard-1', 'hash', 'hash']);
+    assert.deepEqual(new Uint8Array(await source.storageContext.loadShardRange(0, 29, 40)), f.old.slice(29, 69));
+    assert.deepEqual([...new Uint8Array(await source.storageContext.loadShard(1))], [14, 98, 56, 1]);
+    await source.storageContext.close();
+    assert.deepEqual(events.slice(3), ['read shard-0 29 40', 'read shard-1 0 4', 'close']);
+
+    const bad = await fixture(), replacement = new Uint8Array(await bad.records.get('shard-1').arrayBuffer());
+    replacement[0] ^= 1; bad.records.set('shard-1', new Blob([replacement]));
+    let closed = 0;
+    const failing = verifySnapshotSource(bad.model, bad.directory, { openWorker, pipeline,
+      openReaders: async () => ({ read: async () => { throw Error('unverified bytes were read'); }, close: async () => { closed++; } }) });
+    if (pipeline) await assert.rejects((await failing).storageContext.loadShardRange(1, 0, 4), /mismatch|closed/); else await assert.rejects(failing, /mismatch/);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    assert.equal(closed, 1);
+  }
+});
+
+test('a SHA-256 model whose catalog entry leaves the shards to its pinned manifest is checked the same way', async () => {
+  const f = await fixture(), manifest = JSON.parse(await f.records.get('manifest.json').text());
+  manifest.hashAlgorithm = 'sha256';
+  for (const shard of manifest.shards) shard.hash = sha(new Uint8Array(await f.records.get(shard.filename).arrayBuffer()));
+  const text = JSON.stringify(manifest), [entry] = f.model.source.files;
+  const model = { ...f.model, identity: 'sha256:' + sha(text), source: { files: [{ ...entry, hash: sha(text), sizeBytes: text.length }, f.model.source.files.at(-1)] } };
+  f.records.set('manifest.json', new Blob([text]));
+  const source = await verifySnapshotSource(model, f.directory);
+  assert.deepEqual([source.verification.method, source.verification.shards, source.totalBytes], ['sha256-browser', 2, f.old.length + 4]);
+  assert.deepEqual([...new Uint8Array(await source.storageContext.loadShardRange(1, 1, 3))], [98, 56, 1]);
+  await source.storageContext.close();
+  f.records.set('shard-1', new Blob([Uint8Array.of(14, 98, 56, 2)]));
+  await assert.rejects(verifySnapshotSource(model, f.directory), /checksum mismatch: shard-1/);
+});
+
 test('corruption and manifest/tokenizer drift fail closed; no trusted source is returned', async () => {
   for (const path of ['manifest.json', 'tokenizer.json', 'shard-0', 'shard-1']) {
     const f = await fixture();
@@ -95,9 +138,9 @@ test('the shipped default applies only to the qualified identity; incomplete exi
   const policy = JSON.parse(await readFile(resolveServedFile('config/chat-files.json'))).retainedModelVerification;
   assert.equal(policy.method, 'wasm-workers');
   const catalog = JSON.parse(await readFile(resolveServedFile('config/chat-models.json')));
-  const model = catalog.find(entry => entry.identity === policy.identity);
-  assert.equal(model.id, 'inkling-2-mini-text-bf16-af32');
-  assert.equal(catalog.filter(entry => entry.identity === policy.identity).length, 1);
+  const model = catalog.find(entry => entry.id === 'inkling-2-mini-text-bf16-af32');
+  assert.ok(policy.identities.includes(model.identity));
+  for (const identity of policy.identities) assert.equal(catalog.filter(entry => entry.identity === identity).length, 1);
   const manifest = model.source.files.find(entry => entry.role === 'model-manifest');
   const file = new File([await readFile(resolveServedFile(manifest.url))], manifest.path);
   const missing = new DOMException('test: absent', 'NotFoundError');
@@ -213,6 +256,6 @@ test('pipelined verification gates shard reads, prioritizes requested shards, an
   badGates[0].resolve();
   await new Promise(r => setTimeout(r, 20));
   badGates[1].resolve();
-  await assert.rejects(openPromise, /Cached shard BLAKE3 mismatch/);
+  await assert.rejects(openPromise, /Cached shard checksum mismatch/);
   assert.equal(sessionClosed, true);
 });

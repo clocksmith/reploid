@@ -1,4 +1,4 @@
-/** Optional verifier for the pinned Inkling RDRR. A successful verification owns the exact File snapshots used for inference. */
+/** Optional verifier for the large models pinned in chat-files.json. A successful verification owns the exact File snapshots used for inference. */
 import { digestChunkBytes } from './blake3-file-digest.js';
 import { engine } from '../engine/browser.js';
 
@@ -27,7 +27,9 @@ function receive(worker, send, signal, timeoutMs) {
   });
 }
 
-async function openLane(signal) {
+async function openLane(signal, algorithm) {
+  // The browser hashes SHA-256 itself, away from this thread; a shard is small enough to hold while it does.
+  if (algorithm === 'sha256') return { close() {}, verify: (index, file) => { signal?.throwIfAborted(); return sha256(file); } };
   let worker;
   try {
     worker = new Worker('/host/blake3-file-worker.js', { type: 'module' });
@@ -43,9 +45,19 @@ async function openLane(signal) {
   }
 }
 
+/** Readers that keep the model's shards open, so the bytes verified are the bytes read; null where the browser has none. */
+const openHeldReaders = async (directory, paths) => {
+  let readers = null;
+  try {
+    readers = (await engine.load('fileReaders', ['createOpfsRangeReaders'])).createOpfsRangeReaders(directory);
+    await readers.hold(paths);
+    return readers;
+  } catch { await readers?.close(); return null; }
+};
+
 const openModelDirectory = async modelId => (await engine.load('modelDirectory')).openModelDirectory(modelId);
 
-function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, pipelined = false, onClose = null } = {}) {
+function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, pipelined = false, onClose = null, readers = null, paths = [] } = {}) {
   let closed = false;
   const sliceRange = (file, offset = 0, length = null) => {
     requireValue(!closed && file && Number.isSafeInteger(offset) && offset >= 0
@@ -61,9 +73,15 @@ function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, p
     checkedOffset(offset, length);
     return waitShard(index).then(file => sliceRange(file, offset, length));
   };
+  const readBytes = (index, offset = 0, length = null) => readSlice(index, offset, length).then(async slice => {
+    if (!readers) return slice.arrayBuffer();
+    const bytes = await readers.read(paths[index], offset, slice.size);
+    requireValue(bytes.byteLength === slice.size, 'Verified shard ended early: ' + index);
+    return bytes;
+  });
   return { hashesTrusted: true, verifyHashes: false,
-    loadShard: i => readSlice(i).then(slice => slice.arrayBuffer()),
-    loadShardRange: (i, off, len) => readSlice(i, off, len).then(slice => slice.arrayBuffer()),
+    loadShard: i => readBytes(i),
+    loadShardRange: readBytes,
     // The retained Doppler OPFS backend exposes range reads and streams, without a read-into path.
     loadShardRangeInto: null,
     async preflight() {
@@ -89,7 +107,7 @@ function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, p
     async loadAuxiliaryFile(path) {
       requireValue(!closed, 'Verified source is closed'); return path === tokenizerPath ? tokenizer.arrayBuffer() : null;
     },
-    close() { closed = true; onClose?.(); shards.length = 0; tokenizer = null; }
+    async close() { closed = true; onClose?.(); shards.length = 0; tokenizer = null; await readers?.close(); }
   };
 }
 
@@ -101,8 +119,10 @@ async function verifyMetadata(model, get) {
   sizeCheck(manifestFile, manifestEntry);
   requireValue(await sha256(manifestFile) === manifestEntry.hash, 'Cached manifest SHA-256 mismatch');
   const manifestText = await manifestFile.text(), manifest = JSON.parse(manifestText);
-  const expected = files.filter(f => f.role === 'model-shard');
-  requireValue(manifest.modelId === model.id && manifest.hashAlgorithm === 'blake3' && manifest.shards.length === expected.length && expected.length > 0,
+  // The pinned manifest names its own shards. A catalog entry may repeat them; it must then agree.
+  const listed = files.filter(f => f.role === 'model-shard'), algorithm = manifest.hashAlgorithm;
+  const expected = listed.length ? listed : manifest.shards.map(shard => ({ path: shard.filename, sizeBytes: shard.size, hashAlgorithm: algorithm, hash: shard.hash }));
+  requireValue(manifest.modelId === model.id && ['blake3', 'sha256'].includes(algorithm) && manifest.shards.length === expected.length && expected.length > 0,
     'Cached shard inventory differs from the catalog');
   const tokenizerEntry = files.find(f => f.role === 'tokenizer');
   requireValue(tokenizerEntry?.hashAlgorithm === 'sha256' && manifest.tokenizer?.file === tokenizerEntry.path, 'Invalid tokenizer pin');
@@ -114,11 +134,11 @@ async function verifyMetadata(model, get) {
 
 function checkShardDescriptor(row, shard, index, algorithm) {
   requireValue(row.path === shard.filename && shard.index === index && row.sizeBytes === shard.size
-    && row.hashAlgorithm === 'blake3' && (shard.hashAlgorithm ?? algorithm) === 'blake3' && row.hash === shard.hash,
+    && row.hashAlgorithm === algorithm && (shard.hashAlgorithm ?? algorithm) === algorithm && row.hash === shard.hash,
   'Unpinned shard: ' + row.path);
 }
 
-export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, clock = () => performance.now(), concurrency, pipeline = false } = {}) {
+export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, openReaders = openHeldReaders, clock = () => performance.now(), concurrency, pipeline = false } = {}) {
   signal?.throwIfAborted();
   const stop = new AbortController();
   signal = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal;
@@ -128,6 +148,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     return (await directory.getFileHandle(path, { create: false })).getFile();
   };
   const { manifest, manifestText, manifestHash, tokenizer, tokenizerPath, expected } = await verifyMetadata(model, get);
+  const method = manifest.hashAlgorithm === 'sha256' ? 'sha256-browser' : 'blake3-wasm-workers';
   const laneCount = Math.max(1, Math.min(expected.length, concurrency ?? defaultVerificationConcurrency(expected.length)));
   const verified = new Array(expected.length), lanes = [];
   const shardStates = expected.map(() => {
@@ -156,7 +177,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     }
   };
   try {
-    const opened = await Promise.allSettled(Array.from({ length: laneCount }, () => openWorker(signal)));
+    const opened = await Promise.allSettled(Array.from({ length: laneCount }, () => openWorker(signal, manifest.hashAlgorithm)));
     for (const item of opened) if (item.status === 'fulfilled') lanes.push(item.value);
     const openFailure = opened.find(item => item.status === 'rejected');
     if (openFailure) throw openFailure.reason;
@@ -164,6 +185,8 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     for (const lane of lanes) lane.close();
     throw error;
   }
+  // Held before any shard is opened for hashing.
+  const paths = expected.map(row => row.path), readers = await openReaders(directory, paths);
   const runVerification = async () => {
     try {
       const results = await Promise.allSettled(lanes.map(async lane => {
@@ -177,7 +200,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
             const file = await get(row.path);
             sizeCheck(file, row);
             active++; peakLanes = Math.max(peakLanes, active);
-            try { requireValue(await lane.verify(i, file) === row.hash, 'Cached shard BLAKE3 mismatch: ' + row.path); }
+            try { requireValue(await lane.verify(i, file) === row.hash, 'Cached shard checksum mismatch: ' + row.path); }
             finally { active--; }
             verified[i] = file; verifiedBytes += file.size;
             shardStates[i].settled = true;
@@ -188,7 +211,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
       const failure = results.find(result => result.status === 'rejected');
       if (failure) throw failure.reason;
       signal?.throwIfAborted();
-      return { method: 'blake3-wasm-workers', shards: verified.length, bytes: verifiedBytes, peakLanes, chunkBytes: digestChunkBytes,
+      return { method, shards: verified.length, bytes: verifiedBytes, peakLanes, chunkBytes: digestChunkBytes,
         elapsedMs: clock() - start, ...(pipeline ? { pipelined: true } : {}) };
     } catch (error) {
       for (const state of shardStates) if (!state.settled) { state.settled = true; state.reject(error); }
@@ -196,15 +219,15 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     } finally { for (const lane of lanes) lane.close(); }
   };
   if (!pipeline) {
-    const verification = await runVerification();
+    const verification = await runVerification().catch(async error => { await readers?.close(); throw error; });
     return { manifest, manifestText, manifestHash, modelId: model.id, cached: true, fromCache: true, error: null, totalBytes: verifiedBytes,
-      cacheState: 'verified-hit', storageBackend: 'opfs', storageContext: snapshotStorage(verified, tokenizer, tokenizerPath), verification };
+      cacheState: 'verified-hit', storageBackend: 'opfs', storageContext: snapshotStorage(verified, tokenizer, tokenizerPath, { readers, paths }), verification };
   }
   const expectedBytes = expected.reduce((sum, row) => sum + row.sizeBytes, 0);
-  const verification = { method: 'blake3-wasm-workers', shards: expected.length, bytes: expectedBytes, peakLanes: 0,
+  const verification = { method, shards: expected.length, bytes: expectedBytes, peakLanes: 0,
     chunkBytes: digestChunkBytes, elapsedMs: null, pipelined: true };
   const storageContext = snapshotStorage(verified, tokenizer, tokenizerPath, {
-    pipelined: true,
+    pipelined: true, readers, paths,
     waitShard: index => {
       requireValue(Number.isSafeInteger(index) && index >= 0 && index < expected.length, 'Invalid verified shard index');
       prioritize(index);
@@ -227,7 +250,7 @@ async function supportsWasmVerification() {
 
 // Undefined delegates to the existing verifier when this browser cannot run the worker.
 export async function openVerifiedInklingCache(model, { signal, openDirectory = openModelDirectory, openWorker = openLane, concurrency, pipeline = false } = {}) {
-  if (model.identity !== policy.retainedModelVerification.identity || !await supportsWasmVerification()) return undefined;
+  if (!policy.retainedModelVerification.identities.includes(model.identity) || !await supportsWasmVerification()) return undefined;
   let directory;
   try {
     directory = await openDirectory(model.id);

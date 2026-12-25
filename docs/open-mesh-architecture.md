@@ -546,7 +546,7 @@ initial design ceilings; new ceilings require implementation and stress evidence
 | Discovery queries | Target 4 active, 8 hops, fanout 2, 256 KiB total response budget each | Reject/defer extra queries; cap duplicate cache and request rate |
 | File transfers | Current 4 acquisitions, 4 supplier candidates | Count the entire acquisition, not only the request handshake |
 | Transfer staging | Current 64 MiB OPFS | Reserve before acquisition; verified commit releases staging |
-| Artifact retention | Current ceiling 3 GiB, reduced by actual browser quota | Include staging/atomic replacement once and reserve non-cache usage |
+| Artifact retention | Current ceiling 3 GiB for automatic downloads and 36 GiB for a model the person approves, reduced by actual browser quota | Include staging/atomic replacement once and reserve non-cache usage |
 | Serving traffic | Current 4 GiB per explicit sharing session | Retain counters across reconnects; require an explicit renewed grant to reset |
 | Piece geometry | Target pinned pieces no larger than 256 KiB | Smaller independent reads; transport frames remain separately bounded |
 | Transport buffers | Current custody buffer ceiling 1 MiB per channel | Backpressure and aggregate device ceiling; no hidden unbounded send queue |

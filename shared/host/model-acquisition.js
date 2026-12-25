@@ -4,14 +4,14 @@ import { engine } from '../engine/browser.js';
 // awaiting them on cancellation; neither operation starts a model transfer.
 import { untilAborted } from '../../packages/reploid/src/cancellation.js';
 import { formatByteSize } from './byte-size.js';
-import { bindingLimitNotice, createLocalGraphicsCheck, graphicsAccepts } from './local-graphics.js';
+import { createLocalGraphicsCheck, graphicsAccepts, refusalNotice } from './local-graphics.js';
 import files from '../config/chat-files.json' with { type: 'json' };
 
 /** `needs` names the operation the caller cannot do without; an engine that lacks it refuses before any transfer. */
 export const loadModelCache = needs => engine.load('modelCache', needs);
 
 export async function retainedModelSource(model, load = loadModelCache, { verification = files.retainedModelVerification.method, signal, concurrency, pipeline = false } = {}) {
-  if (verification === 'wasm-workers' && model.identity === files.retainedModelVerification.identity) {
+  if (verification === 'wasm-workers' && files.retainedModelVerification.identities.includes(model.identity)) {
     const { openVerifiedInklingCache } = await import('./verified-inkling-cache.js');
     const verified = await openVerifiedInklingCache(model, { signal, concurrency, pipeline });
     if (verified !== undefined) return verified;
@@ -63,7 +63,8 @@ export function assessLocalMemoryFit({ modelSizeBytes, maxBufferSize = null, max
 }
 
 export function createModelAcquisition({ onChange = () => {}, onGraphicsChange = onChange, load = loadModelCache,
-  capabilities = () => ({ gpu: !!navigator.gpu, storage: !!navigator.storage?.getDirectory, locks: navigator.locks, checkGpu: () => navigator.gpu.requestAdapter() }),
+  capabilities = () => ({ gpu: !!navigator.gpu, storage: !!navigator.storage?.getDirectory, locks: navigator.locks,
+    memoryGiB: navigator.deviceMemory, checkGpu: () => navigator.gpu.requestAdapter() }),
   idleMs = 90000, deadlineMs = 1800000 } = {}) {
   let state = { phase: 'idle', modelId: null, error: null, progress: null }, active = null, closed = false;
   const graphics = createLocalGraphicsCheck(capabilities, () => { if (!closed) onGraphicsChange(); });
@@ -84,22 +85,23 @@ export function createModelAcquisition({ onChange = () => {}, onGraphicsChange =
     let idle;
     const abort = message => { if (!controller.signal.aborted) controller.abort(Error(message)); };
     const touch = () => { clearTimeout(idle); idle = setTimeout(() => abort('Model download stopped making progress. Retry to resume.'), idleMs); };
-    const deadline = setTimeout(() => abort('Model download reached its time limit. Retry to resume.'), deadlineMs);
+    // An approved download may be large: allow it 1 MB a second. `idleMs` still ends one that has stopped.
+    const deadline = setTimeout(() => abort('Model download reached its time limit. Retry to resume.'), Math.max(deadlineMs, automatic ? 0 : sizeBytes / 1000));
     touch();
     operation.promise = Promise.resolve().then(async () => {
       const support = capabilities();
       const unsupported = supportError(); if (unsupported) throw Error(unsupported);
       if (support.checkGpu && !await untilAborted(support.checkGpu(), controller.signal)) throw Error('No WebGPU adapter is available. Reconnect to network capacity or try another browser.');
       // Refuse before any byte is stored: the engine would refuse the same table after the whole download.
-      if (Number.isFinite(model.largestBindingBytes)
-        && graphicsAccepts(model, await untilAborted(graphics.check(), controller.signal)) === false) {
-        throw Error(bindingLimitNotice(model.name));
+      if (Number.isFinite(model.largestBindingBytes) || model.tab) {
+        const limits = await untilAborted(graphics.check(), controller.signal);
+        if (graphicsAccepts(model, limits) === false) throw Error(refusalNotice(model, limits));
       }
       controller.signal.throwIfAborted();
       const validateSize = (size, maximum) => {
         if (!Number.isSafeInteger(size) || size <= 0 || size > maximum) throw Error('Model exceeds this computer’s approved storage limit. Choose a smaller model.');
       };
-      if (!automatic) validateSize(sizeBytes, files.maxStoredBytes);
+      if (!automatic) validateSize(sizeBytes, files.maxApprovedModelBytes);
       const run = async lock => {
         if (!lock) throw Error('Another tab is downloading a model. Wait for it to finish, then retry.');
         controller.signal.throwIfAborted();

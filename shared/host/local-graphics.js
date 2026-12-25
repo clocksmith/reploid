@@ -15,14 +15,23 @@ function bindingLimit(adapter) {
 
 export const graphicsPending = graphics => !graphics || graphics.status === 'checking';
 
-/** Whether this GPU binds the model's largest table: true, false, or null while the limit is not known. Only a model
- * with a table Doppler cannot split states `largestBindingBytes` (chat-models.json). */
+/** Whether this computer can run the model in a tab: true, false, or null while its limits are not known. Only a model
+ * with a table Doppler cannot split states `largestBindingBytes`, and only a large one `tab.minMemoryGiB`
+ * (chat-models.json). A browser that does not report the computer's memory is refused such a model. */
 export function graphicsAccepts(model, graphics) {
+  if (Number.isFinite(model?.tab?.minMemoryGiB)) {
+    if (graphics?.status !== 'available') return null;
+    if (!(graphics.memoryGiB >= model.tab.minMemoryGiB)) return false;
+  }
   if (!Number.isFinite(model?.largestBindingBytes)) return true;
   return Number.isFinite(graphics?.maxBindingBytes) ? model.largestBindingBytes <= graphics.maxBindingBytes : null;
 }
 
 export const bindingLimitNotice = (modelName = 'This model') => `${modelName} exceeds this computer’s GPU limit. Choose another model or computer.`;
+
+/** Why `graphicsAccepts` refused the model on this computer. */
+export const refusalNotice = (model, graphics) => Number.isFinite(model?.tab?.minMemoryGiB) && !(graphics?.memoryGiB >= model.tab.minMemoryGiB)
+  ? `${model.name} needs a computer with ${model.tab.minMemoryGiB} GB of memory or more. Choose another model or computer.` : bindingLimitNotice(model?.name);
 
 export function createLocalGraphicsCheck(capabilities, changed) {
   let result = null, pending = null;
@@ -35,7 +44,8 @@ export function createLocalGraphicsCheck(capabilities, changed) {
         const support = capabilities();
         if (!support.gpu) return unavailable;
         const adapter = await untilAborted(support.checkGpu(), AbortSignal.timeout(5000));
-        return adapter ? Object.freeze({ ...available, maxBindingBytes: bindingLimit(adapter) }) : unavailable;
+        return adapter ? Object.freeze({ ...available, maxBindingBytes: bindingLimit(adapter),
+          memoryGiB: Number.isFinite(support.memoryGiB) ? support.memoryGiB : null }) : unavailable;
       }).catch(() => unknown).then(value => {
         result = value;
         changed();

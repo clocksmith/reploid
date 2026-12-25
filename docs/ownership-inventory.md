@@ -22,9 +22,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | --- | ---: |
 | apps/poolday | 319 |
 | self | 476 |
-| shared | 1727 |
+| shared | 1728 |
 | packages/reploid/src | 258 |
-| total | 2780 |
+| total | 2781 |
 
 Every file lives in its owner's root.
 
@@ -553,6 +553,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `host/sw-module-loader.js` | `self/host/sw-module-loader.js` | self | Reached only from substrate entries. |
 | `host/swarm-autoconnect.js` | `apps/poolday/host/swarm-autoconnect.js` | apps/poolday | Reached only from product entries. |
 | `host/tab-inference.js` | `shared/host/tab-inference.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
+| `host/tab-model.js` | `shared/host/tab-model.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/tool-transport.js` | `apps/poolday/host/tool-transport.js` | apps/poolday | Reached only from product entries. |
 | `host/verified-host-peer.js` | `apps/poolday/host/verified-host-peer.js` | apps/poolday | Reached only from product entries. |
 | `host/verified-inkling-cache.js` | `shared/host/verified-inkling-cache.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |

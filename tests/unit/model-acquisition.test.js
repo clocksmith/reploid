@@ -103,8 +103,16 @@ describe('Local acquisition using the existing Doppler cache API', () => {
     const { owner, acquire } = setup(undefined, { capabilities: () => ({ gpu: true, storage: true,
       locks: { request: async (_name, _options, run) => run(null) } }) });
     await expect(owner.start(model, true, 100)).rejects.toThrow('Another tab');
-    await expect(owner.start(model, true, 4 * 1024 ** 3)).rejects.toThrow('storage limit');
+    await expect(owner.start(model, true, 37 * 1024 ** 3)).rejects.toThrow('storage limit');
+    await expect(owner.start(model, true, 4 * 1024 ** 3)).rejects.toThrow('Another tab');
     expect(acquire).not.toHaveBeenCalled();
+  });
+  it('lets only a download the person approved pass the automatic limit', async () => {
+    const automatic = setup(), approved = setup(), size = 4 * 1024 ** 3;
+    await expect(automatic.owner.startAutomatic(model, { getSize: async () => size, reserve() {} })).rejects.toThrow('storage limit');
+    expect(automatic.acquire).not.toHaveBeenCalled();
+    await approved.owner.start(model, true, size);
+    expect(approved.acquire).toHaveBeenCalledOnce();
   });
   it.each(['QuotaExceededError: disk full', 'HTTP 503', 'network offline'])('retains %s as a recoverable failure', async message => {
     const { owner } = setup(async () => { throw Error(message); });

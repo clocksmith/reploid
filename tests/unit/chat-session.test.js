@@ -443,7 +443,7 @@ it('reviews each Inkling model file once and refuses conflicting catalog and man
       const session = createChatSession({ storage: null, service: createChatTestService(), models: [copy] });
       try { return await session.getModelDownload(copy.id); } finally { await session.close(); }
     };
-    expect(await review({})).toMatchObject({ sizeBytes: 18896877559, downloadLimitBytes: 3 * 1024 ** 3 });
+    expect(await review({})).toMatchObject({ sizeBytes: 18896877559, downloadLimitBytes: 36 * 1024 ** 3 });
     for (const change of [{ sizeBytes: 1 }, { hash: 'a'.repeat(64) }, { hashAlgorithm: 'sha256' }]) {
       await expect(review(change)).rejects.toThrow('Conflicting model file descriptors');
     }

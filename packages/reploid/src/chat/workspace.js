@@ -34,7 +34,7 @@ const STREAM_NOTIFY_MS = 50;
 // grow with the number of past threads: on replo.id, 2026-11-25, the 35B's first character slowed 147 ms per request.
 const modelSelection = model => {
   if (!model || typeof model !== 'object' || Array.isArray(model)) return model;
-  const { loadOptions: _loadOptions, ...selection } = model;
+  const { loadOptions: _loadOptions, tab: _tab, ...selection } = model;
   return selection;
 };
 const activeStatuses = new Set(['queued', 'loading', 'executing', 'approval', 'cancelling']);

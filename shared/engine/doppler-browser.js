@@ -18,6 +18,7 @@ export const dopplerBrowserEngine = defineEngine({
     modelCache: loadDopplerStorage,
     modelFiles: () => loadDopplerInternal('./storage/artifact-storage-context.js'),
     modelDirectory: async () => modelDirectory,
+    fileReaders: () => loadDopplerInternal('./storage/backends/opfs-range-readers.js'),
     modelSizes: async () => modelSizes,
     training: loadDopplerTraining
   },

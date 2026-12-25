@@ -17,7 +17,7 @@
   "counts": {
     "apps/poolday": 319,
     "self": 476,
-    "shared": 1727,
+    "shared": 1728,
     "packages/reploid/src": 258
   },
   "pendingMoves": 0,
@@ -3084,6 +3084,12 @@
     {
       "served": "host/tab-inference.js",
       "source": "shared/host/tab-inference.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+    },
+    {
+      "served": "host/tab-model.js",
+      "source": "shared/host/tab-model.js",
       "owner": "shared",
       "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
