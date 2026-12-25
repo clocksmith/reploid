@@ -4249,7 +4249,7 @@
     {
       "path": "self/host/verified-inkling-cache.js",
       "owner": "self",
-      "sha256": "sha256:a5223a1cb31068e807e7c13249a1447f1505c9f5193177ef1ac8c6f2e7563dbf",
+      "sha256": "sha256:8753ee72431d0fe7c1f80ea330578821189b93b195c3c464f61b5dfc33c8ad71",
       "imports": [
         "../config/chat-files.json",
         "../engine/browser.js",
@@ -5544,7 +5544,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:2296d6e35fce44b656a40392a6e24fa363a018fefc83c58b7d08877cba776be9",
+      "sha256": "sha256:0549a6584cda669ace94572f75e7f9d6c7c713c40f67195c890be138de75ae9e",
       "imports": []
     },
     {
@@ -5872,9 +5872,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/verified-inkling-cache-SYMFNQOI.js",
+      "path": "ui/react/chunks/verified-inkling-cache-IOLYR4RH.js",
       "owner": "ui",
-      "sha256": "sha256:4b0d05cb76cfea4023d7bb946445b8d7218ffd4657f121e34b7b4b042cec5d22",
+      "sha256": "sha256:6873adf12b177716ddc6251564a35519e55500bfa5bb1cdacb883df43d2efe82",
       "imports": []
     },
     {
