@@ -49,6 +49,21 @@ it('passes a bounded isolated context to each conversation and releases every co
   expect(contexts.every(context => context.close.mock.calls.length === 1)).toBe(true);
 });
 
+it('answers after the request that started the model is stopped, and lets that request cancel the start', async () => {
+  const f = fixture(), first = new AbortController();
+  await f.owner.prepare({ signal: first.signal });
+  first.abort(new Error('Response stopped'));
+  await expect(f.owner.generate([{ content: 'next' }], () => {}, { signal: signal() })).resolves.toMatchObject({ content: 'next' });
+  await f.owner.close();
+
+  const opening = deferred(), g = fixture(), second = new AbortController();
+  g.service.open.mockImplementation(async ({ options }) => { opening.resolve(options.signal); await new Promise((_, no) => options.signal.addEventListener('abort', () => no(options.signal.reason))); });
+  const starting = g.owner.prepare({ signal: second.signal });
+  await opening.promise;
+  second.abort(new Error('Start stopped'));
+  await expect(starting).rejects.toThrow('Start stopped');
+});
+
 it('isolates retained generation context across policies for the same tenant and conversation', async () => {
   const seen = [];
   const f = fixture({ supports: capability => capability === 'generationContext',

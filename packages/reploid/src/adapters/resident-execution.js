@@ -49,7 +49,11 @@ export function createResidentExecution({ service, model, generation, maxOutcome
     if (preparing) return preparing;
     if (adapter) return Promise.resolve(getState());
     if (error) return Promise.reject(new Error(error));
-    const combined = signal ? AbortSignal.any([signal, lifetime.signal]) : lifetime.signal;
+    // The request that starts the model may cancel only the start: the provider keeps this signal for later requests.
+    const start = new AbortController(), cancelStart = () => start.abort(signal.reason);
+    signal?.addEventListener('abort', cancelStart, { once: true });
+    const started = () => signal?.removeEventListener('abort', cancelStart);
+    const combined = AbortSignal.any([start.signal, lifetime.signal]);
     phase = 'loading';
     const observeProgress = createPreparationProgressObserver();
     let observingPreparation = true;
@@ -66,11 +70,11 @@ export function createResidentExecution({ service, model, generation, maxOutcome
       combined.throwIfAborted();
       if (model.adapters?.length) adapterIdentities = await loaded.prepareAdapters(model.adapters);
       combined.throwIfAborted();
-      identity = loaded.getIdentity(); phase = 'ready'; notify();
+      identity = loaded.getIdentity(); phase = 'ready'; started(); notify();
       return getState();
     })).catch(async cause => {
       throw await fail(cause);
-    }).finally(() => { observingPreparation = false; preparing = null; });
+    }).finally(() => { started(); observingPreparation = false; preparing = null; });
     notify();
     return preparing;
   };
