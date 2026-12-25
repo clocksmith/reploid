@@ -187,6 +187,8 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
   }
   // Held before any shard is opened for hashing.
   const paths = expected.map(row => row.path), readers = await openReaders(directory, paths);
+  // Workers read and hash several files at once; the page would hash them one after another.
+  const hashInReaders = manifest.hashAlgorithm === 'sha256' && typeof readers?.sha256 === 'function';
   const runVerification = async () => {
     try {
       const results = await Promise.allSettled(lanes.map(async lane => {
@@ -200,7 +202,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
             const file = await get(row.path);
             sizeCheck(file, row);
             active++; peakLanes = Math.max(peakLanes, active);
-            try { requireValue(await lane.verify(i, file) === row.hash, 'Cached shard checksum mismatch: ' + row.path); }
+            try { requireValue(await (hashInReaders ? readers.sha256(row.path) : lane.verify(i, file)) === row.hash, 'Cached shard checksum mismatch: ' + row.path); }
             finally { active--; }
             verified[i] = file; verifiedBytes += file.size;
             shardStates[i].settled = true;

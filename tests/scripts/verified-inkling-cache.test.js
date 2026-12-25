@@ -93,6 +93,13 @@ test('a SHA-256 model whose catalog entry leaves the shards to its pinned manife
   await source.storageContext.close();
   f.records.set('shard-1', new Blob([Uint8Array.of(14, 98, 56, 2)]));
   await assert.rejects(verifySnapshotSource(model, f.directory), /checksum mismatch: shard-1/);
+  // Readers that can hash check the files they hold, and the page reads none of them for it.
+  const asked = [], openReaders = async () => ({ close: async () => {}, sha256: async path => { asked.push(path); return sha(new Uint8Array(await f.records.get(path).arrayBuffer())); } });
+  const openWorker = async () => ({ close() {}, verify() { throw Error('the page hashed a file'); } });
+  await assert.rejects(verifySnapshotSource(model, f.directory, { openReaders, openWorker }), /checksum mismatch: shard-1/);
+  f.records.set('shard-1', new Blob([Uint8Array.of(14, 98, 56, 1)]));
+  await (await verifySnapshotSource(model, f.directory, { openReaders, openWorker })).storageContext.close();
+  assert.deepEqual([...new Set(asked)], ['shard-0', 'shard-1']);
 });
 
 test('corruption and manifest/tokenizer drift fail closed; no trusted source is returned', async () => {
