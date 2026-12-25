@@ -10,13 +10,13 @@ import { auditRegistry, registryExitCode } from '../../scripts/validate-registry
 
 const fixtures = [];
 const json = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');
-const blueprint = (id, owned) => `# Blueprint ${id}: Fixture
+const blueprint = (id, owned, { status = 'Implemented', verified = '`/self/pool/helper.js`', planned = 'None' } = {}) => `# Blueprint ${id}: Fixture
 
 **Classification:** Canonical Full Specification
-**Implementation Status:** Implemented
+**Implementation Status:** ${status}
 **Owned Source Files:** ${owned}
-**Verified Artifacts:** None
-**Planned Artifacts:** None
+**Verified Artifacts:** ${verified}
+**Planned Artifacts:** ${planned}
 `;
 const source = (dependencies = '[]') => `export default {
   metadata: { id: 'Fixture', dependencies: ${dependencies}, genesis: { introduced: 'minimal' } }
@@ -80,6 +80,21 @@ describe('source-owned registry contracts', () => {
     await expect(buildBlueprintRegistry({ selfDir })).rejects.toThrow('Duplicate owner');
     await writeFile(path.join(selfDir, 'blueprints/0x000001-second.md'), blueprint('0x000001', '`pool/missing.js`'));
     await expect(buildBlueprintRegistry({ selfDir })).rejects.toThrow('owned source does not exist');
+  });
+
+  it('rejects a status that its listed artifacts contradict', async () => {
+    const selfDir = await fixture();
+    const build = async (fields) => {
+      await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.md'), blueprint('0x000000', '`pool/helper.js`', fields));
+      return buildBlueprintRegistry({ selfDir });
+    };
+    const planned = '`pool/later.js`';
+    await expect(build({ verified: 'None' })).rejects.toThrow('Implemented needs a verified artifact');
+    await expect(build({ planned })).rejects.toThrow('Implemented needs a verified artifact');
+    await expect(build({ status: 'In-Progress', verified: 'None', planned })).rejects.toThrow('In-Progress needs a verified artifact');
+    await expect(build({ status: 'Proposed', planned })).rejects.toThrow('Proposed cannot list a verified artifact');
+    await expect(build({ status: 'In-Progress', planned })).resolves.toBeTruthy();
+    await expect(build({ status: 'Proposed', verified: 'None', planned })).resolves.toBeTruthy();
   });
 
   it('does not hide stale or missing helpers in the inventory classification', async () => {

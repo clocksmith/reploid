@@ -27,6 +27,14 @@ function paths(value, label) {
   return values;
 }
 
+function assertStatusMatchesArtifacts(status, verified, planned, file) {
+  if (status === 'Implemented' && (!verified.length || planned.length)) {
+    throw new Error(file + ': Implemented needs a verified artifact and no planned one');
+  }
+  if (status === 'In-Progress' && !verified.length) throw new Error(file + ': In-Progress needs a verified artifact');
+  if (status === 'Proposed' && verified.length) throw new Error(file + ': Proposed cannot list a verified artifact');
+}
+
 export async function buildBlueprintRegistry({ selfDir = SELF_DIR, inventory } = {}) {
   const tree = await resolveBrowserTree(selfDir === SELF_DIR ? {} : { selfDir });
   const source = inventory || await buildInventory({ tree });
@@ -67,12 +75,14 @@ export async function buildBlueprintRegistry({ selfDir = SELF_DIR, inventory } =
         throw new Error(file + ': verified artifact does not exist: ' + artifact);
       }
     }
+    const planned = paths(field(content, 'Planned Artifacts', file), file);
+    assertStatusMatchesArtifacts(status, verified, planned, file);
     declarations.push({
       id, file, files,
       title: content.match(/^# Blueprint 0x[0-9A-Fa-f]{6}: (.+)$/m)?.[1] || file,
       status,
       verified: verified.length,
-      planned: paths(field(content, 'Planned Artifacts', file), file).length
+      planned: planned.length
     });
   }
   const registry = {

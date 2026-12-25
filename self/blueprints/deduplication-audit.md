@@ -13,7 +13,7 @@
 - Final contiguous range: **`0x000000` through `0x0000AF`**.
 - Index and meta files retained outside the numbered sequence: **11** at the audit date (this line originally said 9). `CATSCAN.md` was added on 2026-08-15, so the directory now holds **12**; [`README.md`](README.md) lists their roles.
 
-The audit treated content—not byte size—as authority. A concise file remained canonical when it declared a unique protocol, invariant, failure boundary, or implementation contract. Files matching the generic module-template shell exactly were removed; their source modules remain represented in `self/config/module-inventory.json`.
+The audit treated content, not byte size, as authority. A concise file remained canonical when it declared a unique protocol, invariant, failure boundary, or implementation contract. Files matching the generic module-template shell exactly were removed; their source modules remain represented in `self/config/module-inventory.json`.
 
 ## Explicit merges
 
@@ -30,6 +30,8 @@ The audit treated content—not byte size—as authority. A concise file remaine
 | `0x00008E-llm-config-panel.md` | [`0x000078-llm-config-panel.md`](0x000078-llm-config-panel.md) | No unique implementable contract beyond the comprehensive planned panel specification. |
 | `0x00008F-python-repl-panel.md` | [`0x000079-python-repl-panel.md`](0x000079-python-repl-panel.md) | Compact execution, package, VFS sync, event, and shortcut requirements were already present in the full planned REPL specification. |
 | `0x0000ee-experimental-intelligence-neural-compiler.md` | [`0x00007C-hot-swappable-neural-compiler.md`](0x00007C-hot-swappable-neural-compiler.md) | Merged trained-adapter Shadow staging, evidence verification, mandatory human promotion, rejection, and activation invariants into the neural-compiler specification. |
+| `0x000088-ui-pool-home-controls.md` | [`docs/poolday-ui-architecture.md`](../../docs/poolday-ui-architecture.md), [`docs/critical-user-journeys.md`](../../docs/critical-user-journeys.md) | Described the vanilla Poolday home, whose modules were removed. |
+| `0x0000A4-ui-pool-home-network-projection.md` | [`docs/poolday-ui-architecture.md`](../../docs/poolday-ui-architecture.md) | Its module, `ui/pool-home/network-projection.js`, was removed. |
 
 ## Removed generic module shells
 
@@ -192,7 +194,7 @@ The audit treated content—not byte size—as authority. A concise file remaine
 | `0x000137-tools-promote.md` | `tools/Promote.js` | `self/config/module-inventory.json` (no architectural decision was present) |
 | `0x000138-ui-boot-wizard-zero-function.md` | `ui/boot-wizard/zero-function.js` | `self/config/module-inventory.json` (no architectural decision was present) |
 | `0x000139-ui-pool-home-constants.md` | `ui/pool-home/constants.js` | `self/config/module-inventory.json` (no architectural decision was present) |
-| `0x00013c-ui-pool-home-index.md` | `ui/pool-home/index.js` | [`0x000088-ui-pool-home-controls.md`](0x000088-ui-pool-home-controls.md) plus module inventory |
+| `0x00013c-ui-pool-home-index.md` | `ui/pool-home/index.js` | [`docs/poolday-ui-architecture.md`](../../docs/poolday-ui-architecture.md) plus module inventory |
 | `0x00013d-ui-pool-home-simulation-batches.md` | `ui/pool-home/simulation-batches.js` | `self/config/module-inventory.json` (no architectural decision was present) |
 | `0x00013e-ui-pool-home-simulation-bind.md` | `ui/pool-home/simulation-bind.js` | `self/config/module-inventory.json` (no architectural decision was present) |
 | `0x00013f-ui-pool-home-simulation-core.md` | `ui/pool-home/simulation-core.js` | `self/config/module-inventory.json` (no architectural decision was present) |
