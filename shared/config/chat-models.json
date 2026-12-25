@@ -493,6 +493,32 @@
       "maxSeqLen": 8192,
       "useChatTemplate": true
     },
+    "tab": {
+      "minMemoryGiB": 16,
+      "runtimeConfig": {
+        "shared": {
+          "bufferPool": {
+            "budget": {
+              "maxTotalBytes": 10737418240
+            }
+          }
+        },
+        "loading": {
+          "expertCache": {
+            "inkling2Pool": {
+              "enabled": true,
+              "cacheBytes": 4294967296,
+              "readConcurrency": 8
+            }
+          }
+        },
+        "inference": {
+          "session": {
+            "prefillTokenChunkSize": 512
+          }
+        }
+      }
+    },
     "loadOptions": {
       "runtimeConfig": {
         "shared": {
@@ -571,6 +597,7 @@
       }
     },
     "source": {
+      "baseUrl": "https://replo.id/model-files/inkling-2-mini-text-bf16-af32/",
       "files": [
         {
           "path": "manifest.json",

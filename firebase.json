@@ -438,6 +438,16 @@
           "source": "/model-files/qwen-3-5-2b-q4k-ef16-af32/:file",
           "destination": "https://huggingface.co/clocksmith/rdrr/resolve/977d145bf2478a7fb542e6aca65030585620ca60/models/qwen-3-5-2b-q4k-ehaf16/:file",
           "type": 302
+        },
+        {
+          "source": "/model-files/inkling-2-mini-text-bf16-af32/manifest.json",
+          "destination": "/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
+          "type": 302
+        },
+        {
+          "source": "/model-files/inkling-2-mini-text-bf16-af32/:file",
+          "destination": "https://huggingface.co/clocksmith/rdrr/resolve/1e9632fe75256238030251b88ace6a4210ba9841/models/inkling-2-mini-text-bf16-af32/:file",
+          "type": 302
         }
       ]
     }

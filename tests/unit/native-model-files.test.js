@@ -536,8 +536,8 @@ it('ships origins only for catalog models whose identity the pin names', async (
   const table = JSON.parse(await fs.readFile(new URL('../../server/native-model-origins.json', import.meta.url), 'utf8'));
   const catalog = JSON.parse(await fs.readFile(new URL('../../shared/config/chat-models.json', import.meta.url), 'utf8'));
   const models = new Map((Array.isArray(catalog) ? catalog : catalog.models).map(model => [model.id, model]));
-  expect(Object.keys(table.origins).sort()).toEqual(['qwen-3-5-0-8b-q4k-ef16-af32-vf16', 'qwen-3-5-0-8b-text-q4k-af32', 'qwen-3-5-2b-q4k-ef16-af32',
-    'qwen-3-8-27b-text-q4k-ef16-af32']);
+  expect(Object.keys(table.origins).sort()).toEqual(['inkling-2-mini-text-bf16-af32', 'qwen-3-5-0-8b-q4k-ef16-af32-vf16', 'qwen-3-5-0-8b-text-q4k-af32',
+    'qwen-3-5-2b-q4k-ef16-af32', 'qwen-3-8-27b-text-q4k-ef16-af32']);
   for (const id of Object.keys(table.origins)) {
     const origin = resolvePinnedOrigin(models.get(id), table);
     expect(origin.url('tokenizer.json')).toBe(`https://huggingface.co/${table.origins[id].repoId}/resolve/${table.origins[id].revision}/${table.origins[id].path}/tokenizer.json`);
