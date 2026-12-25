@@ -8,6 +8,8 @@ import { contentWords, wordTokens } from './text.js';
 // Wikipedia's footnotes: lines that open with an arrow, or with one number for each place that cites them. They repeat the
 // words of the page's subject more often than the text does, and hold titles and dates of other pages in place of facts.
 const isFootnotes = text => /^(?:↑|1 2 )/.test(text) && /^↑ /m.test(text);
+// A label such as "Physics 2026" or "Total users", one short line that ends no sentence: what it labels can stand above it.
+const LABEL = /^[^\n]{0,79}[^\n.!?:;,]$/;
 const PARAGRAPH = /\S[\s\S]*?(?=\n[ \t]*\n|$)/g;
 
 function trimmedEnd(text, start, end) {
@@ -17,7 +19,8 @@ function trimmedEnd(text, start, end) {
   return end;
 }
 
-/** { text, start, end }: the best-matching paragraph (earliest on ties, never footnotes), extended with following paragraphs within maxCharacters. */
+/** { text, start, end }: the best-matching paragraph (earliest on ties, never footnotes) with the short
+ * line above it when it is a short label itself, extended with following paragraphs within maxCharacters. */
 export function selectPassage({ text, query = '', maxCharacters }) {
   if (!Number.isSafeInteger(maxCharacters) || maxCharacters < 1) throw new Error('maxCharacters must be a positive integer');
   const document = String(text ?? '');
@@ -30,6 +33,10 @@ export function selectPassage({ text, query = '', maxCharacters }) {
     const words = new Set(wordTokens(document.slice(item.start, item.end))); return terms.filter(term => words.has(term)).length; };
   let best = 0, bestScore = -1;
   paragraphs.forEach((item, index) => { const value = score(item); if (value > bestScore) { best = index; bestScore = value; } });
+  const isLabel = item => LABEL.test(document.slice(item.start, item.end));
+  const above = bestScore > 0 && best > 0 && isLabel(paragraphs[best]) && isLabel(paragraphs[best - 1])
+    && paragraphs[best].end - paragraphs[best - 1].start <= maxCharacters;
+  if (above) best--;
   const start = paragraphs[best].start;
   let end = paragraphs[best].end;
   if (end - start > maxCharacters) {

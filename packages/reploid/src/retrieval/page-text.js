@@ -11,6 +11,7 @@ const ATTRS = String.raw`(?:[^>"']|"[^"]*"|'[^']*')*`;
 const TAG = new RegExp(String.raw`<(\/?)([a-zA-Z][a-zA-Z0-9:-]*)(${ATTRS})>`, 'g');
 const RAW_TEXT = ['script', 'style', 'noscript', 'template', 'svg', 'iframe', 'object', 'canvas', 'math'];
 const CHROME = ['nav', 'header', 'footer', 'aside', 'select', 'button', 'textarea', 'dialog'];
+const HEADING = new RegExp(String.raw`<(h[1-6])(?=[\s/>])${ATTRS}>[\s\S]*?<\/\1\s*>`, 'gi');
 const BLOCK = new Set(['p', 'div', 'section', 'article', 'main', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'dl', 'table',
   'thead', 'tbody', 'tfoot', 'blockquote', 'pre', 'figure', 'figcaption', 'address', 'hr', 'details', 'summary', 'fieldset',
   'legend', 'caption', 'center', 'body', 'html', 'form']);
@@ -101,16 +102,27 @@ function removeRawText(html) {
   return html.replace(pattern, ' ');
 }
 
+/** Replaces every header element with the headings in it: "Physics 2026" and the winner's name, without dates and share links. */
+function headersToHeadings(html) {
+  let output = '', cursor = 0;
+  for (const element of elements(html, 'header')) {
+    output += html.slice(cursor, element.start) + ' ';
+    if (!element.unclosed) output += (html.slice(element.innerStart, element.innerEnd).match(HEADING) ?? []).join(' ') + ' ';
+    cursor = element.unclosed ? element.innerStart : element.end;
+  }
+  return output + html.slice(cursor);
+}
+
 function region(html) {
   const main = elements(html, 'main')[0];
-  if (main) return html.slice(main.innerStart, main.innerEnd);
+  if (main) return { html: html.slice(main.innerStart, main.innerEnd), content: true };
   const articles = elements(html, 'article');
   if (articles.length) {
     const largest = articles.reduce((best, item) => item.innerEnd - item.innerStart > best.innerEnd - best.innerStart ? item : best);
-    return html.slice(largest.innerStart, largest.innerEnd);
+    return { html: html.slice(largest.innerStart, largest.innerEnd), content: true };
   }
   const body = elements(html, 'body')[0];
-  return body ? html.slice(body.innerStart, body.innerEnd) : html;
+  return { html: body ? html.slice(body.innerStart, body.innerEnd) : html, content: false };
 }
 
 function render(html) {
@@ -132,10 +144,14 @@ function htmlText(source) {
   const titleMatch = html.match(new RegExp(String.raw`<title(?=[\s>])${ATTRS}>([\s\S]*?)<\/title\s*>`, 'i'));
   const title = titleMatch ? htmlFragmentText(titleMatch[1]) : '';
   for (const head of elements(html, 'head').filter(item => !item.unclosed).reverse()) html = html.slice(0, head.start) + ' ' + html.slice(head.end);
-  const chosen = region(html);
+  const { html: chosen, content } = region(html);
   // Page chrome is dropped inside the chosen region; if that leaves nothing, the region is kept whole.
-  const cleaned = render(CHROME.reduce(removeElements, chosen));
-  return { text: cleaned || render(chosen), title };
+  // A header there is the site's banner, unless the region is a main or article element: then it titles the content.
+  const cleaned = render(CHROME.reduce((rest, name) => (content && name === 'header' ? headersToHeadings(rest) : removeElements(rest, name)), chosen));
+  // The page's one h1 names its subject ("Weather in Boston"), often in a banner outside the content.
+  const [h1, second] = elements(html, 'h1'), name = h1 && !second && !h1.unclosed ? htmlFragmentText(html.slice(h1.innerStart, h1.innerEnd)) : '';
+  const heading = name && cleaned && !cleaned.replace(/\s+/g, ' ').includes(name) ? `${name}\n\n` : '';
+  return { text: heading + (cleaned || render(chosen)), title };
 }
 
 const CHARSET = /charset\s*=\s*["']?([\w.:-]+)/i;

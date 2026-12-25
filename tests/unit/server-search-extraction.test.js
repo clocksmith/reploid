@@ -143,6 +143,17 @@ describe('document text extraction', () => {
 describe('passage selection', () => {
   const doc = ['Intro paragraph about Paris museums.', 'The Eiffel Tower was completed in 1889.', 'It is 330 metres tall.',
     'Unrelated closing words.'].join('\n\n');
+  it('keeps the headings that name the content, and drops a site banner', () => {
+    const html = body => extractDocumentText({ body: Buffer.from(body), contentType: 'text/html' }).text;
+    const card = '<header><h2>Physics 2026</h2></header><article><header><time>6 October</time><h3><a href="/h">Francis Halzen</a></h3></header><p>For neutrinos.</p></article>';
+    expect(html(`<body><header><p>Site name</p></header><main>${card}</main></body>`)).toBe('Physics 2026\n\nFrancis Halzen\n\nFor neutrinos.');
+    // The page's single h1 names its subject wherever it stands: "Weather in Boston" sits in timeanddate.com's banner.
+    const weather = '<body><header><a>Menu</a><h1>Weather in <b>Boston</b></h1></header><main><p>Now</p><p>62 °F</p><p>Boston time - Weather by CustomWeather</p></main></body>';
+    expect(html(weather)).toBe('Weather in Boston\n\nNow\n\n62 °F\n\nBoston time - Weather by CustomWeather');
+    expect(selectPassage({ text: html(weather), query: 'What is the weather in Boston right now?', maxCharacters: 40 }).text).toBe('Weather in Boston\n\nNow\n\n62 °F');
+    expect(html('<body><h1>One</h1><h1>Two</h1><main><p>Text.</p></main></body>')).toBe('Text.');
+  });
+
   it('returns an exact slice of the document around the paragraph that names the query words', () => {
     const passage = selectPassage({ text: doc, query: 'When was the Eiffel Tower completed?', maxCharacters: 80 });
     expect(doc.slice(passage.start, passage.end)).toBe(passage.text);
@@ -159,6 +170,17 @@ describe('passage selection', () => {
       expect(selectPassage({ text: list, query: 'moon', maxCharacters: 1000 }).text).toBe(list);
     }
     expect(selectPassage({ text: `${facts}\n\n${scores}`, query: 'how far away is the moon', maxCharacters: 1000 }).text).toBe(scores);
+  });
+
+  it('keeps the name that stands above its label in a list of names and labels', () => {
+    // nobelprize.org lists each winner above the prize; starting at the label gave Physics to the Chemistry winner.
+    const list = 'A photo caption that is too long to be a label, because it says who took the picture and where it was taken.\n\n'
+      + 'Francis Halzen\n\nNobel Prize in Physics 2026\n\nHenri B. Kagan\n\nNobel Prize in Chemistry 2026';
+    const passage = selectPassage({ text: list, query: 'who won the nobel prize in physics in 2026', maxCharacters: 60 });
+    expect(passage.text).toBe('Francis Halzen\n\nNobel Prize in Physics 2026\n\nHenri B. Kagan');
+    expect(list.slice(passage.start, passage.end)).toBe(passage.text);
+    expect(selectPassage({ text: list, query: 'physics', maxCharacters: 30 }).text).toBe('Nobel Prize in Physics 2026');
+    expect(selectPassage({ text: 'Home\n\nThe tower.', query: 'zebra', maxCharacters: 100 }).start).toBe(0);
   });
 
   it('cuts an over-long paragraph at a word boundary and never includes surrounding whitespace', () => {
