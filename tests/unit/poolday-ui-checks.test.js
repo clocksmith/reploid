@@ -222,6 +222,15 @@ describe('legacy UI guard', () => {
     ]);
   });
 
+  it('looks inside subfolders, and allows only the named script', () => {
+    const link = "export const save = () => document.createElement('a').click();\n";
+    const root = tree({
+      'apps/poolday/host/decisions/browser-utils.js': link,
+      'apps/poolday/host/credits/view.js': link,
+    });
+    expect(legacyUiViolations(root)).toEqual([expect.stringContaining('rawControls: 1')]);
+  });
+
   it('rejects hand-written controls in HTML entries except noscript fallbacks and named exceptions', () => {
     const root = tree({
       'apps/poolday/index.html': '<noscript><a href="/docs">Docs</a></noscript><div id="app"></div>\n',

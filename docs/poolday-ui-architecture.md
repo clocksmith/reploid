@@ -111,7 +111,7 @@ first. The chat shows the conversation, where a message goes, who can read it, a
   infrastructure may import the bridge, and only its public entries.
 
 `scripts/verify-poolday-ui-ratchet.mjs` fails on hand-written controls, class attributes,
-and composition styles in the former vanilla UI directories.
+and composition styles in the former vanilla UI directories and their subfolders.
 `tests/unit/poolday-ui-checks.test.js` exercises the guard with fixtures.
 
 Keyboard, focus and narrow screens are checked in a browser by `npm run test:e2e:ui`

@@ -10,3 +10,14 @@ shared/config/model-pieces/*.json -text
 docs/evidence/inkling-adapter-studies/**/*.json -text
 docs/evidence/inkling-adapter-studies/**/*.jsonl -text
 docs/evidence/inkling-adapter-studies/**/*.safetensors binary
+
+# Built by `npm run build` and compared with their sources in CI. GitHub folds them in a review, which matters most for
+# the page bundle: one edit to a shared module renames every chunk that imports it. Keep them as text (never -diff):
+# the committed-secret test searches with `git grep -I`, which skips files without a text diff.
+apps/poolday/ui/react/** linguist-generated
+apps/poolday/config/browser-bundle-manifest.json linguist-generated
+self/config/module-inventory.json linguist-generated
+self/config/vfs-manifest.json linguist-generated
+self/zero/source.json linguist-generated
+docs/ownership-inventory.json linguist-generated
+docs/ownership-inventory.md linguist-generated

@@ -67,6 +67,8 @@ jobs:
           tests/unit/native-complete-lifecycle.test.js
           tests/unit/operation-participation-lifecycle.test.js
           tests/unit/browser-library-cancellation.test.js
+          tests/unit/partition-memory-settlement.test.js
+          tests/unit/pool-acceptance-settlement.test.js
           tests/unit/settlement-failed-stage-forfeits.test.js
           tests/unit/settlement-failure-cases.test.js
           tests/unit/settlement-golden-bytes.test.js

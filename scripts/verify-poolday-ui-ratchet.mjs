@@ -25,13 +25,18 @@ export const ENTRY_EXCEPTIONS = Object.freeze({
   'document-study.html': 'Opt-in study questionnaire with its own form and consent box; not yet built from @reploid/poolday-ui.'
 });
 
+/** Host scripts allowed to create one element that is never a control on the page. */
+export const SCRIPT_EXCEPTIONS = Object.freeze({
+  'apps/poolday/host/decisions/browser-utils.js': 'A link that is clicked and removed at once is how a browser saves a file.'
+});
+
 const RAW_CONTROL = /<(?:button|input|select|textarea|details|summary|dialog|a)[\s>]|createElement\(\s*['"](?:button|input|select|textarea|details|summary|dialog|a)['"]/g;
 const CLASS_ATTRIBUTE = /\bclass=\\?["']|\.className\s*=(?!=)|classList\.(?:add|toggle)\(/g;
 
-const filesIn = (root, dir, extension) => {
+const filesIn = (root, dir, extension, recursive = false) => {
   const full = path.join(root, dir);
   if (!existsSync(full)) return [];
-  return readdirSync(full).filter((name) => name.endsWith(extension)).sort().map((name) => path.join(full, name));
+  return readdirSync(full, { recursive }).filter((name) => name.endsWith(extension)).sort().map((name) => path.join(full, name));
 };
 
 const stripCssComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -41,7 +46,8 @@ function measureLegacy(root) {
   let rawControls = 0;
   let classAttributes = 0;
   for (const dir of LEGACY_SCRIPT_DIRS) {
-    for (const file of filesIn(root, dir, '.js')) {
+    for (const file of filesIn(root, dir, '.js', true)) {
+      if (Object.hasOwn(SCRIPT_EXCEPTIONS, path.relative(root, file))) continue;
       const text = readFileSync(file, 'utf8');
       rawControls += (text.match(RAW_CONTROL) ?? []).length;
       classAttributes += (text.match(CLASS_ATTRIBUTE) ?? []).length;
@@ -49,7 +55,7 @@ function measureLegacy(root) {
   }
   const classes = new Set();
   let compositionRules = 0;
-  for (const file of filesIn(root, LEGACY_STYLE_DIR, '.css')) {
+  for (const file of filesIn(root, LEGACY_STYLE_DIR, '.css', true)) {
     const css = stripCssComments(readFileSync(file, 'utf8'));
     for (const match of css.matchAll(/([^{}]+)\{/g)) {
       const prelude = match[1].trim();
