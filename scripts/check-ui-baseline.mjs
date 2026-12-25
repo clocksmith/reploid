@@ -6,10 +6,14 @@
  *   node scripts/check-ui-baseline.mjs REPORT.json            compare; exit 1 on a failure not in the list
  *   node scripts/check-ui-baseline.mjs REPORT.json --write    replace the list with this run's failures
  *
+ * Either way it exits 1 when the report is not a finished run: no test ran, or Playwright reported an error
+ * outside a test.
+ *
  * A test is identified by its spec file and title path. A listed test that now passes is reported so
  * its entry can be removed in the same commit as the fix.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const BASELINE = 'tests/e2e/ui-known-failures.json';
 
@@ -29,6 +33,13 @@ export function testsIn(report) {
   return tests;
 }
 
+/** Why this report cannot stand for a run of the suite, or null. */
+export function unusable(report, tests) {
+  if (report.errors?.length) return `Playwright stopped with an error: ${report.errors[0].message ?? 'no message'}`;
+  if (!tests.some(t => t.status !== 'skipped')) return 'No test ran';
+  return null;
+}
+
 export function compare(tests, known) {
   const failing = new Set(tests.filter(t => t.status === 'unexpected').map(t => t.id));
   const seen = new Set(tests.map(t => t.id));
@@ -40,10 +51,16 @@ export function compare(tests, known) {
   };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && existsSync(process.argv[1]) && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [reportPath, flag] = process.argv.slice(2);
   if (!reportPath) throw new Error('Usage: check-ui-baseline.mjs REPORT.json [--write]');
-  const tests = testsIn(JSON.parse(readFileSync(reportPath, 'utf8')));
+  const report = JSON.parse(readFileSync(reportPath, 'utf8'));
+  const tests = testsIn(report);
+  const problem = unusable(report, tests);
+  if (problem) {
+    console.error(problem);
+    process.exit(1);
+  }
   if (flag === '--write') {
     const failures = tests.filter(t => t.status === 'unexpected').map(t => t.id).sort();
     writeFileSync(BASELINE, JSON.stringify({ note: 'Known UI suite failures. Remove an entry in the commit that fixes it.', failures }, null, 2) + '\n');
