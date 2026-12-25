@@ -98,3 +98,6 @@ jobs:
           tests/unit/two-forms-docs.test.js
       - run: npm run verify:browser-bundle:local
       - run: npm run verify:layers
+      # The other committed files that a script writes. A stale one breaks a page or a host only after a deploy.
+      - run: npm run verify:generated
+      - run: npm run verify:fleet-receipts

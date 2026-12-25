@@ -160,7 +160,7 @@ export async function buildDiscoverability({ tree, checkOnly = false } = {}) {
     // A missing file is simply stale; any other read error still throws.
     const current = await fs.readFile(target, 'utf8').catch(error => { if (error.code === 'ENOENT') return null; throw error; });
     if (current === contents) continue;
-    if (checkOnly) throw new Error(`${DISCOVERABILITY_DIR}/${name} is stale; run npm run build:browser-bundle`);
+    if (checkOnly) throw new Error(`${DISCOVERABILITY_DIR}/${name} is stale; run npm run build`);
     await fs.writeFile(target, contents);
   }
   return { pages: pages.map(page => page.url) };

@@ -26,7 +26,7 @@ async function emit(output, checkOnly, label) {
   if (checkOnly) {
     const current = await readFile(output.path).catch(() => null);
     if (!current?.equals(Buffer.from(output.contents))) {
-      throw new Error(`${label} is stale; run npm run build:browser-bundle`);
+      throw new Error(`${label} is stale; run npm run build`);
     }
   } else {
     await mkdir(path.dirname(output.path), { recursive: true });
@@ -56,7 +56,7 @@ export async function buildProductEntry({ checkOnly = false, tree } = {}) {
   const index = renderDesignIndex(buildDesignIndex());
   const currentIndex = await readFile(DESIGN_INDEX, 'utf8').catch(() => '');
   if (currentIndex !== index) {
-    if (checkOnly) throw new Error('Poolday design index is stale; run npm run build:browser-bundle');
+    if (checkOnly) throw new Error('Poolday design index is stale; run npm run build');
     await writeFile(DESIGN_INDEX, index);
   }
   const reactDir = path.join(root, 'apps/poolday/ui/react');
@@ -80,7 +80,7 @@ export async function buildProductEntry({ checkOnly = false, tree } = {}) {
   for (const stale of await readdir(chunksDir).catch(() => [])) {
     const filePath = path.resolve(chunksDir, stale);
     if (expectedFiles.has(filePath)) continue;
-    if (checkOnly) throw new Error(`Stale React chunk ui/react/chunks/${stale}; run npm run build:browser-bundle`);
+    if (checkOnly) throw new Error(`Stale React chunk ui/react/chunks/${stale}; run npm run build`);
     await rm(filePath, { force: true });
   }
   for (const outputFile of react.outputFiles) {

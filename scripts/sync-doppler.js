@@ -105,8 +105,8 @@ try {
     await rm(resolve(vendor, entry.name), { recursive: true });
   }
   for (const script of ['scripts/sync-runtime-config.js', 'scripts/build-change-passport-sdk.js',
-    'scripts/build-module-inventory.js', 'scripts/build-ownership-inventory.js',
-    'scripts/build-zero-source.js', 'scripts/build-browser-bundle-manifest.js']) {
+    'scripts/build-module-inventory.js', 'scripts/build-zero-source.js', 'scripts/build-browser-bundle-manifest.js',
+    'scripts/build-ownership-inventory.js']) { // Last: it lists the bundle's file names.
     await exec(process.execPath, [script, ...(script.includes('sync-runtime') ? ['--write'] : [])], { cwd: root });
   }
   console.log(`[doppler] installed standard package ${version}; run npm test and npm run test:distributed`);

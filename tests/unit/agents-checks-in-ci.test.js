@@ -24,9 +24,8 @@ export function missingFromCi(agents, workflow) {
   return missing;
 }
 
-// AGENTS.md also says "`npm run x` (CI)". Follow npm scripts from the workflow to see whether x is reached.
-// Only that form is read; other sentences about CI stay with the reviewer.
-export function claimsNotReachedByCi(agents, workflow, scripts) {
+// The npm scripts a workflow runs, with the ones those run in turn.
+function scriptsReachedByCi(workflow, scripts) {
   const calls = (text) => [...text.matchAll(/\bnpm run(?:\s+--?[\w-]+)*\s+([\w:.-]+)/g)].map(([, name]) => name);
   const reached = new Set();
   const queue = calls(active(workflow));
@@ -36,6 +35,21 @@ export function claimsNotReachedByCi(agents, workflow, scripts) {
     reached.add(name);
     queue.push(...calls(scripts[name]));
   }
+  return reached;
+}
+
+// The table also names npm checks, as `npm run verify:x` or, later in the same list, `verify:y`.
+export function checksNotReachedByCi(agents, workflow, scripts) {
+  const start = agents.indexOf('| Behavior | Checks |');
+  const reached = scriptsReachedByCi(workflow, scripts);
+  return [...agents.slice(start, agents.indexOf('\n\n', start)).matchAll(/`(?:npm run )?(verify:[\w:.-]+)`/g)]
+    .map(([, name]) => name)
+    .filter((name) => !reached.has(name));
+}
+
+// AGENTS.md also says "`npm run x` (CI)". Only that form is read; other sentences about CI stay with the reviewer.
+export function claimsNotReachedByCi(agents, workflow, scripts) {
+  const reached = scriptsReachedByCi(workflow, scripts);
   return [...agents.matchAll(/`npm run ([\w:.-]+)`\s*\(([^)]*\bCI\b[^)]*)\)/g)]
     .filter(([, , note]) => !/\bnot\b/i.test(note))
     .map(([, name]) => name)
@@ -45,6 +59,14 @@ export function claimsNotReachedByCi(agents, workflow, scripts) {
 describe('AGENTS.md checks table', () => {
   it('names only test files that CI runs', () => {
     expect(missingFromCi(readFileSync('AGENTS.md', 'utf8'), readFileSync('.github/workflows/test.yml', 'utf8'))).toEqual([]);
+  });
+
+  it('names only npm checks that CI reaches', () => {
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+    const agents = readFileSync('AGENTS.md', 'utf8');
+    expect(checksNotReachedByCi(agents, readFileSync('.github/workflows/test.yml', 'utf8'), scripts)).toEqual([]);
+    const table = '| Behavior | Checks |\n| --- | --- |\n| Parity | `npm run verify:a`, `verify:b` |\n\n';
+    expect(checksNotReachedByCi(table, '- run: npm run verify:a', { 'verify:a': 'x', 'verify:b': 'y' })).toEqual(['verify:b']);
   });
 
   it('reports a listed test that CI does not run', () => {
