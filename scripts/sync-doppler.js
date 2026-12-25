@@ -4,7 +4,7 @@ import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { existsSync } from 'node:fs';
-import { readFile, writeFile, mkdir, mkdtemp, copyFile, readdir, access, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, copyFile, readdir, access, rm, lstat } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { resolveServedFile } from '../server/browser-roots.js';
@@ -22,6 +22,12 @@ const registrySpec = !isLocalDirectory && !archiveArg
   : null;
 let staging;
 try {
+  // npm follows a link and moves the packages of the copy it points at.
+  for (const installed of ['node_modules', 'node_modules/dopplerx']) {
+    if ((await lstat(resolve(root, installed)).catch(() => null))?.isSymbolicLink()) {
+      throw new Error(`${installed} is linked from another copy; run this in a copy with its own npm install`);
+    }
+  }
   const artifacts = resolve(root, 'deploy/artifacts');
   await mkdir(artifacts, { recursive: true });
   const old = JSON.parse(await readFile(resolve(root, 'shared/config/doppler-package.json')));
