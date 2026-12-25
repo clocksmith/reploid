@@ -268,21 +268,7 @@
     },
     {
       "source": "self/engine/doppler-loader.js",
-      "expression": "absolute('runtime.js', absolute(DOPPLER_STORAGE_TOOLING_URL))",
-      "owner": "shared/CATSCAN.md",
-      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
-    },
-    {
-      "source": "self/engine/doppler-loader.js",
       "expression": "globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL",
-      "owner": "shared/CATSCAN.md",
-      "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
-      "removalCondition": "Remove when the browser engine loader no longer loads this expression."
-    },
-    {
-      "source": "self/engine/doppler-loader.js",
-      "expression": "absolute('./storage/artifact-storage-context.js', absolute(moduleUrl()))",
       "owner": "shared/CATSCAN.md",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."

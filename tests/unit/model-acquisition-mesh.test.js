@@ -10,7 +10,7 @@ vi.mock('../../shared/infrastructure/custody-supply-budget.js', () => ({
 }));
 import { createWorkModelFiles } from '../../shared/host/work-model-files.js';
 import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
-import { DOPPLER_MODULE_URL } from '../../shared/engine/doppler-urls.js';
+import { DOPPLER_MODULE_URL, DOPPLER_STORAGE_TOOLING_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 afterEach(() => { vi.unstubAllGlobals(); ports.retained.mockReset(); ports.retained.mockResolvedValue(null); });
 
@@ -40,7 +40,8 @@ it('reads the pinned manifest from Doppler for mesh custody without copying or d
       expect(id).toBe(model.id); return { readManifest: async () => text, readFile: read, close };
     }, computeHash: async bytes => [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map(b => b.toString(16).padStart(2, '0')).join('')
   });
-  vi.stubGlobal('REPLOID_DOPPLER_STORAGE_MODULE_URL', 'data:text/javascript,export const listModels = (...a) => globalThis.__acquisitionMeshTools.listModels(...a);export const openModelReadSession = (...a) => globalThis.__acquisitionMeshTools.openModelReadSession(...a);export const computeHash = (...a) => globalThis.__acquisitionMeshTools.computeHash(...a);');
+  vi.stubGlobal('REPLOID_DOPPLER_STORAGE_MODULE_URL', 'data:text/javascript,export const listModels = (...a) => globalThis.__acquisitionMeshTools.listModels(...a);export const openModelReadSession = (...a) => globalThis.__acquisitionMeshTools.openModelReadSession(...a);export const computeHash = (...a) => globalThis.__acquisitionMeshTools.computeHash(...a);'
+    + `export { createArtifactStorageContext } from '${pathToFileURL(resolveServedFile(DOPPLER_STORAGE_TOOLING_URL)).href}';`);
   const fetch = vi.fn(() => { throw Error('Unexpected second download'); });
   const files = createWorkModelFiles({ getTransport: () => null, fetchImpl: fetch });
   const source = await files.prepareSource(model, { cacheOnly: true });

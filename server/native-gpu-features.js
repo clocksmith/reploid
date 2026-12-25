@@ -12,7 +12,7 @@ export const modelKernelPathPolicy = (model, mode) => (mode === 'partition'
 /** Needs for a catalog model: its manifest is the bundled pinned copy when there is one, otherwise `manifestBytes`
  * (checked against the model identity). Null when neither is available, or when
  * the engine does not say. */
-export async function modelGpuNeeds({ model, mode = 'whole-model', manifestBytes = null, declarations = null }) {
+export async function modelGpuNeeds({ model, mode = 'whole-model', manifestBytes = null }) {
   if (!model || !engine.supports('gpuNeeds')) return null;
   let bytes = manifestBytes;
   const pinned = model.source?.files?.find(file => file.role === 'model-manifest')?.url;
@@ -21,5 +21,5 @@ export async function modelGpuNeeds({ model, mode = 'whole-model', manifestBytes
   }
   if (!bytes || sha256Digest(bytes) !== model.identity) return null;
   const { readModelGpuNeeds } = await engine.load('gpuNeeds', ['readModelGpuNeeds']);
-  return readModelGpuNeeds(JSON.parse(Buffer.from(bytes).toString('utf8')), { kernelPathPolicy: modelKernelPathPolicy(model, mode), declarations });
+  return readModelGpuNeeds(JSON.parse(Buffer.from(bytes).toString('utf8')), { kernelPathPolicy: modelKernelPathPolicy(model, mode) });
 }

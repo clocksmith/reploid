@@ -5,7 +5,6 @@ import path from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 import { createNativeGpuHost, defaultDawnDirectory, ensureWindowsVulkanLoader, nativeGpuBackends, nativeGpuCreateArgs, selectNativeGpuBackend, windowsVulkanLoader } from '../../server/native-gpu-host.js';
 import { modelGpuNeeds } from '../../server/native-gpu-features.js';
-import { dopplerGpuDeclarations, manifestGpuNeeds, remapAllowed } from '../../server/engine/doppler-gpu-needs.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 
 const original = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
@@ -159,18 +158,7 @@ it('resolves defaultDawnDirectory into the per-platform webgpu@0.6.x subdir when
   expect(defaultDawnDirectory({ resolve: () => { throw new Error('missing'); } })).toBeNull();
 });
 
-it('reads required features from Doppler\'s kernel registry and its remap from the capability rules and kernel path policy', async () => {
-  const declarations = dopplerGpuDeclarations(
-    { ops: { a: { variants: { f16: { wgsl: 'gather_f16.wgsl', entryPoint: 'main', requires: ['shader-f16'] } } },
-      b: { wgsl: 'q4.wgsl', entryPoint: 'gemv', requires: ['subgroups'] }, c: { wgsl: 'plain.wgsl', entryPoint: 'main', requires: [] } } },
-    { capabilityTransforms: [{ kind: 'hardware-compatibility', match: { hasSubgroups: true, hasF16: false }, transforms: ['widenToF32Activations'] },
-      { kind: 'explicit-lane', match: { hasSubgroups: false }, transforms: ['removeSubgroups'] }] });
-  const manifest = { modelId: 'm', inference: { execution: { kernels: { embed: { kernel: 'gather_f16.wgsl', entry: 'main' },
-    decode: { kernel: 'q4.wgsl', entry: 'gemv' }, norm: { kernel: 'plain.wgsl', entry: 'main' } } } } };
-  expect(manifestGpuNeeds(manifest, declarations, null)).toEqual({ modelId: 'm', required: ['shader-f16', 'subgroups'], remappable: ['shader-f16'] });
-  expect(manifestGpuNeeds(manifest, declarations, { onIncompatible: 'error' }).remappable).toEqual([]);
-  expect(remapAllowed({ sourceScope: ['config'] })).toBe(false);
-  expect(manifestGpuNeeds({ modelId: 'no-graph' }, declarations, null)).toBeNull();
+it('asks Doppler which adapter features a catalog model needs, under the policy the catalog sets', async () => {
   // The installed Doppler, on the catalog's 0.8B: f16 and subgroup kernels, remappable under its default policy;
   // the 27B's catalog policy refuses the remap.
   const small = await modelGpuNeeds({ model: catalog.find(model => model.id === 'qwen-3-5-0-8b-q4k-ef16-af32-vf16') });

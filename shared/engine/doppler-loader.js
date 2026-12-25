@@ -39,8 +39,6 @@ export function loadDopplerPartitions() {
 export const loadPinnedDopplerModule = () => import(DOPPLER_MODULE_URL);
 export const loadDopplerTraining = () => import(DOPPLER_TRAINING_URL);
 export const loadDopplerStorage = () => import(globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL);
-/** The one module Doppler 0.2.15 does not export. From 0.2.17 its storage module has these names: use that and delete this. */
-export const loadDopplerModelFiles = () => import(absolute('./storage/artifact-storage-context.js', absolute(moduleUrl())));
 
 export function loadDopplerTooling() {
   const base = String(globalThis.DOPPLER_BASE_URL || '').replace(/\/$/, '');
@@ -53,15 +51,8 @@ export function usesPinnedFiles() {
   return !override || absolute(override) === absolute(DOPPLER_MODULE_URL);
 }
 
-/** The stored directory of a model downloaded by the pinned build, opened read-only. */
-export async function openModelDirectory(modelId) {
-  const { createOpfsStore } = await import(DOPPLER_STORAGE_TOOLING_URL);
-  const { getRuntimeConfig } = await import(absolute('runtime.js', absolute(DOPPLER_STORAGE_TOOLING_URL)));
-  const { opfsPath, storage } = getRuntimeConfig().loading;
-  const store = createOpfsStore({ opfsRootDir: opfsPath.opfsRootDir, useSyncAccessHandle: false,
-    maxConcurrentHandles: storage.backend.opfs.maxConcurrentHandles });
-  try { return await store.openModel(modelId, { create: false }); } finally { await store.close(); }
-}
+/** The stored directory of a model downloaded by the pinned build. */
+export const openModelDirectory = async modelId => (await import(DOPPLER_STORAGE_TOOLING_URL)).openModelDirectory(modelId);
 
 /** `Map<modelId, { sizeBytes, gpuBytes }>` as the pinned release records them; either may be null. */
 export async function readModelSizes({ signal } = {}) {

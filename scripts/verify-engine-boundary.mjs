@@ -14,8 +14,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const RECORD = 'scripts/engine-boundary.json';
-export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'server/engine/doppler-gpu-needs.js',
-  'shared/engine/doppler-loader.js', 'shared/engine/doppler-page.js', 'shared/engine/doppler-pool-loader.js', 'packages/engine-doppler/src/index.js']);
+export const ADAPTERS = Object.freeze(['server/engine/doppler.js', 'shared/engine/doppler-loader.js',
+  'shared/engine/doppler-page.js', 'shared/engine/doppler-pool-loader.js', 'packages/engine-doppler/src/index.js']);
 // The engine's address rule and addresses: they may name where Doppler is served, and may not load it.
 export const ADDRESSES = Object.freeze(['server/engine/doppler-deployment.js', 'shared/engine/doppler-asset-base.js',
   'shared/engine/doppler-urls.js']);

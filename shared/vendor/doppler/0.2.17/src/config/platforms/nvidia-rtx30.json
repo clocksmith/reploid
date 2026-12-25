@@ -1,0 +1,9 @@
+{
+  "id": "nvidia-rtx30",
+  "name": "NVIDIA RTX 30 Series",
+  "detection": {
+    "vendor": "nvidia",
+    "device": "rtx 30"
+  },
+  "notes": "NVIDIA RTX 3090/3080/3070 series - Ampere architecture, subgroups, F16"
+}

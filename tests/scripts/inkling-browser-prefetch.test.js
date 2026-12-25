@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { createHttpArtifactStorageContext } from '../../shared/vendor/doppler/0.2.15/src/storage/artifact-storage-context.js';
-import { computeHash } from '../../shared/vendor/doppler/0.2.15/src/storage/shards/integrity.js';
-import { DopplerLoader } from '../../shared/vendor/doppler/0.2.15/src/loader/doppler-loader.js';
-import { ShardCache } from '../../shared/vendor/doppler/0.2.15/src/loader/shard-cache.js';
+import { createHttpArtifactStorageContext } from '../../node_modules/dopplerx/src/storage/artifact-storage-context.js';
+import { computeHash } from '../../node_modules/dopplerx/src/storage/shards/integrity.js';
+import { DopplerLoader } from '../../node_modules/dopplerx/src/loader/doppler-loader.js';
+import { ShardCache } from '../../node_modules/dopplerx/src/loader/shard-cache.js';
 import { observeRetainedReads, prefetchOptions } from '../../scripts/inkling-browser-prefetch.js';
 
 const dir = new URL('../../shared/config/model-manifests/', import.meta.url);
