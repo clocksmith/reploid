@@ -39,8 +39,8 @@ export function loadDopplerPartitions() {
 export const loadPinnedDopplerModule = () => import(DOPPLER_MODULE_URL);
 export const loadDopplerTraining = () => import(DOPPLER_TRAINING_URL);
 export const loadDopplerStorage = () => import(globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL);
-/** A module of the running build that Doppler does not export, by its path beside the main module. */
-export const loadDopplerInternal = path => import(absolute(path, absolute(moduleUrl())));
+/** The one module Doppler 0.2.15 does not export. From 0.2.17 its storage module has these names: use that and delete this. */
+export const loadDopplerModelFiles = () => import(absolute('./storage/artifact-storage-context.js', absolute(moduleUrl())));
 
 export function loadDopplerTooling() {
   const base = String(globalThis.DOPPLER_BASE_URL || '').replace(/\/$/, '');

@@ -1,11 +1,13 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from 'vitest';
 import { ENGINE_CAPABILITIES, defineEngine } from '../../packages/reploid/src/engine/index.js';
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import dopplerPin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { engine } from '../../server/engine/index.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 import { engine as browserEngine } from '../../shared/engine/browser.js';
+import * as dopplerUrls from '../../shared/engine/doppler-urls.js';
 import { fleetHardwareSnapshot, loadHardwareReaders } from '../../server/fleet/native-host.js';
 import { compareEngineBoundary, engineBoundary } from '../../scripts/verify-engine-boundary.mjs';
 
@@ -81,6 +83,14 @@ describe('the browser tab engine', () => {
       expect(ENGINE_CAPABILITIES[id].filter(name => !(name in module))).toEqual([]);
       expect(browserEngine.supports(id)).toBe(true);
     });
+
+  it('loads Doppler only from modules the package exports', () => {
+    const { exports } = JSON.parse(readFileSync(new URL('../../node_modules/dopplerx/package.json', import.meta.url), 'utf8'));
+    const exported = Object.values(exports).flatMap(function files(entry) { return typeof entry === 'string' ? [entry] : Object.values(entry).flatMap(files); });
+    const modules = Object.values(dopplerUrls).filter(url => url.endsWith('.js'));
+    expect(modules).toHaveLength(5);
+    expect(modules.map(url => url.replace(src, './src/')).filter(file => !exported.includes(file))).toEqual([]);
+  });
 
   it('opens a separate whole-model service for each session', () => {
     expect(browserEngine.wholeModel()).not.toBe(browserEngine.wholeModel());
