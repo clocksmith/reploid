@@ -10,7 +10,6 @@
  * Being introduced opens a connection; it grants no compute, files or prompts.
  */
 import { readFile, rename, writeFile } from 'node:fs/promises';
-import { WebSocketServer } from 'ws';
 import { createIntroductionEndpointSession, createWebSocketIntroductionRoute,
   introductionPolicy as limits } from '../packages/reploid/src/transport/index.js';
 import { isParticipantId } from '../packages/reploid/src/contracts/computer-records.js';
@@ -50,6 +49,7 @@ export function createIntroductionContactStore(file) {
 
 /** Answers the named participants only. `getIntroductions` returns the live transport's, or null while it is closed. */
 export async function openIntroductionEndpoint({ listen, getIntroductions, onError = () => {} }) {
+  const { WebSocketServer } = await import('ws');
   const server = new WebSocketServer({ host: listen.host, port: listen.port, maxPayload: limits.maxMessageBytes, perMessageDeflate: false });
   await new Promise((resolve, reject) => { server.once('listening', resolve); server.once('error', reject); });
   server.on('error', onError);
