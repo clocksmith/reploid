@@ -5,6 +5,7 @@ import { createReceiptDraft, signReceiptDraft, countersignReceipt, verifyReceipt
 import { hashJson, sha256Hex } from '../../packages/reploid/src/artifacts/signatures.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute } from '../../packages/reploid/src/chat/execution-policy.js';
+import { createChatWorkspace } from '../../packages/reploid/src/chat/workspace.js';
 import { operationRolesFromReceipt } from '../../packages/reploid/src/contracts/computer-records.js';
 import { answeredProvider } from '../../apps/poolday/ui/pool-home/execution-ribbon.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
@@ -81,4 +82,52 @@ it.each(['public', 'private'])('retains a %s whole-model receipt through history
   expect(saved.serviceCredit).toBeUndefined();
   expect(answer).toHaveBeenCalledOnce();
   await reopened.close();
+});
+
+/** A conversation whose one answer is ended by `finish`. A scripted executor stands in for a host that charges. */
+function chargedWorkspace(finish) {
+  const model = { id: 'model', name: 'Model', identity: 'sha256:' + 'a'.repeat(64), adapters: [] }, running = Promise.withResolvers();
+  let stored = null;
+  const workspace = createChatWorkspace({ meshId: 'mesh', participantId: 'requester',
+    store: { load: () => stored, save: value => { stored = structuredClone(value); } },
+    execute(request, controls) {
+      const at = { threadId: request.threadId, attemptId: request.attemptId };
+      controls.onState({ ...at, status: 'executing', execution: { provider: 'doppler', placement: 'local-webgpu', serviceCredit: { status: 'pending' } } });
+      running.resolve();
+      return finish({ ...at, modelId: model.id, modelIdentity: model.identity, adapterIdentities: [], content: 'Finished',
+        execution: { provider: 'doppler', placement: 'local-webgpu', serviceCredit: { id: 'hold', charged: 7, settledAt: 1 } } }, controls.signal);
+    } });
+  const thread = workspace.createThread({ model, permissions: { sharingScope: 'local' } });
+  return { workspace, thread, running: running.promise, saved: () => stored.threads[0].attempts.at(-1) };
+}
+const stopped = signal => new Promise(resolve => { signal.addEventListener('abort', resolve, { once: true }); });
+
+it('keeps the settled charge of an answer that finished as the person pressed Stop', async () => {
+  const f = chargedWorkspace(async (result, signal) => { await stopped(signal); return result; });
+  const sending = f.workspace.send(f.thread, 'Question');
+  await f.running; await f.workspace.cancel(f.thread);
+  expect(await sending).toMatchObject({ status: 'cancelled', execution: { serviceCredit: { id: 'hold', charged: 7 }, adapterIdentities: [] } });
+  expect(f.saved()).toMatchObject({ status: 'cancelled', execution: { serviceCredit: { charged: 7 } } });
+  expect(f.workspace.view().threads[0].messages.at(-1).content).toBe('');
+  await f.workspace.close();
+});
+
+it('never keeps the record of another model as this answer\'s', async () => {
+  const f = chargedWorkspace(async (result, signal) => { await stopped(signal); return { ...result, modelIdentity: 'sha256:' + 'b'.repeat(64) }; });
+  const sending = f.workspace.send(f.thread, 'Question');
+  await f.running; await f.workspace.cancel(f.thread);
+  expect(await sending).toMatchObject({ status: 'cancelled', error: 'Response stopped', execution: { serviceCredit: { status: 'pending' } } });
+  await f.workspace.close();
+});
+
+it.each(['stopped', 'failed'])('keeps the charge a %s answer reports with its error', async outcome => {
+  const f = chargedWorkspace(async (_result, signal) => {
+    if (outcome === 'stopped') await stopped(signal);
+    throw Object.assign(new Error('Ended early'), { serviceCredit: { id: 'hold', charged: 3, settledAt: 1 } });
+  });
+  const sending = f.workspace.send(f.thread, 'Question');
+  if (outcome === 'stopped') { await f.running; await f.workspace.cancel(f.thread); }
+  expect(await sending).toMatchObject({ status: outcome === 'stopped' ? 'cancelled' : 'failed',
+    execution: { placement: 'local-webgpu', serviceCredit: { charged: 3 } } });
+  await f.workspace.close();
 });

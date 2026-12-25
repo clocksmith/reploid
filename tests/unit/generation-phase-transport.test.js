@@ -145,7 +145,7 @@ describe('generation phase transport', () => {
     await workspace.close();
   });
 
-  it('streams Doppler thinking-delta separately from answer text and enforces maxOutcomeCharacters', async () => {
+  it('streams Doppler thinking-delta separately from answer text, and only as much as maxOutcomeCharacters', async () => {
     const thinking = [];
     const deltas = [];
     const session = {
@@ -168,9 +168,16 @@ describe('generation phase transport', () => {
     expect(deltas).toEqual(['Answer']);
     expect(result.content).toBe('Answer');
 
-    await expect(consumeWorkGenerationStream((async function* () {
-      yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'x'.repeat(20) };
-    })(), { signal, onDelta: () => {}, maxOutcomeCharacters: 10 })).rejects.toThrow('Model thinking exceeded the configured size limit');
+    // Thinking past the limit is dropped; the answer after it still arrives.
+    const shown = [];
+    expect(await consumeWorkGenerationStream((async function* () {
+      yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'x'.repeat(7) };
+      yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'y'.repeat(7) };
+      yield { schema: 'doppler.generation-event/v1', type: 'thinking-delta', text: 'z' };
+      yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: 'Answer' };
+      yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: 'Answer', completion: complete };
+    })(), { signal, onDelta: () => {}, onThinking: text => { shown.push(text); }, maxOutcomeCharacters: 10 })).toMatchObject({ content: 'Answer' });
+    expect(shown).toEqual(['xxxxxxx', 'yyy']);
   });
 
   it('carries thinking chunks on reploid:generation-update without polluting answer text or older requesters', async () => {

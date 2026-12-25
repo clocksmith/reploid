@@ -940,7 +940,9 @@ export function createChatSession({
       }
       allowConfiguredRemote(threadId, askBeforeRemote === true && !retrieval);
       const options = { ...(retrieval ? { retrieval: { ...retrieval, query: retrieval.query ?? content } } : {}), ...elsewhere };
-      return pinnedRun(threadId, pin, () => workspace.send(threadId, attachmentInput(content, attachments),
+      const input = attachmentInput(content, attachments);
+      assert(!attachments.length || input.length <= allowances.maxMessageCharacters, 'These files are too long for one message. Use shorter excerpts.');
+      return pinnedRun(threadId, pin, () => workspace.send(threadId, input,
         Object.keys(options).length ? options : undefined));
     },
     /**

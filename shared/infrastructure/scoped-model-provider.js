@@ -2,7 +2,7 @@
 import { createGenerationContextCache, publicProviderHardware } from '../../packages/reploid/src/mesh/index.js';
 import { REVERSE_PROMPT_GENERATION, REVERSE_PROMPT_GENERATION_HASH, hasReversePromptTemplate } from './reverse-prompt-profile.js';
 import { DOPPLER_PACKAGE_VERSION, LOCAL_DOPPLER_MODELS, findCatalogModel } from '../config/doppler-local-models.js';
-import { consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
+import { boundedThinking, consumeWorkGenerationStream, GENERATION_PHASES, readWorkGenerationCompletion, readWorkGenerationTiming } from './generation-completion.js';
 import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-constraint.js';
 
 const MAX_UNREAD_OWNERS = 3;
@@ -48,13 +48,8 @@ function createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onA
 
 function createBoundedThinkingEmitter(onThinking, maxOutcomeCharacters, signal) {
   if (typeof onThinking !== 'function') return null;
-  let thinkingLength = 0;
-  return text => {
-    if (signal.aborted || typeof text !== 'string' || !text) return;
-    thinkingLength += text.length;
-    requireValue(thinkingLength <= maxOutcomeCharacters, 'Model thinking exceeded the configured size limit');
-    return onThinking(text);
-  };
+  const show = boundedThinking(onThinking, maxOutcomeCharacters);
+  return text => signal.aborted || typeof text !== 'string' ? undefined : show(text);
 }
 
 async function generateAdapterSession({ session, messages, cachedGeneration, signal, emitPhase, emitThinking,

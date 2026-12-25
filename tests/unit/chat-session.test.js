@@ -118,6 +118,14 @@ describe('Chat host with injected execution, not actual inference', () => {
     await session.close();
   });
 
+  it('queues every conversation this computer may run at once, not only the first two', async () => {
+    const session = createChatSession({ storage: null, service: createChatTestService() });
+    const threads = Array.from({ length: 8 }, () => session.createThread({ sharingScope: 'local' }));
+    const results = await Promise.all(threads.map((id, index) => session.send(id, `Question ${index}`)));
+    expect(results.map(row => row.error ?? row.status)).toEqual(threads.map(() => 'completed'));
+    await session.close();
+  });
+
   it('retains failed execution and never substitutes a simulated response', async () => {
     const service = { open: vi.fn(async () => { throw new Error('No GPU'); }), close: vi.fn() };
     const session = createChatSession({ storage: null, service });
@@ -135,6 +143,9 @@ describe('Chat host with injected execution, not actual inference', () => {
     expect(session.getState().activeThread.messages[0].content).toContain('Actual attached text');
     expect(session.getState().activeThread.messages[1].content).toContain('Actual attached text');
     expect(() => session.send(id, 'Too big', [{ name: 'large', text: 'x'.repeat(65537) }])).toThrow();
+    // Allowed as a file, but longer than one message.
+    expect(() => session.send(id, 'Too long', [{ name: 'long.txt', text: 'x'.repeat(20000) }]))
+      .toThrow('These files are too long for one message. Use shorter excerpts.');
     await session.close();
   });
 

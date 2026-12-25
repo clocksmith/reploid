@@ -4,19 +4,21 @@ export const GENERATION_PHASES = Object.freeze(['preparing', 'thinking', 'writin
 
 const SUPPORTED_STREAM_EVENTS = Object.freeze(['phase', 'text-delta', 'thinking-delta', 'complete']);
 
-async function applyThinkingDelta(event, state, { onThinking, maxOutcomeCharacters, signal }) {
-  if (typeof event.text !== 'string') throw new Error('Doppler stream emitted an invalid thinking delta');
-  state.thinkingLength += event.text.length;
-  if (state.thinkingLength > maxOutcomeCharacters) throw new Error('Model thinking exceeded the configured size limit');
-  if (typeof onThinking === 'function' && event.text) await onThinking(event.text);
-  signal.throwIfAborted();
+/** Passes on thinking up to `maxCharacters` and drops the rest: the answer that follows is still wanted. */
+export function boundedThinking(onThinking, maxCharacters) {
+  let room = maxCharacters;
+  return text => {
+    const shown = text.slice(0, room);
+    room -= shown.length;
+    return shown ? onThinking(shown) : undefined;
+  };
 }
 
 /** Consume Doppler's public scoped stream: optional typed phases and thinking deltas, ordered text, then one completion.
  * A transport ending is not completion. Cancellation awaits iterator cleanup.
  */
 export async function consumeWorkGenerationStream(events, { signal, onDelta, onPhase = null, onThinking = null, maxOutcomeCharacters }) {
-  const state = { thinkingLength: 0 };
+  const showThinking = typeof onThinking === 'function' ? boundedThinking(onThinking, maxOutcomeCharacters) : null;
   let text = '', terminal = null;
   for await (const event of events) {
     signal.throwIfAborted();
@@ -28,7 +30,9 @@ export async function consumeWorkGenerationStream(events, { signal, onDelta, onP
       if (typeof onPhase === 'function') await onPhase(event.phase);
       signal.throwIfAborted();
     } else if (event.type === 'thinking-delta') {
-      await applyThinkingDelta(event, state, { onThinking, maxOutcomeCharacters, signal });
+      if (typeof event.text !== 'string') throw new Error('Doppler stream emitted an invalid thinking delta');
+      await showThinking?.(event.text);
+      signal.throwIfAborted();
     } else if (event.type === 'text-delta') {
       if (typeof event.text !== 'string') throw new Error('Doppler stream emitted an invalid text delta');
       text += event.text;

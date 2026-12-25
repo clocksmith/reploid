@@ -518,6 +518,14 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
           && JSON.stringify(result.adapterIdentities) === JSON.stringify((request.model.adapters || []).map(adapter => adapter.identity)), 'Response identity mismatch');
         assert(typeof result.content === 'string' && result.content.length <= limits.maxResponseCharacters, 'Invalid completed response');
       };
+      // The answer record names the exact adapters that ran, as assertModel checked them against the request.
+      const keepExecution = result => {
+        attempt.execution = copy(result.execution || attempt.execution);
+        if (attempt.execution) attempt.execution.adapterIdentities = copy(result.adapterIdentities);
+      };
+      const keepCharge = error => {
+        if (error?.serviceCredit) attempt.execution = { ...attempt.execution, serviceCredit: copy(error.serviceCredit) };
+      };
       const auxiliary = new Map(), auxiliaryOperations = new Map();
       const beforeRetrievalDisclosure = (detail, installedPath = null) => {
         controller.signal.throwIfAborted();
@@ -782,9 +790,12 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             });
           }
         }).catch(error => {
+          keepCharge(error);
           // The first turn reached that computer, so the mesh's "nothing was sent" would be untrue here.
           throw later && error?.code === 'PINNED_RECIPIENT_UNAVAILABLE' ? new Error(failureMessages.CONNECTION_LOST, { cause: error }) : error;
         });
+        // A Stop that arrives once the answer is finished cannot undo its charge, so its record is kept. Its text is not.
+        if (controller.signal.aborted && matches(result)) { assertModel(result); keepExecution(result); }
         controller.signal.throwIfAborted();
         if (synthesisTarget) {
           if (synthesisTarget.kind === 'remote') {
@@ -851,9 +862,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         assert(published ? run.publicationTerminal === true && result.content === response.content
           : !response.content || result.content === response.content, 'Completed response differs from its stream');
         if (transactional) await store.assertCurrentWriter();
-        attempt.execution = copy(result.execution || attempt.execution);
-        // The answer record names the exact adapters that ran, as checked against the request above.
-        if (attempt.execution) attempt.execution.adapterIdentities = copy(result.adapterIdentities);
+        keepExecution(result);
         const refusal = refusalOf(attempt.execution);
         assert(!refusal, refusal);
         response.content = result.content;

@@ -12,9 +12,10 @@ import { generateOnPeer } from '../providers/peer-inference.js';
 import { currentPartitionRoute } from './partition-release.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
 
-// This scheduler runs the device owner's own chats on their own GPU. The participant token budget exists to
-// share a contributed computer fairly between strangers, so it does not apply to the owner here.
-const ownerSchedulerPolicy = Object.freeze({ ...CHAT_SCHEDULER_POLICY, participantTokenBudget: Number.MAX_SAFE_INTEGER });
+// This scheduler runs the device owner's own chats on their own GPU. The token budget and the queue allowance per
+// participant share a contributed computer fairly between strangers, so the owner's own conversations all queue here.
+const ownerSchedulerPolicy = Object.freeze({ ...CHAT_SCHEDULER_POLICY, participantTokenBudget: Number.MAX_SAFE_INTEGER,
+  maxRequestsPerParticipant: CHAT_SCHEDULER_POLICY.maxConcurrentAttempts });
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
 

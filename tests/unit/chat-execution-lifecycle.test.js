@@ -150,6 +150,7 @@ it('does not cap the device owner\'s own local chat with the contributor token b
   createChatExecution({ ...options(), service, models: [model], getModels: () => [model] });
   const [{ policy }] = createScheduler.mock.calls.at(-1);
   expect(policy.participantTokenBudget).toBe(Number.MAX_SAFE_INTEGER);
+  expect(policy.maxRequestsPerParticipant).toBe(policy.maxConcurrentAttempts);
   // 20 default 2048-token answers, more than one contributor window (32768) allows.
   const scheduler = createChatScheduler({ policy, observe() {},
     open: async () => ({ reset() {}, setAdapters() {}, close() {}, run: async () => 'ok' }) });
