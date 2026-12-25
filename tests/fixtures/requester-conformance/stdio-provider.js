@@ -46,8 +46,7 @@ import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import bootstrap from '../../../shared/config/swarm-bootstrap.json' with { type: 'json' };
 import { PEER_ID_PATTERN, ROOM_ID_PATTERN } from '../../../server/swarm-protocol.js';
-import { FIXED, fixedIdentity, fixedModel } from '../../../scripts/requester-contract/fixed-inputs.js';
-import { FIXED_PAIRING } from '../../../scripts/requester-contract/fixed-inputs.js';
+import { FIXED, fixedIdentity, fixedModel, FIXED_PAIRING } from '../../../scripts/requester-contract/fixed-inputs.js';
 import { createFakeNetwork, createInProcessSignaling, createProviderStack, createStubWholeModel,
   offerFromExternalPeer } from '../../../scripts/requester-contract/harness.js';
 import { openPairingDesktop } from '../../../scripts/requester-contract/pairing-desktop.js';

@@ -7,13 +7,12 @@
 import { describe, it, expect } from 'vitest';
 import { createInference } from '../../packages/reploid/src/inference/index.js';
 import { createProtectedExecution, PROTECTED_EXECUTION_STATUS } from '../../packages/reploid/src/inference/protected.js';
-import { createSigningIdentity, toBase64Url } from '../../packages/reploid/src/artifacts/identity.js';
+import { createSigningIdentity, toBase64Url, fromBase64Url } from '../../packages/reploid/src/artifacts/identity.js';
 import {
   createProtectedAdvertisement, createMemoryFrameChannelPair, serveProtectedEvaluatorSession, createProtectedJournal,
   trapDetectionProbability, totalArgmax, checkTrapResult, planProtectedLanes, createFrameDecoder, encodeProtectedFrame,
   inspectProtectedHeader, requestProtectedAdvertisement
 } from '../../packages/reploid/src/mesh/protected-generation.js';
-import { fromBase64Url } from '../../packages/reploid/src/artifacts/identity.js';
 
 const VOCAB = 32, CONTEXT = 8, ALPHABET = "abcdefghijklmnopqrstuvwxyz .,!?'";
 const MODEL = 'sha256:' + '1'.repeat(64), CIRCUIT = 'sha256:' + '2'.repeat(64), PROFILE = 'sha256:' + '3'.repeat(64);

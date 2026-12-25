@@ -1,4 +1,4 @@
-/* global __nativePartitionFixture, abortOnSubmit, chunks, encodeBytes, gpuValidationErrors, observePrefill, rejectOversizedAllocation, resident, settleMemory */
+/* global __nativePartitionFixture, encodeBytes, gpuValidationErrors, rejectOversizedAllocation, resident, settleMemory */
 /** Physical browser/native executors, installed package, exact retained requests, full decode.
  * Local verified bytes and Node tensor forwarding are not P2P acquisition proof. */
 import assert from 'node:assert/strict';
@@ -469,7 +469,7 @@ try {
                 .filter(tokenId => Number.isInteger(tokenId)),
                 observation: 'Public generation with command batching disabled; stop after the requested diagnostic step' };
               let observedLogits;
-              for await (const _chunk of handle.generate(first.messages, {
+              for await (const chunk of handle.generate(first.messages, {
                 ...observationOptions, disableCommandBatching: true,
                 onLogits: (values, metadata) => {
                   if (sampledTokenIds.length === first.parameters.step) observedLogits = encode(values);
@@ -478,6 +478,7 @@ try {
                   globalThis.numericalObservation.capture = captureLinear && sampledTokenIds.length === first.parameters.step;
                 },
               })) {
+                void chunk;
                 if (sampledTokenIds.length > first.parameters.step) break;
               }
               const { operatorDiagnostics, ...observedStats } = handle.advanced.getStats();

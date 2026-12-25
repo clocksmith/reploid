@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { openFleetCredits } from '../../server/fleet/credits.js';
-import { migrateFleetCredits } from '../../server/fleet/credit-migration.js';
 import { startFleetService } from '../../server/fleet/service.js';
 import { startFleetBrowserBridge } from '../../server/fleet/browser-bridge.js';
 import { verifyCreditStatement } from '../../server/fleet/credit-statement.js';

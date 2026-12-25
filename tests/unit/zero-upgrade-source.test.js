@@ -1,6 +1,5 @@
 /* @vitest-environment happy-dom */
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import { afterEach, expect, it, vi } from 'vitest';
 import manifest from '../../self/config/vfs-manifest.json' with { type: 'json' };
 import catalog from '../../self/config/self-source-catalog.json' with { type: 'json' };

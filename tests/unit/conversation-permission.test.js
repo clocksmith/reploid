@@ -1,6 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
 import { openConversation } from '../fixtures/conversation-view.js';
-import { attachmentInput, comparisonSources } from '../../apps/poolday/host/document-comparison.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/index.js';
 import { createWebSearch } from '../../apps/poolday/host/web-search.js';
 

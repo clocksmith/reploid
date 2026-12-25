@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { classifyConnectionPath, observeConnectionPath } from '../../packages/reploid/src/transport/connection-path.js';
 import { createWebRTCSwarm } from '../../packages/reploid/src/transport/swarm.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
-import { projectNetworkPeers } from '../../apps/poolday/ui/pool-home/network-controls.js';
 
 const report = (local, remote, { transport = true, selected = false, extra = [] } = {}) => new Map([
   ...(transport ? [['T', { id: 'T', type: 'transport', selectedCandidatePairId: 'P' }]] : []),

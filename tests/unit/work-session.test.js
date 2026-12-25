@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { extractProposedCriteria, deriveOutcomeTags, createWorkSession } from '../../apps/poolday/host/work-session.js';
+import { extractProposedCriteria, deriveOutcomeTags } from '../../apps/poolday/host/work-session.js';
 import { resolveWorkTask } from '../../apps/poolday/host/work-task.js';
 
 describe('work-session helpers', () => {

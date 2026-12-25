@@ -14,12 +14,13 @@ import profile from '../shared/config/reploid-library.json' with { type: 'json' 
 import { createSwarmTransport, createRoomIntroductionAdmission } from '../packages/reploid/src/transport/index.js';
 import { openNativeGenerationJournal } from './native-generation-journal.js';
 import { createModelAdapterResolver } from '../packages/reploid/src/adapters/resident.js';
-import { TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, createAutomaticPartitions, createPeerGenerationMesh, createPartitionNetwork, requestTargetScore }
-  from '../packages/reploid/src/mesh/index.js';
+import {
+  TARGET_SCORE_REQUEST, TARGET_SCORE_RESULT, createAutomaticPartitions, createPeerGenerationMesh, createPartitionNetwork,
+  requestTargetScore, createWebAccessNetwork
+} from '../packages/reploid/src/mesh/index.js';
 import { attachMeshOperations, dispatchMeshOperation, requestMeshOperation } from '../packages/reploid/src/execution/index.js';
 import { createWholeModelRequester } from './whole-model-requester.js';
 import { openNativeCanonicalEpochs } from './native-canonical-epochs.js';
-import { createWebAccessNetwork } from '../packages/reploid/src/mesh/index.js';
 import { createNativeModelFiles } from './native-model-files.js';
 import { snapshotNativeSourceFiles } from './native-source-files.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };

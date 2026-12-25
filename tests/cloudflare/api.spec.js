@@ -1,6 +1,5 @@
-import { exports } from 'cloudflare:workers';
+import { exports, env } from 'cloudflare:workers';
 import { evictDurableObject, runInDurableObject, runDurableObjectAlarm } from 'cloudflare:test';
-import { env } from 'cloudflare:workers';
 import { expect, it } from 'vitest';
 import { createR2AdapterSigner } from '../../server/cloudflare/api/adapter-delivery.js';
 

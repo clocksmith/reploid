@@ -5,7 +5,6 @@ import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createComputerPreferences } from '../../apps/poolday/host/computer-preferences.js';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
-import { projectNetworkPeers } from '../../apps/poolday/ui/pool-home/network-controls.js';
 import policy from '../../apps/poolday/config/computer-preferences.json' with { type: 'json' };
 import { memoryStorage } from '../helpers/memory-storage.js';
 

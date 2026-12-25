@@ -21,12 +21,13 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { pieceFile, pinnedModelPieces, parseWeightTransfer } from '../../packages/reploid/src/contracts/weight-supply.js';
+import {
+  pieceFile, pinnedModelPieces, parseWeightTransfer, WEIGHT_SUPPLY_POLICY
+} from '../../packages/reploid/src/contracts/weight-supply.js';
 import { weightTransferFromDelivery } from '../../packages/reploid/src/artifacts/custody/weight-supply.js';
 import { createSharedFileInventory } from '../../packages/reploid/src/artifacts/custody/shared-inventory.js';
 import { createHostWeightSupply, createMemoryWeightSupplyRecords } from '../../shared/host/weight-supply-host.js';
 import { createPieceAcquisition } from '../../packages/reploid/src/artifacts/custody/piece-acquisition.js';
-import { WEIGHT_SUPPLY_POLICY } from '../../packages/reploid/src/contracts/weight-supply.js';
 import { ROOM_POLICY, createRoom, sha256Hex, syntheticModel } from '../fixtures/weight-supply-room.js';
 
 const REAL = process.env.REPLOID_WEIGHT_SUPPLY_REAL_MODEL === '1';

@@ -1,5 +1,6 @@
-import { getTextBytes, assertOpfsPathAllowed } from '../host/file-access.js';
-import { normalizeFilePath as normalizePath, resolveMode, resolveMaxBytes, getOpfsFileHandle } from '../host/file-access.js';
+import {
+  getTextBytes, assertOpfsPathAllowed, normalizeFilePath as normalizePath, resolveMode, resolveMaxBytes, getOpfsFileHandle
+} from '../host/file-access.js';
 /**
  * @fileoverview ReadFile - Read content from VFS or OPFS
  */

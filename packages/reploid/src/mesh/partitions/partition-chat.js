@@ -1,11 +1,13 @@
 import { notifyObservers } from '../../observation.js';
 import { partitionPrivacyBinding } from '../../chat/execution-policy.js';
-import { partitionAdapterIdentities, samePartitionAdapters } from './partition-contract.js';
+import {
+  partitionAdapterIdentities, samePartitionAdapters, assertPartition as assert, canonicalPartitionJson, canonicalPartitionBinding,
+  partitionFingerprint
+} from './partition-contract.js';
 import { TEXT_GENERATION_CAPABILITY, requireGenerationCapability, boundedGeneration, tokenUsage } from './partition-generation-request.js';
 import { createOrderedPartitionChat } from './partition-ordered-chat.js';
 import { createCanonicalChatBinding } from './partition-chat-canonical.js';
 import { createLayerPartitionRunner } from './partition-runner.js';
-import { assertPartition as assert, canonicalPartitionJson, canonicalPartitionBinding, partitionFingerprint } from './partition-contract.js';
 
 /** Conversation adapter for a fixed, explicitly prepared local A and authenticated remote B. */
 export function createPartitionChat({ runtime, local, remote, authority, model, plan, planId, limits, grantTtlMs, canonical = null, ordered = null, authorizeRequester = null, now = Date.now }) {

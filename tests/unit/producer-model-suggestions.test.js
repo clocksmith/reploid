@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { modelSupplyText, suggestedModelId } from '../../apps/poolday/ui/pool-home/contribution-models.js';
 
 const model = (id, providerIds, extra = {}) => ({ id, name: id, provider: 'doppler', identity: `sha256:${id}`, source: { type: 'x' }, localCached: true, providerIds, ...extra });

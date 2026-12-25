@@ -29,10 +29,7 @@ import {
   getPoolModelWorkload,
   validateModelRuntimeCapabilities
 } from '../../../shared/pool/model-contract.js';
-import {
-  isSequenceWorkload,
-  validateSequenceRequest
-} from '../../../shared/pool/sequence-workload.js';
+import { isSequenceWorkload, validateSequenceRequest, SEQUENCE_WORKLOADS } from '../../../shared/pool/sequence-workload.js';
 import {
   callDopplerSequence,
   reduceDopplerSequenceResult,
@@ -48,7 +45,6 @@ import { DopplerRuntimeService } from '../../../shared/infrastructure/doppler-ru
 import { assertPackSession, assertPackReceipt, executablePacksMatch } from '../../../shared/pool/executable-pack.js';
 import { openCapsuleArtifactCache } from './capsule-artifact-cache.js';
 import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
-import { SEQUENCE_WORKLOADS } from '../../../shared/pool/sequence-workload.js';
 
 const dopplerLoader = createPoolDopplerLoader();
 

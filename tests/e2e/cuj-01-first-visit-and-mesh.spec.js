@@ -69,7 +69,6 @@ test('fresh public route stays on contributors, keeps quiet during interrupted d
     const dialog = page.getByRole('dialog', { name: /Download/ });
     const compute = dialog.getByRole('checkbox', { name: 'Answer other people’s requests' });
     const files = dialog.getByRole('checkbox', { name: 'Share cached model files' });
-    const confirm = dialog.locator('[data-download-confirm]');
     await expect(compute).toBeChecked();
     await expect(files).toBeChecked();
     await compute.uncheck();

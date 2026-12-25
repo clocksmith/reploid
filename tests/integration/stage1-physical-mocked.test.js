@@ -129,8 +129,6 @@ describe.runIf(wrtc)('the physical adapter against mocked hosts', () => {
     return runPhysicalStage1({ config: setup.config, transport: mockTransport(setup.scenarioFile),
       windowUntil: new Date(Date.now() + 240000).toISOString(), directory: setup.directory, ...options });
   };
-  const exists = file => fs.stat(file).then(() => true, () => false);
-
   it('produces a passing pooled capacity receipt, keeps both full copies locked during the stages and restores them and both services', async () => {
     const setup = await setUp('good', { service: true });
     const { receipt, verdict } = await run(setup);

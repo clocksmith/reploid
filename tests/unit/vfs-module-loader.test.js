@@ -4,7 +4,7 @@
  * so these tests focus on the logic around loading, not the actual import.
  */
 
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
   clearVfsModuleCache,
   getVfsModuleStats,

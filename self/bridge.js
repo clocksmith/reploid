@@ -1,6 +1,5 @@
 import { createBridgeFileTools } from './host/bridge-files.js';
-import { getTextBytes as measureTextBytes } from './host/file-access.js';
-import { normalizeFilePath } from './host/file-access.js';
+import { getTextBytes as measureTextBytes, normalizeFilePath } from './host/file-access.js';
 import {
   FILE_TEXT_LIMIT_BYTES as TEXT_LIMIT_BYTES,
   VFS_BYPASS_HEADER,

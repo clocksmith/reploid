@@ -223,7 +223,7 @@ describe('KnowledgeTree', () => {
     });
 
     it('should create tree if none exists', async () => {
-      const nodeId = await knowledgeTree.addDocument('First document ever');
+      await knowledgeTree.addDocument('First document ever');
 
       // With only one document, tree might not be built (below minimum threshold)
       const stats = knowledgeTree.getStats();
@@ -426,14 +426,13 @@ describe('KnowledgeTree', () => {
     });
 
     it('should record access when querying', async () => {
-      const initialIndex = knowledgeTree.getTemporalIndex();
-      const initialAccessCounts = { ...initialIndex.accessCounts };
+      const accesses = () => Object.values(knowledgeTree.getTemporalIndex().accessCounts)
+        .reduce((total, count) => total + count, 0);
+      const before = accesses();
 
       await knowledgeTree.query('frequently accessed');
 
-      const newIndex = knowledgeTree.getTemporalIndex();
-      // Access counts should increase for retrieved nodes
-      expect(newIndex.accessCounts).toBeDefined();
+      expect(accesses()).toBeGreaterThan(before);
     });
   });
 
@@ -443,8 +442,6 @@ describe('KnowledgeTree', () => {
     });
 
     it('should allow configuration updates', () => {
-      const originalConfig = knowledgeTree.getConfig();
-
       knowledgeTree.configure({
         decayHalfLifeMs: 12345,
         minRetentionScore: 0.5

@@ -1,19 +1,15 @@
-import { getTextBytes, assertOpfsPathAllowed } from '../host/file-access.js';
+import { getTextBytes, assertOpfsPathAllowed, normalizeFilePath, getOpfsFileHandle } from '../host/file-access.js';
 import fileToolSchemas from '../config/file-tool-schemas.json' with { type: 'json' };
-import { normalizeFilePath, getOpfsFileHandle } from '../host/file-access.js';
-import { FILE_TEXT_LIMIT_BYTES as TEXT_LIMIT_BYTES } from '../config/vfs-policy.js';
+import {
+  FILE_TEXT_LIMIT_BYTES as TEXT_LIMIT_BYTES, assertNoPathTraversal, assertNotExistingActivationReceipt,
+  assertNotProtectedReceiptContent, assertWritableVfsPath
+} from '../config/vfs-policy.js';
 /**
  * @fileoverview EditFile - Targeted text modifications (VFS or OPFS)
  * Supports literal match/replace operations with optional counts.
  * Emits audit:core_write events for L3 substrate changes (/core/, /infrastructure/)
  */
 
-import {
-  assertNoPathTraversal,
-  assertNotExistingActivationReceipt,
-  assertNotProtectedReceiptContent,
-  assertWritableVfsPath
-} from '../config/vfs-policy.js';
 
 const OPFS_ALLOWLIST_PREFIXES = ['/doppler-models/adapters/'];
 

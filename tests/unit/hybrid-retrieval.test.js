@@ -161,7 +161,7 @@ describe('HybridRetrieval', () => {
     });
 
     it('should query all memory sources', async () => {
-      const { results } = await hybridRetrieval.query('machine learning', { topK: 5 });
+      await hybridRetrieval.query('machine learning', { topK: 5 });
 
       expect(mockSemanticMemory.embed).toHaveBeenCalled();
       expect(mockEmbeddingStore.searchWithRetention).toHaveBeenCalled();

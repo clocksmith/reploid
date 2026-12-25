@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  canonicalize,
   buildPoolReceipt,
   createSigningKeyPair,
   exportPublicKey,
   hashJson,
-  SIGNATURE_DOMAINS,
   sha256Hex,
-  signProviderReceipt
+  signProviderReceipt,
 } from '../../shared/pool/inference-receipt.js';
 import { createProviderClient } from '../../apps/poolday/pool/provider-client.js';
 import { createRequesterClient } from '../../apps/poolday/pool/requester-client.js';
@@ -126,10 +124,9 @@ const sequenceModelAdvert = () => {
 };
 
 describe('pool peer control plane', () => {
-  it('creates signed job intents without leaking prompt text into the control plane', async () => {
+  it('creates signed job intents without leaking the sequence into the control plane', async () => {
     const keyPair = await createSigningKeyPair();
     const publicKey = await exportPublicKey(keyPair.publicKey);
-    const prompt = 'private requester prompt';
     const result = await createSequenceJobIntent({
       requesterId: 'requester_peer',
       requesterPublicKey: publicKey,

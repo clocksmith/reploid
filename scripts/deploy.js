@@ -4,8 +4,7 @@
 // --without-pool: a Hosting-only release (browser-owned paths only, as --hosting-from checks) that qualifies while the
 // pool is unavailable. The pool's health and identity are not read and its smoke checks are not run; the release
 // record says the pool's features are unverified until a later smoke run against the live pool passes.
-import { spawn } from 'node:child_process';
-import { execFile } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { mkdir, mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';

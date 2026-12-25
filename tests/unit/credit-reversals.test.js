@@ -91,7 +91,7 @@ describe.each(Object.keys(harnesses))('credit reversals (%s store)', (kind) => {
   it('resolves held credit when its reservation settles, expires or is refunded', async () => {
     const { lotId } = await buy(ledger, 'acct_alice', 200, 'purchase:1');
     const settled = await reserve(ledger, 'acct_alice', 'q_settled');
-    const expiring = await reserve(ledger, 'acct_alice', 'q_expiring');
+    await reserve(ledger, 'acct_alice', 'q_expiring');
     expect(await reverse(ledger, lotId, 'refund')).toMatchObject({ removed: 80, pendingHeld: 120, shortfall: 0, status: 'awaiting_holds' });
     await rejectsWith(reserve(ledger, 'acct_alice', 'q_new'), 'insufficient_balance');
 

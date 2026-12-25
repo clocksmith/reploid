@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
-import { unavailableModelChoice, modelSelectionLabel } from '../../apps/poolday/ui/components/model-select.js';
+import { unavailableModelChoice, modelSelectionLabel, modelExecutionState } from '../../apps/poolday/ui/components/model-select.js';
 import { beforeEach, expect, it } from 'vitest';
-import { modelExecutionState } from '../../apps/poolday/ui/components/model-select.js';
 
 const models = [
   { id: 'local', name: 'Local', localCached: true, availability: 'cached' },

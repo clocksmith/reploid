@@ -1,11 +1,12 @@
 import { notifyObservers } from '../../observation.js';
 import { partitionPrivacyBinding } from '../../chat/execution-policy.js';
-import { partitionAdapterIdentities, samePartitionAdapters } from './partition-contract.js';
+import {
+  partitionAdapterIdentities, samePartitionAdapters, assertPartition as assert, assertCapacity, partitionFailure,
+  canonicalPartitionJson, canonicalRouteAttemptBinding, validatePartitionRoute
+} from './partition-contract.js';
 import { TEXT_GENERATION_CAPABILITY, requireGenerationCapability, boundedGeneration, tokenUsage } from './partition-generation-request.js';
 import { createLayerPartitionRunner } from './partition-runner.js';
 import { orderedPartitionDisclosure } from './partition-grants.js';
-import { assertPartition as assert, assertCapacity, partitionFailure, canonicalPartitionJson, canonicalRouteAttemptBinding,
-  validatePartitionRoute } from './partition-contract.js';
 import { validateOrderedPublicationContext, orderedPublicationAttempt, orderedGenerationBounds,
   orderedPublicationRecord } from './partition-ordered-publication.js';
 import { ATTEMPT_QUEUE_POLICY, createPartitionAttemptQueue } from './partition-attempt-queue.js';

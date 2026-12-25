@@ -1,7 +1,6 @@
 import { getCurrentReploidStorage } from '../../shared/instance.js';
-import { getTextBytes } from '../host/file-access.js';
+import { getTextBytes, normalizeFilePath as normalizePath, resolveMode, resolveMaxBytes, getOpfsFileHandle } from '../host/file-access.js';
 import fileToolSchemas from '../config/file-tool-schemas.json' with { type: 'json' };
-import { normalizeFilePath as normalizePath, resolveMode, resolveMaxBytes, getOpfsFileHandle } from '../host/file-access.js';
 /**
  * @fileoverview WriteFile - Write content to VFS or OPFS with guardrails
  */

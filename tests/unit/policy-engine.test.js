@@ -766,7 +766,7 @@ describe('PolicyEngine', () => {
     it('should redact sensitive fields in violations', async () => {
       await policyEngine.addPolicyFromDSL('deny { tool.name == "Auth" }');
 
-      const result = await policyEngine.check('Auth', {
+      await policyEngine.check('Auth', {
         username: 'admin',
         password: 'supersecret',
         apiKey: 'key123'

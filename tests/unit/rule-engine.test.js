@@ -35,11 +35,6 @@ const createMockHITLController = (mode = 'autonomous') => ({
   })
 });
 
-// Mock VerificationManager
-const createMockVerificationManager = () => ({
-  verifyProposal: vi.fn().mockResolvedValue({ passed: true })
-});
-
 describe('RuleEngine', () => {
   let ruleEngine;
   let mockVFS;
@@ -139,7 +134,7 @@ describe('RuleEngine', () => {
     });
 
     it('should update existing rule with same ID', async () => {
-      const id = await ruleEngine.addRule({
+      await ruleEngine.addRule({
         id: 'my-rule',
         head: { predicate: 'test', args: ['?x'] },
         body: [],
@@ -1082,9 +1077,6 @@ describe('RuleEngine', () => {
     });
 
     it('should execute sequence of actions', async () => {
-      const logs = [];
-      const originalLog = ruleEngine.registerActionHandler;
-
       await ruleEngine.addAgentRule({
         id: 'sequence-rule',
         name: 'Sequence Action',

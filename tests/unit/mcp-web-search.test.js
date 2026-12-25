@@ -3,10 +3,11 @@
 // the permission rules, with results run through the library's retrieval. The server here is a fake.
 import { describe, expect, it } from 'vitest';
 import { projectWebSearch } from '../../apps/poolday/host/decisions/settings.js';
-import { createWebSearch, defaultSearchCovers, parseSearchResults, chooseSearchTool } from '../../apps/poolday/host/web-search.js';
+import {
+  createWebSearch, defaultSearchCovers, parseSearchResults, chooseSearchTool, WEB_SEARCH_STORAGE_KEY
+} from '../../apps/poolday/host/web-search.js';
 import { createScopedReploidStorage } from '../../shared/instance.js';
 import { readSearchJson, parseSearchJson, SEARCH_RESPONSE_BYTES } from '../../shared/infrastructure/search-response.js';
-import { WEB_SEARCH_STORAGE_KEY } from '../../apps/poolday/host/web-search.js';
 import { createMcpClient } from '../../apps/poolday/host/mcp-client.js';
 import { createRetrieval } from '../../packages/reploid/src/retrieval/index.js';
 import { createSettingsServices } from '../../apps/poolday-ui/src/features/settings/infrastructure/hostSettings';

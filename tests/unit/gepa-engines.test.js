@@ -12,14 +12,12 @@ describe('GEPA Engines - Unit Tests', () => {
   let mockEventBus;
   let mockUtils;
   let mockVFS;
-  let fileStorage;
   let idCounter;
   let EvaluationEngine;
   let ReflectionEngine;
   let NSGAEngine;
 
   const createMocks = () => {
-    fileStorage = new Map();
     idCounter = 0;
 
     mockUtils = {

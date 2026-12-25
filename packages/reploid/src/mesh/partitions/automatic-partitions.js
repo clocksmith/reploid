@@ -1,6 +1,9 @@
 import { notifyObservers } from '../../observation.js';
 import { partitionPrivacyBinding } from '../../chat/execution-policy.js';
-import { partitionAdapterIdentities, samePartitionAdapters, selectPartitionContribution } from './partition-contract.js';
+import {
+  partitionAdapterIdentities, samePartitionAdapters, selectPartitionContribution, canonicalPartitionJson,
+  assertPartition as assert
+} from './partition-contract.js';
 import { publicPreparationProgress, createPreparationProgressObserver } from '../preparation-progress.js';
 import { generationRequest, requireGenerationCapability } from './partition-generation-request.js';
 import { createAutomaticOrderedPartitions } from './automatic-ordered-partitions.js';
@@ -10,7 +13,6 @@ import { createPartitionPeer } from './partition-peer.js';
 import { createPartitionEntry } from './partition-entry.js';
 import { createPartitionChat } from './partition-chat.js';
 import { createPartitionGrantAuthority } from './partition-grants.js';
-import { canonicalPartitionJson, assertPartition as assert } from './partition-contract.js';
 
 /** Automatic placement over authenticated discovery. Only the supplied host
  * loader may open Doppler, and only after local contribution approval. */

@@ -1,10 +1,9 @@
 import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../packages/reploid/src/mesh/partitions/partition-attempt-evidence.js';
-import { EVIDENCE_RULES_ID } from '../../server/ledger/domain.js';
+import { EVIDENCE_RULES_ID, FUNDER_KINDS, LEGACY_LOT_SCHEMA, lotFunder } from '../../server/ledger/domain.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { POOL_FUNDER_KINDS } from '../../server/community-access/domain.js';
 import { createCommunityAccess, createFundingIssuanceAuthority } from '../../server/community-access/engine.js';
-import { FUNDER_KINDS, LEGACY_LOT_SCHEMA, lotFunder } from '../../server/ledger/domain.js';
 import { FUNDER_KINDS as REGISTER_FUNDER_KINDS } from '../../server/ledger/funding/register.js';
 import { REWARD_FUNDER_KINDS } from '../../server/rewards/domain.js';
 import { createFirestoreCommunityAccessBackend, createMemoryCommunityAccessBackend } from '../../server/community-access/stores.js';

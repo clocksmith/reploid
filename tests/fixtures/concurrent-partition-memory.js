@@ -1,4 +1,4 @@
-/* global abortOnSubmit, encodeBytes, observePrefill, rejectOversizedAllocation, resident, settleMemory */
+/* global encodeBytes, rejectOversizedAllocation, resident, settleMemory */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 

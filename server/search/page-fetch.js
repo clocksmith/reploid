@@ -1,4 +1,4 @@
-import { disclosureOrigin } from '../../packages/reploid/src/retrieval/index.js';
+import { disclosureOrigin, PAGE_FETCH_POLICY as policy } from '../../packages/reploid/src/retrieval/index.js';
 /**
  * @fileoverview Bounded server-side page fetch for cited search results. Only http(s) to public addresses:
  * every hop's addresses are checked inside the socket's own DNS lookup, so a rebinding answer cannot reach a
@@ -14,7 +14,6 @@ import zlib from 'node:zlib';
 import { PageFetchError } from './errors.js';
 import { sha256Digest } from '../hashing.js';
 // The limits device-side extractors share (the retrieval entry's PAGE_FETCH_POLICY).
-import { PAGE_FETCH_POLICY as policy } from '../../packages/reploid/src/retrieval/index.js';
 
 export const DEFAULT_ALLOWED_TYPES = Object.freeze([...policy.contentTypes]);
 const UNSUPPORTED_TYPES = new Set(policy.unsupportedContentTypes);

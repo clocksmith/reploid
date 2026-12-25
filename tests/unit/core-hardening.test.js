@@ -132,7 +132,7 @@ describe('Core Hardening', () => {
         const abortController = new AbortController();
         const reader = streamParser.withStreamTimeout(mockReader, 1000, abortController);
 
-        const readPromise = reader.read();
+        reader.read();
 
         // Advance time past timeout
         await vi.advanceTimersByTimeAsync(1100);
@@ -742,7 +742,7 @@ describe('Core Hardening', () => {
       const reader = streamParser.withStreamTimeout(mockReader, 1000, abortController);
 
       // Trigger a read to start the timeout (this initiates the timeout)
-      const readPromise = reader.read();
+      reader.read();
 
       await vi.advanceTimersByTimeAsync(1100);
 
@@ -765,7 +765,7 @@ describe('Core Hardening', () => {
       const abortController = new AbortController();
       const reader = streamParser.withStreamTimeout(mockReader, 5000, abortController);
 
-      const readPromise = reader.read();
+      reader.read();
 
       // Should not be aborted at 4 seconds
       await vi.advanceTimersByTimeAsync(4000);

@@ -24,13 +24,12 @@
  * can only turn an outcome into `unknown`, `expired` or a smaller acknowledged count, never a larger charge.
  */
 import { canonicalPartitionJson } from '../../packages/reploid/src/execution/index.js';
-import { MAX_UNACKNOWLEDGED_OUTPUTS, OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, outputChainGenesis,
-  verifyOutputAcknowledgment, verifyStageReceipt } from '../../packages/reploid/src/settlement/index.js';
-import { UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3, creditSettlementDeltas } from './credit-shares.js';
 import {
-  SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA, policyDigest, termsDigest,
-  verifySettlementAcceptance, verifySettlementFault, verifySettlementStop, verifySettlementTerms
+  MAX_UNACKNOWLEDGED_OUTPUTS, OUTPUT_ACKNOWLEDGMENT_SCHEMA, STAGE_RECEIPT_SCHEMA, outputChainGenesis, verifyOutputAcknowledgment,
+  verifyStageReceipt, SETTLEMENT_ACCEPTANCE_SCHEMA, SETTLEMENT_FAULT_SCHEMA, SETTLEMENT_STOP_SCHEMA, SETTLEMENT_TERMS_SCHEMA,
+  policyDigest, termsDigest, verifySettlementAcceptance, verifySettlementFault, verifySettlementStop, verifySettlementTerms
 } from '../../packages/reploid/src/settlement/index.js';
+import { UNFINISHED_ANSWER_TERMS, UNFINISHED_ANSWER_TERMS_V2, UNFINISHED_ANSWER_TERMS_V3, creditSettlementDeltas } from './credit-shares.js';
 
 export const SETTLEMENT_REPLAY_SCHEMA = 'reploid.settlement-replay/v2';
 const ms = value => Date.parse(value);

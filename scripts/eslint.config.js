@@ -29,11 +29,6 @@ const browserHarnesses = ['evaluate-document-answers', 'pool-actual-browser-smok
   'verify-gpu-startup', 'verify-peer-pack-execution',
   'verify-swarm-runtime',
   'verify-visual-change-passport-dogfood'].map(name => `scripts/${name}.js`);
-const cleanedFixtures = [
-  'tests/fixtures/qwen-partition-control.js',
-  'tests/fixtures/qwen-partition-cross-host.js',
-  'tests/fixtures/qwen-partition-worker.js'
-];
 
 export default [
   { ignores: ['.cache/**', '.tmp/**', '.claude/worktrees/**', '.deployment-checkouts/**',
@@ -66,11 +61,10 @@ export default [
       message: 'Hosted services compose contracts and host adapters; presentation and substrate execution stay with their owners.' }] }] } },
   { files: workerFiles, languageOptions: { globals: { ...globals.worker, ...globals.serviceworker } } },
   // The search extension: a service worker, a popup page and the modules both load.
-  { files: ['extensions/**/*.js'], languageOptions: { globals: { ...globals.browser, ...globals.serviceworker, chrome: 'readonly' } },
-    rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }] } },
-  { files: ['server/**/*.js', 'scripts/**/*.{js,mjs}', 'packages/{reploid,engine-doppler}/src/**/*.js', 'apps/poolday/**/*.js', 'self/**/*.js', 'shared/**/*.js'],
-    ignores: ['apps/poolday/config/doppler-metadata-contract.js'], rules: {
-    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }]
+  { files: ['extensions/**/*.js'], languageOptions: { globals: { ...globals.browser, ...globals.serviceworker, chrome: 'readonly' } } },
+  { ignores: ['apps/poolday/config/doppler-metadata-contract.js'], rules: {
+    'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }],
+    'no-duplicate-imports': 'error'
   } },
   { files: ['server/**/*.js', 'scripts/**/*.js', 'scripts/**/*.mjs', 'tools/**/*.js', 'bin/**/*.js',
     '.github/actions/**/*.js', 'examples/local-browser/*.js',
@@ -96,9 +90,11 @@ export default [
     languageOptions: { globals: { Buffer: 'readonly' } } },
   // Vitest uses happy-dom; Node globals are intentional only in the test host.
   { files: ['tests/**/*.js', 'tests/**/*.mjs'], languageOptions: { globals: { ...globals.vitest, ...globals.browser, ...globals.node } } },
+  // These fixtures set variables that the page under test declares.
+  { files: ['tests/fixtures/{browser-partition-memory-completion,concurrent-partition-memory}.js'],
+    languageOptions: { globals: { abortOnSubmit: 'writable', chunks: 'writable', observePrefill: 'writable' } } },
   { files: ['apps/poolday/host/private-computers.js',
     'packages/reploid/src/adapters/{resident-execution,device-lane,model-adapter}.js',
     'server/{native-resident-provider,native-whole-model}.js',
-    'shared/infrastructure/scoped-model-provider.js'], rules: { 'no-nested-ternary': 'error' } },
-  { files: cleanedFixtures, rules: { 'no-unused-vars': ['error', { args: 'none', caughtErrors: 'none', ignoreRestSiblings: true }] } }
+    'shared/infrastructure/scoped-model-provider.js'], rules: { 'no-nested-ternary': 'error' } }
 ];

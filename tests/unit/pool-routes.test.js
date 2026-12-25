@@ -183,11 +183,6 @@ const submitReceipt = async (router, assignment, payload) => dispatchJson(router
   body: payload
 });
 
-const unlockRingP2pTransport = async (store, assignment) => {
-  await store.updateJob(assignment.jobId, { ringPhase: 'reveal_open' });
-  await store.updateAssignment(assignment.assignmentId, { status: 'reveal_open' });
-};
-
 const openRingCommitBarrier = async ({ router, assignments, providers }) => {
   const payloads = new Map();
   const commitments = new Map();

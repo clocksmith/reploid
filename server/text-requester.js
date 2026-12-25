@@ -3,14 +3,15 @@ import { createHttpRequestOwner } from './http-request-owner.js';
 import { fail, assert, object, freeze } from './text-request-values.js';
 import { parseExecutionExtension, sendIntentFailure, executionFailure, STANDARD_HTTP_EXECUTION, EXECUTION_ERROR_STATUS, CREDIT_REFUSAL_STATUS, creditRefusalOf,
   creditRefusalFields } from './text-request-options.js';
-import { canonicalPartitionJson, partitionAdapterIdentities, requireGenerationCapability, tokenUsage, assertSettingsSupported,
-  normalizeGenerationSettings } from '../packages/reploid/src/execution/index.js';
+import {
+  canonicalPartitionJson, partitionAdapterIdentities, requireGenerationCapability, tokenUsage, assertSettingsSupported,
+  normalizeGenerationSettings, PARTITION_FAILURE_MESSAGES as partitionFailures
+} from '../packages/reploid/src/execution/index.js';
 import { TOOL_CALL_OPEN } from '../shared/infrastructure/output-constraint.js';
 import { parseToolCallOutput, toolCallId } from '../shared/infrastructure/tool-call-format.js';
 /** Text-only HTTP projection of admitted whole-model and partition routes. No model fallback. */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
-import { PARTITION_FAILURE_MESSAGES as partitionFailures } from '../packages/reploid/src/execution/index.js';
 
 const STATELESS_THREAD_SALT = randomBytes(16).toString('hex');
 const activeDerivedThreads = new WeakMap();

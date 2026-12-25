@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { createComputerPreferences } from '../../apps/poolday/host/computer-preferences.js';
 import { createLocalData, LOCAL_DATA_SCHEMA, LOCAL_DATA_VERSION, LOCAL_DATA_NOTE } from '../../apps/poolday/host/local-data.js';

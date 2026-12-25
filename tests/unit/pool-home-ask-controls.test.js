@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 const peerRoomMocks = vi.hoisted(() => ({
@@ -34,32 +34,14 @@ vi.mock('../../shared/pool/adapter-registry.js', async (importOriginal) => ({
   ...(await importOriginal()),
   ...adapterRegistryMocks
 }));
-import { LAUNCH_MODEL, getEnabledPoolModelContract } from '../../shared/pool/model-contract.js';
-import {
-  normalizeParticipationPreferences,
-  readParticipationPreferences,
-  writeParticipationPreferences
-} from '../../shared/pool/participation-profile.js';
-import { POOL_CONTRIBUTION_RESUME_STORAGE_KEY } from '../../apps/poolday/host/contribution-resume.js';
-import { POOL_PENDING_REQUEST_STORAGE_KEY } from '../../apps/poolday/ui/pool-home/pending-request-recovery.js';
+import { LAUNCH_MODEL } from '../../shared/pool/model-contract.js';
 import { getPageIdentityNamespace } from '../../apps/poolday/ui/pool-home/page-identity.js';
-import { resetPoolDeviceCapabilityForTests, resolveCapabilityAvailabilityLimits, scorePoolDeviceCapability } from '../../apps/poolday/host/device-capability.js';
+import { resolveCapabilityAvailabilityLimits, scorePoolDeviceCapability } from '../../apps/poolday/host/device-capability.js';
 import { getPeerSessionAcceptWindowMs, getPeerTransportConnectWindowMs } from '../../apps/poolday/host/peer-execution-config.js';
 
 const clearStorage = () => {
   window.localStorage?.clear();
   window.sessionStorage?.clear();
-};
-
-const mountLocalFallbackRequest = (policyId = 'fastest_receipt') => {
-  document.body.innerHTML = `<section class="pool-home-stage" data-pool-run-surface data-pool-lane="sequence">
-    <select id="pool-home-request-policy"><option value="${policyId}">${policyId}</option></select>
-    <form id="pool-home-ask-form"><input id="pool-home-ask-prompt" value="MKTAYIAKQRQISFVKSHFSRQ">
-    <input id="pool-home-sequence-public" type="checkbox" checked><button id="pool-home-run-submit">Run</button></form>
-    <p data-pool-run-status></p><section data-pool-run-output hidden>
-    <div id="pool-home-run-result-summary"></div><pre id="pool-home-run-result-stream"></pre>
-    <div id="pool-home-run-result-evidence"></div><div id="pool-home-run-result-recovery" hidden></div>
-    <pre id="pool-home-run-result-raw"></pre></section></section>`;
 };
 
 describe('Poolday home ask controls', () => {

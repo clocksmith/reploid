@@ -1,8 +1,6 @@
 // @vitest-environment happy-dom
 import { beforeAll, describe, expect, it } from 'vitest';
-import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
 import { buildZeroSource, collectZeroSource } from '../../scripts/build-zero-source.js';
 import { exportZeroImage, materializeZeroImage, validateZeroImage, validateZeroSource } from '../../self/zero/image.js';
 import { readServedText } from '../helpers/served-browser-files.js';

@@ -3,7 +3,7 @@
 (() => {
   const $=s=>document.querySelector(s),stage=$('#stage'),svg=$('#diagram'),group=$('#world');
   let doc=validateDocument(JSON.parse($('#diagram-data').textContent));
-  let activeView=doc.defaultView??doc.views[0].id,selected=null,gpu=null,engine='svg';
+  let activeView=doc.defaultView??doc.views[0].id,selected=null,gpu=null;
   let transform={x:0,y:0,z:1},scheduled=false,pointer=null,disposed=false;
   const view=()=>doc.views.find(v=>v.id===activeView),clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function toast(message){$('#status').textContent=message;}
@@ -95,14 +95,14 @@
   $('#edit-json').addEventListener('click',()=>{$('#json-editor').value=JSON.stringify(doc,null,2);$('#editor-error').textContent='';$('#editor').showModal();});
   $('#editor-cancel').addEventListener('click',()=>$('#editor').close());
   $('#editor-apply').addEventListener('click',()=>{try{const value=$('#json-editor').value;if(value.length>2000000)throw new Error('JSON is limited to 2 MB.');setDocument(JSON.parse(value));$('#editor').close();}catch(error){$('#editor-error').textContent=error.message;}});
-  function useSVG(){if(gpu){gpu.dispose();gpu=null;}engine='svg';requestDraw();}
+  function useSVG(){if(gpu){gpu.dispose();gpu=null;}requestDraw();}
   let loadingThree=false;
   async function useThree(){
     if(loadingThree||gpu)return;loadingThree=true;$('#engine').disabled=true;
     try {
       if(location.protocol==='file:')throw new Error('Run npm install, then npm start for Three.js. The standalone view uses SVG without a server.');
       const {ThreeDiagramRenderer}=await import('./source/three-renderer.mjs');
-      gpu=new ThreeDiagramRenderer(stage,{onContextLost:()=>{useSVG();toast('WebGL context lost. SVG remains active.');}});engine='three';requestDraw();toast('Three.js geometry + SVG text. No CDN dependency.');
+      gpu=new ThreeDiagramRenderer(stage,{onContextLost:()=>{useSVG();toast('WebGL context lost. SVG remains active.');}});requestDraw();toast('Three.js geometry + SVG text. No CDN dependency.');
     }catch(error){useSVG();toast(error.message.includes('npm install')?error.message:'SVG active. Install the local Three.js dependency to enable WebGL.');}
     finally{loadingThree=false;$('#engine').disabled=false;}
   }

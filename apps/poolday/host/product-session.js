@@ -15,7 +15,7 @@ import { createWebSearch, defaultSearchCovers } from './web-search.js';
 import { createContributorSearch } from './contributor-search.js';
 import { createServerSearch } from './server-search.js';
 import { HOSTED_API_ORIGIN } from '../../../shared/config/hosted-api.js';
-import { getPoolAuthToken } from '../../../shared/pool/identity.js';
+import { getPoolAuthToken, createPoolIdentity } from '../../../shared/pool/identity.js';
 import { createDeviceSearch } from './device-search.js';
 import { acquireChatHistoryOwner, createHistoryHold, refusedChatHistory } from './chat-history.js';
 import { createHistoryHandover } from './history-handover.js';
@@ -26,7 +26,6 @@ import swarmPolicy from '../../../shared/config/swarm-bootstrap.json' with { typ
 import { createOperationParticipation } from '../pool/operation-participation.js';
 import { createOperationRoomNetwork } from '../../../shared/pool/operation-room-network.js';
 import { createRequesterClient } from '../pool/requester-client.js';
-import { createPoolIdentity } from '../../../shared/pool/identity.js';
 import { createLocalPackExecutor } from '../../../shared/pool/local-pack-executor.js';
 import { createDocumentAssistant } from '../pool/document-delegation.js';
 import poolConfiguration from '../../../shared/pool/pool-config.json' with { type: 'json' };

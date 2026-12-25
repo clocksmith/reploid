@@ -4,9 +4,8 @@ import fs from 'node:fs/promises';
 import { createConnection } from 'node:net';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
+import { promisify, parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { parseArgs } from 'node:util';
 
 const exec = promisify(execFile);
 const versionPattern = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/;

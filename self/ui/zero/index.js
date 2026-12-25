@@ -2,7 +2,7 @@
  * @fileoverview Compact runtime shell for X and Zero.
  */
 
-import { INPUT_GROUP_CLASS } from '../rd-components.js';
+import { INPUT_GROUP_CLASS, bindComposerEnterSubmit, mapReadinessState, setTone, updateStatusDot } from '../rd-components.js';
 import { getCurrentReploidStorage as getReploidStorage } from '../../../shared/instance.js';
 import { createRunReplayPanel } from './replay-panel.js';
 import { exportSelfImage } from '../../image/export.js';
@@ -10,12 +10,6 @@ import { createZeroTraceView } from './trace-view.js';
 import { createToolActivityProjection } from '../../../packages/reploid/src/agent/tools.js';
 import { createToolActivityView } from '../../zero/tool-activity-view.js';
 import { describeInferenceAudience, formatInferenceModelLabel } from '../../providers/reploid-mesh.js';
-import {
-  bindComposerEnterSubmit,
-  mapReadinessState,
-  setTone,
-  updateStatusDot
-} from '../rd-components.js';
 
 const ZeroUI = {
   factory: (deps) => {

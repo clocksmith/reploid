@@ -7,10 +7,9 @@ import { resolvePartitionArtifactSource } from '../shared/host/work-partition-ar
 import fs from 'node:fs/promises';
 import { openNativeSupplyBudget } from './native-supply-budget.js';
 import { createNativeCustodySlots } from './native-custody-slots.js';
-import { setTimeout as delay } from 'node:timers/promises';
+import { setTimeout as delay, setTimeout as pause } from 'node:timers/promises';
 import { constants } from 'node:fs';
 import path from 'node:path';
-import { setTimeout as pause } from 'node:timers/promises';
 import { sha256Hex } from './hashing.js';
 import { createCustodyExchange, createCustodyContracts, createPieceAcquisition } from '../packages/reploid/src/artifacts/custody/runtime.js';
 import { createSigningKeyPair, exportPublicKey, sha256Digest, signCanonical, verifyCanonicalSignature } from '../packages/reploid/src/artifacts/index.js';

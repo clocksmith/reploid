@@ -500,8 +500,6 @@ describe('EpisodicMemory', () => {
     });
 
     it('should allow configuration updates', () => {
-      const original = episodicMemory.getConfig();
-
       episodicMemory.configure({
         decayHalfLifeMs: 12345,
         minRetentionScore: 0.5

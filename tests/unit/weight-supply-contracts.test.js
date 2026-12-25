@@ -1,32 +1,25 @@
 // @vitest-environment node
 /**
- * One weight-supply contract, every surface: the same fixtures run through the published library
- * (packages/reploid/src/contracts/weight-supply.js) and the vendored copy the browser host and native hosts import
- * (packages/reploid/src/contracts/weight-supply.js), so a stale copy or a restated record fails here. A host that
- * starts reading these records imports the vendored copy and joins this list. Fixtures: tests/fixtures/contracts/weight-supply.json,
- * produced by one in-process private-room run (offer, signed approval, served and consumed transfers, report).
+ * The weight-supply records in packages/reploid/src/contracts/weight-supply.js, which the browser host and the native
+ * hosts both read. Fixtures: tests/fixtures/contracts/weight-supply.json, produced by one in-process private-room run
+ * (offer, signed approval, served and consumed transfers, report).
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import * as library from '../../packages/reploid/src/contracts/weight-supply.js';
-import * as vendored from '../../packages/reploid/src/contracts/weight-supply.js';
 import { verifyWeightSupplyApproval } from '../../packages/reploid/src/artifacts/custody/weight-supply.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../fixtures/contracts/weight-supply.json', import.meta.url), 'utf8'));
 const policyFile = JSON.parse(readFileSync(new URL('../../packages/reploid/src/contracts/weight-supply-policy.json', import.meta.url), 'utf8'));
-const surfaces = Object.entries({ library, vendored });
 const outcome = run => { try { return { value: run() }; } catch (error) { return { error: error.code || error.message }; } };
 
-describe('weight-supply records across surfaces', () => {
-  it('every surface exposes the same contract and the same policy file', () => {
-    for (const [name, surface] of surfaces) {
-      expect(Object.keys(surface).sort(), name).toEqual(Object.keys(library).sort());
-      expect(surface.WEIGHT_SUPPLY_OFFER_SCHEMA).toBe('reploid.weight-supply-offer/1');
-      expect(surface.WEIGHT_SUPPLY_APPROVAL_SCHEMA).toBe('reploid.weight-supply-approval/1');
-      expect(surface.WEIGHT_SUPPLY_REPORT_SCHEMA).toBe('reploid.weight-supply-report/1');
-      expect(surface.WEIGHT_TRANSFER_SCHEMA).toBe('reploid.weight-transfer/1');
-      expect(surface.WEIGHT_SUPPLY_POLICY, name).toEqual(policyFile);
-    }
+describe('weight-supply records', () => {
+  it('names its schemas and carries the policy file', () => {
+    expect(library.WEIGHT_SUPPLY_OFFER_SCHEMA).toBe('reploid.weight-supply-offer/1');
+    expect(library.WEIGHT_SUPPLY_APPROVAL_SCHEMA).toBe('reploid.weight-supply-approval/1');
+    expect(library.WEIGHT_SUPPLY_REPORT_SCHEMA).toBe('reploid.weight-supply-report/1');
+    expect(library.WEIGHT_TRANSFER_SCHEMA).toBe('reploid.weight-transfer/1');
+    expect(library.WEIGHT_SUPPLY_POLICY).toEqual(policyFile);
   });
 
   it('covers every schema with a valid and an invalid record', () => {
@@ -38,20 +31,16 @@ describe('weight-supply records across surfaces', () => {
   });
 
   it.each(fixture.records.map(row => [row.name, row]))('%s', (name, row) => {
-    for (const [surfaceName, surface] of surfaces) {
-      const problems = surface.weightSupplyRecordProblems(row.schema, row.value);
-      expect(problems.length === 0, `${surfaceName}: ${problems}`).toBe(row.valid);
-      const parsed = outcome(() => surface.parseWeightSupplyRecord(row.value));
-      expect(parsed, surfaceName).toEqual(row.valid ? { value: row.value } : { error: 'CONTRACT_INVALID' });
-    }
+    const problems = library.weightSupplyRecordProblems(row.schema, row.value);
+    expect(problems.length === 0, problems.join('; ')).toBe(row.valid);
+    const parsed = outcome(() => library.parseWeightSupplyRecord(row.value));
+    expect(parsed).toEqual(row.valid ? { value: row.value } : { error: 'CONTRACT_INVALID' });
   });
 
-  it('reads a pinned Doppler piece index the same way everywhere', () => {
-    for (const [name, surface] of surfaces) {
-      expect(JSON.parse(JSON.stringify(surface.pinnedModelPieces(fixture.pinnedModel.input))), name).toEqual(fixture.pinnedModel.expected);
-      expect(outcome(() => surface.pinnedModelPieces({ ...fixture.pinnedModel.input,
-        modelIdentity: `sha256:${'0'.repeat(64)}` })), name).toEqual({ error: 'CONTRACT_INVALID' });
-    }
+  it('reads a pinned Doppler piece index', () => {
+    expect(JSON.parse(JSON.stringify(library.pinnedModelPieces(fixture.pinnedModel.input)))).toEqual(fixture.pinnedModel.expected);
+    expect(outcome(() => library.pinnedModelPieces({ ...fixture.pinnedModel.input,
+      modelIdentity: `sha256:${'0'.repeat(64)}` }))).toEqual({ error: 'CONTRACT_INVALID' });
   });
 
   it('an approval verifies only as signed by the computer it names', async () => {

@@ -3,7 +3,7 @@
  * route. The first and last stage run on the requester's own devices; every other stage gets activations and token
  * counts, never token IDs. These are contract tests with injected stages; they establish no physical inference.
  */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { createExecutionPolicy, compileExecutionRequirements, edgesExecutionRoute, plaintextExecutionRoute, bindExecutionRoute,
   validateExecutionRoute, tokenContextStages, partitionPrivacyBinding, EDGES_BACKEND } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createInference } from '../../packages/reploid/src/inference/index.js';
@@ -13,7 +13,6 @@ import { createPartitionGrantAuthority } from '../../packages/reploid/src/mesh/p
 import { createPartitionChat } from '../../packages/reploid/src/mesh/partitions/partition-chat.js';
 import { createPartitionPeer } from '../../packages/reploid/src/mesh/partitions/partition-peer.js';
 import { fixture as routeFixture } from '../fixtures/ordered-partition-ports.js';
-import { vi } from 'vitest';
 import { channels } from '../helpers/memory-peer-network.js';
 
 const hash = c => 'sha256:' + c.repeat(64);

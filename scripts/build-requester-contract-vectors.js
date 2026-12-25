@@ -35,14 +35,13 @@ import { measureWholeModelReceipt, matchesWholeModelReceipt } from '../packages/
 import { verifyGenerationTerminal } from '../packages/reploid/src/artifacts/generation-terminal.js';
 import { offersOfPeer, offerAvailability } from '../packages/reploid/src/contracts/computer-records.js';
 import { allowsSwarmOrigin, discoveryNamespace, joinIdentityError, discoveryJoinError } from '../server/swarm-protocol.js';
-import { FIXED, FIXED_IDENTITIES, fixedIdentity, fixedModel } from './requester-contract/fixed-inputs.js';
+import { FIXED, FIXED_IDENTITIES, fixedIdentity, fixedModel, FIXED_PAIRING } from './requester-contract/fixed-inputs.js';
 import { createScheduler, withDeterministicRuntime, sessionDescription } from './requester-contract/harness.js';
 import { captureExchange, probeInboundFrames, probeAdvertisement } from './requester-contract/capture.js';
 import { capturePairing } from './requester-contract/pairing-capture.js';
 import { ownerPairingRoomMarker } from '../packages/reploid/src/transport/owner-pairing.js';
 import { createBrowserOwnerPairing, createOwnerPairingUrl, parseOwnerPairingUrl } from '../apps/poolday/host/owner-pairing.js';
 import { ownerPairingLink } from '../server/circles/owner-pairing-terminal.js';
-import { FIXED_PAIRING } from './requester-contract/fixed-inputs.js';
 
 import { attachmentInput, comparisonSources } from '../apps/poolday/host/document-comparison.js';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');

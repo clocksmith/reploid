@@ -1,6 +1,9 @@
 import { notifyObservers } from '../../observation.js';
 import { partitionPrivacyBinding } from '../../chat/execution-policy.js';
-import { partitionAdapterIdentities, samePartitionAdapters, selectPartitionContribution } from './partition-contract.js';
+import {
+  partitionAdapterIdentities, samePartitionAdapters, selectPartitionContribution, assertPartition as assert, assertCapacity,
+  partitionFailure, canonicalPartitionJson, canonicalPartitionRoute, validatePartitionRoute, PARTITION_ROUTE_SCHEMA
+} from './partition-contract.js';
 import { publicPreparationProgress, createPreparationProgressObserver } from '../preparation-progress.js';
 import { generationRequest, requireGenerationCapability } from './partition-generation-request.js';
 import { createPartitionDiscovery } from './partition-discovery.js';
@@ -15,8 +18,6 @@ import { ORDERED_PUBLICATION_CONTEXT_SCHEMA } from './partition-ordered-publicat
 import { summarizePartitionExecution } from './partition-summary.js';
 import { createPartitionChat } from './partition-chat.js';
 import { createPartitionGrantAuthority, orderedPartitionDisclosure } from './partition-grants.js';
-import { assertPartition as assert, assertCapacity, partitionFailure, canonicalPartitionJson, canonicalPartitionRoute, validatePartitionRoute,
-  PARTITION_ROUTE_SCHEMA } from './partition-contract.js';
 import { planStageAssignment, stageDemand, STAGE_ASSIGNMENT_SCHEMA, STAGE_COSTS_SCHEMA } from './partition-stage-assignment.js';
 import { createDeviceAdmission } from './partition-device-admission.js';
 import { ATTEMPT_QUEUE_POLICY, createPartitionAttemptQueue } from './partition-attempt-queue.js';

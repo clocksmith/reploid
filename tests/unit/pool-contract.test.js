@@ -5,29 +5,18 @@ import { BROWSER_RUNTIME_CONFIG as SERVER_BROWSER_RUNTIME_CONFIG } from '../../s
 import { hashJson as hashServerJson } from '../../server/pool/hash.js';
 import { getPolicy, validateJobRequest } from '../../server/pool/policy-router.js';
 import {
-  LAUNCH_MODEL as SERVER_LAUNCH_MODEL,
-  exactModelContractKey as exactServerModelContractKey,
+  LAUNCH_MODEL as SERVER_LAUNCH_MODEL, exactModelContractKey as exactServerModelContractKey,
   getEnabledPoolModelContract as getServerEnabledPoolModelContract,
-  validateLaunchModelRequirement as validateServerLaunchModelRequirement
+  validateLaunchModelRequirement as validateServerLaunchModelRequirement, LAUNCH_MODEL as BROWSER_LAUNCH_MODEL,
+  POOLDAY_MODEL_WORKLOADS, buildLaunchModelArtifactUrls, buildLaunchModelRequirements, exactModelContractKey,
+  getEnabledPoolModelContract as getBrowserEnabledPoolModelContract, getPoolModelContract, listPoolModels,
+  validateEnabledPoolModelContract, validateLaunchModelRequirement, validateModelRuntimeCapabilities
 } from '../../shared/pool/model-contract.js';
 import {
   BROWSER_RUNTIME_CONFIG as BROWSER_BROWSER_RUNTIME_CONFIG,
   DETERMINISTIC_GENERATION_CONFIG as BROWSER_GENERATION_CONFIG
 } from '../../shared/pool/config.js';
 import { validatePolicyRequest } from '../../shared/pool/policy-router.js';
-import {
-  LAUNCH_MODEL as BROWSER_LAUNCH_MODEL,
-  POOLDAY_MODEL_WORKLOADS,
-  buildLaunchModelArtifactUrls,
-  buildLaunchModelRequirements,
-  exactModelContractKey,
-  getEnabledPoolModelContract as getBrowserEnabledPoolModelContract,
-  getPoolModelContract,
-  listPoolModels,
-  validateEnabledPoolModelContract,
-  validateLaunchModelRequirement,
-  validateModelRuntimeCapabilities
-} from '../../shared/pool/model-contract.js';
 import { verifyReceipt as verifyBrowserReceipt } from '../../shared/pool/sdk.js';
 
 const PROTEIN_MODEL_ID = 'esm2-t12-35m-ur50d-f32-af32';

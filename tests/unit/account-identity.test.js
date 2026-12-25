@@ -280,7 +280,7 @@ describe.each(['memory', 'firestore'])('account identity (%s store)', (kind) => 
     });
 
     it('decides a revocation that commits during the acceptance transaction by commit order', async () => {
-      const { account, session, registration, quote, revoke } = await spendingFixture();
+      const { account, registration, quote, revoke } = await spendingFixture();
       // A second ledger process over the same database whose device read triggers the revocation.
       let revocation = null;
       const raced = createLedgerStore({
