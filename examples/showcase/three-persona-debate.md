@@ -26,7 +26,7 @@ Crucially, the agent then *used this tool on itself* to resolve internal operati
 
 ## The Metacognition Narrative
 
-This run demonstrates **Metacognition**—the ability to think about thinking.
+This run demonstrates **Metacognition**, the ability to think about thinking.
 
 The agent didn't just build the tool; it proved its utility by applying it to real problems it was facing in the session.
 

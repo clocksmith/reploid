@@ -10,35 +10,35 @@ A pass counts only with a tested build SHA, an evidence level, a defined scenari
 | Journey | Title | Procedures | Criteria checked | Latest verified pass (evidence · build · device · date · run) |
 | --- | --- | --- | --- | --- |
 | REQ-01 | Ask and continue without downloading model weights | PJ-01, PJ-02 | #6 #7 #8 #9 #10 #11 | unverified |
-| REQ-02 | Ask about a saved attachment | — | — | unverified |
+| REQ-02 | Ask about a saved attachment | none | none | unverified |
 | REQ-03 | Start with another supported model | PJ-02, PJ-05 | #1 #2 #5 #6 | unverified |
-| REQ-04 | Inspect and copy an answer | — | — | unverified |
+| REQ-04 | Inspect and copy an answer | none | none | unverified |
 | REQ-05 | Reopen and manage saved history | PJ-06 | #1 #2 | unverified |
 | REQ-06 | Stop one response | PJ-06 | #1 #2 | unverified |
 | REQ-07 | Reconnect or retry an interrupted answer | PJ-06 | #1 #2 #6 #9 #10 | unverified |
 | GIVE-01 | Offer compute | PJ-03 | #7 #10 | unverified |
-| GIVE-02 | Offer verified model files | — | — | unverified |
-| GIVE-03 | Ask while contributing | — | — | unverified |
-| GIVE-04 | Set contribution limits and see what contributing costs | — | — | unverified |
+| GIVE-02 | Offer verified model files | none | none | unverified |
+| GIVE-03 | Ask while contributing | none | none | unverified |
+| GIVE-04 | Set contribution limits and see what contributing costs | none | none | unverified |
 | GIVE-05 | Pause or withdraw contribution | PJ-03 | #5 | unverified |
 | GIVE-06 | See which computers are ready and what each offers | PJ-01, PJ-04 | #1 #2 #4 #5 #6 | unverified |
-| JOB-01 | Submit an independent job and inspect its results | — | — | unverified |
-| JOB-02 | Let an agent coordinate bounded subtasks | — | — | unverified |
-| JOB-03 | Approve a tool action | — | — | unverified |
-| JOB-05 | Cancel unfinished delegated work | — | — | unverified |
-| JOB-06 | Build and check a change with coding tools | — | — | unverified |
-| OPS-01 | Revoke a reusable grant | — | — | unverified |
-| OPS-02 | Evaluate a proposed improvement | — | — | unverified |
-| OPS-03 | Adopt or restore an accepted version | — | — | unverified |
-| OPS-04 | Earn credits by serving, spend them, and have an outsider verify the charge | — | — | unverified |
-| OPS-05 | Use Reploid inside my application | — | — | unverified |
-| OPS-06 | Connect an existing model client | — | — | unverified |
+| JOB-01 | Submit an independent job and inspect its results | none | none | unverified |
+| JOB-02 | Let an agent coordinate bounded subtasks | none | none | unverified |
+| JOB-03 | Approve a tool action | none | none | unverified |
+| JOB-05 | Cancel unfinished delegated work | none | none | unverified |
+| JOB-06 | Build and check a change with coding tools | none | none | unverified |
+| OPS-01 | Revoke a reusable grant | none | none | unverified |
+| OPS-02 | Evaluate a proposed improvement | none | none | unverified |
+| OPS-03 | Adopt or restore an accepted version | none | none | unverified |
+| OPS-04 | Earn credits by serving, spend them, and have an outsider verify the charge | none | none | unverified |
+| OPS-05 | Use Reploid inside my application | none | none | unverified |
+| OPS-06 | Connect an existing model client | none | none | unverified |
 | CHECK-01 | Control disclosure to contributors | PJ-02, PJ-06, PJ-07 | #1 #3 #5 | unverified |
-| NET-01 | Receive service while others are active | — | — | unverified |
-| NET-02 | Access a model my device cannot run | — | — | unverified |
+| NET-01 | Receive service while others are active | none | none | unverified |
+| NET-02 | Access a model my device cannot run | none | none | unverified |
 | NET-03 | Join a busy network | PJ-01 | #2 | unverified |
-| NET-04 | Help make a missing model available | — | — | unverified |
-| NET-05 | Wait for capacity without losing my request | — | — | unverified |
+| NET-04 | Help make a missing model available | none | none | unverified |
+| NET-05 | Wait for capacity without losing my request | none | none | unverified |
 
 ## By procedure
 
@@ -48,6 +48,6 @@ A pass counts only with a tested build SHA, an evidence level, a defined scenari
 | PJ-02 | Ask and get an answer | fail (desktop, unrecorded build) | 0/1 | 2 (<= 2) | 150.0s (<= 60.0s) | 0/3 |
 | PJ-03 | Contribute | fail (desktop, unrecorded build) | 0/1 | 13 (<= 6) | 140.0s (<= 60.0s) | 0/4 |
 | PJ-04 | Inspect the mesh | fail (desktop, unrecorded build) | 0/1 | 8 (<= 2) | 90.0s (<= 30.0s) | 0/3 |
-| PJ-05 | Download a model and use it here | blocked (desktop, unrecorded build) | 0/1 | — (<= 5) | — (<= 300.0s) | 0/2 |
-| PJ-06 | Keep working through an interruption | blocked (desktop, unrecorded build) | 0/1 | — (<= 4) | — (<= 60.0s) | 0/3 |
+| PJ-05 | Download a model and use it here | blocked (desktop, unrecorded build) | 0/1 | none (<= 5) | none (<= 300.0s) | 0/2 |
+| PJ-06 | Keep working through an interruption | blocked (desktop, unrecorded build) | 0/1 | none (<= 4) | none (<= 60.0s) | 0/3 |
 | PJ-07 | Keep this conversation on my device | unverified (desktop, unrecorded build) | 0/1 | 3 (<= 3) | 25.0s (<= 30.0s) | 0/2 |

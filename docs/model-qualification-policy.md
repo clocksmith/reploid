@@ -20,7 +20,7 @@
    - Train an adapter **only** for a separate failure mode where the model's post-recovery *decision* determines the outcome.
 4. **Rank models on Jupiter under identical budgets and replayable faults.**
    - Compare pinned builds of Qwen 4 and Inkling on Jupiter under identical token, step, and wall-clock budgets with deterministic replayable faults using [`scripts/fault-replay-eval.js`](../scripts/fault-replay-eval.js).
-   - Test whether each model chooses the **correct next action after recovery** and completes within budget — not merely whether state survives.
+   - Test whether each model chooses the **correct next action after recovery** and completes within budget, not merely whether state survives.
    - Rank strictly by:
      1. **Verified completions** (descending)
      2. **Median latency** (ascending)

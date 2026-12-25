@@ -45,11 +45,11 @@ describe('Reploid journey catalogue integrity (not runtime qualification)', () =
   });
 
   it('detects duplicate IDs, malformed headings, wrong prefixes and entries outside the catalogue sections', async () => {
-    expect(await validate(catalogue.replace('### REQ-02 —', '### GIVE-09 —')))
+    expect(await validate(catalogue.replace('### REQ-02:', '### GIVE-09:')))
       .toContain('GIVE-09: entries under "Requester" use the REQ prefix');
-    expect(await validate(catalogue.replace('### REQ-02 —', '### REQ-01 —'))).toContain('Duplicate journey ID: REQ-01');
-    expect(await validate(catalogue.replace('### REQ-01 —', '### CHAT-1 —')))
-      .toContain('Malformed journey heading: CHAT-1 — Ask and continue without downloading model weights');
+    expect(await validate(catalogue.replace('### REQ-02:', '### REQ-01:'))).toContain('Duplicate journey ID: REQ-01');
+    expect(await validate(catalogue.replace('### REQ-01:', '### CHAT-1:')))
+      .toContain('Malformed journey heading: CHAT-1: Ask and continue without downloading model weights');
     const moved = catalogue.replace(entryOf('OPS-06'), '').replace('## Scenarios', `${entryOf('OPS-06')}\n\n## Scenarios`);
     expect(await validate(moved)).toContain('OPS-06: entry is outside the catalogue sections (found under "Retired IDs")');
   });
@@ -62,7 +62,7 @@ describe('Reploid journey catalogue integrity (not runtime qualification)', () =
   });
 
   it('never loses an ID: removed IDs must be retired, and retired IDs map to current entries', async () => {
-    const previousIds = [...catalogue.matchAll(/^### ([A-Z]+-\d{2}) — /gm)].map(match => match[1]);
+    const previousIds = [...catalogue.matchAll(/^### ([A-Z]+-\d{2}): /gm)].map(match => match[1]);
     expect(await validate(catalogue, { previousIds: [...previousIds, 'CHAT-02'] })).toEqual([]);
     expect(await validate(catalogue, { previousIds: [...previousIds, 'CHAT-09'] }))
       .toContain('Journey ID removed without retiring it: CHAT-09');
@@ -70,7 +70,7 @@ describe('Reploid journey catalogue integrity (not runtime qualification)', () =
       .toContain('Retired ID CHAT-02 must map to a current entry, not CHAT-09');
     expect(await validate(catalogue.replace('| CHAT-02 | REQ-01 |', '| CHAT-02 | FIRST-02 |')))
       .toContain('Retired ID CHAT-02 must map to a current entry, not FIRST-02');
-    expect(await validate(catalogue.replace('### REQ-02 —', '### CHAT-02 —'))).toContain('Retired ID is still a heading: CHAT-02');
+    expect(await validate(catalogue.replace('### REQ-02:', '### CHAT-02:'))).toContain('Retired ID is still a heading: CHAT-02');
   });
 
   it('cites a retired ID only as "formerly", and rejects unknown references', async () => {

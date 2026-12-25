@@ -1,6 +1,6 @@
 # Answer regression harness
 
-**Automated regression evaluation — not independent acceptance.**
+**Automated regression evaluation, not independent acceptance.**
 
 This harness catches engineering regressions in Reploid's answers. It runs a fixed item set on one target, applies automated checks, and compares the run with a stored baseline run of the same target.
 

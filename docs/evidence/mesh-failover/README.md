@@ -5,7 +5,7 @@ Recorded 2026-12-07 across four physical tailnet machines with the public ledger
 ## Model and Topology
 
 - **Model**: `qwen-3-5-0-8b-q4k-ef16-af32-vf16` (`sha256:cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d`)
-- **Requester & Private Operator Ledger (`mars`)**: macOS arm64 host (`zero local weights` — holds only `manifest.json` + `pieces.json`, refuses local GPU via `loadGpu`). Runs TLS private fleet service (`https://100.119.212.38:<port>/v1/fleet`), coordinator statement signer (`coordinatorFor`), and private `PublicSwarmServer`.
+- **Requester & Private Operator Ledger (`mars`)**: macOS arm64 host (`zero local weights`: holds only `manifest.json` + `pieces.json`, refuses local GPU via `loadGpu`). Runs TLS private fleet service (`https://100.119.212.38:<port>/v1/fleet`), coordinator statement signer (`coordinatorFor`), and private `PublicSwarmServer`.
 - **Provider 1 (`suby`)**: Linux GPU contributor (`15.5 GiB` RAM class), initialized in `6,391.26 ms`.
 - **Provider 2 (`miles`)**: Windows 10 GPU fallback contributor, initialized in `7,300.17 ms`.
 - **3rd-Host Offline Verifier (`jupiter`)**: Independent Linux host (CPU Node only, not a participant in inference) verifying exported account statements (`server/fleet/credit-statement.js`) and signed coordinator trade records (`scripts/settlement/verify-records.js`).

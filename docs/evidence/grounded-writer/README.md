@@ -40,10 +40,10 @@ A requester and a provider on the same Jupiter GPU host used native WebRTC to tr
 
 | Turn | Requested model | First visible text | Complete answer | Adapter load |
 | --- | --- | ---: | ---: | ---: |
-| 1 | Inkling base | 1.60 s | 4.78 s | — |
+| 1 | Inkling base | 1.60 s | 4.78 s | none |
 | 2 | Grounded Writer | 1.62 s | 6.27 s | 81 ms |
 | 3 | Grounded Writer again | 1.86 s | 6.46 s | 346 ms |
-| 4 | Inkling base | 1.32 s | 4.43 s | — |
+| 4 | Inkling base | 1.32 s | 4.43 s | none |
 
 The provider unloaded Grounded Writer after each adapted answer and loaded it again on the repeat. The final base answer reproduced the first one byte for byte. This four-turn sequence establishes switching and restoration on one host. The four signed answer receipts bind the model identities and output digests. The timing observations come from the runner. [Original run record](jupiter-private-swaps.json) · [Repeat the measurement](mesh-measurement.md)
 

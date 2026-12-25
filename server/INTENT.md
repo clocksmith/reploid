@@ -13,7 +13,7 @@ substituter.
 
 Independently operated Node servers and browser tabs discover one another,
 settle non-cash service credits cleanly across normal runs and disconnects, and
-serve exact verified models—while keeping directories, relays, and settlement
+serve exact verified models, while keeping directories, relays, and settlement
 replaceable under portable keys and receipts.
 
 ## Invariants that must survive redesigns

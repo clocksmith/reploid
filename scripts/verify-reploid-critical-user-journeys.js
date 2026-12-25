@@ -69,7 +69,7 @@ function parseEntries(text, errors) {
   // Entry headings start with an ID-like prefix; other third-level headings are prose.
   const headings = [...text.matchAll(/^###\s+(.+)$/gm)].filter(heading => /^[A-Z]{2,}-/.test(heading[1]));
   for (const heading of headings) {
-    const parsed = heading[1].match(/^([A-Z]+-\d{2}) — (\S.*)$/);
+    const parsed = heading[1].match(/^([A-Z]+-\d{2}): (\S.*)$/);
     if (!parsed) {
       errors.push(`Malformed journey heading: ${heading[1]}`);
       continue;
@@ -277,7 +277,7 @@ export function previousCatalogueIds(root = PROJECT_ROOT, env = process.env) {
       ref = base === head ? 'HEAD~1' : base;
     }
     const previous = git('show', `${ref}:${CATALOGUE_PATH}`);
-    return [...previous.matchAll(/^### ([A-Z]+-\d{2}) — /gm)].map(match => match[1]);
+    return [...previous.matchAll(/^### ([A-Z]+-\d{2})\b/gm)].map(match => match[1]);
   } catch {
     return [];
   }

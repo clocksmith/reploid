@@ -59,7 +59,7 @@ The agent built a "committee" (DebateLoop) to resolve a difficult policy decisio
 ### 5. The Scientist: [Persona Tuner](persona-tuner-optimization.md) (L2 at most)
 
 _Discovering new knowledge._
-The agent built an evolutionary feedback loop to empirically optimize sub-agent prompts. It found that "skepticism" improved performance by 15%—a counter-intuitive discovery found through data, not intuition.
+The agent built an evolutionary feedback loop to empirically optimize sub-agent prompts. It found that "skepticism" improved performance by 15%, a counter-intuitive discovery found through data, not intuition.
 
 > **Insight:** Moving from "vibes" to Science. The agent automated the job of a prompt engineer.
 

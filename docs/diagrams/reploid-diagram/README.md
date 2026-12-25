@@ -2,7 +2,7 @@
 
 `diagram.json` is the canonical editable document. It contains nine views:
 
-1. **Ecosystem:** precisely A—B and B—C, with undirected mutual-benefit edges. No A—C relationship is asserted.
+1. **Ecosystem:** precisely A-B and B-C, with undirected mutual-benefit edges. No A-C relationship is asserted.
 2. **Interfaces:** the selected Reploid stack uses Doppler; Doe is an optional WebGPU integration. Opposite arrows explicitly carry results and diagnostics rather than implying reciprocal software imports.
 3. **Evolve:** Reploid's runtime loop moves from observed problem to proposal, protected comparison, authorized adoption or rejection, subsequent use, and retained outcomes with rollback.
 4. **Improve:** cross-project implementation improvement keeps Reploid, Doppler and Doe changes, releases and recipient adoption separately owned.
@@ -20,7 +20,7 @@ Poolday belongs inside Reploid's network responsibility. Search policy stays wit
 
 Open `index.html`. Its default document and SVG rendering code are embedded, so the SVG view does not require a server, network access or installed packages. Some browser security policies may prohibit opening local HTML files; the local server is an alternative.
 
-Drag a box to move it, drag the background to pan, and use the wheel or zoom controls. Click a box or edge for details. The A—B / B—C edge details link to their interface view and operation example. Edit or load JSON, then export JSON or SVG. Layout edits are in memory until exported; nothing edits Reploid, Doppler or Doe repositories.
+Drag a box to move it, drag the background to pan, and use the wheel or zoom controls. Click a box or edge for details. The A-B and B-C edge details link to their interface view and operation example. Edit or load JSON, then export JSON or SVG. Layout edits are in memory until exported; nothing edits Reploid, Doppler or Doe repositories.
 
 ## Three.js renderer
 

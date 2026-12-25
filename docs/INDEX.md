@@ -44,9 +44,9 @@ Zero and X setup guides are listed under [Zero / X](#zero--x).
 Keep [GOALS.md](../GOALS.md) and [INTENT.md](../INTENT.md) as durable direction.
 The public product documents are:
 
-1. [Product contract](product-specification.md) — the terms quotes and receipts bind: service records, Community Access, credits and settlement, answer quality, contribution and disclosure.
-2. [Architecture](open-mesh-architecture.md) — components, network participation, execution and recovery.
-3. [Four inference routes](product-specification.md#5-contribution-and-execution), [claim index](status/surface-claim-index.json), and [Poolday claims](poolday/claims-and-nonclaims.md) — distinguish route requirements from evidence for specific surfaces.
+1. [Product contract](product-specification.md): the terms quotes and receipts bind: service records, Community Access, credits and settlement, answer quality, contribution and disclosure.
+2. [Architecture](open-mesh-architecture.md): components, network participation, execution and recovery.
+3. [Four inference routes](product-specification.md#5-contribution-and-execution), [claim index](status/surface-claim-index.json), and [Poolday claims](poolday/claims-and-nonclaims.md): distinguish route requirements from evidence for specific surfaces.
 
 The business plan, roadmap, acceptance register, economics and planning history
 are maintained privately by the owner. The old network-intent path contains
@@ -214,9 +214,9 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - Fleet reports are listed under [Fleet and credits](#fleet-and-credits).
 
 ### Reviews and history
-- [2026-11-15 review dispositions](review-resolution-2026-11-15.md) — all 92 finding IDs, implementation evidence, corrections and retained contracts.
-- [Branch integration, September 2026](branch-integration-2026-09-26.md) — repository integration record.
-- [Historical scoped repair](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/scripts/repair_reploid.py) — commit-specific recovery source, retained in history rather than the current tool set.
+- [2026-11-15 review dispositions](review-resolution-2026-11-15.md): all 92 finding IDs, implementation evidence, corrections and retained contracts.
+- [Branch integration, September 2026](branch-integration-2026-09-26.md): repository integration record.
+- [Historical scoped repair](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/scripts/repair_reploid.py): commit-specific recovery source, retained in history rather than the current tool set.
 
 ---
 
@@ -235,10 +235,10 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 - [Development environment template](../examples/.env.example) and [configuration example](../examples/.reploidrc.json.example).
 - [Test configuration](../tests/vitest.config.js), [browser test configuration](../tests/playwright.config.js), and [browser type-check configuration](../tests/tsconfig.browser.json).
-- [Former Cloud Run image](../deploy/Dockerfile) — not used by any deploy since a656bb0af (2026-11-30); the hosted API is the `reploid-api` Worker (`npm run deploy:api-cloudflare`).
-- [Security audit policy](SECURITY_AUDIT.md) — cooperative self-audit scope and sanitized findings.
-- [Approved symbols](EMOJI.md) — presentation and documentation conventions.
-- [Primes example](../examples/primes.html) — standalone HTML example.
+- [Former Cloud Run image](../deploy/Dockerfile): not used by any deploy since a656bb0af (2026-11-30); the hosted API is the `reploid-api` Worker (`npm run deploy:api-cloudflare`).
+- [Security audit policy](SECURITY_AUDIT.md): cooperative self-audit scope and sanitized findings.
+- [Approved symbols](EMOJI.md): presentation and documentation conventions.
+- [Primes example](../examples/primes.html): standalone HTML example.
 
 ---
 

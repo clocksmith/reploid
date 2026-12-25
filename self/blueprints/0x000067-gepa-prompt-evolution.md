@@ -823,4 +823,4 @@ const GEPA_SAFETY_RULES = [
 
 ---
 
-**Remember:** GEPA's power comes from execution trace reflection — not generic "is this good?" but "this failed with error X on input Y, here's the trace, propose a fix." The Pareto selection ensures we don't lose candidates that excel in different dimensions.
+**Remember:** GEPA's power comes from execution trace reflection, not generic "is this good?" but "this failed with error X on input Y, here's the trace, propose a fix." The Pareto selection ensures we don't lose candidates that excel in different dimensions.

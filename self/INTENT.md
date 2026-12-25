@@ -13,7 +13,7 @@ or redefine the Poolday inference exchange.
 
 Zero stays a minimal, inspectable browser-resident agent substrate that boots
 from its own source; X extends Zero strictly by layering upgrade modules above
-`spark` without forking Zero's core modules—while keeping all research claims
+`spark` without forking Zero's core modules, while keeping all research claims
 separate from the public exchange's product commitments ([GOALS.md](../GOALS.md#separate-research-track-zero-and-x)).
 
 ## Invariants that must survive redesigns

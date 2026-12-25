@@ -410,7 +410,7 @@ in Git history, not as another work queue.
 
 #### Canonical representation fixtures
 
-**RDI-03 — Encoding and validation.**
+**RDI-03: Encoding and validation.**
 
 ```ts
 type UInt32 = number; // Integer: 0 .. 4_294_967_295
@@ -446,7 +446,7 @@ A record’s own digest field is excluded from its digest input. Transport reque
 
 #### Philox algorithm and known-answer fixtures
 
-**RDI-05 — Random words.** The new generator is **Philox4x32-10**, with the constants and round function below, matching Random123 v1.14.0. This is a sampling generator, not an authentication primitive. The specified algorithm and published vectors are reference requirements; conformance evidence is recorded separately in the task register (private roadmap). [GitHub](https://raw.githubusercontent.com/DEShawResearch/random123/v1.14.0/include/Random123/philox.h)
+**RDI-05: Random words.** The new generator is **Philox4x32-10**, with the constants and round function below, matching Random123 v1.14.0. This is a sampling generator, not an authentication primitive. The specified algorithm and published vectors are reference requirements; conformance evidence is recorded separately in the task register (private roadmap). [GitHub](https://raw.githubusercontent.com/DEShawResearch/random123/v1.14.0/include/Random123/philox.h)
 
 ```text
 M0 = 0xD2511F53
@@ -495,7 +495,7 @@ Implementations MUST also test counter packing, lane selection, seed endianness,
 
 #### Retained-row replay fixtures
 
-**RDI-11 — Replay-input retention.**
+**RDI-11: Replay-input retention.**
 
 `evaluateBlock()` MUST retain exact inputs until commit or discard settles:
 
@@ -512,7 +512,7 @@ Reconstruction installs the bound decision without repeating authoritative sampl
 
 #### Implementation map and migration rules
 
-**RDI-26 — Extend owners and migrate explicitly.**
+**RDI-26: Extend owners and migrate explicitly.**
 
 `Changed` below means the specification requires extending an existing owner. `Proposed addition` means a new narrowly scoped module, not another runtime or framework.
 
@@ -550,7 +550,7 @@ The generation declarations explicitly identify `generation-contract.json` as th
 
 #### Acceptance matrix and exhaustive test catalogue
 
-**RDI-28 — Separate gates and evidence.**
+**RDI-28: Separate gates and evidence.**
 
 Every test below is required acceptance work. This contract alone does not report any as passed; consult the scoped evidence in the task register (private roadmap).
 

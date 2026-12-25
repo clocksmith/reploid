@@ -29,7 +29,7 @@ It didn't rely on intuition; it used **empirical measurement**. It created a ben
 
 The agent acted as a gradient descent algorithm, iteratively climbing the hill of performance.
 
-1.  **The Benchmark:** It defined a "success" metric—completing a complex multi-step reasoning task (e.g., "Find a file without knowing its name").
+1.  **The Benchmark:** It defined a "success" metric: completing a complex multi-step reasoning task (e.g., "Find a file without knowing its name").
 2.  **The Mutations:** It experimented with prompt traits:
     *   *Mutation A:* "Be extremely concise."
     *   *Mutation B:* "Always verify your work."

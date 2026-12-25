@@ -186,7 +186,7 @@ describe('Reploid public-page CUJ single source of truth', () => {
       expect(out2.scoreboard).toContain('2/3: default-model, explicit-model-pick');
       // Each catalogue journey reports its latest eligible receipt; one with none is unverified.
       expect(out2.scoreboard).toContain('| REQ-01 | Ask and continue without downloading model weights | PJ-01, PJ-02 | #6 #7 #8 #9 #10 #11 | physical acceptance · 421713111 · physical-phone · 2026-12-01 · PJ-02 explicit-model-pick |');
-      expect(out2.scoreboard).toMatch(/\| REQ-02 \| Ask about a saved attachment \| — \| — \| unverified \|/);
+      expect(out2.scoreboard).toMatch(/\| REQ-02 \| Ask about a saved attachment \| none \| none \| unverified \|/);
       expect(out2.scoreboard).not.toMatch(/\| FIRST-0/);
       expect(out2.scoreboard).toMatch(/\| PJ-05 \| Download a model and use it here \| blocked \(desktop, 421713111\) \| 0\/1/);
     } finally {

@@ -30,22 +30,22 @@ journeys whose criteria define it, and it passes when every one of those passes.
 anything. They can see what their device contributes and change its settings from the same page.
 <!-- owner-text:end -->
 
-### FIRST-01 — First visit → join the mesh
+### FIRST-01: First visit → join the mesh
 
 - **Owner's journey:** 1.
 - **Covers:** REQ-01, GIVE-06, GIVE-05
 
-### FIRST-02 — Join → ask → get an answer
+### FIRST-02: Join → ask → get an answer
 
 - **Owner's journey:** 2.
 - **Covers:** REQ-01, REQ-03, CHECK-01
 
-### FIRST-03 — Use the mesh → contribute
+### FIRST-03: Use the mesh → contribute
 
 - **Owner's journey:** 3.
 - **Covers:** GIVE-01, GIVE-02, GIVE-05, REQ-03
 
-### FIRST-04 — Inspect the mesh
+### FIRST-04: Inspect the mesh
 
 - **Owner's journey:** 4.
 - **Covers:** GIVE-06
@@ -64,7 +64,7 @@ anything. They can see what their device contributes and change its settings fro
 
 ## Requester
 
-### REQ-01 — Ask and continue without downloading model weights
+### REQ-01: Ask and continue without downloading model weights
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -85,7 +85,7 @@ anything. They can see what their device contributes and change its settings fro
   15. After a reload only published output is shown; a lost attempt is retried as a new attempt.
 - **Evidence status:** not shown.
 
-### REQ-02 — Ask about a saved attachment
+### REQ-02: Ask about a saved attachment
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -95,7 +95,7 @@ anything. They can see what their device contributes and change its settings fro
   4. After a failure the attachment and draft are kept.
 - **Evidence status:** not shown.
 
-### REQ-03 — Start with another supported model
+### REQ-03: Start with another supported model
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -108,7 +108,7 @@ anything. They can see what their device contributes and change its settings fro
   7. Answer on keeps model, LoRA and computer overrides optional. For a chosen LoRA, an eligible provider reuses the active adapter or verifies and prepares the exact cached or fetchable pack. The answer names the executed adapter; if unavailable, keep the draft and explain why without substituting.
 - **Evidence status:** not shown.
 
-### REQ-04 — Inspect and copy an answer
+### REQ-04: Inspect and copy an answer
 
 - **Acceptance criteria:**
   1. Streaming and completed answers keep stable message nodes, readable prose and code, working source links, selection and scroll position, and a visible composer with keyboard focus.
@@ -117,7 +117,7 @@ anything. They can see what their device contributes and change its settings fro
   4. Copy and details stay available after the contributors leave, on both themes and at phone widths.
 - **Evidence status:** source integration.
 
-### REQ-05 — Reopen and manage saved history
+### REQ-05: Reopen and manage saved history
 
 - **Acceptance criteria:**
   1. After a reload, browser restart or upgrade, the same committed messages and drafts return.
@@ -130,7 +130,7 @@ anything. They can see what their device contributes and change its settings fro
   8. A failed storage write is reported and leaves the thread unchanged.
 - **Evidence status:** source integration.
 
-### REQ-06 — Stop one response
+### REQ-06: Stop one response
 
 - **Acceptance criteria:**
   1. After Stop no further output is published for that attempt.
@@ -139,7 +139,7 @@ anything. They can see what their device contributes and change its settings fro
   4. Unknown or failed cleanup stays visible and charged, with Retry stopping where supported.
 - **Evidence status:** source integration.
 
-### REQ-07 — Reconnect or retry an interrupted answer
+### REQ-07: Reconnect or retry an interrupted answer
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -157,7 +157,7 @@ anything. They can see what their device contributes and change its settings fro
 
 ## Contributor
 
-### GIVE-01 — Offer compute
+### GIVE-01: Offer compute
 
 - **Acceptance criteria:**
   1. An eligible browser can serve by default within its limits. A saved compute opt-out prevents it from advertising or starting compute after reload.
@@ -172,7 +172,7 @@ anything. They can see what their device contributes and change its settings fro
   10. This computer shows what it actually offers and the output tokens it used and served, including when it does both.
 - **Evidence status:** not shown.
 
-### GIVE-02 — Offer verified model files
+### GIVE-02: Offer verified model files
 
 - **Acceptance criteria:**
   1. Cached-only sharing serves only bytes already cached and verified, never fetches missing metadata or pieces, and leaves a piece without local verification material unavailable.
@@ -182,7 +182,7 @@ anything. They can see what their device contributes and change its settings fro
   5. A restart does not silently renew the allowance, and Stop aborts an in-flight transfer while keeping its charges.
 - **Evidence status:** source integration.
 
-### GIVE-03 — Ask while contributing
+### GIVE-03: Ask while contributing
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -191,7 +191,7 @@ anything. They can see what their device contributes and change its settings fro
   3. Withdrawing compute settles the affected work explicitly and does not cancel the personal conversation.
 - **Evidence status:** source integration.
 
-### GIVE-04 — Set contribution limits and see what contributing costs
+### GIVE-04: Set contribution limits and see what contributing costs
 
 - **Acceptance criteria:**
   1. Approved schedules, power, temperature and memory bounds, bandwidth rates and cumulative transfer allowances are enforced where the platform supports them; unsupported sensors and controls are declared, and a setting alone is not claimed as enforcement.
@@ -204,7 +204,7 @@ anything. They can see what their device contributes and change its settings fro
   8. A contributor can see the actual resource consumption of their contribution, including foreground impact where it can be measured.
 - **Evidence status:** not shown.
 
-### GIVE-05 — Pause or withdraw contribution
+### GIVE-05: Pause or withdraw contribution
 
 - **Acceptance criteria:**
   1. Stop contribution shows affected work settling and reports idle only after owned resources settle.
@@ -214,7 +214,7 @@ anything. They can see what their device contributes and change its settings fro
   5. Pause stops the device and another peer sees it stop; Pause all persists across a reload, and asking still works after it.
 - **Evidence status:** not shown.
 
-### GIVE-06 — See which computers are ready and what each offers
+### GIVE-06: See which computers are ready and what each offers
 
 - **Acceptance criteria:**
   1. The view opens from the same page, without leaving the experience.
@@ -227,7 +227,7 @@ anything. They can see what their device contributes and change its settings fro
 
 ## Operator: delegated work
 
-### JOB-01 — Submit an independent job and inspect its results
+### JOB-01: Submit an independent job and inspect its results
 
 - **Acceptance criteria:**
   1. Each unit has exactly one accepted result; retries need not imply exactly-once remote execution.
@@ -239,7 +239,7 @@ anything. They can see what their device contributes and change its settings fro
   7. A departed worker does not erase committed results, and accepted results can be used or exported.
 - **Evidence status:** source integration.
 
-### JOB-02 — Let an agent coordinate bounded subtasks
+### JOB-02: Let an agent coordinate bounded subtasks
 
 - **Acceptance criteria:**
   1. The agent acts only within the permitted operations, budgets and completion criteria; delegation never grants it extra authority.
@@ -247,7 +247,7 @@ anything. They can see what their device contributes and change its settings fro
   3. Cancel stops remaining subtasks while committed subresults and unresolved ownership are kept.
 - **Evidence status:** not shown.
 
-### JOB-03 — Approve a tool action
+### JOB-03: Approve a tool action
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -256,7 +256,7 @@ anything. They can see what their device contributes and change its settings fro
   3. If the tool may have run before its response was lost, the outcome is reported unknown and reconciled by operation identity before any retry; non-idempotent effects are never replayed blindly.
 - **Evidence status:** not shown.
 
-### JOB-05 — Cancel unfinished delegated work
+### JOB-05: Cancel unfinished delegated work
 
 - **Acceptance criteria:**
   1. Through the application's job controls, Cancel stops admission of new units.
@@ -265,7 +265,7 @@ anything. They can see what their device contributes and change its settings fro
   4. Unknown remote execution stays charged until observed settlement; unrelated conversations survive.
 - **Evidence status:** not shown.
 
-### JOB-06 — Build and check a change with coding tools
+### JOB-06: Build and check a change with coding tools
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -277,7 +277,7 @@ anything. They can see what their device contributes and change its settings fro
 
 ## Operator: trust, change and integration
 
-### OPS-01 — Revoke a reusable grant
+### OPS-01: Revoke a reusable grant
 
 - **Acceptance criteria:**
   1. The permission and its disclosure scope are visible and revocable in Settings.
@@ -285,7 +285,7 @@ anything. They can see what their device contributes and change its settings fro
   3. Outstanding execution ownership still settles; already disclosed bytes are not claimed to be recalled.
 - **Evidence status:** source integration.
 
-### OPS-02 — Evaluate a proposed improvement
+### OPS-02: Evaluate a proposed improvement
 
 - **Acceptance criteria:**
   1. Evaluation is independent of the proposer, against a declared baseline and held-out cases.
@@ -293,7 +293,7 @@ anything. They can see what their device contributes and change its settings fro
   3. No result activates a candidate; an interrupted evaluation is never relabeled as acceptance.
 - **Evidence status:** source integration.
 
-### OPS-03 — Adopt or restore an accepted version
+### OPS-03: Adopt or restore an accepted version
 
 - **Acceptance criteria:**
   1. Only a configuration that passed its applicable gates is promoted, with explicit deployment authorization.
@@ -302,7 +302,7 @@ anything. They can see what their device contributes and change its settings fro
   4. A failed rollout keeps the prior accepted configuration, with recovery evidence.
 - **Evidence status:** not shown.
 
-### OPS-04 — Earn credits by serving, spend them, and have an outsider verify the charge
+### OPS-04: Earn credits by serving, spend them, and have an outsider verify the charge
 
 - **Acceptance criteria:**
   1. The earner and the spender are two different people on their own machines with their own keys.
@@ -314,7 +314,7 @@ anything. They can see what their device contributes and change its settings fro
   7. For the split variant only, show the maximum charge and any adapter charge before Send. The signed records account for the total debit, each contributor’s share and any released hold. This does not replace the whole-model launch trade.
 - **Evidence status:** not shown.
 
-### OPS-05 — Use Reploid inside my application
+### OPS-05: Use Reploid inside my application
 
 - **Acceptance criteria:**
   1. An application composes the library through its public interfaces only, with its own host, storage and authorization ports.
@@ -323,7 +323,7 @@ anything. They can see what their device contributes and change its settings fro
   4. An installed package outside the repository passes the same checks.
 - **Evidence status:** source integration.
 
-### OPS-06 — Connect an existing model client
+### OPS-06: Connect an existing model client
 
 - **Shared checks:** CHECK-01
 - **Acceptance criteria:**
@@ -335,7 +335,7 @@ anything. They can see what their device contributes and change its settings fro
 
 ## Shared checks
 
-### CHECK-01 — Control disclosure to contributors
+### CHECK-01: Control disclosure to contributors
 
 - **Acceptance criteria:**
   1. Before Send, the page shows where the request goes and who can read it.
@@ -347,7 +347,7 @@ anything. They can see what their device contributes and change its settings fro
 
 ## Network acceptance scenarios
 
-### NET-01 — Receive service while others are active
+### NET-01: Receive service while others are active
 
 - **Acceptance criteria:**
   1. Two separate people with distinct, independently checkable tasks, histories and permissions send overlapping requests over shared physical contributors.
@@ -356,7 +356,7 @@ anything. They can see what their device contributes and change its settings fro
   4. Host failure domains, route and replica choices and per-person results are recorded, with no weights downloaded by either requester. Source runs and two tabs on one machine do not pass.
 - **Evidence status:** source integration.
 
-### NET-02 — Access a model my device cannot run
+### NET-02: Access a model my device cannot run
 
 - **Acceptance criteria:**
   1. Each participating executor fails to run the model alone for a measured memory reason at the same pinned model, context and precision, under fixed per-contributor budgets.
@@ -364,7 +364,7 @@ anything. They can see what their device contributes and change its settings fro
   3. Missing stages are reported, and replacement after lost state is a new authorized attempt.
 - **Evidence status:** not shown.
 
-### NET-03 — Join a busy network
+### NET-03: Join a busy network
 
 - **Acceptance criteria:**
   1. Opening the page joins the network without a Join step. The browser applies saved opt-outs before reconnecting or offering resources.
@@ -374,7 +374,7 @@ anything. They can see what their device contributes and change its settings fro
   5. When both are eligible, compare whole-model and split routes on the same [answer objective](poolday/participation-identity-routing.md#answer-priority-across-route-types). Answer priority is optional; lack of an eligible route still queues or refuses the request, and ranking cannot change who receives it without permission.
 - **Evidence status:** source integration.
 
-### NET-04 — Help make a missing model available
+### NET-04: Help make a missing model available
 
 - **Acceptance criteria:**
   1. Acquisition prioritizes pieces that complete a useful route, then GPU preparation; the model is shown usable only when a full route is executable.
@@ -383,7 +383,7 @@ anything. They can see what their device contributes and change its settings fro
   4. Cold complementary stages are assigned automatically, without manual placement.
 - **Evidence status:** not shown.
 
-### NET-05 — Wait for capacity without losing my request
+### NET-05: Wait for capacity without losing my request
 
 - **Acceptance criteria:**
   1. A request that finds its route full waits in a bounded first-in-first-out queue and shows Queued, instead of failing.

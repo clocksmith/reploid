@@ -201,8 +201,8 @@ until the operator explicitly rebinds each account:
 
 1. The account holder opens **Mesh › Account** in their browser without
    creating a new account yet and reads the public **Account key ID**
-   (`key:<24 hex chars>`). They send only that public key ID—never their
-   private key backup file—and confirm the eight-character fingerprint out of
+   (`key:<24 hex chars>`). They send only that public key ID, never their
+   private key backup file, and confirm the eight-character fingerprint out of
    band with the operator.
 2. On the ledger machine, the operator lists existing accounts and rebinds the
    chosen account ID to that public key ID (updating only `self_serve_accounts.subject`):

@@ -139,7 +139,7 @@ function median(values) {
 }
 
 function formatMs(ms) {
-  if (ms === null || ms === undefined) return '—';
+  if (ms === null || ms === undefined) return 'none';
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
 }
 
@@ -193,7 +193,7 @@ function renderCatalogueRows(journeysDoc, flat, catalogue) {
     const verified = latest
       ? `${latest.evidenceLevel} · ${latest.releaseSha.slice(0, 9)} · ${latest.device} · ${String(latest.recordedAt).slice(0, 10)} · ${latest.journeyId} ${latest.scenario}`
       : 'unverified';
-    rows.push(`| ${entry.id} | ${entry.title} | ${procedures.map(procedure => procedure.id).join(', ') || '—'} | ${criteria.length ? criteria.map(n => '#' + n).join(' ') : '—'} | ${verified} |`);
+    rows.push(`| ${entry.id} | ${entry.title} | ${procedures.map(procedure => procedure.id).join(', ') || 'none'} | ${criteria.length ? criteria.map(n => '#' + n).join(' ') : 'none'} | ${verified} |`);
   }
   return rows;
 }
@@ -234,7 +234,7 @@ export function renderScoreboard(journeysDoc, runs, catalogue = loadCatalogue())
     const latestLabel = latest
       ? `${latest.effectiveStatus} (${latest.device}, ${latestBuildLabel})`
       : 'untested';
-    const clicksLabel = medClicks === null ? `— (<= ${j.budgets.maxClicks})` : `${medClicks} (<= ${j.budgets.maxClicks})`;
+    const clicksLabel = medClicks === null ? `none (<= ${j.budgets.maxClicks})` : `${medClicks} (<= ${j.budgets.maxClicks})`;
     const elapsedLabel = `${formatMs(medElapsed)} (<= ${formatMs(j.budgets.maxElapsedMs)})`;
     const scenarioLabel = coveredScenarios.length
       ? `${coveredScenarios.length}/${totalScenarios}: ${coveredScenarios.join(', ')}`
