@@ -2,7 +2,8 @@
   "schema": "reploid.chat-files/v2",
   "retainedModelVerification": {
     "identities": [
-      "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17"
+      "sha256:ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17",
+      "sha256:df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe"
     ],
     "method": "wasm-workers"
   },

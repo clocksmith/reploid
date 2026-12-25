@@ -136,7 +136,7 @@ pinned piece. The manifest always comes from the delivery's pinned copy, never
 an origin. With a pin, the fill gives peers a 15 s grace to announce and then
 uses the origin for pieces no peer offers or that peers fail to deliver, so it
 also completes with no peer online. Partition acquisition uses the same pinned
-origin as its last source. The native delivery pins five models in `clocksmith/rdrr`.
+origin as its last source. The native delivery pins six models in `clocksmith/rdrr`.
 
 | CLI name | Repository directory | Immutable revision |
 | --- | --- | --- |
@@ -145,6 +145,7 @@ origin as its last source. The native delivery pins five models in `clocksmith/r
 | `2b` | `models/qwen-3-5-2b-q4k-ehaf16` | `3a05b346b1c86abf02c7620f2369a9a7b82cb62f` |
 | `27b` | `models/qwen-3-8-27b-text-q4k-ef16-af32` | `03345c4dde66115b9d3e26dca3362ef2fb39220e` |
 | `inkling` | `models/inkling-2-mini-text-bf16-af32` | `1e9632fe75256238030251b88ace6a4210ba9841` |
+| `qwen4` | `models/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple` | `7666230c25599ec4ebf2d0be3219399e98766c27` |
 
 `reploid serve 27b` fills missing pieces for the whole model. A
 `reploid split 27b --stage 0` or `--stage 1` contributor fetches its

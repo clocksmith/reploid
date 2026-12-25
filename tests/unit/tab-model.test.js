@@ -21,7 +21,7 @@ it('replaces only the runtime settings the catalog states for a tab', () => {
 
 it('keeps every large tab model inside one memory limit, below the download limit, and checked by its own hashes', () => {
   const large = LOCAL_DOPPLER_MODELS.filter(model => model.tab);
-  expect(large.map(model => model.name)).toEqual(['Inkling 2 Mini']);
+  expect(large.map(model => model.name)).toEqual(['Inkling 2 Mini', 'Qwen 4 35B A3B']);
   for (const model of large) {
     const { shared, loading } = modelForTab(model).loadOptions.runtimeConfig, limit = shared.bufferPool.budget.maxTotalBytes;
     expect(limit, model.id).toBeLessThanOrEqual(12 * 2 ** 30);

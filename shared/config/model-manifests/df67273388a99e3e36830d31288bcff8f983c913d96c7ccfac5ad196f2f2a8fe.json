@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+  "modelId": "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple",
   "modelType": "transformer",
   "quantization": "Q4_K_M",
   "quantizationInfo": {
@@ -10,24 +10,25 @@
     "expertsFormat": "qwen3_5",
     "compute": "f32",
     "layout": "row",
-    "variantTag": "q4k-ehf16-af32"
+    "variantTag": "q4k-ehf16-af32-q40ple",
+    "perLayerEmbeddings": "q4_0"
   },
   "artifactIdentity": {
     "artifactCompleteness": "complete",
     "conversionConfigDigest": "sha256:f5bb8793b330a270eb731b06d41c7f8a207b0f56358c3bbf89934ecf94003866",
     "conversionConfigPath": "src/config/conversion/qwen3/qwen-4-35b-a3b-text-q4k-ehf16-af32.json",
-    "manifestVariantId": "qwen-4-35b-a3b-text-q4k-ehf16-af32-mv-3b40946c9f9a",
+    "manifestVariantId": "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple-mv-4815adedbb26",
     "materializationProfile": "auto",
     "modalitySet": [
       "text"
     ],
-    "shardSetHash": "sha256:f4812be8f48ffe27d747d6c4c541cdd10636e0e57d68953733459c02d9f29f93",
+    "shardSetHash": "sha256:75abcdbe75c4e8c94f6f7f708610a691911b4e3b4c7c5225806fe371717a6ad8",
     "sourceCheckpointId": "Qwen/Qwen4-35B-A3B",
     "sourceFormat": "safetensors",
     "sourceRepo": "Qwen/Qwen4-35B-A3B",
     "sourceRevision": "e45bb9529f2e6c3f4c2c91984926a3e1619f296d",
-    "weightCapsuleHash": "sha256:ba4292a306f3d08663221ff6036af1a43f1ab1ec8cbd4f4af41fff52003a7dad",
-    "weightCapsuleId": "qwen-4-35b-a3b-text-q4k-ehf16-af32-wp-ba4292a306f3"
+    "weightCapsuleHash": "sha256:c3af55c59b9a17803b44d4c4a11a9bcebcfaaa264a9024e4a99eb4b1fca25c8c",
+    "weightCapsuleId": "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple-wp-c3af55c59b9a"
   },
   "architecture": {
     "numLayers": 40,
@@ -279,7 +280,7 @@
       "convDilation": 3,
       "convStateLength": 9,
       "normEps": 0.000001,
-      "tableDtype": "bf16",
+      "tableDtype": "q4_0",
       "layers": [
         {
           "sourceLayerId": 2,
@@ -430,7 +431,8 @@
         "reads": {
           "maxConcurrent": 16
         }
-      }
+      },
+      "usePreparedDecodeWorkspace": true
     },
     "execution": {
       "inlineKernelPath": true,
@@ -514,12 +516,8 @@
         },
         "lm_head_gemv": {
           "kernel": "matmul_gemv_subgroup.wgsl",
-          "entry": "main_multicol",
-          "digest": "sha256:e41f94574d5ac54dd2710036da5d5acc643a483b79b2d74b86825efdaaa7438f",
-          "constants": {
-            "MULTICOL_COLS_PER_WG": 64,
-            "MULTICOL_THREADS_PER_COL": 4
-          }
+          "entry": "main_vec4",
+          "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
         },
         "lm_head_q4": {
           "kernel": "fused_matmul_q4.wgsl",
@@ -632,6 +630,16 @@
           "kernel": "ple_conv.wgsl",
           "entry": "main",
           "digest": "sha256:fc7090a4943a2385afd41d3d142a39807047d3d56b22a218ca80d0a460150940"
+        },
+        "source_control_f32_decode": {
+          "kernel": "matmul_gemv_f32_subgroup.wgsl",
+          "entry": "main",
+          "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f"
+        },
+        "f16_decode_vec4": {
+          "kernel": "matmul_gemv_subgroup.wgsl",
+          "entry": "main_vec4",
+          "digest": "sha256:2ea9aea659367210fbf61d922c0d4ee17cdac68ffb506b3bc5516e498071e011"
         }
       },
       "preLayer": [
@@ -711,52 +719,52 @@
         ],
         [
           "moe_router",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.mlp.gate"
         ],
         [
           "moe_shared_router",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.mlp.shared_expert_gate"
         ],
         [
           "linear_a_proj",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.linear_attn.in_proj_a"
         ],
         [
           "linear_b_proj",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.linear_attn.in_proj_b"
         ],
         [
           "attn_hc_down",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.attn_hyper_connection.input_mix_weight_down"
         ],
         [
           "attn_hc_up",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.attn_hyper_connection.input_mix_weight_up"
         ],
         [
           "attn_hc_inject",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.attn_hyper_connection.block_inject_weight"
         ],
         [
           "mlp_hc_down",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.mlp_hyper_connection.input_mix_weight_down"
         ],
         [
           "mlp_hc_up",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.mlp_hyper_connection.input_mix_weight_up"
         ],
         [
           "mlp_hc_inject",
-          "source_control_f32",
+          "source_control_f32_decode",
           "layer.{L}.mlp_hyper_connection.block_inject_weight"
         ],
         {
@@ -775,7 +783,7 @@
           "steps": [
             [
               "qsa_index_qk",
-              "source_control_f32",
+              "source_control_f32_decode",
               "layer.{L}.self_attn.indexer.index_qk_proj"
             ]
           ]
@@ -787,16 +795,31 @@
           "steps": [
             [
               "ple_key_proj",
-              "source_control_f32",
+              "source_control_f32_decode",
               "layer.{L}.ple.key_proj"
             ],
             [
               "ple_value_proj",
-              "source_control_f32",
+              "source_control_f32_decode",
               "layer.{L}.ple.value_proj"
             ]
           ]
-        }
+        },
+        [
+          "linear_qkv_proj",
+          "f16_decode_vec4",
+          "layer.{L}.linear_attn.in_proj_qkv"
+        ],
+        [
+          "linear_z_proj",
+          "f16_decode_vec4",
+          "layer.{L}.linear_attn.in_proj_z"
+        ],
+        [
+          "linear_out_proj",
+          "f16_decode_vec4",
+          "layer.{L}.linear_attn.out_proj"
+        ]
       ],
       "prefill": [
         [
@@ -968,7 +991,7 @@
         ],
         [
           "lm_head",
-          "tiled",
+          "lm_head_gemv",
           "lm_head"
         ],
         [
@@ -3434,79 +3457,898 @@
     {
       "index": 346,
       "filename": "shard_00346.bin",
-      "size": 3840087952,
-      "hash": "8c92922add67a7155277f19a690a2c55714d8076cacfee9d773be4a81c1d8980",
+      "size": 90002016,
+      "hash": "792c4c5e5925c1f3273fa6653e0cf735bf7f06e2650be1c67daa955fee62f610",
       "offset": 23197313280
     },
     {
       "index": 347,
       "filename": "shard_00347.bin",
-      "size": 3840087968,
-      "hash": "d2a8ff40a2b7c3b35748dea244a2ccd6e39a8cb7a9fffa27d5bf7e1afd40fefb",
-      "offset": 27037401232
+      "size": 90002016,
+      "hash": "643e0dae83ba344398ec70aa72b66e2c28bf0a119ca41d72c6c86ae422668066",
+      "offset": 23287315296
     },
     {
       "index": 348,
       "filename": "shard_00348.bin",
-      "size": 3840087968,
-      "hash": "cfd22a6460b68b546f030d45ec2b3aadb8533ec7bf892ec7465f5fb17eaebe71",
-      "offset": 30877489200
+      "size": 90002016,
+      "hash": "a3b9dddb39534b3da06659afa96be67d4c6031416db6a9f9d635a90837999942",
+      "offset": 23377317312
     },
     {
       "index": 349,
       "filename": "shard_00349.bin",
-      "size": 3840087968,
-      "hash": "04315039a4bf4e8db8015ea58252997982064e70ff1c05de0f8b012d99e3b1be",
-      "offset": 34717577168
+      "size": 90002016,
+      "hash": "b5802e201d8398d89f7fdd39c915d2862af893bf3ba5494068b55ce9060c3711",
+      "offset": 23467319328
     },
     {
       "index": 350,
       "filename": "shard_00350.bin",
-      "size": 3840087968,
-      "hash": "41d12065433d708ff932f6afab0023fdf7a11cb739ed48cafd683614f583a044",
-      "offset": 38557665136
+      "size": 90002016,
+      "hash": "6974910fbacfa264eec338c1d74ea991da9188f2f5e84a4e033f81c071c8d283",
+      "offset": 23557321344
     },
     {
       "index": 351,
       "filename": "shard_00351.bin",
-      "size": 3840087968,
-      "hash": "d1ed925b6c04a25805199b398ddc6b36c13a65fe533a1d5760b98c3e6918fdce",
-      "offset": 42397753104
+      "size": 90002016,
+      "hash": "24660b8f566b846e2ef80dc73d5ee00a3c2bfc1d87ac2f0dacb79eb55128e3c8",
+      "offset": 23647323360
     },
     {
       "index": 352,
       "filename": "shard_00352.bin",
-      "size": 3840087968,
-      "hash": "0bd48269eebf069e28e7ae44f1b63313e10a69c2bcfa1319d2240d3a2d892751",
-      "offset": 46237841072
+      "size": 90002016,
+      "hash": "6d9c44d4b46bc841a2e65da52286b5635d0ce1717829fe906c7733176acd53b4",
+      "offset": 23737325376
     },
     {
       "index": 353,
       "filename": "shard_00353.bin",
-      "size": 3840087968,
-      "hash": "c1db7c60efe11de5d13915f2fb76cbaff5377fc10ec1888aaf800c36cb893779",
-      "offset": 50077929040
+      "size": 90002016,
+      "hash": "76c5da43a4297c3fd23eb27d8681c36b419fd3f6cb5df4df38ecccdb6dc3d041",
+      "offset": 23827327392
     },
     {
       "index": 354,
       "filename": "shard_00354.bin",
-      "size": 3840087976,
-      "hash": "e46d2f21ee3bacce976e531a09bc08b37609e9ed4c4929cf9b973592b9efe640",
-      "offset": 53918017008
+      "size": 90002016,
+      "hash": "6c370a7b180c054e293ac7229d064460755ff9491711627640e6ac0c00375cd5",
+      "offset": 23917329408
     },
     {
       "index": 355,
       "filename": "shard_00355.bin",
-      "size": 3840087976,
-      "hash": "5351b09ce9de1f430a3c50b90a1b6b6c17eef3b3299d8468ffc378b0908a5017",
-      "offset": 57758104984
+      "size": 90002016,
+      "hash": "fe27282924ca72f464876f61c82e4d33babe25e012e91dfd307dd0cd1f42214d",
+      "offset": 24007331424
     },
     {
       "index": 356,
       "filename": "shard_00356.bin",
-      "size": 3657863056,
-      "hash": "fffcdb3f48d07ba205a2c268e33de09fdbe8e6f84134a84f61c2f24bba984e81",
-      "offset": 61598192960
+      "size": 90002016,
+      "hash": "92aa19c9d4b78695a4f63b80d5f978542ddf47e1cb2e9026548e1bb36f92b866",
+      "offset": 24097333440
+    },
+    {
+      "index": 357,
+      "filename": "shard_00357.bin",
+      "size": 90002016,
+      "hash": "96810bbf0bdb8da5757c9f639177b6cb38a9bb8239ca30f43c7c2cc24da24794",
+      "offset": 24187335456
+    },
+    {
+      "index": 358,
+      "filename": "shard_00358.bin",
+      "size": 90002016,
+      "hash": "31c45d62a296721abb5a653b167805d59c916eb0dc69cfe3954da1b52151ea95",
+      "offset": 24277337472
+    },
+    {
+      "index": 359,
+      "filename": "shard_00359.bin",
+      "size": 90002016,
+      "hash": "11ebd751865a1a68a51645c3491248de0b4abf366f02db3d6d7ccbbec8351e2f",
+      "offset": 24367339488
+    },
+    {
+      "index": 360,
+      "filename": "shard_00360.bin",
+      "size": 90002016,
+      "hash": "7cb0e5599c599c38076a2b7575a91da3c6c667c25e333a4f5845ccba017b61ee",
+      "offset": 24457341504
+    },
+    {
+      "index": 361,
+      "filename": "shard_00361.bin",
+      "size": 90002016,
+      "hash": "6c4f40a0fcc605d43f31ccf56841b53649fd2cb707b02ea08cf8e6e8471b6893",
+      "offset": 24547343520
+    },
+    {
+      "index": 362,
+      "filename": "shard_00362.bin",
+      "size": 90002016,
+      "hash": "501effefe32a76dbab1c6d6510b4db17578c74a79cd3e1a3b48e421de24e6717",
+      "offset": 24637345536
+    },
+    {
+      "index": 363,
+      "filename": "shard_00363.bin",
+      "size": 90002016,
+      "hash": "3085e924fba39846dd04fb4f328fbe3249fe89ddfe8f708b91a2ccf137e1f977",
+      "offset": 24727347552
+    },
+    {
+      "index": 364,
+      "filename": "shard_00364.bin",
+      "size": 90002016,
+      "hash": "ff981f3239ad38ffb439fcb3ba037a59c8e6aa0c1431e257f7173d0462461027",
+      "offset": 24817349568
+    },
+    {
+      "index": 365,
+      "filename": "shard_00365.bin",
+      "size": 90002016,
+      "hash": "028b57cf0b0d4df468a5c4bf8582296c8bb3335536281b24fb514dc7176e4ffb",
+      "offset": 24907351584
+    },
+    {
+      "index": 366,
+      "filename": "shard_00366.bin",
+      "size": 90002016,
+      "hash": "044702234e30461a059b2932fbe8e239cd6c950104b7ffc73b9fa4868512a65d",
+      "offset": 24997353600
+    },
+    {
+      "index": 367,
+      "filename": "shard_00367.bin",
+      "size": 90002016,
+      "hash": "a7548bec36d084e829125ff2f5797e4f1261e8e15ff061d845c65f5633a24b46",
+      "offset": 25087355616
+    },
+    {
+      "index": 368,
+      "filename": "shard_00368.bin",
+      "size": 90002016,
+      "hash": "9f0c2d52dfcf739b21351d6f44875c5bbcf3a9838ea93ec27ccf97a3fa7fbcaf",
+      "offset": 25177357632
+    },
+    {
+      "index": 369,
+      "filename": "shard_00369.bin",
+      "size": 90002016,
+      "hash": "730c75ebdb80882cb4f56690bf7ff79b3f5a73f8e20c642883ce2375d1e285e2",
+      "offset": 25267359648
+    },
+    {
+      "index": 370,
+      "filename": "shard_00370.bin",
+      "size": 90002016,
+      "hash": "fe10bbcdef61a6c7984ea61b36eacb87cf6a932bb1c7b820f960c8139924e497",
+      "offset": 25357361664
+    },
+    {
+      "index": 371,
+      "filename": "shard_00371.bin",
+      "size": 90002016,
+      "hash": "83c3343785d58ac762b0115899d340f708625c6db3ada08b4cb29860716f4717",
+      "offset": 25447363680
+    },
+    {
+      "index": 372,
+      "filename": "shard_00372.bin",
+      "size": 90002016,
+      "hash": "4371afc2763b589e59368c27e784773388e89f9ff0694ec079308a018e653d0f",
+      "offset": 25537365696
+    },
+    {
+      "index": 373,
+      "filename": "shard_00373.bin",
+      "size": 90002016,
+      "hash": "12fe35305583bbfa5aaf1c4d3d58207e6ff662519c388654c95e09ec7a847012",
+      "offset": 25627367712
+    },
+    {
+      "index": 374,
+      "filename": "shard_00374.bin",
+      "size": 90002016,
+      "hash": "eca293dca9336796d468de4bfeb431cddb213c36a980a64493c7e7817d621343",
+      "offset": 25717369728
+    },
+    {
+      "index": 375,
+      "filename": "shard_00375.bin",
+      "size": 90002016,
+      "hash": "637226623f98fff628cb1f4439d96e25dfce0d808ee0942357ff3d75fa1bcab7",
+      "offset": 25807371744
+    },
+    {
+      "index": 376,
+      "filename": "shard_00376.bin",
+      "size": 90002016,
+      "hash": "07cadbcd39008c9da32ffa45c798a89b3a3d2df85105ab726a5568d150e83a1f",
+      "offset": 25897373760
+    },
+    {
+      "index": 377,
+      "filename": "shard_00377.bin",
+      "size": 90002016,
+      "hash": "8af724e5ce378ddebcdac19fd82df7d1151d0ade2910f7ec84fbb07d5beb82f4",
+      "offset": 25987375776
+    },
+    {
+      "index": 378,
+      "filename": "shard_00378.bin",
+      "size": 90002016,
+      "hash": "92563cd01c4891c6c57708a7bf89b8301f9d865c91d6300880e6d67f96d9bba7",
+      "offset": 26077377792
+    },
+    {
+      "index": 379,
+      "filename": "shard_00379.bin",
+      "size": 90002016,
+      "hash": "6f43020ac5407c45c6feec202bbd6466add1c9781c5bf089b84286df579c8e9c",
+      "offset": 26167379808
+    },
+    {
+      "index": 380,
+      "filename": "shard_00380.bin",
+      "size": 90002016,
+      "hash": "69997a161210439a684de39f881d34375aaf6b11203d2b56448e1bde3da256ed",
+      "offset": 26257381824
+    },
+    {
+      "index": 381,
+      "filename": "shard_00381.bin",
+      "size": 90002016,
+      "hash": "6de1eeccf0711f3b620a5b3b19684456e91c02d48b062bd0aa4ddf584dcf9bdf",
+      "offset": 26347383840
+    },
+    {
+      "index": 382,
+      "filename": "shard_00382.bin",
+      "size": 90002016,
+      "hash": "a7143cadd269211912a5ab3dec2134af91354c5b14c1494eddc66c0e99e58dcb",
+      "offset": 26437385856
+    },
+    {
+      "index": 383,
+      "filename": "shard_00383.bin",
+      "size": 90002016,
+      "hash": "f7439cc37f6538f51e1c23c5c3352a7838eab4a33c148f9d9f022f2724b54f24",
+      "offset": 26527387872
+    },
+    {
+      "index": 384,
+      "filename": "shard_00384.bin",
+      "size": 90002016,
+      "hash": "30742760de60ea1fcafba61066b09c6f7c18cb7053e134b30e3c565c746630e8",
+      "offset": 26617389888
+    },
+    {
+      "index": 385,
+      "filename": "shard_00385.bin",
+      "size": 90002016,
+      "hash": "36df183b26bb95aacb5b70d11c10dc7267afe6d838080233e1c9d6ac36ca4938",
+      "offset": 26707391904
+    },
+    {
+      "index": 386,
+      "filename": "shard_00386.bin",
+      "size": 90002016,
+      "hash": "5dbb5ec72de4dc9110ed17ab451f3b0b0b2c5d22075fe89d96bbb15ee39bf332",
+      "offset": 26797393920
+    },
+    {
+      "index": 387,
+      "filename": "shard_00387.bin",
+      "size": 90002016,
+      "hash": "7b19b59406433beed2debce2b3822d95d94e61d15d2687fdb42884b2963a055e",
+      "offset": 26887395936
+    },
+    {
+      "index": 388,
+      "filename": "shard_00388.bin",
+      "size": 90002016,
+      "hash": "ceda7a6f62ed6b79a989330cf9d4ee97de0598ec3ab55f09f825d8f0c2ccb938",
+      "offset": 26977397952
+    },
+    {
+      "index": 389,
+      "filename": "shard_00389.bin",
+      "size": 90002016,
+      "hash": "b4ff118a0bbeca5081e7b4efe4da9720fbf8065c630cf5ad38582d234cfeec34",
+      "offset": 27067399968
+    },
+    {
+      "index": 390,
+      "filename": "shard_00390.bin",
+      "size": 90002016,
+      "hash": "aea2ec332b9ec5b97b10add4d1b0c36897d3becdbcd4805b60eef16ea1327d2d",
+      "offset": 27157401984
+    },
+    {
+      "index": 391,
+      "filename": "shard_00391.bin",
+      "size": 90002016,
+      "hash": "0d8af2c278b4d971fee9906377e836680ca9db4afd501487a5d52c21c858ecce",
+      "offset": 27247404000
+    },
+    {
+      "index": 392,
+      "filename": "shard_00392.bin",
+      "size": 90002016,
+      "hash": "6696a5f0eed57fe7d5c940507e5464f7411996cd789f462f00970292cd7c8e68",
+      "offset": 27337406016
+    },
+    {
+      "index": 393,
+      "filename": "shard_00393.bin",
+      "size": 90002016,
+      "hash": "976e94a72db17193e09d3544d3eacfd745d0855af98616b873eb196fc93d17ba",
+      "offset": 27427408032
+    },
+    {
+      "index": 394,
+      "filename": "shard_00394.bin",
+      "size": 90002016,
+      "hash": "92fb5ae8c9b4bf4cc649acb8bf10292d8c88f775a4bc5ea2804b7fa5865ade98",
+      "offset": 27517410048
+    },
+    {
+      "index": 395,
+      "filename": "shard_00395.bin",
+      "size": 90002016,
+      "hash": "504ef32e7f9d93f16dcb2ad9c5372a99e7b16a04bde9f7d09f3c9c7f42cc3dca",
+      "offset": 27607412064
+    },
+    {
+      "index": 396,
+      "filename": "shard_00396.bin",
+      "size": 90002016,
+      "hash": "2f0c677a13bfea68a7ccbaf1047a1743c9957b01b1075002174b038aa9f4178f",
+      "offset": 27697414080
+    },
+    {
+      "index": 397,
+      "filename": "shard_00397.bin",
+      "size": 90002016,
+      "hash": "0ad99355b645f49ff6597a4f22a189f400fccc019e419196b5b2d23b8cab9752",
+      "offset": 27787416096
+    },
+    {
+      "index": 398,
+      "filename": "shard_00398.bin",
+      "size": 90002016,
+      "hash": "f992b34aec6ed9c8b04cc4cc93c0f845a693091724f9bf10bd671ed1d9a92420",
+      "offset": 27877418112
+    },
+    {
+      "index": 399,
+      "filename": "shard_00399.bin",
+      "size": 90002016,
+      "hash": "4c3bed34bf312b7bce8848559fcd820d4a9dc23c9ec0742a60d6430c1ad97c9a",
+      "offset": 27967420128
+    },
+    {
+      "index": 400,
+      "filename": "shard_00400.bin",
+      "size": 90002016,
+      "hash": "418233555e4cc1bd49b4df25fa6ace300e07a1b83945a13eb34d711c2b22d916",
+      "offset": 28057422144
+    },
+    {
+      "index": 401,
+      "filename": "shard_00401.bin",
+      "size": 90002016,
+      "hash": "ffafe9dba685c6095dd2b3bcac5a208f4a3aa6e879a98780ddd41ddcc8409977",
+      "offset": 28147424160
+    },
+    {
+      "index": 402,
+      "filename": "shard_00402.bin",
+      "size": 90002016,
+      "hash": "49a10e36c60ced0f1ed915757469cfe0c1255a070f68da789bc4918ded5ef18d",
+      "offset": 28237426176
+    },
+    {
+      "index": 403,
+      "filename": "shard_00403.bin",
+      "size": 90002016,
+      "hash": "e2793df56eaf11d2cca42cfe0f0e387fca64ad5777dc1f63e67a3da7cd85b2a5",
+      "offset": 28327428192
+    },
+    {
+      "index": 404,
+      "filename": "shard_00404.bin",
+      "size": 90002016,
+      "hash": "5f0201301c63ce0f75893fa270ee1e6a4fa7e1ced2662ceafad3a1946b745cc7",
+      "offset": 28417430208
+    },
+    {
+      "index": 405,
+      "filename": "shard_00405.bin",
+      "size": 90002016,
+      "hash": "51b410acdfe9118c6eef719b0f8dae885d31d100b0db636510378d99a09682f3",
+      "offset": 28507432224
+    },
+    {
+      "index": 406,
+      "filename": "shard_00406.bin",
+      "size": 90002016,
+      "hash": "fe5b5a645f0d601a19228f957f8db447ebb3f746bff057df4a51817987436023",
+      "offset": 28597434240
+    },
+    {
+      "index": 407,
+      "filename": "shard_00407.bin",
+      "size": 90002016,
+      "hash": "6fc70e38f109028469a361fbdc708dec96b30140bec9332cdc63160946ce92d5",
+      "offset": 28687436256
+    },
+    {
+      "index": 408,
+      "filename": "shard_00408.bin",
+      "size": 90002016,
+      "hash": "f52e7a2f964b71d2f588496ee98dad8a7f808edcb2020c7a598a682f0fe7d50b",
+      "offset": 28777438272
+    },
+    {
+      "index": 409,
+      "filename": "shard_00409.bin",
+      "size": 90002016,
+      "hash": "847658d855b0b6d1c7cb91f869d6ba984116f324951e919f43989d6ce11c3afe",
+      "offset": 28867440288
+    },
+    {
+      "index": 410,
+      "filename": "shard_00410.bin",
+      "size": 90002016,
+      "hash": "40de1188a9594a9d34b64fe5517abbcfcb100ad3958134cfad4fa3e92ceda2b2",
+      "offset": 28957442304
+    },
+    {
+      "index": 411,
+      "filename": "shard_00411.bin",
+      "size": 90002016,
+      "hash": "334ae58de285988df014b76c2d39729bd5949319bb0034546127f5d17ca1fa8e",
+      "offset": 29047444320
+    },
+    {
+      "index": 412,
+      "filename": "shard_00412.bin",
+      "size": 90002016,
+      "hash": "4120b810054b45ce6dd436298575227c5f9e334c10c53d937dea654a32b9148f",
+      "offset": 29137446336
+    },
+    {
+      "index": 413,
+      "filename": "shard_00413.bin",
+      "size": 90002016,
+      "hash": "514c0b054b61b63f8e7aa4b467e076e82837c15cc9f48e17d8d2ccee57ef465d",
+      "offset": 29227448352
+    },
+    {
+      "index": 414,
+      "filename": "shard_00414.bin",
+      "size": 90002016,
+      "hash": "a9d7dd62b8f2ae85bb99f82b04c16d392559e9be462f5be5453689caf5e69ef7",
+      "offset": 29317450368
+    },
+    {
+      "index": 415,
+      "filename": "shard_00415.bin",
+      "size": 90002016,
+      "hash": "d580eeab7369640216e7d18e3f084f63550320ed37139a37e0f9fbf6c306711a",
+      "offset": 29407452384
+    },
+    {
+      "index": 416,
+      "filename": "shard_00416.bin",
+      "size": 90002016,
+      "hash": "0d9a0ae3b5150804fdd58d8ccd9a1ce74223a1f392ce5310c2183c7ce07a325a",
+      "offset": 29497454400
+    },
+    {
+      "index": 417,
+      "filename": "shard_00417.bin",
+      "size": 90002016,
+      "hash": "07a74ff3cc458e4059115883135e8da75dbd275c7237626329b97a12d97256fa",
+      "offset": 29587456416
+    },
+    {
+      "index": 418,
+      "filename": "shard_00418.bin",
+      "size": 90002016,
+      "hash": "3568d4e758923da5e7e61e9c5a23c4a4653e76d075a704fecab9757308a6344e",
+      "offset": 29677458432
+    },
+    {
+      "index": 419,
+      "filename": "shard_00419.bin",
+      "size": 90002016,
+      "hash": "4e29925d89126a7822ed40e44e49b2f321bcfc415b0f45327571e968e0f49cd4",
+      "offset": 29767460448
+    },
+    {
+      "index": 420,
+      "filename": "shard_00420.bin",
+      "size": 90002016,
+      "hash": "1fbb94b51f9de3eafa4743975ceb6a56519a192985fa92738f16542bd89bb598",
+      "offset": 29857462464
+    },
+    {
+      "index": 421,
+      "filename": "shard_00421.bin",
+      "size": 90002016,
+      "hash": "384e492693f53549da1cd760c87b259d0ded0228a982e65338e93df7e0ad36ba",
+      "offset": 29947464480
+    },
+    {
+      "index": 422,
+      "filename": "shard_00422.bin",
+      "size": 90002016,
+      "hash": "cc5008c6fc5b31784878dd2f5c8166618c16f81978a682dee8586598dc9614c9",
+      "offset": 30037466496
+    },
+    {
+      "index": 423,
+      "filename": "shard_00423.bin",
+      "size": 90002016,
+      "hash": "3364dd48730a5865a77df7559a8e4d8c2e92271dc20f8b9659d9d6f24b258ec8",
+      "offset": 30127468512
+    },
+    {
+      "index": 424,
+      "filename": "shard_00424.bin",
+      "size": 90002016,
+      "hash": "a1c7288eac0391677486613595332ebc618c962ae695d0f7f352b9923b4d4ef6",
+      "offset": 30217470528
+    },
+    {
+      "index": 425,
+      "filename": "shard_00425.bin",
+      "size": 90002016,
+      "hash": "3d837afae843e2decbdeb1e3dec78a2235280e5efe2fd3ea9e04b400b2fb32a7",
+      "offset": 30307472544
+    },
+    {
+      "index": 426,
+      "filename": "shard_00426.bin",
+      "size": 90002016,
+      "hash": "315f5745ce36011c64d68b9f62d140c442c8a6139ed1efd684da71d5319d33d7",
+      "offset": 30397474560
+    },
+    {
+      "index": 427,
+      "filename": "shard_00427.bin",
+      "size": 90002016,
+      "hash": "d8be0f62a6bc186b4f024f22a553e569b83e8a254764f56279dcabde27b24201",
+      "offset": 30487476576
+    },
+    {
+      "index": 428,
+      "filename": "shard_00428.bin",
+      "size": 90002016,
+      "hash": "0832e9ffd714702493aa19621af6bf3e4114c521e8fab1d6c99108b57acf4589",
+      "offset": 30577478592
+    },
+    {
+      "index": 429,
+      "filename": "shard_00429.bin",
+      "size": 90002016,
+      "hash": "2a0faebd99f1e4dbfe725d796dcccfc3b22f9ecd4d733f09d005d61796a8ba89",
+      "offset": 30667480608
+    },
+    {
+      "index": 430,
+      "filename": "shard_00430.bin",
+      "size": 90002016,
+      "hash": "898e0d60b219990d675cb09244432dd76afd2873a29b60f366f0a90f9b9ab582",
+      "offset": 30757482624
+    },
+    {
+      "index": 431,
+      "filename": "shard_00431.bin",
+      "size": 90002016,
+      "hash": "94a4e2b8aa9b04d5b6b21cd2b38582f94bd5fd0e59c282f829b226730dabdb00",
+      "offset": 30847484640
+    },
+    {
+      "index": 432,
+      "filename": "shard_00432.bin",
+      "size": 90002016,
+      "hash": "e1ca1df167affbba419247cbabf86590043f21169875038adb58c7e548982c76",
+      "offset": 30937486656
+    },
+    {
+      "index": 433,
+      "filename": "shard_00433.bin",
+      "size": 90002016,
+      "hash": "69fa56831bbb2a03a9c106b0f8a164d8e1371550d15c31bf47169040dfc5ec37",
+      "offset": 31027488672
+    },
+    {
+      "index": 434,
+      "filename": "shard_00434.bin",
+      "size": 90002016,
+      "hash": "a48a56abb7a13ea43ae7a4895352326191751b54a5fbdc55d3b2de8c9a4ce039",
+      "offset": 31117490688
+    },
+    {
+      "index": 435,
+      "filename": "shard_00435.bin",
+      "size": 90002016,
+      "hash": "7f7f6786d9d39b9baa4899a04777b21af0dec2ad737a6fe0281f8fb604f55662",
+      "offset": 31207492704
+    },
+    {
+      "index": 436,
+      "filename": "shard_00436.bin",
+      "size": 90002016,
+      "hash": "03f660edd291f7b88313b257095de9961ab878ccbbf5f651b556b1355c8bd389",
+      "offset": 31297494720
+    },
+    {
+      "index": 437,
+      "filename": "shard_00437.bin",
+      "size": 90002016,
+      "hash": "7ca6f8f89410f1e0d03b27e439cb9436144706ceff3e1e8213757ff64cdc1489",
+      "offset": 31387496736
+    },
+    {
+      "index": 438,
+      "filename": "shard_00438.bin",
+      "size": 90002016,
+      "hash": "5f66d87420588ea5dc3c61b72d812b119b09cd7be2e3927f397a15a5fe0ac92e",
+      "offset": 31477498752
+    },
+    {
+      "index": 439,
+      "filename": "shard_00439.bin",
+      "size": 90002016,
+      "hash": "85d663156759ed7e340eb2bb846e2e253277c0adaffc7d7b5e78ede1f80ffef1",
+      "offset": 31567500768
+    },
+    {
+      "index": 440,
+      "filename": "shard_00440.bin",
+      "size": 90002016,
+      "hash": "476d2b736fe1378dcd9343fd8977daf22ab3343c16cda1a96a01e18f272ca740",
+      "offset": 31657502784
+    },
+    {
+      "index": 441,
+      "filename": "shard_00441.bin",
+      "size": 90002016,
+      "hash": "4d30f217b3bea965f5df7dabe03b0e5f6096057b9d02a7054a0d0dd6016b722b",
+      "offset": 31747504800
+    },
+    {
+      "index": 442,
+      "filename": "shard_00442.bin",
+      "size": 90002016,
+      "hash": "e81816b1b941a7d5260f8a90821268f3dd6e5f6ab110474c66a3a6698c1c9961",
+      "offset": 31837506816
+    },
+    {
+      "index": 443,
+      "filename": "shard_00443.bin",
+      "size": 90002016,
+      "hash": "dc11d514f49f34c928a55aeb903c6edc153a4a3913aeb51b66c35b1323fd862b",
+      "offset": 31927508832
+    },
+    {
+      "index": 444,
+      "filename": "shard_00444.bin",
+      "size": 90002016,
+      "hash": "614ca57cca5fa0cc3e7d4d0f470a00db78818e2070eef782148e75c97ebc7fff",
+      "offset": 32017510848
+    },
+    {
+      "index": 445,
+      "filename": "shard_00445.bin",
+      "size": 90002016,
+      "hash": "e9cdfac5743dd804fe2abc3f8264c08c26017c58f83451738db81ac8dd4bc598",
+      "offset": 32107512864
+    },
+    {
+      "index": 446,
+      "filename": "shard_00446.bin",
+      "size": 90002016,
+      "hash": "6c7a332dfb70b3e951c3b6925470f5c3b63c5cffdcc69acddf98dbfbd7c9bfbb",
+      "offset": 32197514880
+    },
+    {
+      "index": 447,
+      "filename": "shard_00447.bin",
+      "size": 90002016,
+      "hash": "bd08237cebb5b950a8263b5c438bf705fbd80a9dcddf84d14a1d366a114bd6f1",
+      "offset": 32287516896
+    },
+    {
+      "index": 448,
+      "filename": "shard_00448.bin",
+      "size": 90002016,
+      "hash": "869757ffe8c538ffde440d2ae8b8d08ce19549995e7b740784242457bdbd0aff",
+      "offset": 32377518912
+    },
+    {
+      "index": 449,
+      "filename": "shard_00449.bin",
+      "size": 90002016,
+      "hash": "2de262892496953448c176268ac792f37560f5546ab1f46616434e20c0c739d1",
+      "offset": 32467520928
+    },
+    {
+      "index": 450,
+      "filename": "shard_00450.bin",
+      "size": 90002016,
+      "hash": "ddd063b4703525ec1ca1b9ef9ce6fa4a1ce164f394423f3edba135dc96aa4c9f",
+      "offset": 32557522944
+    },
+    {
+      "index": 451,
+      "filename": "shard_00451.bin",
+      "size": 90002016,
+      "hash": "a6c3f9ef6de8ca87abb6b6746692996c41c58a1ab9921151fbbbd8b6c11e929b",
+      "offset": 32647524960
+    },
+    {
+      "index": 452,
+      "filename": "shard_00452.bin",
+      "size": 90002016,
+      "hash": "cb484f00f6f88ed3ceb7085235ebe5cb292f7b0793661f1406c27004abb56399",
+      "offset": 32737526976
+    },
+    {
+      "index": 453,
+      "filename": "shard_00453.bin",
+      "size": 90002016,
+      "hash": "8ee073fc55956fa10c2e0a4c1327cd2833313c533202f807c450e978bd1bb8ea",
+      "offset": 32827528992
+    },
+    {
+      "index": 454,
+      "filename": "shard_00454.bin",
+      "size": 90002016,
+      "hash": "bc758c68737d5a12ac8ac39b18e0cc7e8996268be0fdbb8635e8ef3592e59458",
+      "offset": 32917531008
+    },
+    {
+      "index": 455,
+      "filename": "shard_00455.bin",
+      "size": 90002016,
+      "hash": "ef53f2e3f7fcf7d6b3edcb7a119b0b332d54eb91dc308e73f1dfac851e4fea34",
+      "offset": 33007533024
+    },
+    {
+      "index": 456,
+      "filename": "shard_00456.bin",
+      "size": 90002016,
+      "hash": "7165f37237b2a0ddf15098d53326302efb500e046449df4025009e3a7bf78883",
+      "offset": 33097535040
+    },
+    {
+      "index": 457,
+      "filename": "shard_00457.bin",
+      "size": 90002016,
+      "hash": "bb83c7a2ee68bc5d1878a5e14aed16fffc81b19099e1d7de11a61e599f943505",
+      "offset": 33187537056
+    },
+    {
+      "index": 458,
+      "filename": "shard_00458.bin",
+      "size": 90002016,
+      "hash": "331c69e9ac8e60b133d159007b4ae8dd7b373652dc46d9349863323eb4f83578",
+      "offset": 33277539072
+    },
+    {
+      "index": 459,
+      "filename": "shard_00459.bin",
+      "size": 90002016,
+      "hash": "e117007151cbdd082a22592026d285e67039e49a66c09c236b321b711f464a84",
+      "offset": 33367541088
+    },
+    {
+      "index": 460,
+      "filename": "shard_00460.bin",
+      "size": 90002016,
+      "hash": "8be74aaceb9faaf15d60eb5f9140a88a0e0cf8f989e65ac4bb974ccc31465707",
+      "offset": 33457543104
+    },
+    {
+      "index": 461,
+      "filename": "shard_00461.bin",
+      "size": 90002016,
+      "hash": "1f3347eac924656c619100bf78349484bee6e06e95630e29280425328a4e09be",
+      "offset": 33547545120
+    },
+    {
+      "index": 462,
+      "filename": "shard_00462.bin",
+      "size": 90002016,
+      "hash": "0e273807550a9e559dfdf8096daf551bca3ec816157903757e391c086fb64c9a",
+      "offset": 33637547136
+    },
+    {
+      "index": 463,
+      "filename": "shard_00463.bin",
+      "size": 90002016,
+      "hash": "e08a68fb0b4206f760458eae7132d9e53766ed259fe85e8c92aac836b41f7c56",
+      "offset": 33727549152
+    },
+    {
+      "index": 464,
+      "filename": "shard_00464.bin",
+      "size": 90002016,
+      "hash": "83e3b0a98d9f08d0a7135d5f33b5f6e52fb816d5d5cbedcc0d9a15d6a7ad0268",
+      "offset": 33817551168
+    },
+    {
+      "index": 465,
+      "filename": "shard_00465.bin",
+      "size": 90002016,
+      "hash": "434f53f85c34ca07e89911dcb22180829b4d53779c83e6d6c60ee33595aefc46",
+      "offset": 33907553184
+    },
+    {
+      "index": 466,
+      "filename": "shard_00466.bin",
+      "size": 90002016,
+      "hash": "f7d2e7a0cfc9b0917003c08374406dbb9e64da95e2b75a96faa54083ab17b782",
+      "offset": 33997555200
+    },
+    {
+      "index": 467,
+      "filename": "shard_00467.bin",
+      "size": 90002016,
+      "hash": "6f8bf28e458ca2e6a5937aa6436096faeab8180d7d377943edaa68e53db92a1f",
+      "offset": 34087557216
+    },
+    {
+      "index": 468,
+      "filename": "shard_00468.bin",
+      "size": 90002016,
+      "hash": "c9b43e418a8ae13f44a747b2daff522999e53b47fe32573ccee1aaeb023d4af6",
+      "offset": 34177559232
+    },
+    {
+      "index": 469,
+      "filename": "shard_00469.bin",
+      "size": 90002016,
+      "hash": "bb2c4b4260e146126b84fbc2c4803291f72cb925b0fe4ec9888fcc2eddc4a35a",
+      "offset": 34267561248
+    },
+    {
+      "index": 470,
+      "filename": "shard_00470.bin",
+      "size": 90002016,
+      "hash": "0d8399977404fd2fe59d28f2e2699bbf9e7080ba30f214669388bb8434b564f1",
+      "offset": 34357563264
+    },
+    {
+      "index": 471,
+      "filename": "shard_00471.bin",
+      "size": 90002016,
+      "hash": "588d91f932d5cb1f37c8e0405c4f3a120b731af2434a9f5f917db85a934ab715",
+      "offset": 34447565280
+    },
+    {
+      "index": 472,
+      "filename": "shard_00472.bin",
+      "size": 90002016,
+      "hash": "e4d8ec6526733df8b4613bdc08da55f75d68bd651d40fc5ede45157926f30604",
+      "offset": 34537567296
+    },
+    {
+      "index": 473,
+      "filename": "shard_00473.bin",
+      "size": 90002016,
+      "hash": "f1a4460005b5ba68c9eae5f3d211cbd8a6699fb1eb7e49070fbbebac1d7b6fb6",
+      "offset": 34627569312
     }
   ],
   "tensors": {
@@ -17666,1542 +18508,1542 @@
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight": {
       "shard": 346,
-      "offset": 1936,
-      "size": 320007168,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_1.weight": {
-      "shard": 346,
-      "offset": 320009104,
-      "size": 320007168,
+      "shard": 347,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_10.weight": {
-      "shard": 346,
-      "offset": 640016272,
-      "size": 320007168,
+      "shard": 356,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_11.weight": {
-      "shard": 346,
-      "offset": 960023440,
-      "size": 320007168,
+      "shard": 357,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_2.weight": {
-      "shard": 346,
-      "offset": 1280030608,
-      "size": 320007168,
+      "shard": 348,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_3.weight": {
-      "shard": 346,
-      "offset": 1600037776,
-      "size": 320007168,
+      "shard": 349,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_4.weight": {
-      "shard": 346,
-      "offset": 1920044944,
-      "size": 320007168,
+      "shard": 350,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_5.weight": {
-      "shard": 346,
-      "offset": 2240052112,
-      "size": 320007168,
+      "shard": 351,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_6.weight": {
-      "shard": 346,
-      "offset": 2560059280,
-      "size": 320007168,
+      "shard": 352,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_7.weight": {
-      "shard": 346,
-      "offset": 2880066448,
-      "size": 320007168,
+      "shard": 353,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_8.weight": {
-      "shard": 346,
-      "offset": 3200073616,
-      "size": 320007168,
+      "shard": 354,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_9.weight": {
-      "shard": 346,
-      "offset": 3520080784,
-      "size": 320007168,
+      "shard": 355,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_12.weight": {
-      "shard": 347,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 358,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_13.weight": {
-      "shard": 347,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 359,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_14.weight": {
-      "shard": 347,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 360,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_15.weight": {
-      "shard": 347,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 361,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_16.weight": {
-      "shard": 347,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 362,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_17.weight": {
-      "shard": 347,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 363,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_18.weight": {
-      "shard": 347,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 364,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_19.weight": {
-      "shard": 347,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 365,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_20.weight": {
-      "shard": 347,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 366,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_21.weight": {
-      "shard": 347,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 367,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_22.weight": {
-      "shard": 347,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 368,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_23.weight": {
-      "shard": 347,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 369,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_24.weight": {
-      "shard": 348,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 370,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_25.weight": {
-      "shard": 348,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 371,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_26.weight": {
-      "shard": 348,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 372,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_27.weight": {
-      "shard": 348,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 373,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_28.weight": {
-      "shard": 348,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 374,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_29.weight": {
-      "shard": 348,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 375,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_30.weight": {
-      "shard": 348,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 376,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_31.weight": {
-      "shard": 348,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 377,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_32.weight": {
-      "shard": 348,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 378,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_33.weight": {
-      "shard": 348,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 379,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_34.weight": {
-      "shard": 348,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 380,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_35.weight": {
-      "shard": 348,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 381,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_36.weight": {
-      "shard": 349,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 382,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_37.weight": {
-      "shard": 349,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 383,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_38.weight": {
-      "shard": 349,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 384,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_39.weight": {
-      "shard": 349,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 385,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_40.weight": {
-      "shard": 349,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 386,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_41.weight": {
-      "shard": 349,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 387,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_42.weight": {
-      "shard": 349,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 388,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_43.weight": {
-      "shard": 349,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 389,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_44.weight": {
-      "shard": 349,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 390,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_45.weight": {
-      "shard": 349,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 391,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_46.weight": {
-      "shard": 349,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 392,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_47.weight": {
-      "shard": 349,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 393,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_48.weight": {
-      "shard": 350,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 394,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_49.weight": {
-      "shard": 350,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 395,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_50.weight": {
-      "shard": 350,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 396,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_51.weight": {
-      "shard": 350,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 397,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_52.weight": {
-      "shard": 350,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 398,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_53.weight": {
-      "shard": 350,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 399,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_54.weight": {
-      "shard": 350,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 400,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_55.weight": {
-      "shard": 350,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 401,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_56.weight": {
-      "shard": 350,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 402,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_57.weight": {
-      "shard": 350,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 403,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_58.weight": {
-      "shard": 350,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 404,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_59.weight": {
-      "shard": 350,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 405,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_60.weight": {
-      "shard": 351,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 406,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_61.weight": {
-      "shard": 351,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 407,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_62.weight": {
-      "shard": 351,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 408,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_63.weight": {
-      "shard": 351,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 409,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_64.weight": {
-      "shard": 351,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 410,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_65.weight": {
-      "shard": 351,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 411,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_66.weight": {
-      "shard": 351,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 412,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_67.weight": {
-      "shard": 351,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 413,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_68.weight": {
-      "shard": 351,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 414,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_69.weight": {
-      "shard": 351,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 415,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_70.weight": {
-      "shard": 351,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 416,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_71.weight": {
-      "shard": 351,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 417,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_72.weight": {
-      "shard": 352,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 418,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_73.weight": {
-      "shard": 352,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 419,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_74.weight": {
-      "shard": 352,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 420,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_75.weight": {
-      "shard": 352,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 421,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_76.weight": {
-      "shard": 352,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 422,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_77.weight": {
-      "shard": 352,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 423,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_78.weight": {
-      "shard": 352,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 424,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_79.weight": {
-      "shard": 352,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 425,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_80.weight": {
-      "shard": 352,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 426,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_81.weight": {
-      "shard": 352,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 427,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_82.weight": {
-      "shard": 352,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 428,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_83.weight": {
-      "shard": 352,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 429,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_84.weight": {
-      "shard": 353,
-      "offset": 1952,
-      "size": 320007168,
+      "shard": 430,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_85.weight": {
-      "shard": 353,
-      "offset": 320009120,
-      "size": 320007168,
+      "shard": 431,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_86.weight": {
-      "shard": 353,
-      "offset": 640016288,
-      "size": 320007168,
+      "shard": 432,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_87.weight": {
-      "shard": 353,
-      "offset": 960023456,
-      "size": 320007168,
+      "shard": 433,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_88.weight": {
-      "shard": 353,
-      "offset": 1280030624,
-      "size": 320007168,
+      "shard": 434,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_89.weight": {
-      "shard": 353,
-      "offset": 1600037792,
-      "size": 320007168,
+      "shard": 435,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_90.weight": {
-      "shard": 353,
-      "offset": 1920044960,
-      "size": 320007168,
+      "shard": 436,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_91.weight": {
-      "shard": 353,
-      "offset": 2240052128,
-      "size": 320007168,
+      "shard": 437,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_92.weight": {
-      "shard": 353,
-      "offset": 2560059296,
-      "size": 320007168,
+      "shard": 438,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_93.weight": {
-      "shard": 353,
-      "offset": 2880066464,
-      "size": 320007168,
+      "shard": 439,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_94.weight": {
-      "shard": 353,
-      "offset": 3200073632,
-      "size": 320007168,
+      "shard": 440,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_95.weight": {
-      "shard": 353,
-      "offset": 3520080800,
-      "size": 320007168,
+      "shard": 441,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_100.weight": {
-      "shard": 354,
-      "offset": 1960,
-      "size": 320007168,
+      "shard": 446,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_101.weight": {
-      "shard": 354,
-      "offset": 320009128,
-      "size": 320007168,
+      "shard": 447,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_102.weight": {
-      "shard": 354,
-      "offset": 640016296,
-      "size": 320007168,
+      "shard": 448,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_103.weight": {
-      "shard": 354,
-      "offset": 960023464,
-      "size": 320007168,
+      "shard": 449,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_104.weight": {
-      "shard": 354,
-      "offset": 1280030632,
-      "size": 320007168,
+      "shard": 450,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_105.weight": {
-      "shard": 354,
-      "offset": 1600037800,
-      "size": 320007168,
+      "shard": 451,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_106.weight": {
-      "shard": 354,
-      "offset": 1920044968,
-      "size": 320007168,
+      "shard": 452,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_107.weight": {
-      "shard": 354,
-      "offset": 2240052136,
-      "size": 320007168,
+      "shard": 453,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_96.weight": {
-      "shard": 354,
-      "offset": 2560059304,
-      "size": 320007168,
+      "shard": 442,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_97.weight": {
-      "shard": 354,
-      "offset": 2880066472,
-      "size": 320007168,
+      "shard": 443,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_98.weight": {
-      "shard": 354,
-      "offset": 3200073640,
-      "size": 320007168,
+      "shard": 444,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_99.weight": {
-      "shard": 354,
-      "offset": 3520080808,
-      "size": 320007168,
+      "shard": 445,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_108.weight": {
-      "shard": 355,
-      "offset": 1960,
-      "size": 320007168,
+      "shard": 454,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_109.weight": {
-      "shard": 355,
-      "offset": 320009128,
-      "size": 320007168,
+      "shard": 455,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_110.weight": {
-      "shard": 355,
-      "offset": 640016296,
-      "size": 320007168,
+      "shard": 456,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_111.weight": {
-      "shard": 355,
-      "offset": 960023464,
-      "size": 320007168,
+      "shard": 457,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_112.weight": {
-      "shard": 355,
-      "offset": 1280030632,
-      "size": 320007168,
+      "shard": 458,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_113.weight": {
-      "shard": 355,
-      "offset": 1600037800,
-      "size": 320007168,
+      "shard": 459,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_114.weight": {
-      "shard": 355,
-      "offset": 1920044968,
-      "size": 320007168,
+      "shard": 460,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_115.weight": {
-      "shard": 355,
-      "offset": 2240052136,
-      "size": 320007168,
+      "shard": 461,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_116.weight": {
-      "shard": 355,
-      "offset": 2560059304,
-      "size": 320007168,
+      "shard": 462,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_117.weight": {
-      "shard": 355,
-      "offset": 2880066472,
-      "size": 320007168,
+      "shard": 463,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_118.weight": {
-      "shard": 355,
-      "offset": 3200073640,
-      "size": 320007168,
+      "shard": 464,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_119.weight": {
-      "shard": 355,
-      "offset": 3520080808,
-      "size": 320007168,
+      "shard": 465,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_120.weight": {
-      "shard": 356,
-      "offset": 1077955056,
-      "size": 320007168,
+      "shard": 466,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_121.weight": {
-      "shard": 356,
-      "offset": 1397962224,
-      "size": 320007168,
+      "shard": 467,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_122.weight": {
-      "shard": 356,
-      "offset": 1717969392,
-      "size": 320007168,
+      "shard": 468,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_123.weight": {
-      "shard": 356,
-      "offset": 2037976560,
-      "size": 320007168,
+      "shard": 469,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_124.weight": {
-      "shard": 356,
-      "offset": 2357983728,
-      "size": 320007168,
+      "shard": 470,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_125.weight": {
-      "shard": 356,
-      "offset": 2677990896,
-      "size": 320007168,
+      "shard": 471,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_126.weight": {
-      "shard": 356,
-      "offset": 2997998064,
-      "size": 320007168,
+      "shard": 472,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     },
     "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_127.weight": {
-      "shard": 356,
-      "offset": 3318005232,
-      "size": 320007168,
+      "shard": 473,
+      "offset": 0,
+      "size": 90002016,
       "shape": [
         1250028,
         128
       ],
-      "dtype": "BF16",
+      "dtype": "Q4_0",
       "role": "ngram_table",
       "group": "ngram_table"
     }
   },
-  "totalSize": 65256056016,
+  "totalSize": 34717571328,
   "hashAlgorithm": "sha256",
   "eos_token_id": [
     248046,
@@ -19268,85 +20110,90 @@
         ]
       }
     ],
-    "retainedSourceShards": [
-      {
-        "shard": 346,
-        "file": "model-00001-of-00033.safetensors",
-        "sha256": "8c92922add67a7155277f19a690a2c55714d8076cacfee9d773be4a81c1d8980",
-        "bytes": 3840087952,
-        "tensors": 12
-      },
-      {
-        "shard": 347,
-        "file": "model-00002-of-00033.safetensors",
-        "sha256": "d2a8ff40a2b7c3b35748dea244a2ccd6e39a8cb7a9fffa27d5bf7e1afd40fefb",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 348,
-        "file": "model-00003-of-00033.safetensors",
-        "sha256": "cfd22a6460b68b546f030d45ec2b3aadb8533ec7bf892ec7465f5fb17eaebe71",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 349,
-        "file": "model-00004-of-00033.safetensors",
-        "sha256": "04315039a4bf4e8db8015ea58252997982064e70ff1c05de0f8b012d99e3b1be",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 350,
-        "file": "model-00005-of-00033.safetensors",
-        "sha256": "41d12065433d708ff932f6afab0023fdf7a11cb739ed48cafd683614f583a044",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 351,
-        "file": "model-00006-of-00033.safetensors",
-        "sha256": "d1ed925b6c04a25805199b398ddc6b36c13a65fe533a1d5760b98c3e6918fdce",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 352,
-        "file": "model-00007-of-00033.safetensors",
-        "sha256": "0bd48269eebf069e28e7ae44f1b63313e10a69c2bcfa1319d2240d3a2d892751",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 353,
-        "file": "model-00008-of-00033.safetensors",
-        "sha256": "c1db7c60efe11de5d13915f2fb76cbaff5377fc10ec1888aaf800c36cb893779",
-        "bytes": 3840087968,
-        "tensors": 12
-      },
-      {
-        "shard": 354,
-        "file": "model-00009-of-00033.safetensors",
-        "sha256": "e46d2f21ee3bacce976e531a09bc08b37609e9ed4c4929cf9b973592b9efe640",
-        "bytes": 3840087976,
-        "tensors": 12
-      },
-      {
-        "shard": 355,
-        "file": "model-00010-of-00033.safetensors",
-        "sha256": "5351b09ce9de1f430a3c50b90a1b6b6c17eef3b3299d8468ffc378b0908a5017",
-        "bytes": 3840087976,
-        "tensors": 12
-      },
-      {
-        "shard": 356,
-        "file": "model-00011-of-00033.safetensors",
-        "sha256": "fffcdb3f48d07ba205a2c268e33de09fdbe8e6f84134a84f61c2f24bba984e81",
-        "bytes": 3657863056,
-        "tensors": 8
-      }
-    ]
+    "quantizedNgramTable": {
+      "dtype": "q4_0",
+      "method": "ggml-reference",
+      "sourceManifest": "b46a655b7bd61f1f4e8d432ef29b18ba6b330299d12e01581bcac8037eb9efab",
+      "sourceShards": [
+        {
+          "shard": 346,
+          "file": "model-00001-of-00033.safetensors",
+          "sha256": "8c92922add67a7155277f19a690a2c55714d8076cacfee9d773be4a81c1d8980",
+          "bytes": 3840087952,
+          "tensors": 12
+        },
+        {
+          "shard": 347,
+          "file": "model-00002-of-00033.safetensors",
+          "sha256": "d2a8ff40a2b7c3b35748dea244a2ccd6e39a8cb7a9fffa27d5bf7e1afd40fefb",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 348,
+          "file": "model-00003-of-00033.safetensors",
+          "sha256": "cfd22a6460b68b546f030d45ec2b3aadb8533ec7bf892ec7465f5fb17eaebe71",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 349,
+          "file": "model-00004-of-00033.safetensors",
+          "sha256": "04315039a4bf4e8db8015ea58252997982064e70ff1c05de0f8b012d99e3b1be",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 350,
+          "file": "model-00005-of-00033.safetensors",
+          "sha256": "41d12065433d708ff932f6afab0023fdf7a11cb739ed48cafd683614f583a044",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 351,
+          "file": "model-00006-of-00033.safetensors",
+          "sha256": "d1ed925b6c04a25805199b398ddc6b36c13a65fe533a1d5760b98c3e6918fdce",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 352,
+          "file": "model-00007-of-00033.safetensors",
+          "sha256": "0bd48269eebf069e28e7ae44f1b63313e10a69c2bcfa1319d2240d3a2d892751",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 353,
+          "file": "model-00008-of-00033.safetensors",
+          "sha256": "c1db7c60efe11de5d13915f2fb76cbaff5377fc10ec1888aaf800c36cb893779",
+          "bytes": 3840087968,
+          "tensors": 12
+        },
+        {
+          "shard": 354,
+          "file": "model-00009-of-00033.safetensors",
+          "sha256": "e46d2f21ee3bacce976e531a09bc08b37609e9ed4c4929cf9b973592b9efe640",
+          "bytes": 3840087976,
+          "tensors": 12
+        },
+        {
+          "shard": 355,
+          "file": "model-00010-of-00033.safetensors",
+          "sha256": "5351b09ce9de1f430a3c50b90a1b6b6c17eef3b3299d8468ffc378b0908a5017",
+          "bytes": 3840087976,
+          "tensors": 12
+        },
+        {
+          "shard": 356,
+          "file": "model-00011-of-00033.safetensors",
+          "sha256": "fffcdb3f48d07ba205a2c268e33de09fdbe8e6f84134a84f61c2f24bba984e81",
+          "bytes": 3657863056,
+          "tensors": 8
+        }
+      ]
+    }
   },
   "metadata": {
     "source": "Qwen/Qwen4-35B-A3B",
@@ -19416,134 +20263,134 @@
         "model.language_model.layers.1.ple.norm_conv.weight": "sha256:c63351c66bbfcd9def5b51802436ee0bd2e7f5502b5d5976e123cc806a96d672",
         "model.language_model.layers.1.ple.norm_key.weight": "sha256:36597683238b19edb2539c7b74400d1dccdd01feda774bdd5a6f2da9fa754cc6",
         "model.language_model.layers.1.ple.norm_query.weight": "sha256:f295c6b96921c62fc0cc68be967e70d1fa86df5a2285dee4a1d3d15db86eb8d7",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight": "sha256:d93f0b68efaf8f79b46304e662758dbac06385cd12275f0328c2aeba0a022142",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_1.weight": "sha256:cbfacf8a0f99dfa0ccb9c155ed1b560798831afca76352fc606c054edf6a6d5c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_10.weight": "sha256:3160a7b7b5de79c1fbad9b96ba609d57192eb545a14f87473dfd255db2970739",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_100.weight": "sha256:cb9bca7b4ba4e78edc9b06c2af5e8c406db80a9cb909847f7a72b40dab6c7e74",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_101.weight": "sha256:f825dfc6b0f4060553d894729a76bad55a73c9d5285c20b69687fd8d982f07fb",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_102.weight": "sha256:f554d9bb044f9def1872cd50d8ebfe2a7c9af27fbbb5c92f7c90b1348208f61e",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_103.weight": "sha256:22f5619be7086340e7d80e6cfe14009d4938b7a76408e3e4e6b32d78b9e3ebc1",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_104.weight": "sha256:1f8727749d7704693babd85e6a44a93083eefdaccdaa7ac366cfb42fb95172aa",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_105.weight": "sha256:14e4455dc44fd85aad548ae97e048ba36acc5ed25c549d271a9ffd579ec07a75",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_106.weight": "sha256:1ab3ac822b9b9a2db20e4d4c1d1cea6590072c4fd5286751deb57f4a0da607d2",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_107.weight": "sha256:1038b0adf883d5512f2fc53d453f57bc37856e49b86de30a47d2758b24cec82b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_108.weight": "sha256:afc05de6343715c17ad9da8f7738d2be0f9688fc234b92aa40f9c60fe6479f6c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_109.weight": "sha256:0155863f1dd0852e2312bbcb7dfd3fd5e9ba750b66eb33fb4074ebefba91cc4f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_11.weight": "sha256:8064f68e81f71214e310a0e1997b0e8bb16b156cb5ba6e4e897f26e5f2a6eeb8",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_110.weight": "sha256:7a6fe60a9efae90b1df2f85d9ef2bd7250fda451de1fa182b219c89a9b9520cf",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_111.weight": "sha256:96c009c2999d12836917596210335259e80c97f67393da116981c06e16e000ef",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_112.weight": "sha256:fdb13846ea22597ba9992a868ca7be5204bd01df891079b3aa6de61ff16b9b3c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_113.weight": "sha256:b24d9503b5f9b1506515aa4fd89f17183310d0a92742567c73bfc3c17b90ee1b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_114.weight": "sha256:e7ed31b445537dac40ddd9ab806200d1bb9bc9c54bbfc5567b2a36974b759317",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_115.weight": "sha256:5cc205085d502993f8f4528923992624c8d99fefb5add82cec7304bf9a514e14",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_116.weight": "sha256:0718e35687fcdb7d7cb0b701da96051cee93ebf1633a22c0b250b42b556942e2",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_117.weight": "sha256:16b96f9a70e3e7803978edace016ddd3c1d50939020bb84b9818a729c3104547",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_118.weight": "sha256:f97eaaf1d4d2f830a2f6ac738ee6e8613d91de649e4ec9e229da70f5439c3757",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_119.weight": "sha256:0b727d0d9cd03c869c5ea1819cb2004e7fda261ffbff9392967fbca5e5d3b72f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_12.weight": "sha256:76d3077d0038cbc1ee495380c7f069571b6f757c06d17a1d0739b49e994b6095",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_120.weight": "sha256:22fd25ce18eaf10a059822c8fe688996dc147c13b9d205372f90f9c7de4613a7",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_121.weight": "sha256:227e77a7ea2e219d56002b3d19f12c67e8311ffba5cdb4d9d645c64de6303dfc",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_122.weight": "sha256:605456ed528c1c5c024cbdb35f89646f6fe995cd4f87df67e7b3824b2cf6ad33",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_123.weight": "sha256:004e72b344945c6f93bb51d96b4601c17f123b62ce80bba42fdcc27299766ecf",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_124.weight": "sha256:3098aad7f809ac36c6768422e4d1d7430c24971191c4f154fbef55a64abaa464",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_125.weight": "sha256:6947c27059ef6ec2656af071d4d81f4af3aa7ee961911d48e43f45b44c1537b5",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_126.weight": "sha256:888c7d4f5d77d9973e88cf5279a60b9861b3553dd8a57a148c1a930eac5c7a6e",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_127.weight": "sha256:a0cef5fa1da59e4f58c739fd7d1c39bd33ad0066a4b49acffba38c61bec0a006",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_13.weight": "sha256:30a8da92a816bf0d7b5f673729d9220a223c9c1b6afe46b29033920b6cfbe063",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_14.weight": "sha256:d1152bc6072f22eb84acfa6a40f6bf081e1a276cfdc4cd82e4a9d307d8c80ba5",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_15.weight": "sha256:d9b7ca714d620895ec499ff3f49f8f167586103abe29a3d838a7317342393e4f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_16.weight": "sha256:b7d421403aa7479acd155b4514f498ea76fc8069550a2916564062220082378d",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_17.weight": "sha256:dde0b87d309dc1809266cfd5862e8d0b679279810c548622fd401b8e507b39db",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_18.weight": "sha256:eaaf7b34b54b6414c5cc4431bdf358cb851682cbb45741f8705028b46351047f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_19.weight": "sha256:2a339727a3e51ec3e3f4dae959657af89afb7e80c2978b4f7c3c8fa1699b373f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_2.weight": "sha256:60dbdbc367d8be856b4580922c3bb71e70a6857ce60b0f97c414f2e59aa80717",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_20.weight": "sha256:f5fa98fa8d68949cf9b326ca82611928dda43ee87e2b0d2837b1e2882028f6dc",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_21.weight": "sha256:a441a4fb6ab1d55059d0f88c7a4a09b48f03be9f22e4c0eba240094dc0060e02",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_22.weight": "sha256:24ee85d7ab4515017b94268b918cb21a7dee57c74caff0ad25b8ea92c5e443bb",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_23.weight": "sha256:48d814d6c1a8d380032a5d5eb0cc8b7802b3903bec67345abc1c5d7441f5249b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_24.weight": "sha256:61733c922ea948dafbaf5bff9152477503103a30d6225d14125f1bc4ff7d8867",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_25.weight": "sha256:2f9c313e75846cbad67aaa47feb8d7fd70f9534c58e517c9a4297123f50a34ba",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_26.weight": "sha256:321c92e42fae60fabdfbe696c67c1358cbed319cf139b8ceade22862e709b274",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_27.weight": "sha256:204ff4594454c0c8234e775f7b8519dd74704afa022721b4e2b4b499c1b126a9",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_28.weight": "sha256:14a76dc743108f53d5c030a71b04ca82b963435c91062a7c63c0b7b94d90ff92",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_29.weight": "sha256:868dc63b765b8b7c5437ad1d15c6a3fc5ad71f2fa436ef5a5e885981f0fd2601",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_3.weight": "sha256:61a576cf14f9ab110cd56b14b26e4f27f8b5b6e02461f5aad7b54ff716b11c0a",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_30.weight": "sha256:f044c5001d4c7cf6f25c9514d992039ce1ac0c4e152f6f248d15134bc511e57c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_31.weight": "sha256:518ca96c4274c0a77d366acd61b420c92d78e7728181551549f7dfedc7c89f74",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_32.weight": "sha256:c7880caaebf7b819e95b239ce06f33e1e7a11631b4c76fc660d946b7655d5a4e",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_33.weight": "sha256:0f97114b859260e6f81fc7f4ecd8a2e4224e990f56c963f081e4164d969201a1",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_34.weight": "sha256:9d8ae13033c80dd0da4c4512e4ce1ad0be19c67f8323dec11c00d7a1a926abae",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_35.weight": "sha256:630ca69c89c733de5778d4e399319607dededfe2ebf162a010a0b97c7cff6b37",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_36.weight": "sha256:0a213ef2ed5a81117c1ba3d3241f06e2998e6e18b49a12515ac5d400a567a83c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_37.weight": "sha256:92caf4a8d0112411d6445233a55fc70e5133ae8a80699eee2077e8ff99a99e7a",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_38.weight": "sha256:03f2a03f04560c371a24e85ecf3b58f040781a7229c4b5c624b9e078374fdeee",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_39.weight": "sha256:1cf9b3a55793ff959645478ab4fcc38abf1eb79b33d959ce10195641ece24218",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_4.weight": "sha256:a64ca7fd3f21fc2f44dbf0b40aabdcb2ce9764df84caeb431803dd08687695ec",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_40.weight": "sha256:9a30173021cb13ad52deb84894a27c42c8d844c1e8b8347b1bd0520b6a476e5f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_41.weight": "sha256:6c2769d5a1256dc7a0b7a73be73c12d6e15216d87a33a4d08a4376692d3ef85b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_42.weight": "sha256:6287d7ce40e203b2e717f197833eab61efb6ab2e07cbb8f5e9fad6e424d0224c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_43.weight": "sha256:b0d2e0e2559fb9b21ef58a7704fe42b2d1d3abe972768611fea04161f0c749e3",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_44.weight": "sha256:1251f457ee6bede438dc06f5e4c73b769926e7a7d701ee568c282080b7f64924",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_45.weight": "sha256:1602966a7cfce00cd181e8cc89292b16cc8c09b69ba1b03e92f503d672d765ee",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_46.weight": "sha256:6e7530add0ab7a1849964cb5f8bfc25d88d0cf87a773e8cb92ee45ef969fb4c9",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_47.weight": "sha256:3480f70e79b4a4c36150123572176ced34520a6ced2f82972014b0c132905b92",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_48.weight": "sha256:99b29babb44f4dfb93a5b1cb1ea4686411c0d658032d23aa25befdec2ca0c2e9",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_49.weight": "sha256:4ac9078cddb325bf3f005437d51eb4a4ce4f2269f7169cc69df66801f0f7ab2e",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_5.weight": "sha256:878080444f18cda8f7a56b106cde1400343d994cb55f8d4ae68a2a2c1633a866",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_50.weight": "sha256:89ea5bf08d773eeb1df486d1412cb758171b2a1080c75b2257706fab187129e6",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_51.weight": "sha256:c41a3b79ab80fd24351e9943dc3631089a760173df41c4d1c4f3d4c28d29bb9b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_52.weight": "sha256:dc741537c20aa41e46033b36374ddf3f39c4817ece23f2a5822067c8f1f312c8",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_53.weight": "sha256:602c2b8c723bf08878195f8e961fcedfb66c338be913d721b940377c07a59885",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_54.weight": "sha256:e0cde6e8d22cd444217c021d992a972eabe4a3e909eb36ce8f8f3086cab4e0c4",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_55.weight": "sha256:477ed3ff2271b80c25c0d0b0aedf8ecdbea0fa0823b68aae3119973d10b7a256",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_56.weight": "sha256:c8453b9040fafa7a857e9f1613e55a43da5d2de532ec2a368f43d32bda9c1e9a",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_57.weight": "sha256:421fa9bc6ec75ddbb50e36b8e8feb0030ab416a45b073d4fd9925b0d8e2c279a",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_58.weight": "sha256:15436429509b9ab1ec346915b5ac57c07ecf8d3d5f9246eb653db904b926f936",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_59.weight": "sha256:8dcee736a88242f86e9808470777a75fcd0d3f2d17d332bf0679f21332e4129f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_6.weight": "sha256:b8246f430bfff13bf972e37245ce2a19a18a6a82862f07d0979349218e367e9f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_60.weight": "sha256:f851b4811d8c1134fe14fcdf04f794db8ebcaf77d6485566799b7f8baeca5712",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_61.weight": "sha256:1998d80e240b55426b7bd161e1facf276e9a3a8449983e472c7596b1128a64cc",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_62.weight": "sha256:6bdcb139b8767c5726049f0d3e8e383b4d1d16411caec47c1b924a5d808ae4df",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_63.weight": "sha256:b154d38da5865ceb3b7de42d467b0aadb39f7fd34c0ee31c8d625fbb7b0a73c4",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_64.weight": "sha256:50f0638134e94d4e9cae7666d226ff4179b1228e53f9acd99296e839c55a397c",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_65.weight": "sha256:fc837195724bea643dd981fa90d2c8f925c8d832fec8b0a1d4b76f2a2c2d7466",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_66.weight": "sha256:13aa1436ef9781ade168b1e9bfb1b6bae23bf08c8e25f7866e1715e727a6dbbc",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_67.weight": "sha256:09a0962a9287bc9cb12c852c058834bfac242cad811892fe84bfeb6b6bac146b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_68.weight": "sha256:c601dbdb5650d37a148d530802038a2d1d4115026535fa0ecea15646e974edaf",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_69.weight": "sha256:2b2410db498762ff696787a964836152b2a0e12e0761832c06af0faf5b2a67c4",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_7.weight": "sha256:b67e8cada838aad5f1c91bfe79aefd666bc83d139736899144b3761bac3d51b2",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_70.weight": "sha256:c992f5d81db0259e5a46682e87bcb5525c45c2242e3f0c2a6fdb01316b0f29bf",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_71.weight": "sha256:ddd3cdaef27ec38e8c0b7579c37a89e6f5c0788758aa94ac319fa6639f6e9d5b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_72.weight": "sha256:918777fc888edb5857f00f2c600ea665274d434f311762ecbafcd6515d7b7144",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_73.weight": "sha256:012ba944b9ed4224852a2a7907c0c4e62dbef49865025237ec3347e64727dc45",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_74.weight": "sha256:01bb9eb5f3c1d0f2de92de1585b295d4368f2c571c014b1aab1c1bb064e91a2f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_75.weight": "sha256:1d26adc6ac612bb5280b18f2c7f0bc88b3a0fd376d4c12ef85b366efcd08cca6",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_76.weight": "sha256:6960dd2c79bf464296fa4daf1508c8a7deb84381672e5397db5dddd3bcdb6988",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_77.weight": "sha256:3d513cab099560f5b778e7d1eac06f951b85945c8d1cf2c096ea66c9a9696b59",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_78.weight": "sha256:e4b322799c4d256a059ed986f10cdb4584758c0c9bebee89eba73f61d39f2fdb",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_79.weight": "sha256:395a1e01634c905fe8349d15b6a70a8295870f20318a9d01067bdfb801b47482",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_8.weight": "sha256:763240c86132305d731d3ab6796ba68c516fb5f4759133d5ad3ad64f9c47970e",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_80.weight": "sha256:c856aa1a57a73cfc584e1dac7d35276dc77aad42c1ed8b7820966fd9e775055e",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_81.weight": "sha256:ce823377e08cf6b436c1c01a696bc13fae4377529631abaaac252ee2b87250e5",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_82.weight": "sha256:128c77f67119561f4e686c749823e54f8fad5a5789c7d2fc14c79a1b525d17d7",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_83.weight": "sha256:dfeae0e013ad0d3051ffedf5dccdc0a6ef954df4d0e00902438d71fc6d8e08a5",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_84.weight": "sha256:16c84a43756f147276ae1aebb816b97fe8ab64affdced5b92aa1e7fda4f493d0",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_85.weight": "sha256:4e32d0cdbcf6a7184ec9796b80b82654909c7cdbde4f2af400bae2774ba8a292",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_86.weight": "sha256:42722f626053088c6a0ee412d397ad17bb45752a2e4ff37857c86422a6154d8f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_87.weight": "sha256:e863c5f18375219ad8b02bfcf65acf28c6d4068e8c40b8e08ac52776991ed509",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_88.weight": "sha256:986fc969dbcf3437268ceb36e72f1d7cee9a5e9f90ab62d46851f5acaa74dd2f",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_89.weight": "sha256:f0a13dcd49fa40a539a6f2216d01b07f128492bc8a5d09b7abb0ccade873fc4b",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_9.weight": "sha256:c0eb0a959c2db41591bd0240cdb41bc3e667a0fe3ffe0dd32457989cd55fff5d",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_90.weight": "sha256:d2bb19a4603167949c7616775ee71c7aec61ab88b21865bea74a7d42d7158a57",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_91.weight": "sha256:2eefdb81ea2175373286970c030e351f2b5c2ce61d54b424ee54aff691684336",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_92.weight": "sha256:b4b0e8ef782d75df2332d8889da01c3cbb8e9b518b603a1393d57d5e5c7179b4",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_93.weight": "sha256:e5f9dc7352c8b30813de28fdf00495e0e8827a7ffe823e289d4efa28a789c766",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_94.weight": "sha256:85c85e0453f07a0eb683e713f8d60bf9f1423433d74a519ba2cb54c23e801349",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_95.weight": "sha256:94cf0c6a7f2ef10cc7c3b12b2f79b347ade94d899b17f7b9e9f5d028fd9487f9",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_96.weight": "sha256:f32b0fd29cc74519c8ece81851edc051abb6d634fb0d70a1cce72c5b70743ee2",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_97.weight": "sha256:5114ee30a07d1a9224e4d127e4ee1fc2551ae73334901b46d7cc4e5fc5137212",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_98.weight": "sha256:467aeeaaef0efc796b947907f8c6b151d50ab45f70b61411f0b3fc7627fed5dc",
-        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_99.weight": "sha256:0a9cf0a4026c753850c80d624ab532c40f212115df4e64e771ba1706ab0a201c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_0.weight": "sha256:6095b921246899a48f23e75e7b693ceb300cde009d99b558eafd3906cf843bf5",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_1.weight": "sha256:537894040cf10191676b24e894e2baafe53139c11bf31e832cfe3e63502ed58a",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_10.weight": "sha256:3d2caffd6a60e7a09f1a708fff52c57ec5bd9cdffb527859ea026e62dd1f9cc3",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_100.weight": "sha256:69332d3ce244a3a71f1b6823ba3aa8a959bcf8f0b59d9ee9ca144732c8a89de7",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_101.weight": "sha256:cefb6668efa8f4a928f57f2cd40e91ca973c6828f81f0ae3bb5e26b3069a787e",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_102.weight": "sha256:3d887a35766c5e5e7ea4f07a32e935ff8e4aef078805c30b1a7f148ffce17f25",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_103.weight": "sha256:dc86cb7679d0069679b9abf005eff75c2f4d8a9f7ac3d784435a6ebc49367630",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_104.weight": "sha256:3c9c0917ce75bd21d9603df4707439a25a6fd9965be521033bea31f9d77da572",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_105.weight": "sha256:7c96bff61744fb7951f4f25800509168a137dfcaf96dd88ed25f54ec7907ea3e",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_106.weight": "sha256:93ae35cc6e1d08a812bd00bcde01280617c9847f5c4dda551b24d2bd65dea46f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_107.weight": "sha256:ba1ef2be1a42f796a4282c5fddf2299f167382e7a2967937bd8950d42a6e8e4e",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_108.weight": "sha256:a1d010018ecb6dcba73dbd748483a5d75ffc2bd877b0e1bcc2b2926039eb9b79",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_109.weight": "sha256:86bd475fd3c1944ac41ef6a7e8c609305656a0d21894b313e4da2b5f13d777bd",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_11.weight": "sha256:fe9bb4828afa5d848f3fac08cf7671431b64eccb3a2392ecccfc9a047da1d273",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_110.weight": "sha256:881e4ea1a16ea48d3080b1d749edbed4afbc318ccc4f445f10cfa5f8fac8711c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_111.weight": "sha256:74f0327d993e6e782710b3493314ad2c6345650749d00db280577f7eb73ca495",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_112.weight": "sha256:1bd31ee8f22887829a9c95c9c73352fa1c0dbad4149435415717e81ba89e6061",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_113.weight": "sha256:b2351da7bac964f199908471a90107871870705c37232ae69b69fa9d1409ff14",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_114.weight": "sha256:5a4d95581be2d360d18f2ccb786abc1f9b7ca5d3fa88f14450b894fe5ee00190",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_115.weight": "sha256:f54aefe501ae9b209b1a0c16382ed679c29cf181cd0537e49c721cc0e3ed4c92",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_116.weight": "sha256:8832dc35a61815af77075bb036a1b514b298b3bc1654296896ee0534c8e1fe37",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_117.weight": "sha256:c1ef315e0cc6116001809dc2977b93da17c41537b3d3b92da0c6e3256c27c13f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_118.weight": "sha256:63cbb16d88b76cfdccdc8c743707a6853d952cb86ac714d04df76a82afb6ac17",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_119.weight": "sha256:f3944423d16d62af5cd4c794a10b1c8bacf9986cc23e4b8b63714142306ad082",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_12.weight": "sha256:a2aacde346d9fa435d59bd7a8ace8a1fd09ccb75236cc9cd0d5231b4272108ef",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_120.weight": "sha256:174eb2b15ecafd26efc8df391d19f34780d9cd94529846f3036fa5a1a92c467a",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_121.weight": "sha256:172242e591516db48b83b5f8c6334d213462181d34d821a0a41edbe0c7322379",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_122.weight": "sha256:97fe365dc51c5606e7bc09b63cf4c15fe0ab43dadeffa6e71a1f6a267b189052",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_123.weight": "sha256:03510b1ed560a8cc5ef8e31612bec717adeee01adef30728e5cff884e579a0db",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_124.weight": "sha256:2990d6c2b375d5873004796004a07edbe8d2273c175a803baa967f55eab4d030",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_125.weight": "sha256:4e308ee919a22a6db6c06d2fe044b3e130fedd2b853ec5655cd2d3a4f469d9c3",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_126.weight": "sha256:6881dfd7b8122b594c721a7302c91ba595c27d567c6f5b93def93f99958460f1",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_127.weight": "sha256:7d76a4e263e1e1830bb6ba3c202e49a25ccc125e394248c5e1f4025e61f68966",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_13.weight": "sha256:45291317b79c7027f82fadf6fb7f18b064f028ff914ef837e7b252f26f0129d4",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_14.weight": "sha256:35c46ce42061e6af62bfd4cfd7d2c82afff0b8529aff463eb31fc78105f3cf85",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_15.weight": "sha256:eb766dad358f8e4a1ed2d8f8785c93a5eeb3bcb9965025e5e587975f40591eb3",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_16.weight": "sha256:f8f38493f9b80bf2732eb2f737c448dd308a0ab374299fa89f981d1a4cbafab4",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_17.weight": "sha256:31fe955a8cf5cdf8e12dd03b81d82a80caa6fd54ba159cffd9eb1d641b1475dc",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_18.weight": "sha256:b6bdc645fc74f517ac5516bc9beffebc218a5866074085642da16bc3f67b5e33",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_19.weight": "sha256:bb2b2c990c7a678febfd9db1cfd6baa24124bb3d2af4394adb85d641e0d9a213",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_2.weight": "sha256:75d65ec2dacc03396460a24b15a02e5781e9dc96179f42ff7005f1c987ecf5af",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_20.weight": "sha256:3da766a48e0aad13ddf7a517e63e106e0341460821389ee70891b31b9b49481d",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_21.weight": "sha256:141b583892d373d2ba49c042e4719a729f70be1a2b818771412825fbe392d072",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_22.weight": "sha256:55be62432862b172fc2c9f343e610abc3b50d762595807a000a27a13d56cc1c8",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_23.weight": "sha256:7db1a7a5485919fde7a604b72d633c00131c4c92725ee9f6d0e20f1ccf7b7742",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_24.weight": "sha256:7c99c7cafa09e507fb81be1b7331108d72bb6cae7afb285868d26ad45595070f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_25.weight": "sha256:c5eb8b12fec4dbebedd36207f7037abc2a22fc7b9b163b35da0d8256c7d05761",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_26.weight": "sha256:2211572a8ed1505f9fc654dd9ed6e8c4d0df9401b0dbdc671625342df9b96219",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_27.weight": "sha256:2d63be7499a5b9ef0f0497ffa76748ed2698cf0a76cafff6cdab6a2f90742635",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_28.weight": "sha256:90fd0ab56fb80e6bc1bf7b56f9b51d41930b2ea1dea7624fe0acfc5a4df08e92",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_29.weight": "sha256:2aac4019220e844f04f943dbecc5a6a9d20b16c92ffbe22b548f459b3c783f92",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_3.weight": "sha256:7877e720f1dbc43652463111ea72e292e1130e3d639cbaefa0cfab2f94cc29e7",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_30.weight": "sha256:4a8b373996d5b22ccc2b5d046b6307caf88eebacc52fc475b55a37fdacad17fd",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_31.weight": "sha256:ca3ddbda1820d79a2f9294594ef19be2d5e676c12c43a4ea7bfbe7ded7ad88b4",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_32.weight": "sha256:f9d67d22ada01e83ec821554c203b893e634f9913b16a721b808b5abf0372bed",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_33.weight": "sha256:bd5f4f7914e9151929d322274c895ee46f970983d963e0118997d318f03c1361",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_34.weight": "sha256:7575dc7869be0ecdac8e1e3395910d35e1f62581b4df325fbb77c930bbee7c4c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_35.weight": "sha256:5b39b5fd39b298a58b16d661ac83675735bea23aca67a36584de1b17e2e06aa0",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_36.weight": "sha256:85431a990e57ba0ff939bbd9b84384d4bfd6eccbb7f647a7b915abaa60e0aafd",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_37.weight": "sha256:724449a5a69ead65ed99a91ceb6cefd17c98642121a7ee5aa50aa8dc3596b91c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_38.weight": "sha256:d2c4ed6f8a20c487263b0c81d172ee757095c90383895401fb0363832c3a4e26",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_39.weight": "sha256:fe2b06df853a9a13c3a3ef543cd879bcd6e8c605a1cb9bbd74483649ea9d8469",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_4.weight": "sha256:fb72904233be86cdd1b02e873370539ad7bc797149653a273331cc6994bb434e",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_40.weight": "sha256:aeb2960c7df780d14280b03108a3a7bdaa15ef54291dae0a52768816d13721fb",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_41.weight": "sha256:f6904011823a68b7bf62b811eb843c89b33cd7a0331d432cec6f7e7b261d2b9f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_42.weight": "sha256:7bfa27c06723b4622633217c3b92125b01efc344311ba61dc33e3b6414ee99ca",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_43.weight": "sha256:8edb02d2216046c75e7bbb16032b8da301903949002dd647a3a0eaf7aca25954",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_44.weight": "sha256:8d55503bb073d23ea95cd0cc59159e476896708eaf90b7fad9b43ecaaf2fbccb",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_45.weight": "sha256:76d053f326ee81be73a426299ec1cbad620f94a3f256d71ec23373aad4f31874",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_46.weight": "sha256:880c5721bd31347fca5604bc00b04d5fff316b6149859b1c00b85065ce321a97",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_47.weight": "sha256:340db118be296ec46fd29a99fe760c66fe257a753a312a232bc344aaf909e5d1",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_48.weight": "sha256:a92fea256aac10241c7a4afd88c73bf321dff204154e26807d15bda810ae8916",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_49.weight": "sha256:e0014abfd559b3cbfce964e744137182e8e860e3eb5eb33e7c514b1ba2633879",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_5.weight": "sha256:ea8be3834e3274f10eb7becc18a528b711254b98b45edb696b63067ace2b2e94",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_50.weight": "sha256:5c4434cd9b7fce8505acd69f793171d2cedcf88c2be8d528c1078f2eb293afe9",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_51.weight": "sha256:e41186b04bf8687bda7086f6207a93c211dff57460e0eba6ec5334e225b7ac42",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_52.weight": "sha256:a5cb1b53340f8f83c01d4139058181c8238addf006f377044cba1ed8d184fc43",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_53.weight": "sha256:8d3d7f57eb95157b0d0914c574dfe9a3e59186906bb4094d440dea93c0071b0c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_54.weight": "sha256:389e1defe5d4a614cbd3f6827b36205d553357dc8ca0f7d1e5d7872dd6d8aee3",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_55.weight": "sha256:480b44cfe05d1461fa14f358f98650a6d7e33900b3a6d4be762956d449a78e47",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_56.weight": "sha256:4b4379387038dfbb190d77e861543d6c2883d30bcf31af63e561fd8802aa89db",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_57.weight": "sha256:fbde62c756bb5aadf3db3f976c10b871e225abe43c5a463105ba4dca8db21284",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_58.weight": "sha256:2cf8b056bd6847f8d64a790da376f473366b5855adb6d02a7594affb0e1de980",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_59.weight": "sha256:133a477840c9b871f527d828b6357d9e8f538c72b23bdccbf9304bc26900e3c9",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_6.weight": "sha256:1957112771823d46fc825b55031c7e450f389bb0ef21738bebd6f0c1093b2344",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_60.weight": "sha256:9fc9428339b0f7aabaa143c00e5b17e7c3f3267602150803aa320e46b964c46d",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_61.weight": "sha256:f7e8140bacb4405831baffb4b8e9514c7ff23f978d7ffa6b5ddee67f962f37a7",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_62.weight": "sha256:14b0e24fc180ad313878b4880ccc0dca6b08a0780ca7e553acf6d711928dc5c5",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_63.weight": "sha256:eec2a4807c704148894a5d9fdc7abec017f84dc6b0c0c10ab7f4e59c6bedfb29",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_64.weight": "sha256:87ee78fde168ac2c2e85eaf219a10d216e30a112344de2adf55ef74d2c37d990",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_65.weight": "sha256:ac6b73f1103a4742155ed65c84bfa9f97035bf6c93bc382fd536e3a9226aff51",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_66.weight": "sha256:5d8914df5cc1cb88406afa35f3816209f7c203346ac8e3c933378747c12bcc6f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_67.weight": "sha256:ac80d47a60307163ab820eb55b73bd9491eea148602d5acff0a6daabedbea459",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_68.weight": "sha256:41bbdc7bb708cc173c820737d84a028670a398a76c36ab77e59fa24cda2dccc7",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_69.weight": "sha256:c130a9f9672289716989c86a166faf9545c054b4432886ca25f7f565740f6d07",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_7.weight": "sha256:2747ec5a04dc4dad67c7843c0b5fb5031a6a8de40e3fcc57fa9aca1c852ef897",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_70.weight": "sha256:fb8ce4496d77ce4a12e7c56965acd12541a0856d440f3dba4162c5dd40dd2e6a",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_71.weight": "sha256:1934f83e41a72e03cd8f973dfaab44e6d0ebd3d077b69ee4dc86bd457d0b8ce0",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_72.weight": "sha256:d7de307520996cd9b34505c04af04d16fb55b9407314fba78c0baf53e87de0b3",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_73.weight": "sha256:ca1e7acaa4e1db6f0b96d222149ba324c05c928fe1aa2c440675a1dbbe383ec9",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_74.weight": "sha256:319c5fa897e4f532afda048e6e729af55325f6591fbaf375c7604f82f187022f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_75.weight": "sha256:1f9950df0b1c3f94243159e1802d955bb5373ed142a5a9faf953c26467848129",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_76.weight": "sha256:6e96b3a773e021a67dfc8156dd33c93f68e6ee4e6391f01ddf167545625dd90c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_77.weight": "sha256:243ac5148c853ea889512044b32839c80b005c383c0f71687f03b2d94e144025",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_78.weight": "sha256:04e924d8b79a18e90c9b03f6639091be927bd7a108b66840ddec13d5574497fc",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_79.weight": "sha256:3ee3be5f79835e8a586377b4fd3750e36cbae35721a0cd9e66b2b647acdd31d5",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_8.weight": "sha256:f5c4575e995ac803f53bf8d40754c983b2afa1b1ec500b22d790ffd8ed70668f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_80.weight": "sha256:1f13d6169fe1e1f332d4766be04238e9e9212596351206818c3e563f1731713f",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_81.weight": "sha256:e1042f621668497b29b98f701ea9496f7e1c08c246f89715b83e3e9c5504d28e",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_82.weight": "sha256:8d316ba3fdefa78ad9571600adde9459eea61e35d467431543984102567ef456",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_83.weight": "sha256:e31ef93d80ed639f450b50a652fb962963043e99107016810a6e3d20e950d95c",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_84.weight": "sha256:df056bc7419df4c3f7a3eccb63c74d9b4c8493a270835e3bee27d52d374be342",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_85.weight": "sha256:ecbe72aa8930d1b1d1103404b1fe05d557722afb07e685bfa85b1a207339c64d",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_86.weight": "sha256:d0cc37ae68c1268aa8f2f916ab95c45b626145bbc373ff3be152069d506e153e",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_87.weight": "sha256:e68896ec5ad3e6e7af222691852e5ac40f8ff7d1b5e061ab18be37a516010830",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_88.weight": "sha256:e381525b8cbf826f77a4c8aa48e778877c59f2df54e6cc09f24659c7c03a11c2",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_89.weight": "sha256:431a899a90823d44ac948d5885bdb4bd2749ac16dc297f0414c01ec20b9dbef7",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_9.weight": "sha256:9830587dbf2320482ea1939a2c13c7801405876b92ea9d41232efa9890bda1cf",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_90.weight": "sha256:24073f1a3095c22118d1f721d12226606418928ce0b193584f0c9e71dac3c250",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_91.weight": "sha256:7f44f4273bed303cf37510352e8d75509a77b677e375d3e1c547fac3cd769855",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_92.weight": "sha256:0ea466de2d71948dac0b0e44eccbcffed74635b93dae36598fe4bfc11b1dc859",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_93.weight": "sha256:89be1687ce65e6606c21482c171c422cf8f935af5191a89c024a8c12b19e3783",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_94.weight": "sha256:bc706830f2d1308b51a1fe779c68af6e3ef1b2ffa1e1075eef79f5b77aa3025d",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_95.weight": "sha256:e6a4d011de5ad33454d4534d84a338faac5e0f8a82b6696a247bcc5b7a97fab6",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_96.weight": "sha256:0a6b102e206d04fa76ef81fd840b2b7457ce123cf77beaff5d4e4c0ab61ad78d",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_97.weight": "sha256:237d2a56133be5b5593ff674407f00234e61ccaa1f698c2e6884203b347f95d4",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_98.weight": "sha256:6070c99f39379fdddb249cf97c5a8ec4568d43d036b28db7f3cfc61776007fcd",
+        "model.language_model.layers.1.ple.ple_embedding.ngram_embedding.shard_99.weight": "sha256:b3715db1e3f2e3acd168d7050df47c5928c932f21fb4c5171ec9fb3da4d25c65",
         "model.language_model.layers.1.ple.value_proj.weight": "sha256:a72732bd0182dcfd9bf3cea74ee2b4e93e2c4123aad7dffa9ae113b71c6168d8",
         "model.language_model.layers.10.attn_hyper_connection.block_inject_weight.weight": "sha256:b9bb653fbea140e2aa14ddda49281d4799915c3b3d53fec3c15e80f1afa3454b",
         "model.language_model.layers.10.attn_hyper_connection.hc_norm.weight": "sha256:9e46cd786a30eb9f0cb11aed3b7f33f77e1ee2dcb4faaa086cbfdbf9b0b4230e",

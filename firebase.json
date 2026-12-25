@@ -448,6 +448,16 @@
           "source": "/model-files/inkling-2-mini-text-bf16-af32/:file",
           "destination": "https://huggingface.co/clocksmith/rdrr/resolve/1e9632fe75256238030251b88ace6a4210ba9841/models/inkling-2-mini-text-bf16-af32/:file",
           "type": 302
+        },
+        {
+          "source": "/model-files/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple/manifest.json",
+          "destination": "/config/model-manifests/df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe.json",
+          "type": 302
+        },
+        {
+          "source": "/model-files/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple/:file",
+          "destination": "https://huggingface.co/clocksmith/rdrr/resolve/7666230c25599ec4ebf2d0be3219399e98766c27/models/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple/:file",
+          "type": 302
         }
       ]
     }

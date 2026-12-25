@@ -496,27 +496,9 @@
     "tab": {
       "minMemoryGiB": 16,
       "runtimeConfig": {
-        "shared": {
-          "bufferPool": {
-            "budget": {
-              "maxTotalBytes": 10737418240
-            }
-          }
-        },
-        "loading": {
-          "expertCache": {
-            "inkling2Pool": {
-              "enabled": true,
-              "cacheBytes": 4294967296,
-              "readConcurrency": 8
-            }
-          }
-        },
-        "inference": {
-          "session": {
-            "prefillTokenChunkSize": 512
-          }
-        }
+        "shared": { "bufferPool": { "budget": { "maxTotalBytes": 10737418240 } } },
+        "loading": { "expertCache": { "inkling2Pool": { "enabled": true, "cacheBytes": 4294967296, "readConcurrency": 8 } } },
+        "inference": { "session": { "prefillTokenChunkSize": 512 } }
       }
     },
     "loadOptions": {
@@ -7315,15 +7297,21 @@
     }
   },
   {
-    "id": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+    "id": "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple",
     "name": "Qwen 4 35B A3B",
     "family": "Qwen",
     "usageTier": "large",
-    "identity": "sha256:552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051",
+    "identity": "sha256:df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe",
+    "supersedes": [
+      {
+        "id": "qwen-4-35b-a3b-text-q4k-ehf16-af32",
+        "identity": "sha256:552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051"
+      }
+    ],
     "provider": "doppler",
     "contextLength": 8192,
     "quantization": "q4k",
-    "size": "Q4K · 61 GB",
+    "size": "Q4K · 35 GB",
     "adapters": [],
     "executionModes": [
       "whole-model"
@@ -7337,6 +7325,32 @@
       "repetitionPenaltyWindow": 1,
       "maxSeqLen": 8192,
       "useChatTemplate": true
+    },
+    "tab": {
+      "minMemoryGiB": 16,
+      "runtimeConfig": {
+        "shared": {
+          "bufferPool": {
+            "budget": {
+              "maxTotalBytes": 12884901888
+            }
+          }
+        },
+        "loading": {
+          "expertCache": {
+            "qwen35Routed": {
+              "stagingBytes": 33554432,
+              "readConcurrency": 8,
+              "gpuBudgetBytes": 12884901888
+            }
+          }
+        },
+        "inference": {
+          "session": {
+            "usePreparedDecodeWorkspace": false
+          }
+        }
+      }
     },
     "loadOptions": {
       "runtimeConfig": {
@@ -7414,14 +7428,15 @@
       }
     },
     "source": {
+      "baseUrl": "https://replo.id/model-files/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple/",
       "files": [
         {
           "path": "manifest.json",
           "role": "model-manifest",
-          "sizeBytes": 623604,
+          "sizeBytes": 647479,
           "hashAlgorithm": "sha256",
-          "hash": "552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051",
-          "url": "/config/model-manifests/552c62a1a518d0bf359abecd7d0fd6e0bc07c284623162c2b5fd4ba00cec2051.json"
+          "hash": "df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe",
+          "url": "/config/model-manifests/df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe.json"
         },
         {
           "path": "tokenizer.json",
@@ -7431,12 +7446,12 @@
           "hash": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
         },
         {
-          "path": "qwen4-35b-q4k-pieces.json",
+          "path": "qwen4-35b-q4k-q40ple-pieces.json",
           "role": "model-piece-index",
-          "sizeBytes": 492357,
+          "sizeBytes": 385230,
           "hashAlgorithm": "sha256",
-          "hash": "eaf68df1449882b292b56e0eae51f7c63d244f6a2d8da0307dcc5e736cb2f5db",
-          "url": "/config/model-pieces/qwen4-35b-q4k-pieces.json"
+          "hash": "29556854ff0999257bc30a3f62b14f3103df091e197c31875c9be778fd03444b",
+          "url": "/config/model-pieces/qwen4-35b-q4k-q40ple-pieces.json"
         }
       ]
     }

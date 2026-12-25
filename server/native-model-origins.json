@@ -35,6 +35,13 @@
       "repoId": "clocksmith/rdrr",
       "revision": "1e9632fe75256238030251b88ace6a4210ba9841",
       "path": "models/inkling-2-mini-text-bf16-af32"
+    },
+    "qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple": {
+      "modelIdentity": "sha256:df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe",
+      "kind": "huggingface",
+      "repoId": "clocksmith/rdrr",
+      "revision": "7666230c25599ec4ebf2d0be3219399e98766c27",
+      "path": "models/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple"
     }
   }
 }
