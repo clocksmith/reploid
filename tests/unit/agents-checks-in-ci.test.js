@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+const active = (workflow) => workflow.split('\n').filter((line) => !/^\s*#/.test(line)).join('\n');
+
 // AGENTS.md lists the checks that "stay" for each behavior. Every Vitest file named there must run in CI,
 // or the table promises protection nobody enforces.
 export function missingFromCi(agents, workflow) {
@@ -16,10 +18,28 @@ export function missingFromCi(agents, workflow) {
       // Opt-in physical runs say so in the table; they are not CI checks.
       if (path === 'tests/integration/privacy-native-webrtc.test.js') continue;
       const pattern = new RegExp(path.replace(/[.]/g, '\\.').replace('*', '[\\w-]+'));
-      if (!pattern.test(workflow)) missing.push(path);
+      if (!pattern.test(active(workflow))) missing.push(path);
     }
   }
   return missing;
+}
+
+// AGENTS.md also says "`npm run x` (CI)". Follow npm scripts from the workflow to see whether x is reached.
+// Only that form is read; other sentences about CI stay with the reviewer.
+export function claimsNotReachedByCi(agents, workflow, scripts) {
+  const calls = (text) => [...text.matchAll(/\bnpm run(?:\s+--?[\w-]+)*\s+([\w:.-]+)/g)].map(([, name]) => name);
+  const reached = new Set();
+  const queue = calls(active(workflow));
+  while (queue.length) {
+    const name = queue.pop();
+    if (reached.has(name) || !scripts[name]) continue;
+    reached.add(name);
+    queue.push(...calls(scripts[name]));
+  }
+  return [...agents.matchAll(/`npm run ([\w:.-]+)`\s*\(([^)]*\bCI\b[^)]*)\)/g)]
+    .filter(([, , note]) => !/\bnot\b/i.test(note))
+    .map(([, name]) => name)
+    .filter((name) => !reached.has(name));
 }
 
 describe('AGENTS.md checks table', () => {
@@ -30,5 +50,26 @@ describe('AGENTS.md checks table', () => {
   it('reports a listed test that CI does not run', () => {
     const agents = '| Behavior | Checks |\n| --- | --- |\n| Cancellation | `tests/unit/a.test.js`, `b.test.js` |\n\n';
     expect(missingFromCi(agents, 'npx vitest run tests/unit/a.test.js')).toEqual(['tests/unit/b.test.js']);
+  });
+
+  it('reports a listed test whose workflow line is commented out', () => {
+    const agents = '| Behavior | Checks |\n| --- | --- |\n| Cancellation | `tests/unit/a.test.js` |\n\n';
+    expect(missingFromCi(agents, '  # tests/unit/a.test.js')).toEqual(['tests/unit/a.test.js']);
+  });
+});
+
+describe('AGENTS.md "npm run ... (CI)" claims', () => {
+  it('name only scripts that CI reaches', () => {
+    const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
+    const agents = readFileSync('AGENTS.md', 'utf8');
+    expect(agents).toMatch(/`npm run verify:emoji` \(CI\)/);
+    expect(claimsNotReachedByCi(agents, readFileSync('.github/workflows/test.yml', 'utf8'), scripts)).toEqual([]);
+  });
+
+  it('report a script outside the chain, behind a comment, or missing from package.json', () => {
+    const scripts = { lint: 'eslint . && npm run --silent a', a: 'x', b: 'y' };
+    const agents = '`npm run a` (CI), `npm run b` (CI Smoke), `npm run gone` (CI), `npm run b` (not in CI)';
+    expect(claimsNotReachedByCi(agents, '- run: npm run lint\n- run: npm run gone', scripts)).toEqual(['b', 'gone']);
+    expect(claimsNotReachedByCi('`npm run b` (CI)', '# - run: npm run b', scripts)).toEqual(['b']);
   });
 });

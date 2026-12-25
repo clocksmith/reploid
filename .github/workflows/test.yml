@@ -38,6 +38,15 @@ jobs:
           npm install --no-save --ignore-scripts --omit=optional --no-audit --no-fund "@rollup/rollup-linux-x64-gnu@$ROLLUP_VERSION"
           git diff --exit-code -- package.json package-lock.json
       - run: npm run lint
+      # Inside `lint`, a pushed main compares with itself. The pushed range may hold more commits than the checkout.
+      - name: New-module rules for the pushed commits
+        env:
+          PUSH_BASE: ${{ github.event.before }}
+        run: |
+          if [ -n "${PUSH_BASE//0/}" ] && ! git cat-file -e "$PUSH_BASE^{commit}" 2>/dev/null; then
+            git fetch --no-tags --depth=1 origin "$PUSH_BASE"
+          fi
+          node scripts/lint-changed-code.js --base "$PUSH_BASE"
       - name: Contract tests (AGENTS.md checks table)
         run: >-
           npx --no-install vitest run --config tests/vitest.config.js
