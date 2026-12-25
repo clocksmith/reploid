@@ -5535,7 +5535,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:83a468b1bc1fdf0a8acfca4438eef7603f79f6616520edd0c4e65cebfed31cad",
+      "sha256": "sha256:8ab17b7c1e3181113248d93d87f29485a922a4e371c704f14fe7fa66ff49fd41",
       "imports": []
     },
     {
@@ -18621,13 +18621,13 @@
     {
       "path": "vendor/reploid/retrieval/page-text.js",
       "owner": "vendor",
-      "sha256": "sha256:9c59f046251d49cb73e8401698702140ed32fd72714aac8645eadaa087643a6e",
+      "sha256": "sha256:86c61ca7f0b4b6c10f73005383a2cf95742d74e5aab570163a579df555e9bc04",
       "imports": []
     },
     {
       "path": "vendor/reploid/retrieval/passage.js",
       "owner": "vendor",
-      "sha256": "sha256:03db9a15be321d3607bebe6f9550d84821d69ac3274a75e89da8993dc0bbbb8b",
+      "sha256": "sha256:4ff8922b9b60e25af8b02fe6af0e1820050b9cd45fab1cc661a5d18e5e18622a",
       "imports": [
         "./text.js"
       ]
