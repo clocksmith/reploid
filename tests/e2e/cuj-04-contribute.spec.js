@@ -249,6 +249,31 @@ test('measured output tokens are visible in Computers and Answer on at phone wid
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
 });
 
+for (const width of [320, 390, 1280]) {
+  test(`a computer's details at ${width}px name the model it serves, not the chat selection`, async ({ page, baseURL }, testInfo) => {
+    await page.setViewportSize({ width, height: 844 });
+    await offline(page, baseURL);
+    const served = (id, name, peerId) => contributorModel(id, name, { providerIds: [peerId], reachableProviderIds: [peerId], networkAvailability: 'ready' });
+    const models = [served('qwen', 'Qwen 3.6 35B A3B', 'remote-b'), served('inkling', 'Inkling 2 Mini', 'remote-a')];
+    const peers = models.map(model => ({ peerId: model.providerIds[0], model: model.id, modelIdentity: model.identity, readiness: 'ready', hasInference: true,
+      availableSlots: 1, identityProtocol: 1, admissionProtocol: 2, attemptId: 'try-' + model.id }));
+    const connections = peers.map(peer => ({ id: peer.peerId, phase: 'connected', channelState: 'open', iceState: 'connected', attemptId: peer.attemptId }));
+    await contributorFixture(page, { models, network: { connections, consumer: { peerId: 'local', connectionState: 'connected', peers, connections } } });
+    const row = pane(page).locator('[data-computer-id="remote-a"]');
+    // The composer still holds the other model; only the wording of the details changed.
+    await expect(row).toHaveAttribute('data-computer-eligibility', 'other-model');
+    await expect(row).toContainText('Inkling 2 Mini');
+    await row.click();
+    const details = page.locator('[data-computer-details-dialog]');
+    await expect(details).toContainText('Inkling 2 Mini');
+    await expect(details).toContainText('ReachableYes');
+    await expect(details).not.toContainText('Ready for');
+    await expect(details).not.toContainText('Qwen');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    await page.screenshot({ path: testInfo.outputPath('details.png') });
+  });
+}
+
 const fits = page => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1
   && [...document.querySelectorAll('[data-this-computer] *')].every(node => node.getBoundingClientRect().right <= innerWidth + 1));
 

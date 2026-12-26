@@ -397,7 +397,7 @@ describe('one computer that joins on two connections', () => {
     const desk = rows.find((row) => row.members.length === 2) as Row;
     // Routing considered desk-compute (busy), not the requester connection that offers no model.
     expect(desk.eligibility).toBe('busy');
-    expect(desk.selection.map(([term]) => term)).toEqual(['Reachable', 'Ready for Qwen 0.8B']);
+    expect(desk.selection.map(([term]) => term)).toEqual(['Reachable']);
     expect(rows.find((row) => row.id === 'lab-files')?.eligibility).toBe('no-model');
   });
 
@@ -477,12 +477,31 @@ describe('the roster against the selected model', () => {
     const rows = projectComputers(state, { selected: 'qwen-0-8b' }).peers as Array<{ id: string; reachable: boolean; eligibility: string; selection: string[][] }>;
     expect(Object.fromEntries(rows.map((row) => [row.id, [row.reachable, row.eligibility]]))).toEqual(EXPECTED);
     const model = catalog[0] as { providerIds: string[]; reachableProviderIds: string[] };
-    const fact = (row: { selection: string[][] }, term: string) => row.selection.find(([name]) => name === term)?.[1];
-    // "Ready for" is the catalog's provider list; eligible rows are the list Send picks from.
-    expect(rows.filter((row) => fact(row, 'Ready for Qwen 0.8B') === 'Yes').map((row) => row.id).sort()).toEqual([...model.providerIds].sort());
     expect(rows.filter((row) => row.eligibility === 'eligible').map((row) => row.id)).toEqual(model.reachableProviderIds);
-    expect(model.providerIds.sort()).toEqual(['free', 'full', 'silent-slots']);
-    expect(rows.every((row) => row.selection.length === 2)).toBe(true);
+    expect([...model.providerIds].sort()).toEqual(['free', 'full', 'silent-slots']);
+    expect(rows.every((row) => row.selection.length === 1 && row.selection[0]?.[0] === 'Reachable')).toBe(true);
+    // A list filtered to the model names its readiness, and "Yes" is the catalog's provider list.
+    const everyone = { providerIds: peers.map((row) => row.peerId), label: 'Qwen 0.8B', selectionId: 'qwen-0-8b' };
+    const ready = (projectComputers(state, { filter: everyone }).peers as Array<{ id: string; selection: string[][] }>)
+      .map((row) => [row.id, row.selection.find(([name]) => name === 'Ready for Qwen 0.8B')?.[1]]);
+    expect(ready.every(([, value]) => value)).toBe(true);
+    expect(ready.filter(([, value]) => value === 'Yes').map(([id]) => id).sort()).toEqual([...model.providerIds].sort());
+  });
+
+  it('never judges a computer that serves one model against the chat selection for another', () => {
+    const serving = [provider('inkling-host', { model: 'inkling-2-mini', modelIdentity: OTHER }), provider('free')];
+    const models = projectChatCatalog({ models: [{ id: 'qwen-0-8b', name: 'Qwen 0.8B', identity: IDENTITY }, { id: 'inkling-2-mini', name: 'Inkling 2 Mini', identity: OTHER }],
+      peers: serving, connections: serving.map((row) => link(row.peerId)) });
+    const both = { models, network: { connections: serving.map((row) => link(row.peerId)), consumer: { connectionState: 'connected', peers: serving, connections: serving.map((row) => link(row.peerId)) } } };
+    type Row = { id: string; model: string; offers: string; chatSelectionId: string | null; eligibility: string; selection: string[][] };
+    const list = (options: object) => projectComputers(both, options).peers as Row[];
+    const host = (options: object) => list(options).find((row) => row.id === 'inkling-host');
+    expect(host({ selected: 'qwen-0-8b' })).toMatchObject({ model: 'Inkling 2 Mini', offers: 'Compute · Ready', chatSelectionId: 'inkling-2-mini',
+      eligibility: 'other-model', selection: [['Reachable', 'Yes']] });
+    // A filter names its own model, whatever the composer has selected.
+    const filter = { providerIds: ['inkling-host'], label: 'Inkling 2 Mini', selectionId: 'inkling-2-mini' };
+    expect(list({ selected: 'qwen-0-8b', filter }).map((row) => row.id)).toEqual(['inkling-host']);
+    expect(host({ selected: 'qwen-0-8b', filter })?.selection).toEqual([['Reachable', 'Yes'], ['Ready for Inkling 2 Mini', 'Yes']]);
   });
 
   it('states only reachability when no whole model is selected', () => {
@@ -529,7 +548,7 @@ describe('the roster against the selected model', () => {
     expect(projectComputers(state, { filter }).peers[0]?.chatSelectionId).toBeNull();
   });
 
-  it('shows reachability and readiness without listing exclusion reasons', async () => {
+  it('shows reachability without another model\'s readiness or exclusion reasons', async () => {
     const fixture = fixtureHost(state);
     const services = createComputersServices({ host: fixture.host, earning: Promise.resolve(null) });
     let panelHandle!: ReturnType<typeof createComputersPanel>;
@@ -547,7 +566,8 @@ describe('the roster against the selected model', () => {
     expect(within(row('free')).queryByText('Ready for Qwen 0.8B')).toBeNull();
     await userEvent.click(row('free'));
     const details = screen.getByRole('dialog');
-    expect(within(details).getByText('Ready for Qwen 0.8B')).toBeTruthy();
+    expect(within(details).getByText('Reachable')).toBeTruthy();
+    expect(within(details).queryByText(/^Ready for/)).toBeNull();
     expect(within(details).queryByText('Why not used')).toBeNull();
     await userEvent.click(within(details).getByRole('button', { name: 'Close' }));
     // Computers that are not serving stay folded under "Show others", as before.

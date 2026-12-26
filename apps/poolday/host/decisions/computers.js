@@ -244,30 +244,41 @@ function connectionView(network, { ready = 0, forModel = false, searching = fals
     detail: !active && !surviving && network.paused === false ? 'Waiting to reconnect.' : detail, privateScope };
 }
 
+/** One whole model's provider decisions by connection. They are the catalog's own (projectProviderEligibility). */
+function providerDecisions(state, selectionId, { peers, connections }) {
+  const model = selectionId ? (state.models || []).find(row => !row.partition && !row.fleet && modelKey(row) === selectionId) : null;
+  const decisions = new Map(model ? projectProviderEligibility({ model, peers, connections }).map(row => [row.peerId, row]) : []);
+  const provides = id => {
+    const decision = decisions.get(id);
+    return !!decision && (decision.stage === null || decision.stage === 'no-capacity');
+  };
+  return { model, decisions, provides };
+}
+
 /**
  * Per computer: whether this page has an open connection to it and, for the selected whole model, whether the catalog
- * counts it as a provider. The reason code remains available for diagnostics. The answers are the catalog's own
- * (projectProviderEligibility over the inputs chat-session.js gives projectChatCatalog), so they match what Send does.
+ * counts it as a provider, over the inputs chat-session.js gives projectChatCatalog, so it matches what Send does. The
+ * reason code remains available for diagnostics. The details name a model's readiness only in a list filtered to that
+ * model: beside a computer that serves another model, a "No" for the composer's selection reads as a fault.
  */
-function selectionFacts(state, selected) {
+function selectionFacts(state, selected, filteredId) {
   const network = state.network || {};
   const connections = network.connections ?? network.consumer?.connections;
   const peers = network.consumer?.peers || [];
   const open = reachablePeerIds({ peers, connections });
-  const model = selected ? (state.models || []).find(row => !row.partition && !row.fleet && modelKey(row) === selected) : null;
-  const decisions = new Map(model ? projectProviderEligibility({ model, peers, connections }).map(row => [row.peerId, row]) : []);
-  const label = model ? modelVariantLabel(model) : '';
-  return id => {
+  const { model, decisions, provides } = providerDecisions(state, selected, { peers, connections });
+  const filtered = providerDecisions(state, filteredId, { peers, connections });
+  const reasonFor = (id, reachable) => {
+    if (!model) return '';
     const decision = decisions.get(id);
-    const reachable = open.has(id);
-    if (!model) return { reachable, eligibility: '', facts: [['Reachable', reachable ? 'Yes' : 'No']] };
     const withheld = decision?.stage === null && Array.isArray(model.reachableProviderIds) && !model.reachableProviderIds.includes(id);
-    const reason = withheld ? 'route-withheld' : decision ? decision.reason : reachable ? 'no-advertisement' : 'unreachable';
-    const provider = !!decision && (decision.stage === null || decision.stage === 'no-capacity');
-    return { reachable, eligibility: reason || 'eligible', facts: [
-      ['Reachable', reachable ? 'Yes' : 'No'],
-      [`Ready for ${label}`, provider ? 'Yes' : 'No']
-    ] };
+    return (withheld ? 'route-withheld' : decision ? decision.reason : reachable ? 'no-advertisement' : 'unreachable') || 'eligible';
+  };
+  return id => {
+    const reachable = open.has(id);
+    const facts = [['Reachable', reachable ? 'Yes' : 'No']];
+    if (filtered.model) facts.push([`Ready for ${modelVariantLabel(filtered.model)}`, filtered.provides(id) ? 'Yes' : 'No']);
+    return { reachable, eligibility: reasonFor(id, reachable), provides: provides(id), facts };
   };
 }
 
@@ -381,7 +392,7 @@ function peerReadiness(peer, { chatModel, catalog, filtered, sharingFiles }) {
 
 /** The roster rows, one per computer, filtered to one model's serving computers when a filter is set (network-controls.js renderPeerRows). */
 function peerRows(state, filter, names, selected) {
-  const selection = selectionFacts(state, selected);
+  const selection = selectionFacts(state, selected, filter?.selectionId);
   const ready = readySelections(state.models, filter?.selectionId);
   const catalog = hasChatCatalog(state);
   // Each connection's weight-supply offer is its announced file inventory (custody exchange getState().offers); its
@@ -404,9 +415,8 @@ function peerRows(state, filter, names, selected) {
       } catch { record = null; }
     }
     const choices = new Map(members.map(peer => [peer.id, selection(peer.id)]));
-    const routable = id => !!choices.get(id).facts.some(([term, value]) => term.startsWith('Ready for') && value === 'Yes');
     // The connection routing considers for the selected model (it serves a model), else the computer's own connection.
-    const primary = members.find(peer => ready.has(peer.id)) || members.find(peer => routable(peer.id)) || members.find(peer => SERVING.includes(peer.phase))
+    const primary = members.find(peer => ready.has(peer.id)) || members.find(peer => choices.get(peer.id).provides) || members.find(peer => SERVING.includes(peer.phase))
       || members.find(peer => peer.phase === 'model-mismatch') || members.find(peer => peer.modelId) || members.find(peer => keys.get(peer.id)?.participantId === key) || members[0];
     // The computer is named by its own connection: the one holding the key every other connection links to.
     const own = members.find(peer => keys.get(peer.id)?.participantId === key) || primary;
