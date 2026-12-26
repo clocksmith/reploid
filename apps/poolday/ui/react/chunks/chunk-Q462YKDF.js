@@ -1,0 +1,1 @@
+var p={name:"dopplerx",version:"0.2.18",spec:"file:deploy/artifacts/dopplerx-0.2.18.tgz",resolved:"file:deploy/artifacts/dopplerx-0.2.18.tgz",integrity:"sha512-yosY0ZEynlWGMyFpc+0lB+T+xB3a2/uVkb4IfCD+LbabW0GohTCqe2cAbONUDn9d5l5jWPRs5XmjW+/0ZsMgQA=="};export{p as a};
