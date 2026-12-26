@@ -10,10 +10,10 @@ import files from '../config/chat-files.json' with { type: 'json' };
 /** `needs` names the operation the caller cannot do without; an engine that lacks it refuses before any transfer. */
 export const loadModelCache = needs => engine.load('modelCache', needs);
 
-export async function retainedModelSource(model, load = loadModelCache, { verification = files.retainedModelVerification.method, signal, concurrency, pipeline = false } = {}) {
+export async function retainedModelSource(model, load = loadModelCache, { verification = files.retainedModelVerification.method, signal, concurrency, pipeline = false, trustChecked = false } = {}) {
   if (verification === 'wasm-workers' && files.retainedModelVerification.identities.includes(model.identity)) {
     const { openVerifiedInklingCache } = await import('./verified-inkling-cache.js');
-    const verified = await openVerifiedInklingCache(model, { signal, concurrency, pipeline });
+    const verified = await openVerifiedInklingCache(model, { signal, concurrency, pipeline, trustChecked });
     if (verified !== undefined) return verified;
   }
   const source = await (await load(['loadPersistentModelSource'])).loadPersistentModelSource(model.id);

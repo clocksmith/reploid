@@ -298,3 +298,89 @@ test('a held file is hashed through its access handle, which is closed again; an
   assert.equal(await digestStored(handle(f.old), implementation), await computeHash(f.old, 'blake3'));
   await assert.rejects(async () => digestStored({ ...handle(f.old), getSize: () => f.old.length + 1 }, implementation), /ended early/);
 });
+
+/** The fixture with files that carry a time, a store for the saved check, and a verifier that waits for `gate`. */
+async function savedFixture() {
+  const f = await fixture(), saved = new Map(), hashed = [];
+  for (const [name, blob] of f.records) f.records.set(name, new File([blob], name, { lastModified: 1000 }));
+  const savedChecks = { take: id => { const times = saved.get(id) ?? null; saved.delete(id); return times; }, save: (id, times) => { saved.set(id, times); } };
+  const open = (options = {}) => verifySnapshotSource(f.model, f.directory, { pipeline: true, trustChecked: true, savedChecks, quietMs: 0,
+    openReaders: async () => null, openWorker: async () => ({ close() {}, verify: async (index, file) => { hashed.push(index); await options.gate; return digestFile(file, implementation); } }), ...options });
+  const replace = (name, change, lastModified = 1000) => f.records.get(name).arrayBuffer().then(buffer => {
+    const bytes = new Uint8Array(buffer); change(bytes); f.records.set(name, new File([bytes], name, { lastModified })); });
+  return { ...f, saved, hashed, open, replace };
+}
+
+test('after a complete check, the next opening reads unchanged files at once and checks them once the model stops reading', async () => {
+  const f = await savedFixture(), first = await f.open();
+  assert.equal(first.verification.trusted, undefined);
+  await first.verificationReady; await first.storageContext.close();
+  assert.deepEqual([...f.saved.values()], [[1000, 1000]]);
+  f.hashed.length = 0;
+  const next = await f.open({ quietMs: 40 });
+  assert.equal(next.verification.trusted, true);
+  for (let turn = 0; turn < 4; turn++) {
+    assert.deepEqual([...new Uint8Array(await next.storageContext.loadShardRange(1, 1, 3))], [98, 56, 1]);
+    assert.deepEqual(f.hashed, []);
+    await new Promise(resolve => setTimeout(resolve, 15));
+  }
+  assert.equal(f.saved.size, 0, 'the saved check is used once');
+  assert.deepEqual([(await next.verificationReady).shards, f.hashed.toSorted()], [2, [0, 1]]);
+  assert.deepEqual([...f.saved.values()], [[1000, 1000]]);
+  await next.storageContext.close();
+});
+
+test('a visit that ends before its files were checked again leaves the next one to check first', async () => {
+  const f = await savedFixture();
+  await (await f.open()).verificationReady;
+  const early = await f.open({ quietMs: 60000 });
+  await early.storageContext.loadShardRange(0, 0, 4);
+  await early.storageContext.close();
+  await assert.rejects(early.verificationReady, /closed/);
+  assert.equal(f.saved.size, 0);
+  const gate = Promise.withResolvers(), next = await f.open({ gate: gate.promise });
+  assert.equal(next.verification.trusted, undefined);
+  let answered = false;
+  const waiting = next.storageContext.loadShardRange(1, 0, 4).then(() => { answered = true; });
+  await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(answered, false);
+  gate.resolve(); await waiting; await next.verificationReady; await next.storageContext.close();
+});
+
+test('a file that changed, or a list of another length, is checked before it is read; so is every file of a source opened for others', async () => {
+  const f = await savedFixture(), [identity] = [f.model.identity];
+  for (const prepare of [() => f.replace('shard-1', () => {}, 1001), () => { f.saved.set(identity, [1000]); }, () => { f.saved.set(identity, 'damaged'); }]) {
+    f.saved.set(identity, [1000, 1000]); await prepare();
+    const source = await f.open();
+    assert.equal(source.verification.trusted, undefined);
+    await source.verificationReady; await source.storageContext.close();
+  }
+  f.saved.set(identity, [1000, 1001]);
+  for (const options of [{ trustChecked: false }, { pipeline: false }]) {
+    const source = await f.open(options);
+    assert.equal(source.verification.trusted, undefined);
+    await source.verificationReady; await source.storageContext.close();
+    assert.deepEqual(f.saved.get(identity), [1000, 1001]);
+  }
+  // Browser storage refuses a file that is gone; the ordinary check then reports it.
+  const gone = new DOMException('test: absent', 'NotFoundError'), present = f.directory.getFileHandle;
+  f.directory.getFileHandle = async name => { if (name === 'shard-1') throw gone; return present(name); };
+  const missing = await f.open();
+  assert.equal(missing.verification.trusted, undefined);
+  await assert.rejects(missing.verificationReady, error => error === gone);
+});
+
+test('damage that kept a file\'s size and time is found by the later check, which ends the source and the trust', async () => {
+  const f = await savedFixture();
+  await (await f.open()).verificationReady;
+  await f.replace('shard-1', bytes => { bytes[0] ^= 1; });
+  const source = await f.open({ quietMs: 20 });
+  assert.equal(source.verification.trusted, true);
+  await source.storageContext.loadShardRange(1, 0, 4);
+  await assert.rejects(source.verificationReady, /Cached shard checksum mismatch: shard-1/);
+  await assert.rejects(async () => source.storageContext.loadShardRange(0, 0, 4), /Cached shard checksum mismatch: shard-1/);
+  assert.equal(f.saved.size, 0);
+  const next = await f.open();
+  assert.equal(next.verification.trusted, undefined);
+  await assert.rejects(next.storageContext.loadShardRange(1, 0, 4), /mismatch/);
+});

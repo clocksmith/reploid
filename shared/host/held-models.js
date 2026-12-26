@@ -22,7 +22,7 @@ export function createHeldModels({ models = () => LOCAL_DOPPLER_MODELS, eventTar
     has: model => held.some(item => item.id === model.id && item.identity === model.identity),
     source: (model, controls) => {
       if (closed) throw new Error('This tab closed its model files');
-      return (files ||= openFiles()).prepareSource(model, { ...controls, cacheOnly: true });
+      return (files ||= openFiles()).prepareSource(model, { ...controls, cacheOnly: true, trustChecked: true });
     },
     async close() { closed = true; watch?.close(); settle(); await files?.close(); }
   });

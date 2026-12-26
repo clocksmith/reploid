@@ -188,7 +188,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
         ? contributorSearch.qualified() && setting.builtInProvider === contributorSearch.provider.searchProvider
         : route === SEARCH_ROUTE && search.available() && setting.builtInProvider === search.state().provider;
     },
-    resolveLocalSource: (model, controls) => localFiles.prepareSource(model, { ...controls, cacheOnly: true }),
+    resolveLocalSource: (model, controls) => localFiles.prepareSource(model, { ...controls, cacheOnly: true, trustChecked: true }),
     partitions: swarm?.partitions ?? null, peers: createWorkPeerJobs({ getNetwork }),
     // Search-backed answers use the server's Brave route or the device-side route, each answer under its own
     // per-answer search permission; the device-side route's permission names the person's search server.

@@ -126,7 +126,7 @@ it('opens stored files without ever allowing a download, and closes them', async
   const files = { prepareSource: vi.fn(async () => 'source'), close: vi.fn(async () => {}) };
   const held = createHeldModels({ scan: async () => [model], eventTarget: new EventTarget(), openFiles: () => files });
   expect(await held.source(model, { cacheOnly: false })).toBe('source');
-  expect(files.prepareSource).toHaveBeenCalledWith(model, { cacheOnly: true });
+  expect(files.prepareSource).toHaveBeenCalledWith(model, { cacheOnly: true, trustChecked: true });
   await held.close();
   expect(files.close).toHaveBeenCalledTimes(1);
   expect(() => held.source(model, {})).toThrow('closed');

@@ -1,6 +1,8 @@
 /** Optional verifier for the large models pinned in chat-files.json. A successful verification owns the exact File snapshots used for inference. */
 import { digestChunkBytes } from './blake3-file-digest.js';
+import { checkedFiles } from './checked-files.js';
 import { engine } from '../engine/browser.js';
+import { untilAborted } from '../../packages/reploid/src/cancellation.js';
 
 import policy from '../config/chat-files.json' with { type: 'json' };
 const unsupported = message => Object.assign(new Error(message), { code: 'RETAINED_VERIFIER_UNAVAILABLE' });
@@ -139,7 +141,12 @@ function checkShardDescriptor(row, shard, index, algorithm) {
   'Unpinned shard: ' + row.path);
 }
 
-export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, openReaders = openHeldReaders, clock = () => performance.now(), concurrency, pipeline = false } = {}) {
+/**
+ * `trustChecked` lets an open source read files that have not changed since the last complete check, and hashes them once
+ * the model has read nothing for `quietMs`. It applies to `pipeline`, where a file found damaged later ends the session.
+ */
+export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, openReaders = openHeldReaders, clock = () => performance.now(), concurrency, pipeline = false,
+  trustChecked = false, savedChecks = checkedFiles, quietMs = 3000 } = {}) {
   signal?.throwIfAborted();
   const stop = new AbortController(), caller = signal;
   const follow = () => stop.abort(caller.reason);
@@ -196,11 +203,28 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
   const hashInReaders = manifest.hashAlgorithm === 'sha256' && typeof readers?.sha256 === 'function';
   // A held file cannot change, so a worker may open it by path. Without holds it must read the snapshot itself.
   const held = readers !== null;
+  const savedTimes = savedChecks.take(model.identity);
+  /** The files as they are now, if every one has the size and the time of the last complete check. */
+  const unchangedFiles = async () => {
+    if (!pipeline || !trustChecked || savedTimes?.length !== expected.length) return null;
+    const files = await Promise.all(expected.map(row => get(row.path))).catch(() => []);
+    return files.length && files.every((file, i) => file.size === expected[i].sizeBytes && file.lastModified === savedTimes[i]) ? files : null;
+  };
+  const trusted = await unchangedFiles();
+  trusted?.forEach((file, i) => { shardStates[i].settled = true; shardStates[i].resolve(file); });
+  let lastRead = clock();
+  const untilQuiet = async () => {
+    for (let left; (left = lastRead + quietMs - clock()) > 0;) {
+      let timer;
+      try { await untilAborted(new Promise(resolve => { timer = setTimeout(resolve, left); }), signal); } finally { clearTimeout(timer); }
+    }
+  };
   const runVerification = async () => {
     try {
       const results = await Promise.allSettled(lanes.map(async lane => {
         try {
           for (;;) {
+            if (trusted) await untilQuiet();
             signal?.throwIfAborted();
             const i = nextIndex();
             if (i < 0) break;
@@ -220,6 +244,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
       const failure = results.find(result => result.status === 'rejected');
       if (failure) throw failure.reason;
       signal?.throwIfAborted();
+      savedChecks.save(model.identity, verified.map(file => file.lastModified));
       return { method, shards: verified.length, bytes: verifiedBytes, peakLanes, chunkBytes: digestChunkBytes,
         elapsedMs: clock() - start, ...(pipeline ? { pipelined: true } : {}) };
     } catch (error) {
@@ -234,12 +259,13 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
   }
   const expectedBytes = expected.reduce((sum, row) => sum + row.sizeBytes, 0);
   const verification = { method, shards: expected.length, bytes: expectedBytes, peakLanes: 0,
-    chunkBytes: digestChunkBytes, elapsedMs: null, pipelined: true };
+    chunkBytes: digestChunkBytes, elapsedMs: null, pipelined: true, ...(trusted ? { trusted: true } : {}) };
   let failure = null;
   const storageContext = snapshotStorage(verified, tokenizer, tokenizerPath, {
     pipelined: true, readers, paths, failure: () => failure,
     waitShard: index => {
       requireValue(Number.isSafeInteger(index) && index >= 0 && index < expected.length, 'Invalid verified shard index');
+      lastRead = clock();
       prioritize(index);
       return shardStates[index].promise;
     },
@@ -259,7 +285,7 @@ async function supportsWasmVerification() {
 }
 
 // Undefined delegates to the existing verifier when this browser cannot run the worker.
-export async function openVerifiedInklingCache(model, { signal, openDirectory = openModelDirectory, openWorker = openLane, concurrency, pipeline = false } = {}) {
+export async function openVerifiedInklingCache(model, { signal, openDirectory = openModelDirectory, openWorker = openLane, concurrency, pipeline = false, trustChecked = false } = {}) {
   if (!policy.retainedModelVerification.identities.includes(model.identity) || !await supportsWasmVerification()) return undefined;
   let directory;
   try {
@@ -270,7 +296,7 @@ export async function openVerifiedInklingCache(model, { signal, openDirectory = 
     if (['NotSupportedError', 'SecurityError'].includes(error?.name)) return undefined;
     throw error;
   }
-  try { return await verifySnapshotSource(model, directory, { signal, openWorker, concurrency, pipeline }); }
+  try { return await verifySnapshotSource(model, directory, { signal, openWorker, concurrency, pipeline, trustChecked }); }
   catch (error) {
     signal?.throwIfAborted();
     if (error?.code === 'RETAINED_VERIFIER_UNAVAILABLE') return undefined;

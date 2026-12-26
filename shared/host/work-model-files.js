@@ -537,9 +537,9 @@ export function createWorkModelFiles({ getTransport, getIdentity = () => null, o
         return { manifest, storage: { ...opened.storage, async close() { sourceClosed = true; await opened.storage.close(); await release(); } }, artifactStore, getReceipt: () => ({ ...opened.getReceipt(), custody: { ...custody } }) };
       } catch (error) { await opened?.storage.close(); await release(); throw error; }
     },
-    async prepareSource(model, { signal, onProgress, cacheOnly = false } = {}) {
+    async prepareSource(model, { signal, onProgress, cacheOnly = false, trustChecked = false } = {}) {
       if (cacheOnly) {
-        const source = await retainedModelSource(model, undefined, { signal, pipeline: true });
+        const source = await retainedModelSource(model, undefined, { signal, pipeline: true, trustChecked });
         if (signal?.aborted || closed) { await source?.storageContext?.close?.(); throw signal?.reason || Error('File exchange is closed'); }
         if (source) return source;
       }

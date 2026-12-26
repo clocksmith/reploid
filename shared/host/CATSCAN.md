@@ -24,6 +24,7 @@ Outputs: `openBrowserTab()` gives `inference` ([client API](../../packages/replo
 - Discovery and cached contribution default on; earning defaults off. Only cached models and files are shared.
 - Contributors retain profile signing slots via Web Locks; copied tabs get distinct slots and fresh session IDs without migrating keys or claiming hardware uniqueness.
 - Only an adapter whose published evaluation recomputes to a pass is offered.
+- A stored model is read only after its files match their hashes. For an answer on this computer, files unchanged since their last [complete check](checked-files.js) are read first and hashed again once the model stops reading; damage ends the session. Work for others never skips the first check.
 - Served paths, databases, locks and worker URLs stay as saved browsers know them.
 
 ## Acceptance
