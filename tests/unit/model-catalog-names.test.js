@@ -44,9 +44,9 @@ describe('catalog model names', () => {
     const ids = new Set(catalog.map(model => model.id)), identities = new Set(catalog.map(model => model.identity));
     for (const model of catalog) for (const row of model.supersedes ?? []) {
       expect(row.identity).toMatch(/^sha256:[a-f0-9]{64}$/);
-      expect(ids.has(row.id) || identities.has(row.identity), `${model.id} supersedes a model still in the catalog`).toBe(false);
-      // Rejoining after the rename: the earlier name must not have become a valid name of something else.
-      expect(row.id).not.toBe(model.id);
+      // The earlier files are never still listed. The earlier name is this model's own (its files were rebuilt) or nobody's.
+      expect(identities.has(row.identity), `${model.id} supersedes files still in the catalog`).toBe(false);
+      expect(row.id !== model.id && ids.has(row.id), `${model.id} supersedes a name still in the catalog`).toBe(false);
     }
     // A split plan carries the model's name, and its ID is the hash of the plan.
     for (const model of catalog.filter(row => row.partitionPlan)) expect(model.partitionPlan.modelId, model.id).toBe(model.id);

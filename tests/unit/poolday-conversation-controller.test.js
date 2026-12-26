@@ -251,6 +251,32 @@ describe('conversation controller', () => {
     next.dispose();
   });
 
+  it('continues a conversation begun on replaced model files as a new one on their replacement, with the draft', async () => {
+    const [base] = CANONICAL_CHAT_MODELS, earlier = { ...base, identity: 'sha256:' + 'd'.repeat(64), supersedes: [] };
+    const current = { ...base, supersedes: [{ id: base.id, identity: earlier.identity }], availability: 'cached', localCached: true };
+    const fixture = fixtureSession({ models: [earlier] });
+    const id = await fixture.api.createThread({ model: earlier, executionLocation: 'local', sharingScope: 'local' });
+    const host = fixture.api.getState();
+    const answer = { id: 'attempt-1', status: 'complete', content: '50', peerId: 'local', request: { model: earlier } };
+    const thread = { ...host.activeThread, id, model: earlier, permissions: { sharingScope: 'local', executionLocation: 'local' },
+      messages: [{ role: 'user', content: 'What is 29 + 21?' }], attempts: [answer], computerPin: { kind: 'local' } };
+    fixture.set({ models: [current], defaultModel: current, selectedId: id, activeThread: thread });
+    const selected = [];
+    fixture.api.select = async next => { selected.push(next); fixture.set({ selectedId: next, activeThread: null }); };
+    const relocated = vi.fn();
+    fixture.api.setExecutionLocation = relocated;
+    const controller = createConversationController(fixture.api, { href: () => 'http://localhost/' });
+    expect(controller.getSnapshot().composer.status.text).toBe('This model was updated. Choose it again to continue in a new chat.');
+    controller.setDraft('And plus one?');
+    controller.openSheet();
+    controller.commitSheet();
+    await tick(); await tick(); await tick();
+    expect(relocated).not.toHaveBeenCalled();
+    expect(selected).toEqual([null]);
+    expect(controller.getSnapshot().composer.draft).toBe('And plus one?');
+    controller.dispose();
+  });
+
   it('does more work per update for a longer conversation only where it changed, never per thread', async () => {
     const measure = async threadCount => {
       const fixture = fixtureSession();

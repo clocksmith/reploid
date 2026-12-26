@@ -35,6 +35,15 @@ describe('optional application context', () => {
     }
   });
 
+  it('gives a model listed as instructions-only the instructions alone, at every word cap', () => {
+    const small = CANONICAL_CHAT_MODELS.find(row => row.id === 'qwen-3-5-0-8b-text-q4k-af32');
+    for (const maxWords of [16, 32, 64]) {
+      expect(createChatContext({ enabled: true, maxWords }, small, [small])).toMatchObject({
+        content: 'Answer briefly and directly; expand when asked.', metadata: { enabled: true, maxWords, wordCount: 7, modelIdentity: small.identity } });
+    }
+    expect(createChatContext({ enabled: false }, small, [small]).content).toBe('');
+  });
+
   it('persists policy per thread and discloses the exact ordered system context without truncating user purpose', async () => {
     let saved, preview;
     const store = { load: () => saved, save: data => { saved = structuredClone(data); } };

@@ -4,17 +4,23 @@
     "name": "Qwen 3.5 0.8B text",
     "family": "Qwen",
     "usageTier": "demo",
-    "identity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
+    "identity": "sha256:a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2",
+    "supersedes": [
+      {
+        "id": "qwen-3-5-0-8b-text-q4k-af32",
+        "identity": "sha256:51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2"
+      }
+    ],
     "source": {
       "baseUrl": "https://replo.id/model-files/qwen-3-5-0-8b-text-q4k-af32/",
       "files": [
         {
           "path": "manifest.json",
           "role": "model-manifest",
-          "sizeBytes": 153579,
+          "sizeBytes": 148544,
           "hashAlgorithm": "sha256",
-          "hash": "51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2",
-          "url": "/config/model-manifests/51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2.json"
+          "hash": "a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2",
+          "url": "/config/model-manifests/a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2.json"
         },
         {
           "path": "tokenizer.json",
@@ -26,9 +32,9 @@
         {
           "path": "qwen-0-8b-text-pieces.json",
           "role": "model-piece-index",
-          "sizeBytes": 71766,
+          "sizeBytes": 62926,
           "hashAlgorithm": "sha256",
-          "hash": "1fd3db6ee881b1fac0db2608fc6b7bce1847109d5db17835da114f02e2a35e0c",
+          "hash": "d8f5760a85633a518a0233d1a82dd0d5050bb753551449e93fa96b2695d96fea",
           "url": "/config/model-pieces/qwen-0-8b-text-pieces.json"
         }
       ]

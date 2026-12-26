@@ -47,6 +47,7 @@ import { createSendIntentStore } from '../send-intents.js';
 export { relativeTime } from './threads.js';
 export { creditCapText };
 import workProfile from '../../../../shared/config/work-profile.json' with { type: 'json' };
+import { modelReleaseMismatch } from '../../../../shared/config/model-release.js';
 
 const busyAcquisition = state => state.acquisition?.phase === 'downloading';
 const modelIdentity = model => JSON.stringify([modelKey(model), model?.identity, (model?.adapters || []).map(adapter => adapter.identity)]);
@@ -745,7 +746,9 @@ export function createConversationController(session, {
     || (waitsForAnyModel(state) ? viewState.draftModel : choice.model || viewState.draftModel);
   const currentModelForPicker = state => {
     const pinned = pinnedSelection(state);
-    return findModelSelection(state.models, currentKey, pinned) || (pinned && unavailableModelChoice(pinned));
+    // A conversation begun on files the catalog has since replaced opens the picker on their replacement.
+    return findModelSelection(state.models, currentKey, pinned) || findAnswerChoice(answerChoiceOf(pinned), state.models)
+      || (pinned && unavailableModelChoice(pinned));
   };
   function advanceSheet(state) {
     if (pickerLocation === 'local') pickerChoice = 'device';
@@ -971,6 +974,8 @@ export function createConversationController(session, {
       blocked, settling, preparing, phase, usable, thread });
     const shared = !busy && !canRetryNow && !preparing && !thread?.closed && !acquiring
       ? recoverySharedModel(state, current, location, privacy) : null;
+    const notHereText = thread && modelReleaseMismatch(catalogModels, thread.model?.id, thread.model?.identity) === 'replaced'
+      ? 'This model was updated. Choose it again to continue in a new chat.' : 'Model not downloaded yet.';
     let statusText = '';
     if (!busy) {
       if (state.history?.mode === 'refused' && historyHandover) statusText = '';
@@ -982,7 +987,7 @@ export function createConversationController(session, {
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
       else if (location === 'local') statusText = requestedModel?.localLoadError || localBindingLimitMessage(state.localModel?.error, requestedModel?.name) || state.localModel?.error || state.localDownloadIssue
-        || (publicCanAnswer ? 'Not on this computer. A public computer can answer.' : 'Model not downloaded yet.');
+        || (publicCanAnswer ? 'Not on this computer. A public computer can answer.' : notHereText);
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
@@ -995,7 +1000,7 @@ export function createConversationController(session, {
     const answererOffline = !!answering?.offline && idleHere && phase !== 'searching';
     if (answererOffline) statusText = `${answering.name} is offline.`;
     else if (answering?.routeChanged && idleHere) statusText = 'The computer that would answer changed.';
-    else if (pin?.kind === 'local' && !pin.available && idleHere) statusText = requestedModel?.localLoadError || 'Model not downloaded yet.';
+    else if (pin?.kind === 'local' && !pin.available && idleHere) statusText = requestedModel?.localLoadError || notHereText;
     // The pre-send notice names the pinned computer: what the person is told is exactly where Send goes.
     const lockedHost = lockedDestination(state), answeringNamed = answering ? answering.name : '';
     // Why this conversation cannot be answered now, before notes about the draft are added to the status line.
@@ -1452,7 +1457,8 @@ export function createConversationController(session, {
     void act(async () => {
       try {
         if (disposed || selectedId !== origin || composerRevision !== revision) return;
-        if (state.activeThread && modelKey(state.activeThread.model) === next) {
+        // A conversation keeps the exact files it began on: other files under the same name start a new one, like another model.
+        if (state.activeThread && modelKey(state.activeThread.model) === next && state.activeThread.model.identity === model.identity) {
           if (staged) await applyDestination(staged);
           await session.setExecutionLocation(state.activeThread.id, location);
           rememberChoice(model, privacy, location, picked || !state.activeThread.automaticModel);

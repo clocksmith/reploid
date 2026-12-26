@@ -163,12 +163,12 @@
         },
         {
           "source": "/model-files/qwen-3-5-0-8b-text-q4k-af32/manifest.json",
-          "destination": "/config/model-manifests/51729c60dc5f9338a2352d5257ab54878dfff98eb38fde4dd2bcf5c9bf6b59e2.json",
+          "destination": "/config/model-manifests/a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2.json",
           "type": 302
         },
         {
           "source": "/model-files/qwen-3-5-0-8b-text-q4k-af32/:file",
-          "destination": "https://huggingface.co/clocksmith/rdrr/resolve/d18e62cafc7309efe93022b9bcb8a04e5c1cd35e/models/qwen-3-5-0-8b-text-q4k-af32/:file",
+          "destination": "https://huggingface.co/clocksmith/rdrr/resolve/0a53002b31dde8448f5632f3986971c3bfcbffb8/models/qwen-3-5-0-8b-text-q4k-af32/:file",
           "type": 302
         },
         {

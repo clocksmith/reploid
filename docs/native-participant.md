@@ -140,7 +140,7 @@ origin as its last source. The native delivery pins six models in `clocksmith/rd
 
 | CLI name | Repository directory | Immutable revision |
 | --- | --- | --- |
-| `0.8b-text` | `models/qwen-3-5-0-8b-text-q4k-af32` | `d18e62cafc7309efe93022b9bcb8a04e5c1cd35e` |
+| `0.8b-text` | `models/qwen-3-5-0-8b-text-q4k-af32` | `0a53002b31dde8448f5632f3986971c3bfcbffb8` |
 | `0.8b` | `models/qwen-3-5-0-8b-q4k-ehaf16` | `ea7b211b72c4d43687fa72802dee7aba74eca293` |
 | `2b` | `models/qwen-3-5-2b-q4k-ehaf16` | `3a05b346b1c86abf02c7620f2369a9a7b82cb62f` |
 | `27b` | `models/qwen-3-8-27b-text-q4k-ef16-af32` | `03345c4dde66115b9d3e26dca3362ef2fb39220e` |

@@ -1,5 +1,5 @@
 {
-  "id": "reploid.compact-context/v2",
+  "id": "reploid.compact-context/v3",
   "defaultEnabled": true,
   "defaultMaxWords": 16,
   "wordLimits": [
@@ -8,5 +8,9 @@
     64
   ],
   "base": "You're Reploid. Answer briefly and directly; expand when asked.",
-  "details": "Use supplied metadata; acknowledge unavailable details."
+  "details": "Use supplied metadata; acknowledge unavailable details.",
+  "instructions": "Answer briefly and directly; expand when asked.",
+  "instructionsOnlyModels": [
+    "qwen-3-5-0-8b-text-q4k-af32"
+  ]
 }

@@ -51,6 +51,18 @@ it('finds a remembered model only under the same selection and identity', () => 
   expect(findAnswerChoice(null, [big])).toBeNull();
 });
 
+it('carries a remembered model over to the one the catalog says replaced it', () => {
+  const choice = { selectionId: 'small', identity: 'sha256:old', route: 'device', picked: true };
+  const rebuilt = { id: 'small', identity: 'sha256:new', supersedes: [{ id: 'small', identity: 'sha256:old' }] };
+  const renamed = { id: 'small-2', identity: 'sha256:new', supersedes: [{ id: 'small', identity: 'sha256:old' }] };
+  expect(findAnswerChoice(choice, [rebuilt])).toBe(rebuilt);
+  expect(findAnswerChoice(choice, [renamed])).toBe(renamed);
+  // A build the catalog never listed, a split route of the replacement, and an adapter made for the earlier build stay unmatched.
+  expect(findAnswerChoice({ ...choice, identity: 'sha256:other' }, [rebuilt])).toBeNull();
+  expect(findAnswerChoice(choice, [{ ...rebuilt, selectionId: 'small/split' }])).toBeNull();
+  expect(findAnswerChoice({ ...choice, adapterIdentities: ['sha256:adapter'] }, [rebuilt])).toBeNull();
+});
+
 it('requires the saved adapter build even if the base, selection and adapter names are unchanged', () => {
   const storage = memoryStorage();
   const original = { id: 'base', identity: 'base-digest', selectionId: 'base/helper', adapters: [{ id: 'helper', identity: 'old' }] };

@@ -50,10 +50,17 @@ export function writeAnswerChoice(storage, model, route, picked = false, privacy
   try { storage?.setItem(ANSWER_CHOICE_STORAGE_KEY, JSON.stringify(choice)); } catch { /* The choice still applies until this page closes. */ }
 }
 
-/** The catalog entry for a remembered choice: the same selection and, when one was recorded, the same identity. */
+/** Whether the catalog says this model replaced the one chosen: the same model rebuilt, or reissued under a new name.
+ * An adapter belongs to one build, so a choice with an adapter is not carried over. */
+const replacesChoice = (item, choice) => !item.adapters?.length && !choice.adapterIdentities?.length
+  && modelKey(item) === item.id && (item.supersedes ?? []).some(row => row.id === choice.selectionId && row.identity === choice.identity);
+
+/** The catalog entry for a remembered choice: the same selection and, when one was recorded, the same identity. When
+ * the catalog no longer lists that pair, the model it names as the replacement. */
 export function findAnswerChoice(choice, models = []) {
   if (!choice) return null;
   return models.find(item => modelKey(item) === choice.selectionId
     && (choice.identity === null || item.identity === choice.identity)
-    && JSON.stringify(choice.adapterIdentities ?? []) === JSON.stringify((item.adapters || []).map(adapter => adapter.identity))) ?? null;
+    && JSON.stringify(choice.adapterIdentities ?? []) === JSON.stringify((item.adapters || []).map(adapter => adapter.identity)))
+    ?? models.find(item => replacesChoice(item, choice)) ?? null;
 }

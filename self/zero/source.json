@@ -545,7 +545,7 @@
     {
       "path": "zero/config.json",
       "bytes": 1988,
-      "sha256": "1800010ed2492671914e55b672724505b0d4f9d942c273fb41f40b2bf664c537"
+      "sha256": "d855e600b771372ff4fa79b42edfe9b6c85dd494571b40b2b4de1cd2cfa72f02"
     },
     {
       "path": "zero/image.js",
