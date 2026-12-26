@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { computeHash } from 'dopplerx/tooling/storage';
-import { initializeBlake3 } from '../../shared/vendor/blake3-wasm/2.1.5/browser.js';
-import { digestChunkBytes, digestFile } from '../../shared/host/blake3-file-digest.js';
+import { initializeBlake3 } from '../../shared/vendor/fuzdev-blake3-wasm/0.2.1/browser.js';
+import { digestChunkBytes, digestFile, digestStored } from '../../shared/host/blake3-file-digest.js';
 import { verifySnapshotSource } from '../../shared/host/verified-inkling-cache.js';
 import { retainedModelSource } from '../../shared/host/model-acquisition.js';
 
@@ -186,7 +186,7 @@ test('the served worker bootstraps and hashes a real File through its origin-rel
     parentPort.on('message', data => globalThis.onmessage({ data }));
     import(workerData.entry).catch(e => { throw e; });
   `;
-  const wasmPath = '/vendor/blake3-wasm/2.1.5/browser.js';
+  const wasmPath = '/vendor/fuzdev-blake3-wasm/0.2.1/browser.js';
   const worker = new Worker(bootstrap, { eval: true, workerData: { entry: asset('host/blake3-file-worker.js'), wasmPath, wasm: asset(wasmPath) } });
   t.after(() => worker.terminate());
   assert.deepEqual(await once(worker, 'message'), [{ ready: true }]);
@@ -228,7 +228,7 @@ test('pipelined verification gates shard reads, prioritizes requested shards, an
   assert.equal(typeof source.verification.elapsedMs, 'number');
   source.storageContext.close();
 
-  // Unread corrupt shard still fails doppler-runtime-service.open and closes the opened session.
+  // A session opens on checked files alone; a corrupt shard found later ends it, and no read returns that shard.
   const bad = await fixture();
   const corruptBytes = new Uint8Array(await bad.records.get('shard-1').arrayBuffer());
   corruptBytes[0] ^= 1;
@@ -259,10 +259,42 @@ test('pipelined verification gates shard reads, prioritizes requested shards, an
     })
   });
   const openPromise = service.open({ scope: 'test-pipe', source: badSource });
-  openPromise.catch(() => {});
   badGates[0].resolve();
-  await new Promise(r => setTimeout(r, 20));
+  const session = await openPromise;
+  assert.equal(service.get('test-pipe'), session);
+  assert.equal(sessionClosed, false);
+  const waiting = badSource.storageContext.loadShardRange(1, 0, 4);
   badGates[1].resolve();
-  await assert.rejects(openPromise, /Cached shard checksum mismatch/);
+  await assert.rejects(waiting, /Cached shard checksum mismatch: shard-1/);
+  await assert.rejects(badSource.verificationReady, /Cached shard checksum mismatch: shard-1/);
+  await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal(sessionClosed, true);
+  assert.equal(service.get('test-pipe'), null);
+  await assert.rejects(badSource.storageContext.loadShardRange(0, 0, 4), /Cached shard checksum mismatch: shard-1/);
+});
+
+test('cancelling after a session opened leaves the remaining checks running; before that it stops them', async () => {
+  for (const opened of [true, false]) {
+    const f = await fixture(), gate = Promise.withResolvers(), caller = new AbortController();
+    const openWorker = async () => ({ close() {}, verify: async (index, file) => { if (index) await gate.promise; return digestFile(file, implementation); } });
+    const source = await verifySnapshotSource(f.model, f.directory, { openWorker, concurrency: 1, pipeline: true, signal: caller.signal });
+    await source.storageContext.loadShardRange(0, 0, 4);
+    if (opened) source.detach();
+    caller.abort(Error('owner cancelled'));
+    gate.resolve();
+    if (opened) assert.equal((await source.verificationReady).shards, 2); else await assert.rejects(source.verificationReady, /owner cancelled/);
+    await source.storageContext.close();
+  }
+});
+
+test('a held file is hashed through its access handle, which is closed again; an unheld one through its snapshot', async () => {
+  const f = await fixture(), asked = [];
+  const openWorker = async () => ({ close() {}, verify: (index, file, held) => { asked.push(held && held.path); return digestFile(file, implementation); } });
+  const openReaders = async () => ({ read: async () => new ArrayBuffer(0), close: async () => {} });
+  await (await verifySnapshotSource(f.model, f.directory, { openWorker, openReaders })).storageContext.close();
+  await (await verifySnapshotSource(f.model, f.directory, { openWorker, openReaders: async () => null })).storageContext.close();
+  assert.deepEqual(asked, ['shard-0', 'shard-1', false, false]);
+  const handle = bytes => ({ getSize: () => bytes.length, read(into, { at }) { const part = bytes.subarray(at, at + into.length); into.set(part); return part.length; } });
+  assert.equal(await digestStored(handle(f.old), implementation), await computeHash(f.old, 'blake3'));
+  await assert.rejects(async () => digestStored({ ...handle(f.old), getSize: () => f.old.length + 1 }, implementation), /ended early/);
 });

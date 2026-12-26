@@ -35,8 +35,8 @@ async function openLane(signal, algorithm) {
     worker = new Worker('/host/blake3-file-worker.js', { type: 'module' });
     const ready = await receive(worker, null, signal, 10000);
     if (!ready?.ready) throw Error(ready?.unsupported || 'WASM verifier failed to start');
-    return { close: () => worker.terminate(), async verify(index, file) {
-      const response = await receive(worker, () => worker.postMessage({ index, file }), signal, 30000);
+    return { close: () => worker.terminate(), async verify(index, file, held) {
+      const response = await receive(worker, () => worker.postMessage(held ? { index, held } : { index, file }), signal, 30000);
       requireValue(response?.index === index && !response.error, response?.error || 'Digest worker response mismatch');
       return response.digest;
     } };
@@ -57,7 +57,7 @@ const openHeldReaders = async (directory, paths) => {
 
 const openModelDirectory = async modelId => (await engine.load('modelDirectory')).openModelDirectory(modelId);
 
-function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, pipelined = false, onClose = null, readers = null, paths = [] } = {}) {
+function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, failure = () => null, pipelined = false, onClose = null, readers = null, paths = [] } = {}) {
   let closed = false;
   const sliceRange = (file, offset = 0, length = null) => {
     requireValue(!closed && file && Number.isSafeInteger(offset) && offset >= 0
@@ -70,6 +70,7 @@ function snapshotStorage(shards, tokenizer, tokenizerPath, { waitShard = null, p
   };
   const readSlice = (index, offset = 0, length = null) => {
     if (!waitShard) return Promise.resolve(sliceRange(shards[index], offset, length));
+    if (failure()) return Promise.reject(failure());
     checkedOffset(offset, length);
     return waitShard(index).then(file => sliceRange(file, offset, length));
   };
@@ -140,8 +141,12 @@ function checkShardDescriptor(row, shard, index, algorithm) {
 
 export async function verifySnapshotSource(model, directory, { signal, openWorker = openLane, openReaders = openHeldReaders, clock = () => performance.now(), concurrency, pipeline = false } = {}) {
   signal?.throwIfAborted();
-  const stop = new AbortController();
-  signal = signal ? AbortSignal.any([signal, stop.signal]) : stop.signal;
+  const stop = new AbortController(), caller = signal;
+  const follow = () => stop.abort(caller.reason);
+  caller?.addEventListener('abort', follow, { once: true });
+  // The caller's signal covers opening. An open source checks its remaining files until it is closed.
+  const detach = () => caller?.removeEventListener('abort', follow);
+  signal = stop.signal;
   const start = clock();
   const get = async path => {
     requireValue(/^[\w.-]+$/.test(path) && path !== '.' && path !== '..', 'Invalid cached file path');
@@ -189,6 +194,8 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
   const paths = expected.map(row => row.path), readers = await openReaders(directory, paths);
   // Workers read and hash several files at once; the page would hash them one after another.
   const hashInReaders = manifest.hashAlgorithm === 'sha256' && typeof readers?.sha256 === 'function';
+  // A held file cannot change, so a worker may open it by path. Without holds it must read the snapshot itself.
+  const held = readers !== null;
   const runVerification = async () => {
     try {
       const results = await Promise.allSettled(lanes.map(async lane => {
@@ -202,7 +209,7 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
             const file = await get(row.path);
             sizeCheck(file, row);
             active++; peakLanes = Math.max(peakLanes, active);
-            try { requireValue(await (hashInReaders ? readers.sha256(row.path) : lane.verify(i, file)) === row.hash, 'Cached shard checksum mismatch: ' + row.path); }
+            try { requireValue(await (hashInReaders ? readers.sha256(row.path) : lane.verify(i, file, held && { directory, path: row.path })) === row.hash, 'Cached shard checksum mismatch: ' + row.path); }
             finally { active--; }
             verified[i] = file; verifiedBytes += file.size;
             shardStates[i].settled = true;
@@ -221,15 +228,16 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     } finally { for (const lane of lanes) lane.close(); }
   };
   if (!pipeline) {
-    const verification = await runVerification().catch(async error => { await readers?.close(); throw error; });
+    const verification = await runVerification().catch(async error => { await readers?.close(); throw error; }).finally(detach);
     return { manifest, manifestText, manifestHash, modelId: model.id, cached: true, fromCache: true, error: null, totalBytes: verifiedBytes,
       cacheState: 'verified-hit', storageBackend: 'opfs', storageContext: snapshotStorage(verified, tokenizer, tokenizerPath, { readers, paths }), verification };
   }
   const expectedBytes = expected.reduce((sum, row) => sum + row.sizeBytes, 0);
   const verification = { method, shards: expected.length, bytes: expectedBytes, peakLanes: 0,
     chunkBytes: digestChunkBytes, elapsedMs: null, pipelined: true };
+  let failure = null;
   const storageContext = snapshotStorage(verified, tokenizer, tokenizerPath, {
-    pipelined: true, readers, paths,
+    pipelined: true, readers, paths, failure: () => failure,
     waitShard: index => {
       requireValue(Number.isSafeInteger(index) && index >= 0 && index < expected.length, 'Invalid verified shard index');
       prioritize(index);
@@ -238,9 +246,9 @@ export async function verifySnapshotSource(model, directory, { signal, openWorke
     onClose: () => stop.abort(Error('Verified source is closed'))
   });
   const verificationReady = runVerification().then(summary => { Object.assign(verification, summary); return summary; });
-  verificationReady.catch(() => { storageContext.close(); });
+  verificationReady.catch(error => { failure = error; storageContext.close(); }).finally(detach);
   return { manifest, manifestText, manifestHash, modelId: model.id, cached: true, fromCache: true, error: null, totalBytes: expectedBytes,
-    cacheState: 'verified-hit', storageBackend: 'opfs', storageContext, verification, verificationReady };
+    cacheState: 'verified-hit', storageBackend: 'opfs', storageContext, verification, verificationReady, detach };
 }
 
 async function supportsWasmVerification() {

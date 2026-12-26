@@ -100,9 +100,11 @@ export function createReploidDopplerRuntimeService({
       const { runtime } = assertModule(loadedModule);
       let session = null;
       let openTask = null;
+      const checked = source?.verificationReady ?? null;
       try {
         openTask = runtime.open(source, options).then(opened => { session = opened; return opened; });
-        await Promise.all([openTask, source?.verificationReady ?? Promise.resolve()]);
+        // No byte is used before its file is checked, so a session opens while the rest of the model is still checked.
+        await (checked ? Promise.race([openTask, checked.then(() => openTask)]) : openTask);
       } catch (error) {
         if (session) await session.close?.().catch(() => {});
         // Verification can fail before dr.open settles; this call still owns the late session.
@@ -113,7 +115,11 @@ export function createReploidDopplerRuntimeService({
         await session?.close?.();
         throw new Error('Doppler dr.open returned an invalid scoped session');
       }
-      sessions.set(key, { session, sourceKey });
+      const entry = { session, sourceKey };
+      sessions.set(key, entry);
+      source?.detach?.();
+      // A damaged file found later ends the session; its reads already fail with the reason.
+      checked?.catch(() => { if (sessions.get(key) === entry && !entry.quarantined) return releaseEntry(key); }).catch(() => null);
       return session;
     })();
     inFlight.set(key, task);

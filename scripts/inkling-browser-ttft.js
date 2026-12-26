@@ -303,7 +303,7 @@ async function main() {
       report.prefetchHelperSha256 = hash(await readFile(new URL('./inkling-browser-prefetch.js', import.meta.url)));
       if (values.intervention === 'wasm-verification') {
         const files = ['shared/host/model-acquisition.js', 'shared/host/verified-inkling-cache.js',
-          'shared/host/blake3-file-worker.js', 'shared/host/blake3-file-digest.js', 'shared/vendor/blake3-wasm/2.1.5/browser.js'];
+          'shared/host/blake3-file-worker.js', 'shared/host/blake3-file-digest.js', 'shared/vendor/fuzdev-blake3-wasm/0.2.1/browser.js'];
         report.verifierFiles = Object.fromEntries(await Promise.all(files.map(async path => [path, hash(await readFile(resolve(root, path)))])));
       }
     }

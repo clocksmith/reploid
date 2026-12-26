@@ -46,7 +46,7 @@ describe('Hosting dependency projection', () => {
     const selected = await buildHostingFileSet({ selfDir });
     const pin = JSON.parse(await readFile(resolveServedFile('config/doppler-package.json')));
     expect(selected).toEqual(expect.arrayContaining([
-      'host/blake3-file-worker.js', 'host/blake3-file-digest.js', 'vendor/blake3-wasm/2.1.5/browser.js',
+      'host/blake3-file-worker.js', 'host/blake3-file-digest.js', 'vendor/fuzdev-blake3-wasm/0.2.1/browser.js',
       `vendor/doppler/${pin.version}/src/tooling-exports/runtime.js`, `vendor/doppler/${pin.version}/src/tooling-exports/storage.js`
     ]));
     expect([...new Set(selected.filter(name => name.startsWith('vendor/doppler/')).map(name => name.split('/')[2]))])
