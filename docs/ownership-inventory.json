@@ -17,7 +17,7 @@
   "counts": {
     "apps/poolday": 319,
     "self": 474,
-    "shared": 1733,
+    "shared": 1734,
     "packages/reploid/src": 258
   },
   "pendingMoves": 0,
@@ -2462,6 +2462,12 @@
       "source": "apps/poolday/host/chat-view.js",
       "owner": "apps/poolday",
       "basis": "Reached only from product entries."
+    },
+    {
+      "served": "host/checked-files.js",
+      "source": "shared/host/checked-files.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
     },
     {
       "served": "host/circle-http-client.js",
@@ -5938,8 +5944,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/verified-inkling-cache-3O6CD3F4.js",
-      "source": "apps/poolday/ui/react/chunks/verified-inkling-cache-3O6CD3F4.js",
+      "served": "ui/react/chunks/verified-inkling-cache-UPDLQH5Q.js",
+      "source": "apps/poolday/ui/react/chunks/verified-inkling-cache-UPDLQH5Q.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },

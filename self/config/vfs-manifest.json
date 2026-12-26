@@ -507,6 +507,7 @@
     "self/host/browser-tab.js",
     "self/host/byte-size.js",
     "self/host/chat-execution.js",
+    "self/host/checked-files.js",
     "self/host/contribution-history.js",
     "self/host/contributor-identity.js",
     "self/host/earning/client.js",

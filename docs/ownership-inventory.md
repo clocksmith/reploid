@@ -22,9 +22,9 @@ Product entries: `index.html`, `pool-entry.html`, `design.html`, `docs.html`, `d
 | --- | ---: |
 | apps/poolday | 319 |
 | self | 474 |
-| shared | 1733 |
+| shared | 1734 |
 | packages/reploid/src | 258 |
-| total | 2784 |
+| total | 2785 |
 
 Every file lives in its owner's root.
 
@@ -449,6 +449,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `host/chat-remote-permission.js` | `apps/poolday/host/chat-remote-permission.js` | apps/poolday | Reached only from product entries. |
 | `host/chat-session.js` | `apps/poolday/host/chat-session.js` | apps/poolday | Reached only from product entries. |
 | `host/chat-view.js` | `apps/poolday/host/chat-view.js` | apps/poolday | Reached only from product entries. |
+| `host/checked-files.js` | `shared/host/checked-files.js` | shared | Browser tab host: its own node (INTENT.md), whichever surface loads it. |
 | `host/circle-http-client.js` | `apps/poolday/host/circle-http-client.js` | apps/poolday | Reached only from product entries. |
 | `host/circle-invites.js` | `apps/poolday/host/circle-invites.js` | apps/poolday | Reached only from product entries. |
 | `host/coalesced-refresh.js` | `apps/poolday/host/coalesced-refresh.js` | apps/poolday | Reached only from product entries. |
@@ -1028,7 +1029,7 @@ Listed by tree; every file in a tree has the same owner. The JSON lists each fil
 | `ui/react/chunks/chunk-ZSN7HLUH.js` | `apps/poolday/ui/react/chunks/chunk-ZSN7HLUH.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/chunk-ZSVFCFAB.js` | `apps/poolday/ui/react/chunks/chunk-ZSVFCFAB.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/chunks/ed25519-ZNRE2PBZ.js` | `apps/poolday/ui/react/chunks/ed25519-ZNRE2PBZ.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
-| `ui/react/chunks/verified-inkling-cache-3O6CD3F4.js` | `apps/poolday/ui/react/chunks/verified-inkling-cache-3O6CD3F4.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
+| `ui/react/chunks/verified-inkling-cache-UPDLQH5Q.js` | `apps/poolday/ui/react/chunks/verified-inkling-cache-UPDLQH5Q.js` | apps/poolday | Poolday runtime, interface and earning code used by hosted services, scripts and tests. |
 | `ui/react/design.js` | `apps/poolday/ui/react/design.js` | apps/poolday | Reached only from product entries. |
 | `ui/react/docs.js` | `apps/poolday/ui/react/docs.js` | apps/poolday | Reached only from product entries. |
 | `ui/reploid-home/index.js` | `self/ui/reploid-home/index.js` | self | Reached only from substrate entries. |

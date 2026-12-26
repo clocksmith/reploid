@@ -3214,6 +3214,12 @@
       ]
     },
     {
+      "path": "self/host/checked-files.js",
+      "owner": "self",
+      "sha256": "sha256:934b516e70ec17b4dcfd429d3a30e1c8f0dce2e1e505c28e9fc11584035cd122",
+      "imports": []
+    },
+    {
       "path": "self/host/circle-http-client.js",
       "owner": "self",
       "sha256": "sha256:7b76331efc48abd965d4aa01c7ddd732027a58ec9e4b2f175aa8116cca2c5c52",
@@ -3827,7 +3833,7 @@
     {
       "path": "self/host/held-models.js",
       "owner": "self",
-      "sha256": "sha256:8d991c12ac8149abdeffb9d1ba3d05db96cfb00421678e189e135faf79f4ee01",
+      "sha256": "sha256:b944c52e7d35d1e6c00449b236ff59b636708bc6db6d9ae122ebed4026ad9105",
       "imports": [
         "../config/doppler-local-models.js",
         "./work-model-cache.js",
@@ -3890,7 +3896,7 @@
     {
       "path": "self/host/model-acquisition.js",
       "owner": "self",
-      "sha256": "sha256:cf00579f33f11eb0b618d5249238c9edc1694d276a8f69bed54343e90e00e22e",
+      "sha256": "sha256:3895b93a4e5bfb3adccd2f2370dc49f7e98fd67f9b7f2a4292148e37e8e5c601",
       "imports": [
         "../config/chat-files.json",
         "../engine/browser.js",
@@ -4039,7 +4045,7 @@
     {
       "path": "self/host/product-session.js",
       "owner": "self",
-      "sha256": "sha256:d3b9b32d5138b01ef2ad2a6bf90fa96fdf6e01d93a25da6d1d0a729572775c12",
+      "sha256": "sha256:036b1479f52ae3953f54a75d81495be66f8d9416a87c73af6a2c2d734ab862c5",
       "imports": [
         "../config/doppler-metadata-contract.js",
         "../config/hosted-api.js",
@@ -4249,11 +4255,13 @@
     {
       "path": "self/host/verified-inkling-cache.js",
       "owner": "self",
-      "sha256": "sha256:7b4fb95b2723c8f8613a50dab14bdb8c2ece911c39362bbd02f1dba2446e1aee",
+      "sha256": "sha256:c45649ba6fdff98b2c1907de89c33eb8df2bf2b84db5e1d0f36950b6b284ce5d",
       "imports": [
         "../config/chat-files.json",
         "../engine/browser.js",
-        "./blake3-file-digest.js"
+        "../vendor/reploid/cancellation.js",
+        "./blake3-file-digest.js",
+        "./checked-files.js"
       ]
     },
     {
@@ -4352,7 +4360,7 @@
     {
       "path": "self/host/work-model-files.js",
       "owner": "self",
-      "sha256": "sha256:9d6f3534b297cf718b725f69a79f7186cd727c8f6314c0f9706ac366546d643c",
+      "sha256": "sha256:083d2c2f01eaed74d2e553161ea699a8667167fc6a1165a18d94f74446b2f3e6",
       "imports": [
         "../config/chat-files.json",
         "../config/doppler-local-models.js",
@@ -5544,7 +5552,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:8f7b49d0890ecd120ad9cd6681c279c1ced6a6e3a5eb4c07e52cab8025ed83d1",
+      "sha256": "sha256:c86d8771a0bdd3de4d40071264be9f2ef7b850f219927b3ae5586ba59323ce96",
       "imports": []
     },
     {
@@ -5872,9 +5880,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/verified-inkling-cache-3O6CD3F4.js",
+      "path": "ui/react/chunks/verified-inkling-cache-UPDLQH5Q.js",
       "owner": "ui",
-      "sha256": "sha256:a5261d1355cde282302110a68de1bf0bd1e97512caa218c311c15e15e3b07f77",
+      "sha256": "sha256:a6bab0e041060d3dcb24b1a0ac13b346e942b04fa5361a76e11e18da216aaf6d",
       "imports": []
     },
     {
