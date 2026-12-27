@@ -1,5 +1,6 @@
 # Reploid Goals
 
+<!-- goals: from GOALS.json, edit there -->
 ## Ideal state
 
 Reploid is **a compute mesh and an open marketplace**. Every participating computer offers what it really has:
@@ -144,6 +145,7 @@ computers. The open marketplace is a target, not current work: marketplaces, cas
 broad model support and self-improving placement are paused. The owner's private roadmap owns the order and
 exposure limits; this document grants no campaign, spending or marketplace activation. User obligations and
 necessary correctness and security repairs are governed separately.
+<!-- end goals -->
 
 ## Separate research track: Zero and X
 
