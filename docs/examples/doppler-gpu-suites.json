@@ -29,6 +29,11 @@
               "script": "tests/kernels/kernel-uniform-echo-physical.test.js",
               "says": "{\"test\":\"kernel-uniform-echo-physical\",\"passed\":true,",
               "work": 100
+            },
+            {
+              "script": "tests/kernels/q4k-batched-rows.test.js",
+              "says": "q4k-batched-rows: 17544 outputs exact across 4 of 4 kernels",
+              "work": 72
             }
           ],
           "skipped": [
@@ -91,6 +96,7 @@
             { "script": "tests/kernels/moe-shared-slot-split-down-physical.test.js", "kind": "node" },
             { "script": "tests/kernels/ple-layer-gpu.test.js", "kind": "node" },
             { "script": "tests/kernels/ple-row-decode-gpu.test.js", "kind": "node" },
+            { "script": "tests/kernels/q4k-batched-rows.test.js", "kind": "node" },
             { "script": "tests/kernels/q4k-f16acc-wide-grid.test.js", "kind": "node" },
             { "script": "tests/kernels/q5_0-reference.test.js", "kind": "reference" },
             { "script": "tests/kernels/qsa-indexer-gpu.test.js", "kind": "node" },

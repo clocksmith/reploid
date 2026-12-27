@@ -361,7 +361,7 @@ node server/native-node.js checks provide --suites docs/examples/doppler-gpu-sui
 
 On the asking computer, pair each provider using its printed link. Replace
 `FULL_HASH` with the full commit to test. The example inventory matches Doppler
-`26dbef272fbbd570a02c98cf1480c520b7f90c07`.
+`255bc4a7e67f49d6b3aba2f8986c07dbbf88daf8`.
 
 ```sh
 node server/native-node.js checks pair LINK
@@ -399,9 +399,10 @@ observed. Only a pass exits zero. A verified negative result prints its reasons
 and exits one. Invalid evidence raises an error.
 
 Each provider compares `node tools/run-node-tests.js --suite gpu --list` with the
-reviewed inventory before running the whole suite. All 77 files must report
-success exactly once, with no skipped work. The 54 native GPU files need
-observed completed work. The two browser files need their own adapter and
+reviewed inventory before running the whole suite. All 78 files must report
+success exactly once, with no skipped work. The 55 native GPU files need
+observed completed work. The batched Q4 test must compare all 17,544 outputs
+across its four kernels. The two browser files need their own adapter and
 comparison results. The remaining 21 files check reference or selection
 behavior. The browser tests can redact device details, so their results do not
 identify a native queue. Timings and submission counts can differ by platform.

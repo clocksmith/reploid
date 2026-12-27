@@ -24,16 +24,18 @@ function observed({ result = browser, message = '# skipped 0\n# todo 0' } = {}) 
   return observer.end();
 }
 
-it('pins the project GPU list for Doppler 0bf1849a and a separate evidence rule for each file', async () => {
+it('pins the project GPU list for Doppler 255bc4a7 and a separate evidence rule for each file', async () => {
   const config = JSON.parse(await readFile('docs/examples/doppler-gpu-suites.json', 'utf8'));
   const repositories = checkedSuites(config), { gpu } = repositories.doppler.suites;
-  expect(offeredSuites(repositories)[0].files).toBe(77);
+  expect(offeredSuites(repositories)[0].files).toBe(78);
   expect(createHash('sha256').update(JSON.stringify(gpu.inventory.map(file => file.script))).digest('hex'))
-    .toBe('7fdf4be3e3c36be30b07b8b1c028e86514063d1e3d7c3b40b9b9c414266df5bc');
-  expect(gpu.inventory.filter(file => file.kind === 'node')).toHaveLength(54);
+    .toBe('179a7842c202658ec4dff859bb5b3da547eb0e275f407ef7eb21d2e0fb525b06');
+  expect(gpu.inventory.filter(file => file.kind === 'node')).toHaveLength(55);
+  expect(gpu.checked).toContainEqual({ script: 'tests/kernels/q4k-batched-rows.test.js',
+    says: 'q4k-batched-rows: 17544 outputs exact across 4 of 4 kernels', work: 72 });
   expect(gpu.inventory.filter(file => file.kind === 'browser')).toHaveLength(2);
   gpu.inventory.pop();
-  expect(offeredSuites(repositories)[0].files).toBe(76);
+  expect(offeredSuites(repositories)[0].files).toBe(77);
   gpu.steps.at(-1).push('tests/kernels/a.test.js');
   expect(() => checkedSuites(config)).toThrow('full node GPU suite');
 });
