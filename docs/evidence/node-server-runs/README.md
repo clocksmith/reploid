@@ -4,6 +4,17 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## First Chrome launch on Windows, 2026-12-26
+
+The check runner set `LOCALAPPDATA` to a private path that did not yet exist.
+On two Windows computers, all four first launches failed with that setup.
+Creating the directory before checkout let all four fresh profiles open a
+page. On one of those computers, Doppler `255bc4a7e`'s unchanged
+`hyper-connection-rounding-browser` then passed in Chrome 159 with zero
+mismatches in 771 branch and 3,084 inject comparisons. This isolated check was
+unsigned. The signed suite result below still includes the launch failure and
+the two skipped files on each AMD computer.
+
 ## The whole GPU suite, 2026-12-26
 
 A browser asked three computers with one owner to run Doppler `255bc4a7e`.

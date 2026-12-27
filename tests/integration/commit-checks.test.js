@@ -33,7 +33,11 @@ fs.writeFileSync(path.join(process.env.REPLOID_GPU_RECEIPTS, process.pid + '.jso
 console.log('PIDS ' + [process.pid, child.pid].join(' '));
 fs.writeFileSync(process.argv[2], JSON.stringify([process.pid, child.pid]));
 setInterval(() => {}, 1000);`;
-const envScript = `console.log('ENV ' + JSON.stringify([Object.keys(process.env).sort(), process.env.HOME.startsWith(process.cwd().replace(/source$/, ''))]));`;
+const envScript = `import fs from 'node:fs'; import path from 'node:path';
+const { HOME, LOCALAPPDATA } = process.env;
+const local = path.join(HOME, 'AppData', 'Local');
+if (LOCALAPPDATA !== local || (process.platform === 'win32' && !fs.statSync(local).isDirectory())) process.exit(1);
+console.log('ENV ' + JSON.stringify([Object.keys(process.env).sort(), HOME.startsWith(process.cwd().replace(/source$/, ''))]));`;
 const fileName = 'tests/kernels/gpu.test.js';
 const runner = `if (process.argv.includes('--list')) {
   if (process.env.REPLOID_GPU_RECEIPTS || !process.env.REPLOID_CHECK_CHILDREN) process.exit(2);

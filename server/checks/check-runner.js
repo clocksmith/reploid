@@ -207,6 +207,8 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     children = path.join(folder, 'children');
     await fs.mkdir(children);
     env = await cleanEnvironment(folder, { npmCache: path.join(directory, 'npm-cache') });
+    // Windows Chrome needs Local AppData to exist before it can recognize a separate test profile on first launch.
+    if (process.platform === 'win32') await fs.mkdir(env.LOCALAPPDATA, { recursive: true });
     if (process.platform === 'linux' && suite.inventory?.some(file => file.kind === 'browser')) {
       await shortenTemporaryPath(folder, env);
     }
