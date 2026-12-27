@@ -7,6 +7,7 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { canonicalPartitionJson } from '../../packages/reploid/src/execution/index.js';
 import { ask } from '../jobs/signed-http.js';
+import { judged } from './check-report.js';
 import { checkedRun, CLOCK_SKEW_MS, ENDED, MAX_CHECK_MS, requireCheck, signCheck, verifyCheck, verifyUpdate } from './check-messages.js';
 
 const RETRY_MS = 1000;
@@ -25,9 +26,16 @@ function follow(identity, contact, job, { onUpdate, updates, cancelling = false 
   let asking = new AbortController(), wish = cancelling ? 'cancel' : 'run', told = null, tried = false;
   const takeUpdates = async fresh => {
     requireCheck(Array.isArray(fresh), 'updates are a list');
-    for (const update of fresh) {
+    for (const [index, update] of fresh.entries()) {
       const { body: { progress } } = await verifyUpdate(update, { job, index: kept.length, previous: kept.at(-1) ?? null });
-      if (ENDED.includes(progress.status)) return { status: progress.status, result: progress.report ?? null, reason: progress.reason, receipt: update };
+      if (ENDED.includes(progress.status)) {
+        requireCheck(index === fresh.length - 1, 'another update follows the ending');
+        if (job.body.lease) {
+          requireCheck(Array.isArray(progress.trail) && JSON.stringify(progress.trail.map(item => item.hash)) === JSON.stringify(kept), 'the ending does not cover the observed updates');
+          if (progress.status === 'cancelled') requireCheck(progress.cleanup?.verified === true, 'cancellation cleanup is unknown');
+        }
+        return { status: progress.status, result: progress.report ?? null, reason: progress.reason, receipt: update, unresolved: progress.cleanup?.verified === false };
+      }
       kept.push(update.hash);
       onUpdate({ index: kept.length - 1, hash: update.hash, progress });
     }
@@ -81,6 +89,7 @@ export function createCheckExecutor({ identity, contacts }) {
     withdraw: (job, hooks) => follow(identity, contactOf(job.to), job, { ...hooks, cancelling: true }),
     async verifyTerminal(job, { status, result, receipt }, { updates }) {
       const { body: { progress } } = await verifyUpdate(receipt, { job, index: updates.length, previous: updates.at(-1) ?? null });
+      if (job.body.lease) await judged(job, receipt);
       return progress.status === status && canonicalPartitionJson(progress.report ?? null) === canonicalPartitionJson(result ?? null);
     }
   };

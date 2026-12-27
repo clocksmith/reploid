@@ -53,6 +53,28 @@ function executor({ requesterId = 'key-a', clock } = {}) {
 const tick = () => new Promise(resolve => setTimeout(resolve, 0));
 
 describe('durable jobs on the Node server', () => {
+  it('commits or withdraws every slot together and resumes only the requested jobs', async () => {
+    const clock = { now: 1000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now });
+    const rows = await Promise.all(['a', 'b', 'c'].map(async requestId => ({
+      subject: 'checks', requestId, digest: requestId, requesterId: ex.port.requesterId, createdAt: clock.now,
+      ...await ex.port.prepare({ request: { text: requestId } })
+    })));
+    expect(() => store.insertBatch(rows, { maxRecords: 2 })).toThrow('Insufficient space');
+    expect(store.unsettled()).toEqual([]);
+    store.insertBatch(rows);
+    store.insertBatch(rows);
+    expect(() => store.insertBatch([{ ...rows[0], jobHash: 'other' }])).toThrow('Conflicting');
+    jobs.start({ jobIds: new Set([rows[0].jobId]) });
+    expect(() => store.withdrawBatch('checks', [rows[0], { ...rows[1], attemptId: 'stale' }])).toThrow('Stale');
+    expect(store.get(rows[0].jobId).state).toBe('running');
+    store.withdrawBatch('checks', rows.slice(0, 2));
+    jobs.start({ jobIds: new Set(rows.slice(0, 2).map(row => row.jobId)) });
+    expect(rows.map(row => store.get(row.jobId).state)).toEqual(['cancelling', 'cancelled', 'accepted']);
+    expect(ex.sent).toEqual([['job', 'hash-1'], ['cancel', 'hash-1']]);
+    jobs.close();
+  });
+
   it('writes the job as possibly sent before sending it, and the same request returns the same job', async () => {
     const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
     let stateAtSend = null;

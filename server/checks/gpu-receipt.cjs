@@ -14,6 +14,30 @@ const EVERY_MS = 250;
 // How the Test Anything Protocol marks a test that was listed but not run, on a line that otherwise reads as passed.
 const NOT_RUN = /# (skip|todo)\b/i;
 
+// Trusted Node launchers (including Playwright) can detach the browser from the group the guard stops.
+// Keep them in it and record child identities for a separate liveness check, including on Windows
+// where the root disappearing alone tells us nothing about its children.
+if (process.env.REPLOID_CHECK_CHILDREN) {
+  const { ChildProcess } = require('node:child_process');
+  const spawn = ChildProcess.prototype.spawn;
+  const directory = process.env.REPLOID_CHECK_CHILDREN;
+  // An exit belongs to this observation, not to the next program Windows gives the same PID.
+  // If our observer dies first, its outstanding file remains for the provider to check.
+  const record = (pid, emitter) => {
+    const marker = path.join(directory, pid + '-' + require('node:crypto').randomUUID());
+    fs.writeFileSync(marker, '', { flag: 'wx' });
+    emitter.once('exit', () => {
+      try { fs.unlinkSync(marker); } catch { /* A remaining marker requires a liveness check. */ }
+    });
+  };
+  record(process.pid, process);
+  ChildProcess.prototype.spawn = function (options) {
+    const result = spawn.call(this, { ...options, detached: false });
+    if (this.pid) record(this.pid, this);
+    return result;
+  };
+}
+
 /** The script this process runs, from the folder it started in, whatever links led there; null for none. */
 function scriptName() {
   try { return path.relative(fs.realpathSync(process.cwd()), fs.realpathSync(process.argv[1])).split(path.sep).join('/'); } catch { return null; }

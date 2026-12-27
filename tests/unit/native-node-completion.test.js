@@ -104,4 +104,7 @@ it('completes the jobs subcommands and their flags, and prints their help withou
 COMP_WORDS=(${words.map(word => `"${word}"`).join(' ')}); COMP_CWORD=${words.length - 1}; _reploid_complete; printf '%s\\n' "\${COMPREPLY[@]}"` }).stdout.trim().split('\n');
   expect(complete('reploid', 'jobs', 'p').sort()).toEqual(['pair', 'provide']);
   expect(complete('reploid', 'jobs', 'submit', '--p').sort()).toEqual(['--port', '--provider', '--public-input']);
+  expect(complete('reploid', 'checks', 'b')).toEqual(['browser']);
+  expect(complete('reploid', 'checks', 'browser', '--res')).toEqual(['--resume']);
+  expect(complete('reploid', 'checks', 'verify', '--e')).toEqual(['--expect']);
 });

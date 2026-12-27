@@ -181,3 +181,28 @@ it('writes down the adapter and backend each process opened, all its finished wo
   expect(events).toEqual([...[['vulkan', false], [null, true], [null, null]].map(([backend, fallback]) => ({ script: 'work.cjs', adapter, backend, fallback })),
     { submitted: 1, finished: 0 }, { said: 'one: passed' }, { submitted: 6, finished: 6 }, { exit: 4 }]);
 });
+
+it('consumes an offered epoch once and fences a changed attempt, slot, or cancellation before launch', async () => {
+  const offer = async () => (await post(await sign('offer', {}))).body;
+  const { epoch, suites } = await offer();
+  const lease = { epoch, runId: 'matrix', slot: 0, policyHash: suites[0].policyHash, planHash: 'sha256:' + 'b'.repeat(64) };
+  const job = await sign('run', run('first', { lease }));
+  await post(job);
+  expect(await post(job)).toEqual({ status: 200 });
+  const next = (await offer()).epoch;
+  expect(next).toBeGreaterThan(epoch);
+  const changed = await sign('run', run('swapped', { lease: { ...lease, epoch: next } }));
+  for (const stale of [changed, await sign('run', run('first', { attemptId: 'second', lease })),
+    await sign('run', run('late', { lease: { ...lease, slot: 1 } }))]) {
+    expect(await post(stale)).toMatchObject({ status: 409 });
+    expect(await post(await sign('cancel', { job: stale }))).toMatchObject({ status: 409 });
+  }
+  expect(host.running()).toBe(true);
+  await post(await sign('cancel', { job }));
+  const unsent = await sign('run', run('unsent', { lease: { ...lease, slot: 1, epoch: next } }));
+  expect(await post(await sign('cancel', { job: unsent }))).toEqual({ status: 200 });
+  await post(unsent);
+  const replaced = await sign('run', { ...unsent.body, attemptId: 'replacement' });
+  expect(await post(replaced)).toMatchObject({ status: 409 });
+  expect(started).toEqual(['first']);
+});

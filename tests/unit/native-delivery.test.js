@@ -35,6 +35,9 @@ it('delivers the same native source and all catalog metadata outside the checkou
   // Paired jobs ship whole, without the coordinator, a room relay or the Express they run on.
   expect(files).toContain('server/jobs/jobs-command.js');
   expect(files).toContain('server/jobs/direct-provider.js');
+  expect(files).toContain('server/checks/check-browser.js');
+  expect(files).toContain('server/checks/check-coverage.js');
+  expect(files).toContain('docs/examples/doppler-gpu-suites.json');
   // Started or preloaded by path, so no import brings them.
   for (const name of ['group-guard.js', 'gpu-receipt.cjs', 'gpu-probe.js']) expect(files).toContain(`server/checks/${name}`);
   expect(files.filter(name => /^server\/pool\/(routes|store|scheduler)\.js$/.test(name))).toEqual([]);

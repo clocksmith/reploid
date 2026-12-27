@@ -331,16 +331,81 @@ npx reploid checks cancel RUN_ID
   compare, and it trusts the code under test not to forge it.
 - **One check at a time** runs on a computer; another is answered as busy.
 - **A run outlives its command.** After Ctrl+C, `read --wait` or `cancel` takes it up
-  again. A cancellation is answered when every process of the check has ended. If
-  that cannot be confirmed, the check reads as failed and says so. If the
-  running computer's Node server dies, its check is ended too, and reads as failed
-  once the server is back.
+  again. The provider stops the process group or Windows tree and checks the
+  processes it observed and the removal of the working folder before signing a
+  cancellation. This cannot establish that a GPU driver has drained its queue or
+  detect every process that untrusted code might detach. Unconfirmed cleanup
+  means failure. On a provider restart, an interrupted check also fails. The
+  provider retains its journal and blocks new checks when cleanup is uncertain.
 - **The report** holds each signed request and each signed ending, with the steps, the
   hash of the full output and its last lines, which can include folder names of the
   running computer. The full output stays there, under `logs`. A signature says which
   computer reported this; it does not prove that the computer told the truth.
 - **A test can hang a GPU** until its driver resets it, which can interrupt whatever else
   that computer is showing. Give each computer a suite its GPU can take.
+
+### Run the whole GPU suite from a tab
+
+Use matching Reploid versions on all four ends. In a checkout or an unpacked
+native archive, run the following commands from its root after installation.
+First run `node server/native-node.js checks id` on the asking computer. Review
+[the example policy](examples/doppler-gpu-suites.json) on each provider. It
+allows code from Doppler's main branch, including an install with package scripts
+disabled. It explicitly opts into the packed embedding GPU case and the
+provider's installed `webgpu` 0.6.2 through Doppler's module setting. Each
+provider also needs Git, npm, Chrome and a compatible physical adapter.
+
+```sh
+node server/native-node.js checks provide --suites docs/examples/doppler-gpu-suites.json --host ADDRESS --allow REQUESTER_ID
+```
+
+On the asking computer, pair each provider using its printed link. Replace
+`FULL_HASH` with the full commit to test. The example inventory matches Doppler
+`26dbef272fbbd570a02c98cf1480c520b7f90c07`.
+
+```sh
+node server/native-node.js checks pair LINK
+node server/native-node.js checks browser --repo doppler --commit FULL_HASH --suite gpu \
+  --need windows/d3d12 --need linux/vulkan --need macos/metal
+```
+
+Open the private loopback link. Check the commit, provider keys and policy hash.
+Keep the printed plan hash separately. **Run checks** authorizes this plan only.
+The tab can read status, cancel this run and save its signed report. The Node
+server keeps the signing key. For the same workflow from the command line,
+replace `browser` with `run`. Each provider's deadline starts when the plan is
+prepared. A stale offer needs a fresh plan.
+
+All slots are recorded together before dispatch. An interrupted requester sends
+the same signed jobs again. The provider journals each accepted job, consumes
+its offer epoch and returns the existing update sequence on replay. It refuses
+a changed attempt for an occupied slot and advances the epoch on restart.
+Close the requester with Ctrl+C before using another command with the same state.
+
+```sh
+node server/native-node.js checks browser --resume RUN_ID
+node server/native-node.js checks read RUN_ID --wait
+node server/native-node.js checks cancel RUN_ID
+node server/native-node.js checks verify REPORT --expect PLAN_HASH --logs DIRECTORY
+```
+
+These are separate actions. Use `read --wait` after a CLI cancellation to save the
+report. Verification checks the exact ordered plan and the signed progress and
+ending for each slot. To replay the output, copy the providers' original
+`logs/JOB_HASH.log` files into one private directory without changing the names.
+Omit `--logs` when only the signed report is available. The provider attests to
+the command boundary within each log, the discovery list and the hardware it
+observed. Only a pass exits zero. A verified negative result prints its reasons
+and exits one. Invalid evidence raises an error.
+
+Each provider compares `node tools/run-node-tests.js --suite gpu --list` with the
+reviewed inventory before running the whole suite. All 77 files must report
+success exactly once, with no skipped work. The 54 native GPU files need
+observed completed work. The two browser files need their own adapter and
+comparison results. The remaining 21 files check reference or selection
+behavior. The browser tests can redact device details, so their results do not
+identify a native queue. Timings and submission counts can differ by platform.
+Review the inventory and evidence rules again if the project changes its tests.
 
 ### What has run
 

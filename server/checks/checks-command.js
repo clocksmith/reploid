@@ -20,15 +20,15 @@ import { checkProviderTerms } from '../jobs/paired-terms.js';
 import { askOffer, createCheckExecutor } from './check-client.js';
 import { CHECKS_PATH, openCheckHost } from './check-host.js';
 import { isCommit, isName } from './check-messages.js';
-import { composeReport, verifyReport } from './check-report.js';
+import { composeReport, verifyOutput, verifyReport } from './check-report.js';
 import { checksHelp } from './checks-help.js';
 import { offeredSuites, readSuites } from './suites.js';
+import { checkPlan, MAX_RUN, prepareRun, SUBJECT } from './check-plan.js';
+import { serveCheckTab } from './check-browser.js';
 
-const SUBJECT = 'reploid-checks-command';
 const DEFAULT_PORT = 18786;
 const DEFAULT_MINUTES = 60;
 const POLL_MS = 200;
-const MAX_RUN = 32;
 const SYSTEMS = { darwin: 'macos', win32: 'windows', linux: 'linux' };
 const PROBE = fileURLToPath(new URL('./gpu-probe.js', import.meta.url));
 
@@ -43,25 +43,34 @@ const thisComputer = {
 const runOf = job => job.requestId.split(':')[0];
 const needText = ({ os, gpu }) => [os ?? 'any', ...(gpu ? [gpu] : [])].join('/');
 
+function detail(last) {
+  const coverage = last?.report?.coverage;
+  return {
+    ...(coverage ? { files: { listed: coverage.listed.length, ok: coverage.completed.length,
+      failed: coverage.failed, skipped: coverage.skippedFiles } } : {}),
+    ...(last?.cleanup ? { cleanup: last.cleanup } : {})
+  };
+}
+
 /** One line for one check of a run. */
 function line(job) {
   const { needs, commit, suite, repository } = job.envelope.body, last = job.receipt?.body.progress;
   return { runId: runOf(job), need: needText(needs), computer: job.providerId, repository, commit, suite, state: job.state,
     ...(job.state === 'completed' ? { outcome: job.result.outcome, ...(job.result.reasons.length ? { reasons: job.result.reasons } : {}) } : {}),
+    ...detail(last),
     ...(last?.reason || job.reason ? { reason: last?.reason ?? job.reason } : {}),
     ...(!TERMINAL_STATES.includes(job.state) && job.progress ? { progress: job.progress } : {}), ...(job.unresolved ? { unresolved: true } : {}) };
 }
 
-/** Opens this side's key, contacts and jobs, and resumes what an earlier process left unsettled. */
+/** Opens this side's key, contacts and jobs, without resending anything before the caller chooses a run. */
 async function withRuns({ directory, onError }, use) {
   const identity = await openJobKey(path.join(directory, 'job-key.json'));
   const contacts = await openPeerContacts(path.join(directory, 'contacts.json'));
   const store = await openJobStore(path.join(directory, 'checks.sqlite'));
   const jobs = createDurableJobs({ store, executor: createCheckExecutor({ identity, contacts }), maxUnsettledPerSubject: MAX_RUN, onError });
   try {
-    jobs.start();
     return await use({ identity, contacts, store, jobs, checksOf: runId => {
-      const found = store.recent(SUBJECT, 10_000).filter(job => runOf(job) === runId).reverse();
+      const found = store.recent(SUBJECT, 10_000).filter(job => runOf(job) === runId).sort((a, b) => Number(a.requestId.split(':')[1]) - Number(b.requestId.split(':')[1]));
       if (!found.length) throw usage(`Unknown run ${runId}`);
       return found;
     } });
@@ -89,7 +98,7 @@ async function report({ identity, checksOf }, runId, { directory, print }) {
   await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
   await fs.writeFile(file, `${JSON.stringify(signed)}\n`, { mode: 0o600 });
   print({ event: 'report', runId, file, ...await verifyReport(signed) });
-  return signed.body.passed;
+  return signed;
 }
 
 const parseNeed = text => {
@@ -108,7 +117,7 @@ const askComputers = ({ identity, contacts }, { signal }) => Promise.all(contact
 function assign(offers, { needs, repository, suite }) {
   const able = offers.flatMap(offer => {
     const terms = offer.suites?.find(item => item.repository === repository && item.suite === suite);
-    return terms ? [{ ...offer, minutes: terms.minutes, backends: terms.gpu ? offer.computer.gpus.map(({ backend }) => backend) : [null] }] : [];
+    return terms && !offer.busy ? [{ ...offer, minutes: terms.minutes, policyHash: terms.policyHash, backends: terms.gpu ? offer.computer.gpus.map(({ backend }) => backend) : [null] }] : [];
   });
   if (!needs) return able.flatMap(offer => offer.backends.slice(0, 1).map(gpu => ({ offer, need: { os: offer.computer.os, gpu } })));
   const taken = new Set();
@@ -117,6 +126,70 @@ function assign(offers, { needs, repository, suite }) {
     if (!offer) throw new Error(`No paired computer that is free for it runs ${suite} of ${repository} on ${needText(need)}`);
     taken.add(offer.providerId);
     return { offer, need };
+  });
+}
+
+const runOptions = { repo: { type: 'string' }, commit: { type: 'string' }, suite: { type: 'string' },
+  need: { type: 'string', multiple: true }, minutes: { type: 'string' } };
+
+function resume(runs, runId, cancel = false) {
+  const rows = runs.checksOf(runId);
+  if (cancel) runs.store.withdrawBatch(SUBJECT, rows);
+  runs.jobs.start({ jobIds: new Set(rows.map(row => row.jobId)) });
+}
+
+async function workflow(context, browser) {
+  const { values: { repo: repository, commit, suite, need, minutes = DEFAULT_MINUTES, resume: saved }, print, stop } = context;
+  return withRuns(context, async runs => {
+    let runId, planHash, rows, started = false;
+    if (saved) {
+      if (Object.keys(runOptions).some(key => context.values[key] !== undefined)) throw usage('A saved run already has its plan');
+      rows = runs.checksOf(saved);
+      runId = saved;
+      planHash = checkPlan(rows.map(row => row.envelope));
+      if (!planHash) throw usage('Use read --wait for a legacy run');
+      started = true;
+    } else {
+      if (!isName(repository) || !isName(suite)) throw usage('Name what to run with --repo NAME and --suite NAME');
+      if (!isCommit(commit)) throw usage('--commit takes the full hash of one commit');
+      if (!(Number(minutes) > 0)) throw usage('--minutes takes a number above 0');
+      const needs = need?.map(parseNeed);
+      const chosen = assign(await askComputers(runs, { signal: stop }), { needs, repository, suite });
+      if (!chosen.length) throw new Error(`No paired computer that answers runs ${suite} of ${repository}`);
+      if (chosen.length > MAX_RUN) throw usage(`One run takes at most ${MAX_RUN} computers`);
+      ({ runId, planHash, rows } = await prepareRun(runs.identity, chosen, { repository, commit, suite, minutes: Number(minutes) }));
+    }
+    const first = rows[0].envelope.body;
+    const plan = { runId, planHash, policyHash: first.lease.policyHash, requester: runs.identity.keyId,
+      repository: first.repository, commit: first.commit, suite: first.suite,
+      slots: rows.map(({ envelope: job }) => ({ provider: job.to, jobHash: job.hash, epoch: job.body.lease.epoch, deadlineAt: job.body.deadlineAt })),
+      targets: rows.map(row => needText(row.envelope.body.needs) + '  ' + row.providerId) };
+    print({ event: 'plan', ...plan });
+    let savedReport;
+    const control = async action => {
+      if (action === 'run' && !started) {
+        if (rows.some(row => row.envelope.body.deadlineAt <= Date.now())) throw Error('The proposed check has expired');
+        runs.store.insertBatch(rows, { maxUnsettled: MAX_RUN, maxRecords: 10_000, pruneBefore: Date.now() - 7 * 86400_000 });
+        started = true;
+      }
+      if (!started) {
+        if (action !== 'status') throw Error('No active run');
+        return { plan, checks: [], ended: false };
+      }
+      if (action === 'run' || action === 'cancel') resume(runs, runId, action === 'cancel');
+      const checks = runs.checksOf(runId), ended = checks.every(row => TERMINAL_STATES.includes(row.state));
+      if (ended && browser) savedReport ??= report(runs, runId, context);
+      if (action === 'save' && !ended) throw Error('The run has not ended');
+      const signed = await savedReport;
+      return { plan, checks: checks.map(line), ended, ...(action === 'save' ? { report: signed } : {}) };
+    };
+    if (browser) {
+      if (saved) resume(runs, runId);
+      return serveCheckTab(control, context);
+    }
+    await control('run');
+    if (!await follow(runs, runId, { print, signal: stop })) return 130;
+    return (await report(runs, runId, context)).body.passed ? 0 : 1;
   });
 }
 
@@ -158,32 +231,16 @@ const subcommands = {
     for (const offer of await askComputers({ identity, contacts }, { signal: stop })) print(offer);
     return 0;
   } },
-  run: { options: { repo: { type: 'string' }, commit: { type: 'string' }, suite: { type: 'string' }, need: { type: 'string', multiple: true }, minutes: { type: 'string' } },
-    async run(context) {
-      const { values: { repo: repository, commit, suite, need, minutes = DEFAULT_MINUTES }, print, stop } = context;
-      if (!isName(repository) || !isName(suite)) throw usage('Name what to run with --repo NAME and --suite NAME');
-      if (!isCommit(commit)) throw usage('--commit takes the full hash of one commit');
-      if (!(Number(minutes) > 0)) throw usage('--minutes takes a number above 0');
-      const needs = need?.map(parseNeed);
-      return withRuns(context, async runs => {
-        const chosen = assign(await askComputers(runs, { signal: stop }), { needs, repository, suite });
-        if (!chosen.length) throw new Error(`No paired computer that answers runs ${suite} of ${repository}`);
-        if (chosen.length > MAX_RUN) throw usage(`One run takes at most ${MAX_RUN} computers`);
-        const runId = crypto.randomUUID();
-        for (const [index, { offer, need: needed }] of chosen.entries()) {
-          await runs.jobs.submit(SUBJECT, { requestId: `${runId}:${index}`, request: { providerId: offer.providerId, repository, commit, suite, needs: needed, minutes: Math.min(Number(minutes), offer.minutes) } });
-        }
-        if (!await follow(runs, runId, { print, signal: stop })) return 130;
-        return await report(runs, runId, context) ? 0 : 1;
-      });
-    } },
+  run: { options: runOptions, run: context => workflow(context, false) },
+  browser: { options: { ...runOptions, resume: { type: 'string' } }, run: context => workflow(context, true) },
   read: { options: { wait: { type: 'boolean' } }, positionals: ['[RUN_ID]'], async run(context) {
     const { values, positionals: [runId], print, stop, directory } = context;
     if (values.wait) {
       if (!runId) throw usage('--wait needs a RUN_ID');
       return withRuns(context, async runs => {
+        resume(runs, runId);
         if (!await follow(runs, runId, { print, signal: stop })) return 130;
-        return await report(runs, runId, context) ? 0 : 1;
+        return (await report(runs, runId, context)).body.passed ? 0 : 1;
       });
     }
     const store = await openJobStore(path.join(directory, 'checks.sqlite'));
@@ -196,12 +253,19 @@ const subcommands = {
   } },
   cancel: { positionals: ['RUN_ID'], run: context => withRuns(context, async runs => {
     const { positionals: [runId], print, stop } = context;
-    for (const { jobId, attemptId } of runs.checksOf(runId)) await runs.jobs.cancel(SUBJECT, { jobId, attemptId });
+    resume(runs, runId, true);
     if (!await follow(runs, runId, { print, signal: stop })) return 130;
     return runs.checksOf(runId).every(job => job.state === 'cancelled') ? 0 : 1;
   }) },
-  verify: { positionals: ['FILE'], async run({ positionals: [file], print }) {
-    const verified = await verifyReport(JSON.parse(await fs.readFile(file, 'utf8')));
+  verify: { options: { expect: { type: 'string' }, logs: { type: 'string' } }, positionals: ['FILE'], async run({ positionals: [file], print, values }) {
+    const signed = JSON.parse(await fs.readFile(file, 'utf8'));
+    const verified = await verifyReport(signed, { expected: values.expect });
+    if (values.logs !== undefined) {
+      for (const { job, ending } of signed.body.checks) {
+        const local = path.join(values.logs, job.hash.slice('sha256:'.length) + '.log');
+        verifyOutput(ending?.body.progress.report, await fs.readFile(local));
+      }
+    }
     print(verified);
     return verified.passed ? 0 : 1;
   } }

@@ -36,17 +36,18 @@ export function startGroup(command, args, { cwd, env, onOutput }) {
     child.once('error', error => resolve({ ended: error.message, clear: true }));
     child.once('exit', async (code, signal) => {
       // A command may leave something running behind it; that ends with it, and lets go of the output.
-      signalGroup(child.pid, 'SIGKILL');
-      const clear = await gone(child.pid, STOP_MS);
+      // A Windows process ID ceases to identify our tree once its root exits.
+      if (!onWindows) signalGroup(child.pid, 'SIGKILL');
+      const clear = onWindows || await gone(child.pid, STOP_MS);
       await Promise.race([closed, delay(STOP_MS, undefined, { ref: false })]);
       child.stdout.destroy(); child.stderr.destroy();
       resolve({ ended: reported ?? signal ?? code, clear });
     });
   });
   return { pid: child.pid, ended, async stop() {
-    if (!child.pid) return;
+    if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
     signalGroup(child.pid, 'SIGTERM');
-    if (!await gone(child.pid, STOP_MS)) signalGroup(child.pid, 'SIGKILL');
+    if (!onWindows && !await gone(child.pid, STOP_MS)) signalGroup(child.pid, 'SIGKILL');
     await ended;
   } };
 }

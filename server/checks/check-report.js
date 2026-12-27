@@ -4,9 +4,12 @@
  * evidence in each ending, never taken from what the ending or the report claims. A signature says who said so; it does not
  * prove that a computer told the truth about its hardware.
  */
-import { checkedRun, ENDED, hasExactly, isObject, requireCheck, signCheck, verifyCheck } from './check-messages.js';
+import { createHash } from 'node:crypto';
+import { checkDigest, checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, isObject, requireCheck, signCheck, verifyCheck, verifyUpdate } from './check-messages.js';
+import { checkPlan } from './check-plan.js';
+import { matchesInventory, readCoverage } from './check-coverage.js';
 import { judgeCheck } from './check-verdict.js';
-import { isChecked } from './suites.js';
+import { checkedSuite, isChecked, policyHash } from './suites.js';
 
 const same = ({ repository, commit, suite }) => JSON.stringify([repository, commit, suite]);
 
@@ -24,23 +27,125 @@ function requireEvidence({ steps, skipped, processes, computer, backend, checked
   requireCheck(Array.isArray(checked) && checked.every(isChecked) && (backend === null || checked.length > 0), 'an ending does not name the scripts that check its GPU answers');
 }
 
-/** What the evidence in `ending` shows for its own `job`: { passed, reasons }. */
-async function judged(job, ending) {
-  await verifyCheck(ending, { kinds: ['update'], from: job.to, to: job.from, now: null });
-  const { jobHash, progress } = ending.body, report = progress?.report, { os, gpu } = job.body.needs;
-  requireCheck(jobHash === job.hash && ENDED.includes(progress.status), 'an ending belongs to another check');
-  if (progress.status !== 'completed') return { passed: false, reasons: [progress.reason ?? progress.status] };
+async function checkTrail(job, ending) {
+  const { progress: { trail }, index, previous } = ending.body;
+  requireCheck(hasExactly(ending.body, ['jobHash', 'progress', 'index', 'previous'])
+    && Array.isArray(trail) && trail.length === index && index <= 4096 && previous === (trail.at(-1)?.hash ?? null), 'invalid ending chain');
+  for (const [position, update] of trail.entries()) {
+    await verifyUpdate(update, { job, index: position, previous: position ? trail[position - 1].hash : null });
+    requireCheck(update.body.progress.status === 'running' && update.issuedAt <= ending.issuedAt, 'invalid progress in ending chain');
+  }
+}
+
+function checkSuiteOutput({ log, policy, coverage }) {
+  requireCheck(isCount(log.suiteOffset) && log.suiteOffset <= log.bytes && (policy.steps.length > 1 || log.suiteOffset === 0),
+    'invalid suite output boundary');
+  requireCheck(matchesInventory(coverage?.listed, policy.inventory) && isCount(coverage.skipped)
+    && [coverage.completed, coverage.failed, coverage.skippedFiles].every(list => Array.isArray(list) && list.every(isText)),
+  'missing suite inventory or file results');
+}
+
+function checkOutput({ log, policy, outcome, coverage, steps }) {
+  requireCheck(isCount(log?.bytes) && /^[0-9a-f]{64}$/.test(log.sha256) && typeof log.tail === 'string', 'missing output digest');
+  if (!log.tail.includes('\uFFFD')) {
+    const tail = Buffer.from(log.tail);
+    requireCheck(tail.length === Math.min(log.bytes, 8192), 'output size differs from its tail');
+    if (tail.length === log.bytes) requireCheck(createHash('sha256').update(tail).digest('hex') === log.sha256, 'output hash differs from its tail');
+  }
+  if (policy.inventory && steps.length === policy.steps.length) checkSuiteOutput({ log, policy, coverage });
+  else requireCheck(coverage === null && log.suiteOffset === undefined, 'unexpected suite coverage');
+  if (policy.inventory && outcome === 'passed') {
+    const minimum = policy.inventory.reduce((size, file) => size + file.script.length + '[node-tests] ok: '.length, 0);
+    requireCheck(log.bytes - log.suiteOffset >= minimum, 'the log cannot contain all the reported files');
+  }
+}
+
+/** Replay the final command alone. Install output cannot supply test results. */
+export function verifyOutput(report, contents) {
+  const log = report?.log;
+  requireCheck(log && log.bytes === contents.length && log.sha256 === createHash('sha256').update(contents).digest('hex')
+    && log.tail === contents.subarray(-8192).toString('utf8'), 'the complete output differs from its signed record');
+  if (!report.policy?.inventory || !report.coverage) return;
+  checkSuiteOutput(report);
+  const observer = readCoverage(report.coverage.listed);
+  observer.write(contents.subarray(log.suiteOffset));
+  requireCheck(checkDigest(observer.end()) === checkDigest(report.coverage), 'suite results differ from the complete output');
+}
+
+function checkCommands({ steps, policy, startedAt, endedAt }, trail) {
+  requireCheck(Array.isArray(steps) && steps.length <= policy.steps.length
+    && steps.every((step, i) => isCount(step.ms) && step.command === policy.steps[i].join(' ') && (step.ended === 0 || i === steps.length - 1))
+    && (steps.length === policy.steps.length || steps.at(-1)?.ended !== 0), 'the suite steps changed');
+  const starts = trail.filter(item => !item.body.progress.gpu);
+  requireCheck(starts.length === steps.length + 1 && starts[0].body.progress.step === 0 && starts[0].body.progress.command === 'check out'
+    && steps.every((step, i) => starts[i + 1].body.progress.step === i + 1 && starts[i + 1].body.progress.command === step.command),
+  'missing signed command progress');
+  requireCheck(starts.every(item => item.issuedAt >= startedAt && item.issuedAt <= endedAt)
+    && steps.reduce((sum, step) => sum + step.ms, 0) <= endedAt - startedAt, 'inconsistent command times');
+}
+
+function checkTiming(job, ending, report) {
+  requireCheck(isCount(report.startedAt) && isCount(report.endedAt) && report.startedAt <= report.endedAt
+    && report.startedAt >= job.issuedAt - CLOCK_SKEW_MS && report.endedAt <= job.body.deadlineAt
+    && report.endedAt <= ending.issuedAt, 'outside the check lease');
+}
+
+function checkCleanup({ cleanup, status, report }, index) {
+  if (status === 'failed') {
+    requireCheck(!report || cleanup?.verified === false, 'a retained failure must identify incomplete cleanup');
+    return;
+  }
+  if (status === 'cancelled') {
+    requireCheck(!report, 'a cancelled check cannot supply a result');
+    if (cleanup?.scope === 'never-started' && cleanup.verified === true && index === 0) return;
+  }
+  requireCheck(cleanup?.verified === true && cleanup.scope === 'guard-and-observed-children'
+    && cleanup.processesGone === true && cleanup.workspaceRemoved === true, 'cleanup is unverified');
+}
+
+async function checkEnding(job, ending) {
+  await checkTrail(job, ending);
+  checkCleanup(ending.body.progress, ending.body.index);
+  const { trail, status, report } = ending.body.progress;
+  if (status !== 'completed' && !report) return;
+  requireCheck(isObject(report) && isObject(report.policy) && report.jobHash === job.hash, 'missing or misplaced suite evidence');
+  const { policy } = report;
+  checkedSuite(job.body.suite, policy);
+  requireCheck(policyHash(report, policy) === job.body.lease.policyHash && checkDigest(report.checked) === checkDigest(policy.checked)
+    && policy.gpu === (job.body.needs.gpu !== null), 'the suite evidence policy changed');
+  checkTiming(job, ending, report);
+  checkCommands(report, trail);
+  checkOutput(report);
+}
+
+function evaluate(job, report) {
+  const { os, gpu } = job.body.needs;
   requireCheck(isObject(report), 'a completed check has a report');
   requireCheck(same(report) === same(job.body) && report.backend === gpu && (os === null || report.computer?.os === os), 'an ending describes another check');
   requireEvidence(report);
   const { steps, skipped, processes, computer, backend, checked } = report;
-  const { outcome, reasons } = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend, checked });
+  const { outcome, reasons } = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend, checked,
+    inventory: report.policy?.inventory, coverage: report.coverage });
   requireCheck(outcome === report.outcome, `an ending claims ${report.outcome} where its evidence shows ${outcome}`);
-  return { passed: outcome === 'passed', reasons };
+  if (job.body.lease) requireCheck(checkDigest(reasons) === checkDigest(report.reasons), 'the reasons differ from the evidence');
+  return { outcome, reasons };
+}
+
+/** What the evidence in `ending` shows for its own `job`: { passed, reasons }. */
+export async function judged(job, ending) {
+  await verifyCheck(ending, { kinds: ['update'], from: job.to, to: job.from, now: null });
+  const { jobHash, progress } = ending.body;
+  requireCheck(jobHash === job.hash && ENDED.includes(progress.status), 'an ending belongs to another check');
+  if (job.body.lease) await checkEnding(job, ending);
+  const cleanup = progress.cleanup ? { cleanup: progress.cleanup } : {};
+  if (progress.status !== 'completed' && !progress.report) return { passed: false, reasons: [progress.reason ?? progress.status], ...cleanup };
+  const { outcome, reasons } = evaluate(job, progress.report);
+  if (progress.status !== 'completed') reasons.unshift(progress.reason ?? progress.status);
+  return { passed: progress.status === 'completed' && outcome === 'passed', reasons, ...cleanup };
 }
 
 /** Checks a report offline and returns { repository, commit, suite, passed, checks }; throws when any part of it does not hold. */
-export async function verifyReport(report) {
+export async function verifyReport(report, { expected } = {}) {
   await verifyCheck(report, { kinds: ['report'], to: report?.from, now: null });
   requireCheck(hasExactly(report.body, ['repository', 'commit', 'suite', 'passed', 'checks']), 'a report has other fields');
   const { checks } = report.body;
@@ -52,14 +157,16 @@ export async function verifyReport(report) {
     requireCheck(!seen.some(({ hash }) => hash === job.hash), 'a check is listed twice');
     seen.push({ hash: job.hash, needs: job.body.needs, computer: job.to, ...(ending ? { status: ending.body.progress.status, ...await judged(job, ending) } : { status: 'no signed ending', passed: false, reasons: [] }) });
   }
+  const planHash = checkPlan(checks.map(check => check.job), expected);
   const passed = seen.every(check => check.passed);
   requireCheck(report.body.passed === passed, 'a report claims another outcome than its checks show');
-  return { repository: report.body.repository, commit: report.body.commit, suite: report.body.suite, passed, checks: seen.map(({ hash: _hash, ...check }) => check) };
+  return { repository: report.body.repository, commit: report.body.commit, suite: report.body.suite, ...(planHash ? { planHash } : {}), passed, checks: seen.map(({ hash: _hash, ...check }) => check) };
 }
 
 /** Signs the report of `checks`, each { job, ending }, all about one commit and suite; `ending` is null when none arrived. */
 export async function composeReport(identity, checks) {
   const { repository, commit, suite } = checks[0].job.body;
+  checkPlan(checks.map(check => check.job));
   const passed = (await Promise.all(checks.map(async ({ job, ending }) => ending !== null && (await judged(job, ending)).passed))).every(Boolean);
   return signCheck(identity, { kind: 'report', to: identity.keyId, body: { repository, commit, suite, passed, checks } });
 }

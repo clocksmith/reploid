@@ -4,8 +4,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs/promises';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { signCheck } from '../../server/checks/check-messages.js';
+import { verifyReport } from '../../server/checks/check-report.js';
+import { openJobKey } from '../../server/jobs/job-key.js';
 
 const CLI = path.resolve('tests/fixtures/commit-checks-cli.js');
 const APPLE = { vendor: 'apple', architecture: 'metal-3', device: 'm', description: 'Metal' };
@@ -24,12 +28,20 @@ fs.writeFileSync(path.join(process.env.REPLOID_GPU_RECEIPTS, process.pid + '.jso
   { submitted: 3, finished: 3 }, { said: 'answers match' }, { exit: Number(exit) }].map(item => JSON.stringify(item) + '\\n').join(''));
 `;
 const slowScript = `import fs from 'node:fs'; import path from 'node:path'; import { spawn } from 'node:child_process';
-const child = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'], { stdio: 'inherit' });
+const child = spawn(process.execPath, ['-e', 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)'], { stdio: 'inherit', detached: true });
 fs.writeFileSync(path.join(process.env.REPLOID_GPU_RECEIPTS, process.pid + '.jsonl'), JSON.stringify({ script: 'slow.mjs', adapter: ${JSON.stringify(APPLE)}, fallback: false }) + '\\n' + JSON.stringify({ submitted: 9, finished: 4 }) + '\\n');
 console.log('PIDS ' + [process.pid, child.pid].join(' '));
 fs.writeFileSync(process.argv[2], JSON.stringify([process.pid, child.pid]));
 setInterval(() => {}, 1000);`;
 const envScript = `console.log('ENV ' + JSON.stringify([Object.keys(process.env).sort(), process.env.HOME.startsWith(process.cwd().replace(/source$/, ''))]));`;
+const fileName = 'tests/kernels/gpu.test.js';
+const runner = `if (process.argv.includes('--list')) {
+  if (process.env.REPLOID_GPU_RECEIPTS || !process.env.REPLOID_CHECK_CHILDREN) process.exit(2);
+  console.log(JSON.stringify(['${fileName}'])); process.exit(0);
+}
+${gpuScript.replace('gpu.mjs', fileName).replace('process.argv.slice(2)', '[]')}
+console.log('[node-tests] ok: ${fileName}');
+console.log('[node-tests] ok: 1 files');`;
 
 beforeAll(async () => {
   base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-checks-')));
@@ -37,6 +49,9 @@ beforeAll(async () => {
   await fs.mkdir(repository);
   const git = (...args) => execFileSync('git', ['-C', repository, '-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', ...args], { encoding: 'utf8' }).trim();
   git('init', '--quiet', '--initial-branch=main');
+  await fs.mkdir(path.join(repository, 'tools'));
+  await fs.writeFile(path.join(repository, 'package.json'), '{"type":"module"}');
+  await fs.writeFile(path.join(repository, 'tools/run-node-tests.js'), runner);
   for (const [name, text] of [['gpu.mjs', gpuScript], ['slow.mjs', slowScript], ['env.mjs', envScript]]) await fs.writeFile(path.join(repository, name), text);
   git('add', '.'); git('commit', '--quiet', '-m', 'one'); commit = git('rev-parse', 'HEAD');
   git('checkout', '--quiet', '-b', 'fork'); await fs.writeFile(path.join(repository, 'gpu.mjs'), 'process.exit(0)');
@@ -77,6 +92,8 @@ async function paired(computers, pids = '') {
   const [{ requesterId }] = (await reploid(['id', ...asker]).ended).lines;
   const suites = path.join(root, 'suites.json');
   await fs.writeFile(suites, JSON.stringify({ schema: 'reploid.check-suites/v1', repositories: { app: { source: path.join(base, 'repository'), ref: 'refs/heads/main', suites: {
+    full: suite([['node', '-e', 'if (process.env.REPLOID_GPU_RECEIPTS) process.exit(2); console.log("[node-tests] fail: install")'], ['node', 'tools/run-node-tests.js', '--suite', 'gpu']],
+      { inventory: [{ script: fileName, kind: 'node' }], checked: [{ script: fileName, says: 'answers match', work: 3 }] }),
     good: suite([['node', 'gpu.mjs']]), other: suite([['node', 'gpu.mjs', 'other']]), software: suite([['node', 'gpu.mjs', 'darwin', 'true']]),
     unknown: suite([['node', 'gpu.mjs', 'darwin', 'null']]), silent: suite([['node', 'env.mjs']]), broken: suite([['node', 'gpu.mjs'], ['node', '-e', 'process.exit(3)'], ['node', 'gpu.mjs']]),
     skips: suite([['node', 'gpu.mjs'], ['node', '-e', 'console.log("x.test: skipped (no GPU)")']]), slow: suite([['node', 'slow.mjs', pids || 'pids.json']]),
@@ -94,6 +111,95 @@ const alive = pid => { try { return process.kill(pid, 0); } catch { return false
 const until = async (test, ms = 10_000) => { for (const end = Date.now() + ms; !await test(); await new Promise(done => setTimeout(done, 25))) if (Date.now() > end) throw new Error('waited too long'); };
 
 describe('checks of one commit on paired computers', () => {
+  it('retries the identical signed job after losing its acceptance and keeps one execution', async () => {
+    const { root, asker, providers: [{ link }], run } = await paired([MAC]);
+    const [address, provider] = link.split('#'), sent = [];
+    const proxy = http.createServer(async (request, response) => {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const body = Buffer.concat(chunks);
+      const upstream = await fetch(address, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      const bytes = await upstream.text();
+      if (JSON.parse(body).kind === 'run' && upstream.ok && sent.push(body) === 1) {
+        response.destroy();
+        return;
+      }
+      response.writeHead(upstream.status, { 'Content-Type': 'application/json' }).end(bytes);
+    });
+    await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
+    try {
+      const local = `http://127.0.0.1:${proxy.address().port}/checks#${provider}`;
+      expect((await reploid(['pair', local, ...asker]).ended).code).toBe(0);
+      const result = await run('full').ended;
+      expect(result.code).toBe(0);
+      expect(sent).toHaveLength(2);
+      expect(sent[0].equals(sent[1])).toBe(true);
+      const { hash } = JSON.parse(sent[0]);
+      expect(result.lines[0].slots[0].jobHash).toBe(hash);
+      expect(await fs.readdir(path.join(root, 'owner0', 'providing', 'logs'))).toEqual([hash.slice(7) + '.log']);
+      const signed = JSON.parse(await fs.readFile(result.lines.at(-1).file, 'utf8'));
+      const { trail } = signed.body.checks[0].ending.body.progress;
+      expect(trail.map(update => update.body.progress.step)).toEqual([0, 1, 2]);
+    } finally { proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
+  }, 60_000);
+
+  it('authorizes one immutable matrix from a local tab, survives duplicate submits and verifies every log offline', async () => {
+    const windows = { ...MAC, os: 'windows', gpus: [{ backend: 'd3d12', adapters: [APPLE] }] };
+    const linux = { ...MAC, os: 'linux', gpus: [{ backend: 'vulkan', adapters: [APPLE] }] };
+    const { root, asker } = await paired([windows, MAC, linux]);
+    const controller = reploid(['browser', '--repo', 'app', '--commit', commit, '--suite', 'full', '--need', 'windows/d3d12',
+      '--need', 'macos/metal', '--need', 'linux/vulkan', ...asker]);
+    const { runId, planHash } = await controller.line(row => row.event === 'plan');
+    const link = new URL((await controller.line(row => row.event === 'browser')).url);
+    const { origin } = link, authorization = 'Bearer ' + link.hash.slice(1);
+    const ask = (action, more = {}) => fetch(origin + '/' + action, { method: 'POST', headers: { origin, authorization }, ...more });
+    expect((await fetch(origin)).status).toBe(200);
+    for (const change of [{ method: 'GET' }, { headers: { origin } }, { headers: { authorization } },
+      { headers: { authorization, origin: 'https://elsewhere.invalid' } }, { body: '{"suite":"other"}' }]) {
+      expect((await ask('run', change)).status).toBe(403);
+    }
+    expect(await (await ask('status')).json()).toMatchObject({ plan: { runId, planHash }, checks: [], ended: false });
+    const starts = await Promise.all([ask('run'), ask('run'), ask('run')]);
+    for (const response of starts) expect((await response.json()).checks).toHaveLength(3);
+    controller.kill('SIGINT');
+    await controller.ended;
+    const resumed = await reploid(['read', runId, '--wait', ...asker]).ended;
+    expect(resumed).toMatchObject({ code: 0 });
+    const { file } = resumed.lines.at(-1);
+    expect(resumed.lines.filter(row => row.state === 'completed')).toHaveLength(3);
+    for (const row of resumed.lines.filter(item => item.state === 'completed')) {
+      expect(row.files).toEqual({ listed: 1, ok: 1, failed: [], skipped: [] });
+    }
+    const logs = path.join(root, 'logs');
+    await fs.mkdir(logs);
+    for (const index of [0, 1, 2]) {
+      const from = path.join(root, 'owner' + index, 'providing', 'logs');
+      const files = await fs.readdir(from);
+      expect(files).toHaveLength(1);
+      await fs.copyFile(path.join(from, files[0]), path.join(logs, files[0]));
+    }
+    const verify = expected => reploid(['verify', file, '--expect', expected, '--logs', logs]).ended;
+    expect(await verify(planHash)).toMatchObject({ code: 0, lines: [{ planHash, passed: true }] });
+    expect(await verify('sha256:' + '0'.repeat(64))).toMatchObject({ code: 1 });
+    const requester = await openJobKey(path.join(root, 'asker', 'asking', 'job-key.json'));
+    const provider = await openJobKey(path.join(root, 'owner0', 'providing', 'job-key.json'));
+    const signed = JSON.parse(await fs.readFile(file, 'utf8'));
+    const replay = async body => verifyReport(await signCheck(requester, { kind: 'report', to: requester.keyId, body }), { expected: planHash });
+    await expect(replay({ ...signed.body, checks: signed.body.checks.slice(1) })).rejects.toThrow('slots');
+    for (const change of [
+      p => { p.trail.pop(); }, p => { p.cleanup.verified = false; },
+      p => { p.report.policy.inventory[0].kind = 'reference'; }, p => { p.report.coverage.completed = []; },
+      p => { p.report.processes[0].finished = 0; }, p => { p.report.jobHash = signed.body.checks[1].job.hash; }
+    ]) {
+      const body = structuredClone(signed.body), slot = body.checks[0];
+      change(slot.ending.body.progress);
+      slot.ending = await signCheck(provider, { kind: 'update', to: requester.keyId, body: slot.ending.body });
+      await expect(replay(body)).rejects.toThrow();
+    }
+    await fs.appendFile(path.join(logs, (await fs.readdir(logs))[0]), 'changed');
+    expect(await verify(planHash)).toMatchObject({ code: 1 });
+  }, 60_000);
+
   it('passes only where each asked system ran it on its own physical GPU, in one report anyone can check', async () => {
     const { run, root } = await paired([MAC, LINUX]);
     const mixed = await run('good', '--need', 'macos/metal', '--need', 'linux/vulkan').ended;
@@ -143,7 +249,8 @@ describe('checks of one commit on paired computers', () => {
     // The child ignores SIGTERM, so it is ended the hard way before the answer is signed.
     expect(started.map(alive)).toEqual([false, false]);
     expect(cancelled).toMatchObject({ code: 0, errors: '' });
-    expect(cancelled.lines.at(-1)).toMatchObject({ state: 'cancelled', reason: 'The asking computer cancelled the check' });
+    expect(cancelled.lines.at(-1)).toMatchObject({ state: 'cancelled', reason: 'The asking computer cancelled the check',
+      cleanup: { scope: 'guard-and-observed-children', processesGone: true, workspaceRemoved: true, verified: true } });
   }, 60_000);
 
   it.runIf(!SKIP.skip)('leaves nothing running when its computer is killed, and says so once back', async () => {
@@ -157,6 +264,8 @@ describe('checks of one commit on paired computers', () => {
     await back.line(line => line.event === 'providing');
     const { code, lines } = await asking.ended;
     expect(code).toBe(1);
-    expect(lines.filter(line => line.event === 'check').at(-1)).toMatchObject({ state: 'failed', reason: 'This computer stopped during the check' });
+    expect(lines.filter(line => line.event === 'check').at(-1)).toMatchObject({ state: 'failed', reason: 'This computer stopped during the check',
+      unresolved: true, cleanup: { verified: false, scope: 'interrupted' } });
+    expect((await run('good').ended).errors).toContain('No paired computer');
   }, 60_000);
 });

@@ -18,6 +18,7 @@ const KEY_ID = /^sha256:[0-9a-f]{64}$/;
 export const CLOCK_SKEW_MS = 5 * 60_000;
 
 const sha256 = value => `sha256:${createHash('sha256').update(value).digest('hex')}`;
+export const checkDigest = value => sha256(canonicalPartitionJson(value));
 export const requireCheck = (value, message) => { if (!value) throw Object.assign(new Error(`Commit check: ${message}`), { status: 400 }); };
 export const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
 /** Whether `value` has exactly `fields`, no more and no fewer. */
@@ -54,7 +55,17 @@ export const MAX_CHECK_MS = 2 * 60 * 60_000;
 
 /** The body of a `run`: which commit, which suite, what the computer must be, and until when. */
 export function checkedRun(body) {
-  requireCheck(hasExactly(body, ['jobId', 'attemptId', 'repository', 'commit', 'suite', 'needs', 'deadlineAt']), 'a run names a repository, a commit, a suite, its needs and a deadline');
+  const fields = ['jobId', 'attemptId', 'repository', 'commit', 'suite', 'needs', 'deadlineAt'];
+  if (body?.lease !== undefined) {
+    const { lease } = body;
+    fields.push('lease');
+    requireCheck(hasExactly(lease, ['runId', 'slot', 'epoch', 'policyHash', 'planHash'])
+      && typeof lease.runId === 'string' && ID.test(lease.runId)
+      && Number.isSafeInteger(lease.slot) && lease.slot >= 0 && lease.slot < 32
+      && Number.isSafeInteger(lease.epoch) && lease.epoch > 0
+      && [lease.planHash, lease.policyHash].every(value => typeof value === 'string' && KEY_ID.test(value)), 'invalid check lease');
+  }
+  requireCheck(hasExactly(body, fields), 'a run names a repository, a commit, a suite, its needs and a deadline');
   requireCheck([body.jobId, body.attemptId].every(value => typeof value === 'string' && ID.test(value)), 'invalid job id');
   requireCheck(isName(body.repository) && isName(body.suite), 'a repository or suite name is 1 to 64 letters, digits or ._-');
   requireCheck(isCommit(body.commit), 'a commit is its full hash');

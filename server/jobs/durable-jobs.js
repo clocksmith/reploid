@@ -32,6 +32,10 @@ export const JOB_LIMITS = Object.freeze({ updates: 4096, progressBytes: 16 * 102
 const failure = (status, code, message) => Object.assign(new Error(message), { status, code });
 const unknown = () => failure(404, 'JOB_UNKNOWN', 'No job with this jobId is held here for this caller.');
 const bytes = value => Buffer.byteLength(JSON.stringify(value ?? null));
+const id = (value, name) => {
+  if (typeof value !== 'string' || !REQUEST_ID.test(value)) throw failure(400, 'JOB_REQUEST_INVALID', `${name} is 1 to 128 letters, digits or ._:-`);
+  return value;
+};
 const allowed = async (permit, details) => {
   if (permit && await permit(details) !== true) throw failure(403, 'JOB_DENIED', 'This job action is denied');
 };
@@ -57,10 +61,6 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
   let closed = false;
 
   const open = () => { if (closed) throw failure(503, 'JOB_HOST_CLOSED', 'This server is closing'); };
-  const id = (value, name) => {
-    if (typeof value !== 'string' || !REQUEST_ID.test(value)) throw failure(400, 'JOB_REQUEST_INVALID', `${name} is 1 to 128 letters, digits or ._:-`);
-    return value;
-  };
   const own = (subject, jobId) => {
     const job = store.get(jobId);
     // Another caller's job is answered exactly as an unknown one.
@@ -143,9 +143,9 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
         if (lapsed(latest)) return expiry(latest);
         if (!verified) return { state: 'failed', reason: 'The ending did not verify', unresolved: true };
         if (kind === 'completed') return { state: 'completed', result: ending.result ?? null, receipt: ending.receipt ?? null, unresolved: false };
-        // The provider's signed failure settles the job: it says the provider stopped, so nothing is still running.
+        // A signed failure may leave cleanup unconfirmed. Keep that uncertainty across restarts.
         if (kind === 'failed') return { state: 'failed', reason: ending.reason === 'busy' ? 'The provider was busy' : 'The provider stopped the job',
-          receipt: ending.receipt ?? null, unresolved: false };
+          receipt: ending.receipt ?? null, unresolved: ending.unresolved === true };
         return { state: 'cancelled', receipt: ending.receipt ?? null, unresolved: false };
       });
     };
@@ -255,11 +255,15 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
      * only its cancellation, never the job. A job signed by another requester key is not resumed. One job that cannot be
      * resumed does not keep the others from resuming.
      */
-    start() {
+    start({ jobIds } = {}) {
       open();
       for (const job of store.unsettled()) {
+        if (jobIds && !jobIds.has(job.jobId)) continue;
         // A job this host already listens to is not sent again.
-        if (live.has(job.jobId)) continue;
+        if (live.has(job.jobId)) {
+          if (job.state === 'cancelling') live.get(job.jobId).handle?.cancel();
+          continue;
+        }
         try {
           if (job.requesterId !== executor.requesterId) {
             end(job.jobId, { state: 'interrupted', reason: 'This server no longer holds the key that signed the job', unresolved: job.sent });

@@ -40,6 +40,23 @@ export async function openPrivateDatabase(file) {
   return db;
 }
 
+function insertRow({ db, byId, deleteEnded }, job, { maxUnsettled = Infinity, maxRecords = Infinity, pruneBefore = -Infinity } = {}) {
+  const prior = row(db.prepare(`SELECT ${COLUMNS} FROM durable_job WHERE subject=? AND request_id=?`).get(job.subject, job.requestId));
+  if (prior) return { created: false, job: prior };
+  const unsettled = db.prepare(`SELECT COUNT(*) AS n FROM durable_job WHERE subject=? AND state IN ('accepted', 'running', 'cancelling')`).get(job.subject).n;
+  if (unsettled >= maxUnsettled) return { created: false, limited: 'subject' };
+  const total = () => db.prepare('SELECT COUNT(*) AS n FROM durable_job').get().n;
+  if (total() >= maxRecords) {
+    if (Number.isFinite(pruneBefore)) deleteEnded(pruneBefore);
+    if (total() >= maxRecords) return { created: false, limited: 'store' };
+  }
+  db.prepare(`INSERT INTO durable_job (job_id, subject, request_id, digest, attempt_id, revision, state, created_at, expires_at,
+    envelope, job_hash, requester_id, provider_id) VALUES (?, ?, ?, ?, ?, 0, 'accepted', ?, ?, ?, ?, ?, ?)`)
+    .run(job.jobId, job.subject, job.requestId, job.digest, job.attemptId, job.createdAt, job.expiresAt,
+      JSON.stringify(job.envelope), job.jobHash, job.requesterId, job.providerId);
+  return { created: true, job: byId(job.jobId) };
+}
+
 /** Opens or creates the store at `file`, an absolute path the server alone may read. `':memory:'` is for tests. */
 export async function openJobStore(file) {
   const db = await openPrivateDatabase(file);
@@ -62,28 +79,36 @@ export async function openJobStore(file) {
     .run(before, ...TERMINAL_STATES).changes;
   const byId = jobId => row(db.prepare(`SELECT ${COLUMNS} FROM durable_job WHERE job_id=?`).get(jobId));
 
+  const insert = (job, limits) => insertRow({ db, byId, deleteEnded }, job, limits);
+
   return Object.freeze({
     /**
      * The job `subject` made under `requestId`, or a new one from `job`; `created` says which. In the same transaction,
      * a caller with `maxUnsettled` jobs still open, or a store holding `maxRecords` jobs once those ended before
      * `pruneBefore` are removed, gets `limited` instead, and nothing is kept.
      */
-    insert(job, { maxUnsettled = Infinity, maxRecords = Infinity, pruneBefore = -Infinity } = {}) {
-      return transaction(() => {
-        const prior = row(db.prepare(`SELECT ${COLUMNS} FROM durable_job WHERE subject=? AND request_id=?`).get(job.subject, job.requestId));
-        if (prior) return { created: false, job: prior };
-        const unsettled = db.prepare(`SELECT COUNT(*) AS n FROM durable_job WHERE subject=? AND state IN ('accepted', 'running', 'cancelling')`).get(job.subject).n;
-        if (unsettled >= maxUnsettled) return { created: false, limited: 'subject' };
-        const total = () => db.prepare('SELECT COUNT(*) AS n FROM durable_job').get().n;
-        if (total() >= maxRecords) {
-          if (Number.isFinite(pruneBefore)) deleteEnded(pruneBefore);
-          if (total() >= maxRecords) return { created: false, limited: 'store' };
+    insert(job, limits) { return transaction(() => insert(job, limits)); },
+    /** A matrix is either entirely durable or entirely absent. No network I/O inside the transaction. */
+    insertBatch(jobs, limits) {
+      transaction(() => {
+        for (const job of jobs) {
+          const kept = insert(job, limits);
+          if (kept.limited) throw Error('Insufficient space for this run');
+          if (!kept.created && kept.job.jobHash !== job.jobHash) throw Error('Conflicting signed job for this run');
         }
-        db.prepare(`INSERT INTO durable_job (job_id, subject, request_id, digest, attempt_id, revision, state, created_at, expires_at,
-          envelope, job_hash, requester_id, provider_id) VALUES (?, ?, ?, ?, ?, 0, 'accepted', ?, ?, ?, ?, ?, ?)`)
-          .run(job.jobId, job.subject, job.requestId, job.digest, job.attemptId, job.createdAt, job.expiresAt,
-            JSON.stringify(job.envelope), job.jobHash, job.requesterId, job.providerId);
-        return { created: true, job: byId(job.jobId) };
+      });
+    },
+    /** Persist withdrawal of every unfinished attempt before resuming any of them. */
+    withdrawBatch(subject, jobs) {
+      transaction(() => {
+        for (const { jobId, attemptId } of jobs) {
+          const job = byId(jobId);
+          if (job?.subject !== subject || job.attemptId !== attemptId) throw Error('Stale job attempt');
+          if (job.state === 'running' || job.state === 'accepted') {
+            db.prepare('UPDATE durable_job SET state=?, revision=revision+1 WHERE job_id=?')
+              .run(job.sent ? 'cancelling' : 'cancelled', jobId);
+          }
+        }
       });
     },
     get(jobId) { open(); return byId(jobId); },

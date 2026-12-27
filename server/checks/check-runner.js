@@ -10,8 +10,10 @@ import fs from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { startGroup } from './process-group.js';
 import { judgeCheck } from './check-verdict.js';
+import { matchesInventory, readCoverage } from './check-coverage.js';
 
 const RECEIPT = fileURLToPath(new URL('./gpu-receipt.cjs', import.meta.url));
 const NPM = path.join(path.dirname(process.execPath), ...(process.platform === 'win32' ? [] : ['..', 'lib']), 'node_modules', 'npm', 'bin', 'npm-cli.js');
@@ -20,6 +22,22 @@ const MAX_LOG_BYTES = 64 * 1024 * 1024;
 const TAIL_BYTES = 8 * 1024;
 const WATCH_MS = 1000;
 const TELL_MS = 10_000;
+
+// A reused PID can delay or deny clearance. Never signal a process by a recorded PID.
+async function childrenGone(directory) {
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    const markers = await fs.readdir(directory);
+    const alive = markers.some(name => {
+      const pid = /^([1-9]\d*)-[a-f0-9-]{36}$/.exec(name)?.[1];
+      if (!pid) return true;
+      try { process.kill(Number(pid), 0); return true; } catch (error) { return error.code !== 'ESRCH'; }
+    });
+    if (!alive) return true;
+    if (Date.now() >= deadline) return false;
+    await delay(50);
+  }
+}
 
 /** A new, empty home and temporary folder, and an environment that names nothing else of this user's. */
 async function cleanEnvironment(folder, { npmCache }) {
@@ -49,8 +67,9 @@ async function openLog(file, { skipped }) {
       tail = Buffer.concat([tail, chunk]).subarray(-TAIL_BYTES);
       return bytes <= MAX_LOG_BYTES;
     },
+    markSuite() { this.suiteOffset = bytes; },
     skipped: () => ({ count, lines: found }),
-    async close() { scan('\n'); stream.end(); await finished(stream); return { sha256: hash.digest('hex'), bytes, tail: tail.toString('utf8') }; }
+    async close() { scan('\n'); stream.end(); await finished(stream); return { ...(this.suiteOffset === undefined ? {} : { suiteOffset: this.suiteOffset }), sha256: hash.digest('hex'), bytes, tail: tail.toString('utf8') }; }
   };
 }
 
@@ -74,9 +93,68 @@ async function readReceipts(folder) {
 /** The program a step's first word names, and its arguments: npm is run by this same Node. */
 const program = ([name, ...args]) => {
   if (name === 'node') return [process.execPath, args];
-  return name === 'npm' ? [process.execPath, [NPM, ...args]] : [name, args];
+  return name === 'npm' && process.platform === 'win32' ? [process.execPath, [NPM, ...args]] : [name, args];
 };
 const stopped = (status, reason) => Object.assign(new Error(reason), { ending: { status, reason } });
+
+/** Tells the asking computer about GPU work as it happens, at most every few seconds. */
+function watchGpu({ receipts, step, onProgress, signal }) {
+  let told = 0, active = true;
+  const timer = setInterval(async () => {
+    const working = (await readReceipts(receipts).catch(() => [])).filter(item => item.exit === null && item.submitted > 0).at(-1);
+    if (!active || !working || Date.now() - told < TELL_MS || signal.aborted) return;
+    told = Date.now();
+    onProgress({ status: 'running', ...step, gpu: { script: working.script, adapters: working.adapters, submitted: working.submitted, finished: working.finished } });
+  }, WATCH_MS);
+  return () => { active = false; clearInterval(timer); };
+}
+
+async function observeSuite({ suite, step, extra, run, source, stop }) {
+  if (suite.doppler) {
+    const entry = import.meta.resolve('webgpu');
+    const installed = JSON.parse(await fs.readFile(new URL('package.json', entry), 'utf8'));
+    if (installed.version !== suite.doppler.webgpu) throw stopped('failed', 'The requested WebGPU runtime is not installed');
+    extra.DOPPLER_NODE_WEBGPU_MODULE = entry;
+    if (suite.doppler.packedEmbedding) extra.DOPPLER_RUN_PACKED_EMBEDDING_GPU = '1';
+  }
+  let output = '';
+  const status = await run(...program([...step, '--list']), { cwd: source, extra, onOutput: chunk => {
+    output += chunk;
+    if (output.length > 256 * 1024) stop.abort(stopped('failed', 'The inventory is too large'));
+  } });
+  const listed = status === 0 ? JSON.parse(output) : null;
+  if (!matchesInventory(listed, suite.inventory)) throw stopped('failed', 'The project lists a different GPU suite');
+  return readCoverage(listed);
+}
+
+async function runSteps({ log, suite, children, receipts, source, run, stop, onProgress }) {
+  let coverage;
+  const steps = [];
+  // Guard every step. For a whole suite only the final execution can supply GPU observations.
+  const extra = { REPLOID_CHECK_CHILDREN: children, NODE_OPTIONS: `--require ${JSON.stringify(RECEIPT)}`,
+    REPLOID_GPU_RECEIPTS: suite.inventory ? '' : receipts, REPLOID_GPU_SAYS: JSON.stringify(suite.checked.map(({ says }) => says)) };
+  for (const [index, step] of suite.steps.entries()) {
+    const command = step.join(' '), at = Date.now(), place = { step: index + 1, of: suite.steps.length, command };
+    onProgress({ status: 'running', ...place });
+    const unwatch = watchGpu({ receipts, step: place, onProgress, signal: stop.signal });
+    try {
+      let observer;
+      if (suite.inventory && index === suite.steps.length - 1) {
+        observer = await observeSuite({ suite, step, extra, run, source, stop });
+        extra.REPLOID_GPU_RECEIPTS = receipts;
+        log.markSuite();
+      }
+      const ended = await run(...program(step), { cwd: source, extra, onOutput: chunk => {
+        observer?.write(chunk);
+        if (!log.write(chunk)) stop.abort(stopped('failed', 'The check printed more than this computer keeps'));
+      } });
+      if (observer) coverage = observer.end();
+      steps.push({ command, ended, ms: Date.now() - at });
+      if (ended !== 0) break;
+    } finally { unwatch(); }
+  }
+  return { steps, coverage };
+}
 
 /**
  * Starts `job` (a checked run's body) as `repository` and `suite` say. `id` is this computer's own name for it, one word used
@@ -88,7 +166,7 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
   const stop = new AbortController(), startedAt = Date.now();
   const store = path.join(directory, 'repositories', `${job.repository}-${createHash('sha256').update(repository.source).digest('hex').slice(0, 12)}.git`);
   // Set once this check has made its own new folder: the only one it may remove.
-  let folder = null, clear = true, source, receipts, env;
+  let folder = null, clear = true, source, receipts, env, children, coverage;
 
   async function run(command, args, { cwd, onOutput, extra = {} }) {
     stop.signal.throwIfAborted();
@@ -99,6 +177,7 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     clear &&= left;
     stop.signal.removeEventListener('abort', end);
     stop.signal.throwIfAborted();
+    if (!clear) throw stopped('failed', 'The command left processes behind');
     return ended;
   }
   async function git(args, { allow = [0] } = {}) {
@@ -119,47 +198,24 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     await git(['worktree', 'prune']);
     await git(['worktree', 'add', '--quiet', '--detach', source, job.commit]);
   }
-  /** Tells the asking computer about GPU work as it happens, at most every few seconds. */
-  function watchGpu(step) {
-    let told = 0;
-    const timer = setInterval(async () => {
-      const working = (await readReceipts(receipts).catch(() => [])).filter(item => item.exit === null && item.submitted > 0).at(-1);
-      if (!working || Date.now() - told < TELL_MS || stop.signal.aborted) return;
-      told = Date.now();
-      onProgress({ status: 'running', ...step, gpu: { script: working.script, submitted: working.submitted, finished: working.finished } });
-    }, WATCH_MS);
-    return () => clearInterval(timer);
-  }
-  async function runSteps(log) {
-    const steps = [];
-    const extra = { REPLOID_GPU_RECEIPTS: receipts, REPLOID_GPU_SAYS: JSON.stringify(suite.checked.map(({ says }) => says)), NODE_OPTIONS: `--require ${JSON.stringify(RECEIPT)}` };
-    for (const [index, step] of suite.steps.entries()) {
-      const command = step.join(' '), at = Date.now(), place = { step: index + 1, of: suite.steps.length, command };
-      onProgress({ status: 'running', ...place });
-      const unwatch = watchGpu(place);
-      try {
-        const ended = await run(...program(step), { cwd: source, extra, onOutput: chunk => { if (!log.write(chunk)) stop.abort(stopped('failed', 'The check printed more than this computer keeps')); } });
-        steps.push({ command, ended, ms: Date.now() - at });
-        if (ended !== 0) break;
-      } finally { unwatch(); }
-    }
-    return steps;
-  }
   async function check() {
     await fs.mkdir(path.join(directory, 'work'), { recursive: true, mode: 0o700 });
     folder = await fs.mkdtemp(path.join(directory, 'work', 'check-'));
     source = path.join(folder, 'source'); receipts = path.join(folder, 'gpu');
     await fs.mkdir(receipts);
+    children = path.join(folder, 'children');
+    await fs.mkdir(children);
     env = await cleanEnvironment(folder, { npmCache: path.join(directory, 'npm-cache') });
     onProgress({ status: 'running', step: 0, of: suite.steps.length, command: 'check out' });
     await checkOut();
     await fs.mkdir(path.join(directory, 'logs'), { recursive: true, mode: 0o700 });
     const log = await openLog(path.join(directory, 'logs', `${id}.log`), { skipped: suite.skipped });
     let steps, kept;
-    try { steps = await runSteps(log); } finally { kept = await log.close(); }
+    try { ({ steps, coverage } = await runSteps({ log, suite, children, receipts, source, run, stop, onProgress })); } finally { kept = await log.close(); }
     const processes = await readReceipts(receipts), skipped = log.skipped();
-    const verdict = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend: job.needs.gpu, checked: suite.checked });
+    const verdict = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend: job.needs.gpu, checked: suite.checked, inventory: suite.inventory, coverage });
     return { status: 'completed', report: { ...verdict, repository: job.repository, source: repository.source, ref: repository.ref, commit: job.commit, suite: job.suite,
+      ...(job.lease ? { policy: suite, jobHash: 'sha256:' + id, coverage: coverage ?? null } : {}),
       checked: suite.checked, computer, backend: job.needs.gpu, node: process.version, startedAt, endedAt: Date.now(), steps, processes, skipped, log: kept } };
   }
   const limit = setTimeout(() => stop.abort(stopped('failed', 'The check reached its time limit')), Math.min(suite.minutes * 60_000, job.deadlineAt - startedAt));
@@ -168,8 +224,12 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     try { ending = await check(); } catch (error) { ending = error.ending ?? { status: 'failed', reason: error.message.slice(0, 1000) }; }
     clearTimeout(limit);
     // Windows keeps a folder that a process still uses, so a folder that stays is a sign that one does.
-    try { if (folder) await fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { clear = false; }
-    return clear ? ending : { status: 'failed', reason: `Some of the check may still be running on this computer (it had ${ending.status}${ending.reason ? `: ${ending.reason}` : ''})` };
+    if (children) clear &&= await childrenGone(children).catch(() => false);
+    let removed = true;
+    try { if (folder) await fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { removed = false; }
+    const cleanup = { scope: 'guard-and-observed-children', processesGone: clear, workspaceRemoved: removed, verified: clear && removed };
+    if (!cleanup.verified) return { ...ending, status: 'failed', cleanup, reason: `Some of the check may still be running on this computer (it had ${ending.status}${ending.reason ? `: ${ending.reason}` : ''})` };
+    return { ...ending, cleanup };
   })();
   return { ended, cancel: () => stop.abort(stopped('cancelled', 'The asking computer cancelled the check')), halt: reason => stop.abort(stopped('failed', reason)) };
 }
