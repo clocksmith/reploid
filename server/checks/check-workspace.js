@@ -20,11 +20,10 @@ export async function shortenTemporaryPath(folder, env) {
 }
 
 async function removeLink(folder) {
-  const owner = await fs.readFile(marker(folder), 'utf8').catch(missing);
-  if (!owner) return;
   const root = shortRoot(folder), link = path.join(root, 't');
   const stat = await fs.lstat(root).catch(missing);
   if (!stat) return;
+  const owner = await fs.readFile(marker(folder), 'utf8').catch(missing);
   if (!stat.isDirectory() || stat.uid !== process.getuid() || (stat.mode & 0o077) || identity(stat) !== owner) throw Error('Unexpected temporary directory');
   const target = await fs.readlink(link).catch(missing);
   if (target !== null) {

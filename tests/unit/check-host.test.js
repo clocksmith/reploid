@@ -105,6 +105,15 @@ it.runIf(process.platform === 'linux')('keeps Chrome temporary files in the work
     for (const file of [folder, root, env.TMP]) await expect(fs.lstat(file)).rejects.toMatchObject({ code: 'ENOENT' });
     await fs.mkdir(temporary, { recursive: true });
     await shortenTemporaryPath(folder, env);
+    const marker = path.join(folder, '.temporary-root'), owner = await fs.readFile(marker);
+    await fs.unlink(marker);
+    for (const missing of ['absent', 'empty']) {
+      if (missing === 'empty') await fs.writeFile(marker, '');
+      await expect(removeWorkspace(folder)).rejects.toThrow('Unexpected temporary directory');
+      expect((await fs.lstat(env.TMP)).isSymbolicLink()).toBe(true);
+      expect((await fs.lstat(folder)).isDirectory()).toBe(true);
+    }
+    await fs.writeFile(marker, owner);
     await fs.unlink(env.TMP);
     await fs.symlink(directory, env.TMP);
     await expect(removeWorkspace(folder)).rejects.toThrow('Unexpected temporary link');
@@ -112,6 +121,9 @@ it.runIf(process.platform === 'linux')('keeps Chrome temporary files in the work
     await fs.unlink(env.TMP);
     await removeWorkspace(folder);
     await expect(fs.lstat(root)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.mkdir(temporary, { recursive: true });
+    await removeWorkspace(folder);
+    await expect(fs.lstat(folder)).rejects.toMatchObject({ code: 'ENOENT' });
   } finally { await fs.rm(root, { recursive: true, force: true }); }
 });
 
