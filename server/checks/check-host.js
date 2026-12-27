@@ -16,6 +16,7 @@ import { holdProviderDirectory } from '../jobs/provider-hold.js';
 import { refusal, serveQuestions } from '../jobs/signed-http.js';
 import { checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, MAX_CHECK_MS, requireCheck, signCheck, verifyCheck } from './check-messages.js';
 import { startCheck } from './check-runner.js';
+import { removeWorkspace } from './check-workspace.js';
 import { offeredSuites, policyHash } from './suites.js';
 
 /** Where this computer answers questions about checks. */
@@ -60,7 +61,7 @@ export async function openCheckHost({ directory, host, port, requesters, reposit
     journal = await openJournal(path.join(directory, 'checks.sqlite'));
     // Only this computer writes here and none of it is running now, so what a killed server left behind goes.
     for (const name of await fs.readdir(path.join(directory, 'work')).catch(() => [])) {
-      if (name.startsWith('check-')) await fs.rm(path.join(directory, 'work', name), { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+      if (name.startsWith('check-')) await removeWorkspace(path.join(directory, 'work', name));
     }
 
     /** Signs and keeps the next update about `job`, one at a time and in order, then answers whoever waits for it. */

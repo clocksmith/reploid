@@ -11,6 +11,7 @@ import { finished } from 'node:stream/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
+import { removeWorkspace, shortenTemporaryPath } from './check-workspace.js';
 import { startGroup } from './process-group.js';
 import { judgeCheck } from './check-verdict.js';
 import { matchesInventory, readCoverage } from './check-coverage.js';
@@ -206,6 +207,9 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     children = path.join(folder, 'children');
     await fs.mkdir(children);
     env = await cleanEnvironment(folder, { npmCache: path.join(directory, 'npm-cache') });
+    if (process.platform === 'linux' && suite.inventory?.some(file => file.kind === 'browser')) {
+      await shortenTemporaryPath(folder, env);
+    }
     onProgress({ status: 'running', step: 0, of: suite.steps.length, command: 'check out' });
     await checkOut();
     await fs.mkdir(path.join(directory, 'logs'), { recursive: true, mode: 0o700 });
@@ -225,8 +229,7 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     clearTimeout(limit);
     // Windows keeps a folder that a process still uses, so a folder that stays is a sign that one does.
     if (children) clear &&= await childrenGone(children).catch(() => false);
-    let removed = true;
-    try { if (folder) await fs.rm(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch { removed = false; }
+    const removed = !folder || await removeWorkspace(folder).then(() => true, () => false);
     const cleanup = { scope: 'guard-and-observed-children', processesGone: clear, workspaceRemoved: removed, verified: clear && removed };
     if (!cleanup.verified) return { ...ending, status: 'failed', cleanup, reason: `Some of the check may still be running on this computer (it had ${ending.status}${ending.reason ? `: ${ending.reason}` : ''})` };
     return { ...ending, cleanup };

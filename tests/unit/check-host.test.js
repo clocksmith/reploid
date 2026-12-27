@@ -8,6 +8,7 @@ import path from 'node:path';
 import { openCheckHost } from '../../server/checks/check-host.js';
 import { signCheck, verifyUpdate } from '../../server/checks/check-messages.js';
 import { startCheck } from '../../server/checks/check-runner.js';
+import { removeWorkspace, shortenTemporaryPath } from '../../server/checks/check-workspace.js';
 import { composeReport, verifyReport } from '../../server/checks/check-report.js';
 import { judgeCheck } from '../../server/checks/check-verdict.js';
 import { startGroup } from '../../server/checks/process-group.js';
@@ -84,6 +85,35 @@ it('names its own folders and logs, and removes nothing else, whatever ids a job
   expect((await fs.readdir(path.join(state, 'logs'))).sort()).toEqual(['one.log', 'two.log']);
   expect(await fs.readdir(path.join(state, 'work'))).toEqual([]);
 }, 20_000);
+
+it.runIf(process.platform === 'linux')('keeps Chrome temporary files in the workspace and clears its private short link on restart', async () => {
+  const state = path.join(directory, 'long-provider-path-'.repeat(5));
+  const folder = path.join(state, 'work', 'check-test'), temporary = path.join(folder, 'tmp'), env = {};
+  await fs.mkdir(temporary, { recursive: true });
+  await shortenTemporaryPath(folder, env);
+  const root = path.dirname(env.TMPDIR);
+  try {
+    expect(env.TMP).toBe(env.TEMP);
+    expect(env.TMP).toBe(env.TMPDIR);
+    expect(Buffer.byteLength(env.TMPDIR)).toBeLessThan(32);
+    expect((await fs.stat(root)).mode & 0o077).toBe(0);
+    expect(await fs.realpath(env.TMPDIR)).toBe(await fs.realpath(temporary));
+    await fs.writeFile(path.join(env.TMP, 'profile'), 'created');
+    const restarted = await openCheckHost({ directory: state, host: '127.0.0.1', port: 0,
+      requesters: [asker.keyId], repositories, computer: { os: 'linux', arch: 'x64', gpus: [] }, start });
+    await restarted.close();
+    for (const file of [folder, root, env.TMP]) await expect(fs.lstat(file)).rejects.toMatchObject({ code: 'ENOENT' });
+    await fs.mkdir(temporary, { recursive: true });
+    await shortenTemporaryPath(folder, env);
+    await fs.unlink(env.TMP);
+    await fs.symlink(directory, env.TMP);
+    await expect(removeWorkspace(folder)).rejects.toThrow('Unexpected temporary link');
+    expect(await fs.readlink(env.TMP)).toBe(directory);
+    await fs.unlink(env.TMP);
+    await removeWorkspace(folder);
+    await expect(fs.lstat(root)).rejects.toMatchObject({ code: 'ENOENT' });
+  } finally { await fs.rm(root, { recursive: true, force: true }); }
+});
 
 it('refuses a suites file that says less or more than it means', () => {
   const file = suite => ({ schema: 'reploid.check-suites/v1', repositories: { app: { ...repositories.app, suites: { all: suite } } } });
