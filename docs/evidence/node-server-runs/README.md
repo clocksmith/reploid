@@ -4,6 +4,43 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## The whole GPU suite, 2026-12-26
+
+A browser asked three computers with one owner to run Doppler `255bc4a7e`.
+Each ran the [same 78 files](../../examples/doppler-gpu-suites.json) with
+Reploid `cf2130a5f` and the provider's `webgpu` 0.6.2. Each checked the
+project's list before running `node tools/run-node-tests.js --suite gpu`.
+The list included 55 native GPU tests, two browser tests and 21 reference or
+selection tests. **Only macOS passed the whole suite.**
+
+| System | Passed without skips | Reported skips | Failed |
+| --- | ---: | ---: | ---: |
+| Windows, Direct3D 12 | 75 | 2 | 1 |
+| Linux, Vulkan | 75 | 2 | 1 |
+| macOS, Metal | 78 | 0 | 0 |
+
+Both AMD adapters reported subgroup sizes from 32 to 64. Two tests needed a
+fixed size of 32 and skipped work on each machine. On Windows, Chrome exited
+while launching `hyper-connection-rounding-browser`. On Linux,
+`fused-matmul-q4-widetile-parity` reported about -0.25062 where it expected
+0.02246 for the first output at M=4, N=257, K=256. All three machines reported
+17,544 exact comparisons across the four batched Q4 kernels.
+
+The first acknowledgment from each provider was deliberately dropped after
+acceptance. The requester retried, the tab reloaded and the requester process
+stopped during GPU work. The command line resumed the original run. Every
+send to a given provider carried the same signed bytes, attempt and lease
+epoch. Observers saw one workspace and one log per provider. Offline replay
+against the original plan and logs confirmed the negative result. Reopening
+the run in a browser returned the same report body.
+
+In a separate Windows run at Doppler `26dbef272`, the command line started
+the job and a browser resumed and cancelled it during GPU work. An outside
+observer saw the tracked processes end before the signed cancellation and
+the workspace absent on the next sample. The provider signed what it observed.
+The signature identifies the provider. It cannot establish hardware integrity
+or when the GPU stopped work already submitted.
+
 ## One commit on three computers, 2026-12-21
 
 On 2026-12-21, between three computers with one owner, Reploid `6b50b615f`:

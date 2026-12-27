@@ -410,6 +410,12 @@ Review the inventory and evidence rules again if the project changes its tests.
 
 ### What has run
 
+On 2026-12-26 a browser started Doppler's entire GPU suite on all three systems.
+The command line resumed the run after the requester disconnected. Of 234 file
+results, 228 passed without skips, four reported skips and two failed. Only
+macOS passed the suite. The [run record](evidence/node-server-runs/README.md#the-whole-gpu-suite-2026-12-26)
+describes the retries, offline verification and a separate remote cancellation.
+
 On 2026-12-21 one commit passed the same four GPU tests on a Windows computer (Direct3D 12), a Mac (Metal) and a
 Linux computer (Vulkan), with one signed report that verifies offline. They are not Doppler's whole GPU suite. The
 [dated record](evidence/node-server-runs/README.md#one-commit-on-three-computers-2026-12-21) has the scope, the
