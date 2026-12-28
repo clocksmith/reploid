@@ -453,6 +453,16 @@ evidence. As with Doppler, this relies on honest providers and trusted code.
 
 ### What has run
 
+On 2026-12-27 [Doppler's 79-file suite](evidence/node-server-runs/README.md#the-79-file-doppler-suite-2026-12-27)
+passed on Metal. Linux Vulkan and Windows D3D12 each skipped work in two files.
+The Windows run also found a non-finite output in the packed-experts test.
+The completed results came from two signed reports verified offline.
+
+On 2026-12-27 one browser started the pinned Doe checks on two Linux Vulkan
+providers and two Windows D3D12 providers. All four passed. After the requester
+stopped, a new tab resumed the saved run. The [four-provider record](evidence/node-server-runs/README.md#doe-on-four-gpus-2026-12-27)
+describes offline replay and a separate cancellation during a pipeline test.
+
 On 2026-12-26 a browser started Doppler's entire GPU suite on all three systems.
 The command line resumed the run after the requester disconnected. Of 234 file
 results, 228 passed without skips, four reported skips and two failed. Only

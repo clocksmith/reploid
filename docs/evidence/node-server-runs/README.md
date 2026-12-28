@@ -4,6 +4,76 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## The 79-file Doppler suite, 2026-12-27
+
+**Only Metal passed the entire suite.** Reploid `e2c950415` ran the
+[79-file inventory](../../examples/doppler-gpu-suites.json) at Doppler
+`883f97d9c` with the provider's `webgpu` 0.6.2. Of 237 file results,
+232 passed without skips, four reported skipped work and one failed.
+
+| System | Passed without skips | Reported skips | Failed |
+| --- | ---: | ---: | ---: |
+| Linux, Vulkan, Radeon 8060S | 77 | 2 | 0 |
+| Windows, Direct3D 12, Intel Arc 140V | 76 | 2 | 1 |
+| macOS, Metal, Apple M6 | 79 | 0 | 0 |
+
+On Linux and Windows, `attention-prefill-lanes` and
+`gated-delta-lanes-prefill` skipped GPU work requiring a fixed subgroup
+size of 32. Those skips made the Linux verdict `unverified` even though
+all files exited successfully. On Windows, `inkling-packed-experts-physical` found a non-finite
+MXFP8 mixture-of-experts output at index 128. Two separate runs of the
+unchanged test reproduced it. An unsigned probe of the same driver returned
+finite `tanh` results for 88 and -88, and NaN for 89 and -89.
+
+All three systems passed both browser tests in their completed runs and
+matched all 17,544 batched Q4 outputs. The new sampling test compared 1,666
+draws on each GPU. The GPU and CPU chose different tokens near a sampling
+boundary in 111 cases on Linux, 115 on Windows and 106 on macOS. All stayed
+within the test's probability tolerance of 2 to the power of -22.
+
+The table uses two signed reports. In an earlier attempt, an I/O monitor
+cancelled the unfinished Linux and Windows slots. On the next run, Linux
+and macOS finished before an existing service resumed GPU work on Linux.
+The monitor cancelled the remaining Windows slot. Its partial log showed a
+browser adapter request failure. A fresh Windows run completed all 79 files.
+Only completed slots count above. Each browser run retried the same signed
+jobs after lost acceptance replies and resumed after the requester process
+was killed. Offline verification checked the separately saved plan hashes and
+the full logs. A verified report can contain a failed or incomplete result.
+
+## Doe on four GPUs, 2026-12-27
+
+**All four providers passed in one signed report.** A browser started the
+[Doe checks](../../native-participant.md#qualify-doe-on-linux-and-windows)
+at Fawn `78c34c5e8f` with Reploid `e2c950415`. Each provider used the same
+[policy](../../examples/fawn-gpu-suites.json). The results below count driver
+submissions observed complete in the parity, binding-range and pipeline tests.
+
+| System | Physical adapter | Parity | Binding ranges | Pipelines |
+| --- | --- | ---: | ---: | ---: |
+| Linux x64, Vulkan | Radeon 8060S | 9 of 9 | 4 of 4 | 2 of 2 |
+| Linux arm64, Vulkan | NVIDIA Tegra Orin | 9 of 9 | 4 of 4 | 2 of 2 |
+| Windows x64, D3D12 | Intel Arc 140V | 9 of 9 | 4 of 4 | 2 of 2 |
+| Windows x64, D3D12 | Radeon 760M | 9 of 9 | 4 of 4 | 2 of 2 |
+
+Each provider matched nine parity digests and four binding-range hashes over
+4,096 bytes. All three pipeline tests passed on each. An earlier two-provider
+trial found that Git 2.34 on Linux arm64 treated the linked checkout as bare.
+Naming the working tree explicitly fixed checkout on the same computer.
+
+The first response from each provider was dropped after acceptance. The tab
+reloaded and the requester process was killed after retry. A new tab resumed
+the original run. Each provider saw the same signed bytes, attempt and lease
+epoch on all three sends. The observers saw one workspace per provider.
+Offline verification checked the saved plan hash and all four original logs.
+An altered log was rejected.
+
+In a separate run on the Intel GPU, the browser cancelled the pipeline test
+after its GPU receipt appeared while the child processes were still present.
+The signed cancellation confirmed that the observed processes had ended and
+the workspace was removed. It does not say when the GPU finished previously
+submitted work. These runs relied on trusted code and owner-operated computers.
+
 ## First Chrome launch on Windows, 2026-12-26
 
 The check runner set `LOCALAPPDATA` to a private path that did not yet exist.
@@ -18,7 +88,7 @@ the two skipped files on each AMD computer.
 ## The whole GPU suite, 2026-12-26
 
 A browser asked three computers with one owner to run Doppler `255bc4a7e`.
-Each ran the [same 78 files](../../examples/doppler-gpu-suites.json) with
+Each ran the [same 78 files](https://github.com/clocksmith/reploid/blob/cf2130a5f63231724cb3fc2d5e3c94207b2bafa7/docs/examples/doppler-gpu-suites.json) with
 Reploid `cf2130a5f` and the provider's `webgpu` 0.6.2. Each checked the
 project's list before running `node tools/run-node-tests.js --suite gpu`.
 The list included 55 native GPU tests, two browser tests and 21 reference or
