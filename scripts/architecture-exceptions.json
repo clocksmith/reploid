@@ -148,6 +148,13 @@
       "removalCondition": "Remove when self/ui/proto/index.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
+      "source": "server/checks/doe-receipt.js",
+      "expression": "pathToFileURL(path.join(cwd, 'runtime/js', name))",
+      "owner": "server/CATSCAN.md",
+      "contract": "Only the guarded test process loads Doe from the provider's pinned Fawn checkout. The observer names host-library.js, gpu-adapter.js, gpu-object.js and the Vulkan or D3D12 driver. The requester cannot supply a module path.",
+      "removalCondition": "Remove when Doe exposes the observations without importing modules from each fresh checkout."
+    },
+    {
       "source": "server/native-participant-cli.js",
       "expression": "path.isAbsolute(value) ? pathToFileURL(value).href : value",
       "owner": "server/CATSCAN.md",
