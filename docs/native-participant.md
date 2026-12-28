@@ -361,7 +361,8 @@ node server/native-node.js checks provide --suites docs/examples/doppler-gpu-sui
 
 On the asking computer, pair each provider using its printed link. Replace
 `FULL_HASH` with the full commit to test. The example inventory matches Doppler
-`883f97d9c241154324f71a51452a3952d8852ff4`.
+`883f97d9c241154324f71a51452a3952d8852ff4` and
+`f139d0c57da065859debd6ca07275afa760ad817`.
 
 ```sh
 node server/native-node.js checks pair LINK
@@ -452,6 +453,11 @@ verifier checks each command's output in the signed log and rejects incomplete
 evidence. As with Doppler, this relies on honest providers and trusted code.
 
 ### What has run
+
+The 2026-12-28 [packed-experts retest](evidence/node-server-runs/README.md#doppler-packed-experts-retest-2026-12-28)
+at Doppler `f139d0c57` passed that test on all three systems. Three signed
+reports verified offline showed 233 file results without skips, four with
+skipped work and no failures. Only Metal passed the whole suite.
 
 On 2026-12-27 [Doppler's 79-file suite](evidence/node-server-runs/README.md#the-79-file-doppler-suite-2026-12-27)
 passed on Metal. Linux Vulkan and Windows D3D12 each skipped work in two files.

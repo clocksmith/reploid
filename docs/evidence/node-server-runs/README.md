@@ -4,6 +4,32 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Doppler packed-experts retest, 2026-12-28
+
+**The Windows failure at MXFP8 output 128 did not recur.** Reploid
+`9c1086ded` ran the [same 79 files](../../examples/doppler-gpu-suites.json)
+at Doppler `f139d0c57`, the next commit after [the failing
+run](#the-79-file-doppler-suite-2026-12-27). All three systems passed
+`inkling-packed-experts-physical`, including its new checks for finite
+results at large inputs and propagation of NaN inputs.
+
+| System | Passed without skips | Reported skips | Failed | Suite verdict |
+| --- | ---: | ---: | ---: | --- |
+| Linux, Vulkan, Radeon 8060S | 77 | 2 | 0 | `unverified` |
+| Windows, Direct3D 12, Intel Arc 140V | 77 | 2 | 0 | `unverified` |
+| macOS, Metal, Apple M6 | 79 | 0 | 0 | `passed` |
+
+Only Metal passed the entire suite. Of 237 file results, 233 passed
+without skips and four reported skipped work. On both Linux and Windows,
+`attention-prefill-lanes` and `gated-delta-lanes-prefill` skipped GPU work
+that requires a fixed subgroup size of 32.
+
+Each row comes from a separate browser-initiated run. Offline verification
+checked each signed report against its own plan hash saved before dispatch
+and its complete log. In each run, the first acceptance reply was dropped
+and the requester was killed after retry. A new tab resumed the same job.
+Three identical sends produced one observed workspace per provider.
+
 ## The 79-file Doppler suite, 2026-12-27
 
 **Only Metal passed the entire suite.** Reploid `e2c950415` ran the
