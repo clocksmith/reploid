@@ -14,6 +14,7 @@
  * `skipped` texts says a test did not run, so the check is not a pass.
  */
 import fs from 'node:fs/promises';
+import { checkDoeSuite } from './doe-suite.js';
 import { checkDigest, hasExactly, isName, isObject, MAX_CHECK_MS } from './check-messages.js';
 
 const SCHEMA = 'reploid.check-suites/v1';
@@ -27,14 +28,14 @@ const areTexts = value => Array.isArray(value) && value.every(isText);
 
 export function checkedSuite(name, suite) {
   const fields = ['minutes', 'gpu', 'steps', 'checked', 'skipped'];
-  if (suite?.inventory !== undefined) fields.push('inventory');
-  if (suite?.doppler !== undefined) fields.push('doppler');
+  fields.push(...['inventory', 'doppler', 'doe'].filter(key => suite?.[key] !== undefined));
   need(isName(name) && hasExactly(suite, fields), `suite ${name} takes minutes, gpu, steps, checked and skipped`);
   need(Number.isFinite(suite.minutes) && suite.minutes > 0 && suite.minutes * 60_000 <= MAX_CHECK_MS, `suite ${name} takes up to ${MAX_CHECK_MS / 60_000} minutes`);
   need(typeof suite.gpu === 'boolean' && areTexts(suite.skipped), `suite ${name} has an invalid gpu or skipped`);
   need(Array.isArray(suite.checked) && suite.checked.every(isChecked), `suite ${name} takes checked as { script, says, work }, with work above 1`);
   need(Array.isArray(suite.steps) && suite.steps.length > 0 && suite.steps.every(step => areTexts(step) && step.length > 0), `suite ${name} needs steps, each a list of arguments`);
-  need(!suite.gpu || suite.checked.length > 0, `suite ${name} uses the GPU, so it names the scripts that check its answers`);
+  if (suite.doe !== undefined) checkDoeSuite(suite);
+  else need(!suite.gpu || suite.checked.length > 0, `suite ${name} uses the GPU, so it names the scripts that check its answers`);
   if (suite.doppler !== undefined || suite.inventory !== undefined) checkInventory(suite);
 }
 

@@ -55,7 +55,7 @@ export async function collectNativeFiles(sourceRoot, { omitModels = [] } = {}) {
   }
   const selected = await collectModuleClosure({ root: sourceRoot, available, entries: ['server/native-node.js', 'server/native-participant.js', 'server/fleet/native-host.js', 'server/fleet/join.js', 'server/fleet/credits.js', 'server/fleet/service.js', 'server/fleet/terminal-policy.js', 'server/native-rtc-renewal-cli.js',
     // Started or preloaded by path, so no import names them.
-    'server/checks/group-guard.js', 'server/checks/gpu-receipt.cjs', 'server/checks/gpu-probe.js'] });
+    'server/checks/group-guard.js', 'server/checks/gpu-receipt.cjs', 'server/checks/gpu-probe.js', 'server/checks/doe-receipt.js'] });
   // Served URLs resolve to whichever browser root holds the file.
   const servedSource = served => path.relative(sourceRoot, resolveServedFile(served, { repoRoot: sourceRoot })).split(path.sep).join('/');
   const catalogName = servedSource('config/chat-models.json');
@@ -101,6 +101,7 @@ export async function collectNativeFiles(sourceRoot, { omitModels = [] } = {}) {
   selected.add('LICENSE');
   selected.add('docs/native-participant.md');
   selected.add('docs/examples/doppler-gpu-suites.json');
+  selected.add('docs/examples/fawn-gpu-suites.json');
   selected.add('docs/fleet-service.md');
   const files = [...selected].sort();
   const contents = new Map(await Promise.all(files.map(async name => [name, retained.get(name) || await fs.readFile(path.join(sourceRoot, name))])));

@@ -10,6 +10,7 @@ import { checkPlan } from './check-plan.js';
 import { matchesInventory, readCoverage } from './check-coverage.js';
 import { judgeCheck } from './check-verdict.js';
 import { checkedSuite, isChecked, policyHash } from './suites.js';
+import { doeSteps } from './doe-suite.js';
 
 const same = ({ repository, commit, suite }) => JSON.stringify([repository, commit, suite]);
 
@@ -19,12 +20,12 @@ const areObjects = value => Array.isArray(value) && value.every(isObject);
 const isProcess = ({ adapters, submitted, finished, said }) => Array.isArray(said) && said.every(isText) && areObjects(adapters) && adapters.every(({ adapter }) => isObject(adapter)) && isCount(submitted) && isCount(finished) && finished <= submitted;
 
 /** Throws unless `report` holds everything a verdict rests on: a report that leaves some out must not read as one with nothing wrong. */
-function requireEvidence({ steps, skipped, processes, computer, backend, checked }) {
+function requireEvidence({ steps, skipped, processes, computer, backend, checked }, doe) {
   requireCheck(areObjects(steps) && steps.length > 0 && steps.every(({ command, ended }) => isText(command) && (Number.isSafeInteger(ended) || isText(ended))), 'an ending does not say how its commands ended');
   requireCheck(isCount(skipped?.count), 'an ending does not count its skipped tests');
   requireCheck(areObjects(processes) && processes.every(isProcess), 'an ending does not say what its processes did');
   requireCheck(areObjects(computer?.gpus) && computer.gpus.every(({ backend: name, adapters }) => isText(name) && areObjects(adapters)), 'an ending does not say which GPUs its computer has');
-  requireCheck(Array.isArray(checked) && checked.every(isChecked) && (backend === null || checked.length > 0), 'an ending does not name the scripts that check its GPU answers');
+  requireCheck(Array.isArray(checked) && checked.every(isChecked) && (backend === null || checked.length > 0 || doe), 'an ending does not name the scripts that check its GPU answers');
 }
 
 async function checkTrail(job, ending) {
@@ -72,9 +73,10 @@ export function verifyOutput(report, contents) {
   requireCheck(checkDigest(observer.end()) === checkDigest(report.coverage), 'suite results differ from the complete output');
 }
 
-function checkCommands({ steps, policy, startedAt, endedAt }, trail) {
+function checkCommands({ steps, policy, startedAt, endedAt, backend }, trail) {
+  const commands = policy.doe ? doeSteps(backend) : policy.steps;
   requireCheck(Array.isArray(steps) && steps.length <= policy.steps.length
-    && steps.every((step, i) => isCount(step.ms) && step.command === policy.steps[i].join(' ') && (step.ended === 0 || i === steps.length - 1))
+    && steps.every((step, i) => isCount(step.ms) && step.command === commands[i].join(' ') && (step.ended === 0 || i === steps.length - 1))
     && (steps.length === policy.steps.length || steps.at(-1)?.ended !== 0), 'the suite steps changed');
   const starts = trail.filter(item => !item.body.progress.gpu);
   requireCheck(starts.length === steps.length + 1 && starts[0].body.progress.step === 0 && starts[0].body.progress.command === 'check out'
@@ -122,10 +124,11 @@ function evaluate(job, report) {
   const { os, gpu } = job.body.needs;
   requireCheck(isObject(report), 'a completed check has a report');
   requireCheck(same(report) === same(job.body) && report.backend === gpu && (os === null || report.computer?.os === os), 'an ending describes another check');
-  requireEvidence(report);
+  const doe = job.body.lease ? report.policy.doe : undefined;
+  requireEvidence(report, doe);
   const { steps, skipped, processes, computer, backend, checked } = report;
   const { outcome, reasons } = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend, checked,
-    inventory: report.policy?.inventory, coverage: report.coverage });
+    inventory: report.policy?.inventory, coverage: report.coverage, doe, computer, commit: report.commit, log: report.log });
   requireCheck(outcome === report.outcome, `an ending claims ${report.outcome} where its evidence shows ${outcome}`);
   if (job.body.lease) requireCheck(checkDigest(reasons) === checkDigest(report.reasons), 'the reasons differ from the evidence');
   return { outcome, reasons };

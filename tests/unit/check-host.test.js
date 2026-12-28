@@ -190,6 +190,24 @@ it('answers a job whose deadline has passed or is out of reach without starting 
   expect(started).toEqual([]);
 });
 
+it('requires a leased job for the pinned Doe commit on an approved platform before checkout', async () => {
+  await host.close();
+  const offered = checkedSuites(JSON.parse(await fs.readFile('docs/examples/fawn-gpu-suites.json', 'utf8')));
+  const computer = { os: 'linux', arch: 'x64', gpus: [{ backend: 'vulkan', adapters: [] }] };
+  host = await openCheckHost({ directory: path.join(directory, 'doe'), host: '127.0.0.1', port: 0,
+    requesters: [asker.keyId], repositories: offered, computer, start });
+  const terms = { repository: 'fawn', suite: 'doe', needs: { os: 'linux', gpu: 'vulkan' }, commit: offered.fawn.suites.doe.doe.commit };
+  const { epoch, suites } = (await post(await sign('offer', {}))).body;
+  const lease = { epoch: epoch + 1, runId: 'doe', slot: 0, policyHash: suites[0].policyHash, planHash: 'sha256:' + 'a'.repeat(64) };
+  for (const job of [run('unleased', terms), run('wrong', { ...terms, commit: 'b'.repeat(40), lease })]) {
+    const request = await sign('run', job);
+    expect(await post(request)).toEqual({ status: 200 });
+    const { updates } = await post(await sign('read', { jobHash: request.hash, after: 0 }));
+    expect(updates[0].body.progress).toMatchObject({ status: 'failed', reason: expect.stringMatching(/leased check of the pinned commit/) });
+  }
+  expect(started).toEqual([]);
+});
+
 it.runIf(process.platform !== 'win32')('gives a stopped command time to end by itself, and says that nothing is left', async () => {
   const note = path.join(directory, 'ended.txt'), ready = Promise.withResolvers();
   const script = `process.on('SIGTERM', () => setTimeout(() => { require('fs').writeFileSync(${JSON.stringify(note)}, 'by itself'); process.exit(0); }, 200)); setInterval(() => {}, 1000); console.log('ready');`;

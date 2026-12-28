@@ -15,8 +15,11 @@ import { removeWorkspace, shortenTemporaryPath } from './check-workspace.js';
 import { startGroup } from './process-group.js';
 import { judgeCheck } from './check-verdict.js';
 import { matchesInventory, readCoverage } from './check-coverage.js';
+import { doeSteps } from './doe-suite.js';
+import { stageDoeBinaries } from './doe-workspace.js';
 
 const RECEIPT = fileURLToPath(new URL('./gpu-receipt.cjs', import.meta.url));
+const DOE_RECEIPT = new URL('./doe-receipt.js', import.meta.url).href;
 const NPM = path.join(path.dirname(process.execPath), ...(process.platform === 'win32' ? [] : ['..', 'lib']), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 const KEPT_ENV = ['LANG', 'LC_ALL', 'TZ', 'SystemRoot', 'SystemDrive', 'windir', 'ComSpec', 'PATHEXT', 'ProgramData', 'ProgramFiles', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE'];
 const MAX_LOG_BYTES = 64 * 1024 * 1024;
@@ -69,6 +72,7 @@ async function openLog(file, { skipped }) {
       return bytes <= MAX_LOG_BYTES;
     },
     markSuite() { this.suiteOffset = bytes; },
+    offset: () => bytes,
     skipped: () => ({ count, lines: found }),
     async close() { scan('\n'); stream.end(); await finished(stream); return { ...(this.suiteOffset === undefined ? {} : { suiteOffset: this.suiteOffset }), sha256: hash.digest('hex'), bytes, tail: tail.toString('utf8') }; }
   };
@@ -128,13 +132,14 @@ async function observeSuite({ suite, step, extra, run, source, stop }) {
   return readCoverage(listed);
 }
 
-async function runSteps({ log, suite, children, receipts, source, run, stop, onProgress }) {
+async function runSteps({ log, suite, backend, children, receipts, source, run, stop, onProgress }) {
   let coverage;
   const steps = [];
   // Guard every step. For a whole suite only the final execution can supply GPU observations.
   const extra = { REPLOID_CHECK_CHILDREN: children, NODE_OPTIONS: `--require ${JSON.stringify(RECEIPT)}`,
-    REPLOID_GPU_RECEIPTS: suite.inventory ? '' : receipts, REPLOID_GPU_SAYS: JSON.stringify(suite.checked.map(({ says }) => says)) };
-  for (const [index, step] of suite.steps.entries()) {
+    REPLOID_GPU_RECEIPTS: suite.inventory || suite.doe ? '' : receipts, REPLOID_GPU_SAYS: JSON.stringify(suite.checked.map(({ says }) => says)) };
+  const commands = suite.doe ? doeSteps(backend) : suite.steps;
+  for (const [index, step] of commands.entries()) {
     const command = step.join(' '), at = Date.now(), place = { step: index + 1, of: suite.steps.length, command };
     onProgress({ status: 'running', ...place });
     const unwatch = watchGpu({ receipts, step: place, onProgress, signal: stop.signal });
@@ -145,12 +150,18 @@ async function runSteps({ log, suite, children, receipts, source, run, stop, onP
         extra.REPLOID_GPU_RECEIPTS = receipts;
         log.markSuite();
       }
-      const ended = await run(...program(step), { cwd: source, extra, onOutput: chunk => {
+      const boundary = suite.doe ? { outputStart: log.offset() } : {};
+      const [executable, args] = program(step);
+      if (suite.doe && index > 0) {
+        Object.assign(extra, { DOE_JS_ADAPTER_TYPE: 'hardware', DOE_JS_BACKEND: backend, REPLOID_GPU_RECEIPTS: receipts });
+        args.unshift('--import', DOE_RECEIPT);
+      }
+      const ended = await run(executable, args, { cwd: source, extra, onOutput: chunk => {
         observer?.write(chunk);
         if (!log.write(chunk)) stop.abort(stopped('failed', 'The check printed more than this computer keeps'));
       } });
       if (observer) coverage = observer.end();
-      steps.push({ command, ended, ms: Date.now() - at });
+      steps.push({ command, ended, ms: Date.now() - at, ...boundary });
       if (ended !== 0) break;
     } finally { unwatch(); }
   }
@@ -197,7 +208,15 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
       throw stopped('failed', `${job.commit} is not in ${repository.ref} of ${job.repository}`);
     }
     await git(['worktree', 'prune']);
-    await git(['worktree', 'add', '--quiet', '--detach', source, job.commit]);
+    if (suite.doe) {
+      // This suite lives entirely in runtime/js. Do not materialize Fawn's benchmark archives or submodules.
+      await git(['worktree', 'add', '--quiet', '--detach', '--no-checkout', source, job.commit]);
+      // Git 2.34 can inherit core.bare from the store even inside the linked worktree.
+      const tree = ['-C', source, '--work-tree=' + source];
+      await git([...tree, 'sparse-checkout', 'set', '--cone', 'runtime/js']);
+      await git([...tree, 'checkout', '--quiet', '--detach', job.commit]);
+      await stageDoeBinaries(source, directory, suite.doe.prebuilt);
+    } else await git(['worktree', 'add', '--quiet', '--detach', source, job.commit]);
   }
   async function check() {
     await fs.mkdir(path.join(directory, 'work'), { recursive: true, mode: 0o700 });
@@ -217,9 +236,10 @@ export function startCheck({ id, job, repository, suite, computer, directory, on
     await fs.mkdir(path.join(directory, 'logs'), { recursive: true, mode: 0o700 });
     const log = await openLog(path.join(directory, 'logs', `${id}.log`), { skipped: suite.skipped });
     let steps, kept;
-    try { ({ steps, coverage } = await runSteps({ log, suite, children, receipts, source, run, stop, onProgress })); } finally { kept = await log.close(); }
+    try { ({ steps, coverage } = await runSteps({ log, suite, backend: job.needs.gpu, children, receipts, source, run, stop, onProgress })); } finally { kept = await log.close(); }
     const processes = await readReceipts(receipts), skipped = log.skipped();
-    const verdict = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend: job.needs.gpu, checked: suite.checked, inventory: suite.inventory, coverage });
+    const verdict = judgeCheck({ steps, skipped: skipped.count, processes, gpus: computer.gpus, backend: job.needs.gpu, checked: suite.checked,
+      inventory: suite.inventory, coverage, doe: suite.doe, computer, commit: job.commit, log: kept });
     return { status: 'completed', report: { ...verdict, repository: job.repository, source: repository.source, ref: repository.ref, commit: job.commit, suite: job.suite,
       ...(job.lease ? { policy: suite, jobHash: 'sha256:' + id, coverage: coverage ?? null } : {}),
       checked: suite.checked, computer, backend: job.needs.gpu, node: process.version, startedAt, endedAt: Date.now(), steps, processes, skipped, log: kept } };

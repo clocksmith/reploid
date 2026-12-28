@@ -393,6 +393,8 @@ These are separate actions. Use `read --wait` after a CLI cancellation to save t
 report. Verification checks the exact ordered plan and the signed progress and
 ending for each slot. To replay the output, copy the providers' original
 `logs/JOB_HASH.log` files into one private directory without changing the names.
+Only slots with a signed output digest require a log. A cancelled slot or
+checkout failure without one still counts as a non-pass.
 Omit `--logs` when only the signed report is available. The provider attests to
 the command boundary within each log, the discovery list and the hardware it
 observed. Only a pass exits zero. A verified negative result prints its reasons
@@ -407,6 +409,47 @@ comparison results. The remaining 21 files check reference or selection
 behavior. The browser tests can redact device details, so their results do not
 identify a native queue. Timings and submission counts can differ by platform.
 Review the inventory and evidence rules again if the project changes its tests.
+
+### Qualify Doe on Linux and Windows
+
+The [Fawn policy](examples/fawn-gpu-suites.json) pins commit
+`78c34c5e8fc34f3caaed58726423f40a8e23abaa`. Each provider checks out
+`runtime/js` and uses Doe's own Node-API library. Linux x64 and arm64 use
+Vulkan. Windows x64 uses D3D12. The provider still needs the physical adapter
+probe from the native install. These checks measure correctness. The observer
+waits for driver completion after each submission, which can affect timing.
+
+Before starting a provider, build the library from that commit in a separate,
+clean checkout with `node runtime/js/build-host-library.js`. Linux needs a C
+compiler, Node headers and Vulkan development files. On systems that hide
+`MAP_ANONYMOUS` under C11, use a compiler wrapper that adds `-D_DEFAULT_SOURCE`.
+On Windows use an x64 Visual Studio developer shell and set `DOE_JS_NODE_SDK`
+to the folder containing the matching `node_api.h` and `node.lib`.
+
+Place the printed `.node` file and, on Windows, the approved `dxcompiler.dll`
+under `STATE/providing/doe/`. Compare their SHA-256 digests with the policy.
+Different toolchains can produce different bytes. Review any changes and
+distribute the same policy to all participants before pairing. The provider
+checks the files before staging them. The test process records the library
+it opens and the digest of the adjacent Windows compiler file.
+
+Use the requester ID and pairing procedure above. Run the first command on
+each provider and the second on the requester after pairing all four.
+
+```sh
+node server/native-node.js checks provide --state STATE --suites docs/examples/fawn-gpu-suites.json --host ADDRESS --allow REQUESTER_ID
+node server/native-node.js checks browser --repo fawn --suite doe \
+  --commit 78c34c5e8fc34f3caaed58726423f40a8e23abaa \
+  --need linux/vulkan --need linux/vulkan --need windows/d3d12 --need windows/d3d12
+```
+
+Review the four distinct keys before starting. Save the plan hash separately
+and verify the downloaded report with `checks verify` as above. A pass requires
+the physical adapter on all three scripts, nine matching parity digests, four
+binding-range hashes over 4,096 bytes and three pipeline tests without skips.
+The scripts must observe 9, 4 and 2 completed submissions respectively. The
+verifier checks each command's output in the signed log and rejects incomplete
+evidence. As with Doppler, this relies on honest providers and trusted code.
 
 ### What has run
 

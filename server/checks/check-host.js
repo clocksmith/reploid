@@ -18,6 +18,7 @@ import { checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, MAX_CHECK_MS, requireChec
 import { startCheck } from './check-runner.js';
 import { removeWorkspace } from './check-workspace.js';
 import { offeredSuites, policyHash } from './suites.js';
+import { doeTarget } from './doe-suite.js';
 
 /** Where this computer answers questions about checks. */
 export const CHECKS_PATH = '/checks';
@@ -31,6 +32,8 @@ function mismatch(body, { suite, computer }) {
   if (body.needs.os !== null && body.needs.os !== computer.os) return `This computer runs ${computer.os}, not ${body.needs.os}`;
   if (!suite.gpu) return body.needs.gpu === null ? null : `${body.suite} does not use the GPU`;
   if (body.needs.gpu === null) return `${body.suite} needs a GPU backend named`;
+  if (suite.doe && (!body.lease || body.commit !== suite.doe.commit || body.needs.os !== computer.os
+    || !suite.doe.prebuilt[doeTarget(computer.os, computer.arch, body.needs.gpu)])) return 'Doe requires a leased check of the pinned commit on a supported hardware route';
   return computer.gpus.some(({ backend }) => backend === body.needs.gpu) ? null : `This computer has no physical GPU on ${body.needs.gpu}`;
 }
 

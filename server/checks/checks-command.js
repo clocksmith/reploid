@@ -262,8 +262,10 @@ const subcommands = {
     const verified = await verifyReport(signed, { expected: values.expect });
     if (values.logs !== undefined) {
       for (const { job, ending } of signed.body.checks) {
+        // Cancellation and checkout failure can end a slot before it has a signed output digest.
+        if (!ending?.body.progress.report) continue;
         const local = path.join(values.logs, job.hash.slice('sha256:'.length) + '.log');
-        verifyOutput(ending?.body.progress.report, await fs.readFile(local));
+        verifyOutput(ending.body.progress.report, await fs.readFile(local));
       }
     }
     print(verified);

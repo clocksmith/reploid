@@ -1,0 +1,58 @@
+{
+  "schema": "reploid.check-suites/v1",
+  "repositories": {
+    "fawn": {
+      "source": "https://github.com/clocksmith/fawn.git",
+      "ref": "refs/heads/main",
+      "suites": {
+        "doe": {
+          "minutes": 15,
+          "gpu": true,
+          "steps": [
+            ["node", "runtime/js/build-host-library.js"],
+            ["node", "runtime/js/compute-parity.js", "{backend}-hardware"],
+            ["node", "runtime/js/tests/compute-binding-ranges.js", "{backend}-hardware"],
+            ["node", "--test", "--test-reporter=tap", "runtime/js/gpu-pipelines-at-once.test.js"]
+          ],
+          "checked": [],
+          "skipped": ["# SKIP", "# TODO", "skipped ("],
+          "doe": {
+            "commit": "78c34c5e8fc34f3caaed58726423f40a8e23abaa",
+            "prebuilt": {
+              "linux-x64": {
+                "file": "doe-js-vulkan-f293df58aeaf6531.node",
+                "sha256": "853464b8ef7575f79a4bbecb8b5aa1238c62f3c6124221d85830c47bc8197377"
+              },
+              "linux-arm64": {
+                "file": "doe-js-vulkan-f293df58aeaf6531.node",
+                "sha256": "734ffa6302b1dc6382a8e281528b48d61125e232c3d71acd8a548f6b74997bf8"
+              },
+              "win32-x64": {
+                "file": "doe-js-d3d12-9d87182483311d31.node",
+                "sha256": "01605d89b4d3a1efea33040839e8a277dfcce0cb5df9642bda9d680c30cb7aaf",
+                "dxcompiler": "0689e2fee0a1c9df8662a59680469f24e2a3ad7ce6bbbcc9284f7a83172bfc59"
+              }
+            },
+            "digests": [
+              "8a9e73aaa0e1b6f8a8d86708e0dc0350b0244d9fc2544bd13093b173c0cb45da",
+              "90d3384c5b1a61e1b9199f4611379a5c431fb8f5bbe05d071c4cff99e116591c",
+              "ba75ae43c995d26ac4283ea1a6e7d4c0d0702655045504cf94dfbd497c64742f",
+              "7fd8855eee0667739343a331a46af7955d0b406fd955c41fa407d8e8c9a367b2",
+              "8890b77ccfafeaa0c441cf87404db58eed6bae391bac8b59d1100f9df0062a66",
+              "dc1f1717164d030f8709f6ac144146993fe5468c575630975b0d52d6f7561c6b",
+              "0790671ca7355301d1d2ac49bdc193896bd4cc4d89e65e551ee6e7b93845edc8",
+              "01fc9fcf863308e552412e24dfbc692c766108d13459ded961eb24dda375fcdd",
+              "c5e40cbc977679a74d3ef981d8a4eb7cbf2817a14c277e62d8c1f7413b10f159"
+            ],
+            "hashes": [
+              "cea672f9810aa8d6947880e8fe55c2069379760fcd6dc77316e8797eac730604",
+              "c68607a0c28674be4486ea05874358c905579bc7c432656cb48b8749c9cf6424",
+              "14721e5a3178421ddbbbe73c38a072543b25b0405b48a66917e5a623a50db93d",
+              "548147f0ffae246ebfa1dc4c2324c6d5bebe9a6d72832398d71bf2567943e142"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

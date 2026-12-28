@@ -38,8 +38,10 @@ it('delivers the same native source and all catalog metadata outside the checkou
   expect(files).toContain('server/checks/check-browser.js');
   expect(files).toContain('server/checks/check-coverage.js');
   expect(files).toContain('docs/examples/doppler-gpu-suites.json');
+  expect(files).toContain('docs/examples/fawn-gpu-suites.json');
+  expect(files).toContain('server/checks/doe-driver.js');
   // Started or preloaded by path, so no import brings them.
-  for (const name of ['group-guard.js', 'gpu-receipt.cjs', 'gpu-probe.js']) expect(files).toContain(`server/checks/${name}`);
+  for (const name of ['group-guard.js', 'gpu-receipt.cjs', 'gpu-probe.js', 'doe-receipt.js']) expect(files).toContain(`server/checks/${name}`);
   expect(files.filter(name => /^server\/pool\/(routes|store|scheduler)\.js$/.test(name))).toEqual([]);
   expect(files.filter(name => name.endsWith('.js') && /from 'express'/.test(contents.get(name)))).toEqual([]);
   expect(files).toContain('server/fleet/service.js');

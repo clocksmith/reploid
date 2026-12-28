@@ -4,6 +4,7 @@
  */
 import { coverageProblems } from './check-coverage.js';
 import { GPU_FIELDS, isPhysicalGpu } from './check-adapter.js';
+import { doeProblems } from './doe-suite.js';
 export { isPhysicalGpu } from './check-adapter.js';
 
 const sameGpu = (left, right) => GPU_FIELDS.every(field => left[field] === right[field]);
@@ -36,10 +37,11 @@ function gpuProblems({ processes, gpus, backend, checked, inventory, coverage })
  * `steps` with their endings, `skipped` output lines, and per process its `script`, `adapters`, `finished`, `exit` and
  * which of the awaited lines it `said`.
  */
-export function judgeCheck({ steps, skipped, processes, gpus, backend, checked, inventory, coverage }) {
+export function judgeCheck(evidence) {
+  const { steps, skipped, backend } = evidence;
   const broken = steps.filter(({ ended }) => ended !== 0).map(({ command, ended }) => `${command} ended with ${ended}`);
   if (broken.length) return { outcome: 'failed', reasons: broken };
-  const reasons = backend === null ? [] : gpuProblems({ processes, gpus, backend, checked, inventory, coverage });
+  const reasons = backend === null ? [] : evidence.doe ? doeProblems(evidence) : gpuProblems(evidence);
   if (skipped > 0) reasons.push(`${skipped} lines of output report a skipped test`);
   return { outcome: reasons.length ? 'unverified' : 'passed', reasons };
 }

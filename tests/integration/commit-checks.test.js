@@ -115,6 +115,68 @@ const alive = pid => { try { return process.kill(pid, 0); } catch { return false
 const until = async (test, ms = 10_000) => { for (const end = Date.now() + ms; !await test(); await new Promise(done => setTimeout(done, 25))) if (Date.now() > end) throw new Error('waited too long'); };
 
 describe('checks of one commit on paired computers', () => {
+  it.runIf(!SKIP.skip)('resumes a tab after a lost cancellation reply without dispatching a second run', async () => {
+    const pids = path.join(base, 'tab-cancel.json');
+    const { root, asker, providers: [{ link }] } = await paired([MAC], pids);
+    const [address, provider] = link.split('#'), sent = [];
+    let dropped = false;
+    const proxy = http.createServer(async (request, response) => {
+      const chunks = [];
+      for await (const chunk of request) chunks.push(chunk);
+      const body = Buffer.concat(chunks), message = JSON.parse(body);
+      const upstream = await fetch(address, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      const bytes = await upstream.text();
+      if (message.kind === 'run' || message.kind === 'cancel') sent.push(message);
+      if (message.kind === 'cancel' && upstream.ok && !dropped) {
+        dropped = true;
+        response.destroy();
+        return;
+      }
+      response.writeHead(upstream.status, { 'Content-Type': 'application/json' }).end(bytes);
+    });
+    const open = async args => {
+      const child = reploid(['browser', ...args, ...asker]);
+      const plan = await child.line(row => row.event === 'plan');
+      const { origin, hash } = new URL((await child.line(row => row.event === 'browser')).url);
+      const ask = async action => (await fetch(origin + '/' + action, {
+        method: 'POST', headers: { origin, authorization: 'Bearer ' + hash.slice(1) }
+      })).json();
+      return { child, plan, ask };
+    };
+    await new Promise(resolve => proxy.listen(0, '127.0.0.1', resolve));
+    try {
+      const local = 'http://127.0.0.1:' + proxy.address().port + '/checks#' + provider;
+      expect((await reploid(['pair', local, ...asker]).ended).code).toBe(0);
+      const first = await open(['--repo', 'app', '--commit', commit, '--suite', 'slow']);
+      await first.ask('run');
+      await until(async () => (await first.ask('status')).checks[0].progress?.gpu?.submitted === 9);
+      const started = JSON.parse(await fs.readFile(pids, 'utf8'));
+      expect(started.map(alive)).toEqual([true, true]);
+      await first.ask('cancel');
+      await until(() => dropped);
+      first.child.kill('SIGKILL');
+      await first.child.ended;
+      const second = await open(['--resume', first.plan.runId]);
+      expect(second.plan).toEqual(first.plan);
+      await until(async () => (await second.ask('status')).ended, 20_000);
+      const { report } = await second.ask('save');
+      expect(await verifyReport(report, { expected: first.plan.planHash })).toMatchObject({
+        passed: false, checks: [{ status: 'cancelled', cleanup: { verified: true, processesGone: true, workspaceRemoved: true } }]
+      });
+      const cancelled = path.join(root, 'cancelled.json');
+      await fs.writeFile(cancelled, JSON.stringify(report));
+      expect(await reploid(['verify', cancelled, '--expect', first.plan.planHash, '--logs', root]).ended)
+        .toMatchObject({ code: 1, lines: [{ passed: false, checks: [{ status: 'cancelled' }] }] });
+      expect(started.map(alive)).toEqual([false, false]);
+      const [job, ...cancels] = sent;
+      expect(job.kind).toBe('run');
+      expect(cancels.length).toBeGreaterThanOrEqual(2);
+      for (const message of cancels) expect(message).toMatchObject({ kind: 'cancel', body: { job } });
+      expect(await fs.readdir(path.join(root, 'owner0', 'providing', 'work'))).toEqual([]);
+      expect(await fs.readdir(path.join(root, 'owner0', 'providing', 'logs'))).toEqual([job.hash.slice(7) + '.log']);
+    } finally { proxy.closeAllConnections(); await new Promise(resolve => proxy.close(resolve)); }
+  }, 60_000);
+
   it('retries the identical signed job after losing its acceptance and keeps one execution', async () => {
     const { root, asker, providers: [{ link }], run } = await paired([MAC]);
     const [address, provider] = link.split('#'), sent = [];
