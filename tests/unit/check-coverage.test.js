@@ -24,18 +24,19 @@ function observed({ result = browser, message = '# skipped 0\n# todo 0' } = {}) 
   return observer.end();
 }
 
-it('pins the project GPU list for Doppler 255bc4a7 and a separate evidence rule for each file', async () => {
+it('pins the project GPU list for Doppler 883f97d9c and a separate evidence rule for each file', async () => {
   const config = JSON.parse(await readFile('docs/examples/doppler-gpu-suites.json', 'utf8'));
   const repositories = checkedSuites(config), { gpu } = repositories.doppler.suites;
-  expect(offeredSuites(repositories)[0].files).toBe(78);
+  expect(offeredSuites(repositories)[0].files).toBe(79);
   expect(createHash('sha256').update(JSON.stringify(gpu.inventory.map(file => file.script))).digest('hex'))
-    .toBe('179a7842c202658ec4dff859bb5b3da547eb0e275f407ef7eb21d2e0fb525b06');
-  expect(gpu.inventory.filter(file => file.kind === 'node')).toHaveLength(55);
+    .toBe('6edce3112b4aa18ae5fca2cd438314b04a8585e8829acb7203a5e62d1df634a7');
+  expect(gpu.inventory.filter(file => file.kind === 'node')).toHaveLength(56);
+  expect(gpu.inventory).toContainEqual({ script: 'tests/kernels/sampling-boundary-physical.test.js', kind: 'node' });
   expect(gpu.checked).toContainEqual({ script: 'tests/kernels/q4k-batched-rows.test.js',
     says: 'q4k-batched-rows: 17544 outputs exact across 4 of 4 kernels', work: 72 });
   expect(gpu.inventory.filter(file => file.kind === 'browser')).toHaveLength(2);
   gpu.inventory.pop();
-  expect(offeredSuites(repositories)[0].files).toBe(77);
+  expect(offeredSuites(repositories)[0].files).toBe(78);
   gpu.steps.at(-1).push('tests/kernels/a.test.js');
   expect(() => checkedSuites(config)).toThrow('full node GPU suite');
 });

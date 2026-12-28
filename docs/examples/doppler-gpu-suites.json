@@ -109,6 +109,7 @@
             { "script": "tests/kernels/rope-partial-rotation-reference.test.js", "kind": "reference" },
             { "script": "tests/kernels/routed-prefill-gather-physical.test.js", "kind": "node" },
             { "script": "tests/kernels/routed-segment-recording-physical.test.js", "kind": "node" },
+            { "script": "tests/kernels/sampling-boundary-physical.test.js", "kind": "node" },
             { "script": "tests/kernels/sampling-distribution-physical.test.js", "kind": "node" },
             { "script": "tests/kernels/sampling-nonfinite-physical.test.js", "kind": "node" },
             { "script": "tests/kernels/sampling-penalties-physical.test.js", "kind": "node" },
