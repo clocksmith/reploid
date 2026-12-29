@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { compareKeys, createSqliteIndexedDB } from '../../server/jobs/sqlite-indexeddb.js';
 import { openPackProviderIdentity, openPackProviderState } from '../../server/jobs/provider-state.js';
 import { createSigningKeyPair, exportPrivateKey } from '../../shared/pool/inference-receipt.js';
+import { openPackReleaseCheckpoints } from '../../shared/infrastructure/pack-release-storage.js';
 
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 
@@ -25,6 +26,28 @@ const done = tx => new Promise((resolve, reject) => { tx.oncomplete = resolve; t
 const hash = digit => `sha256:${String(digit).repeat(64)}`;
 
 describe('SQLite stand-in for the IndexedDB the Pack journal uses', () => {
+  it('persists release checkpoints by namespace and refuses rollback, fork and stale updates after reopen', async () => {
+    const dir = await folder();
+    const checkpoints = () => openPackReleaseCheckpoints({ indexedDB: createSqliteIndexedDB(dir) });
+    const start = { sequence: 0, digest: null }, next = { sequence: 2, digest: hash('a') };
+    const key = hash('1');
+    let store = await checkpoints();
+    try {
+      expect(await store.read(key)).toEqual(start);
+      expect(await store.advance(key, start, next)).toEqual(next);
+    } finally { store.close(); }
+    store = await checkpoints();
+    try {
+      expect(await store.read(hash('2'))).toEqual(start);
+      expect(await store.read(key)).toEqual(next);
+      await expect(store.advance(key, start, { sequence: 3, digest: hash('c') })).rejects.toThrow('changed');
+      for (const sequence of [1, 2]) {
+        await expect(store.advance(key, next, { sequence, digest: hash('b') })).rejects.toThrow('rollback or fork');
+      }
+      expect(await store.read(key)).toEqual(next);
+    } finally { store.close(); }
+  });
+
   it('orders keys as IndexedDB does: numbers, strings, then arrays element by element', () => {
     const keys = [['a', 10], 'b', 3, ['a', 2], 'a', -1, ['a'], ['b', 0]];
     expect([...keys].sort(compareKeys)).toEqual([-1, 3, 'a', 'b', ['a'], ['a', 2], ['a', 10], ['b', 0]]);

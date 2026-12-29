@@ -9,16 +9,28 @@ const digest = character => `sha256:${character.repeat(64)}`;
 const refusal = 'cannot run on a Node server';
 
 describe('a signed model on a Node server', () => {
-  it('admits only the verified envelope, accepted digest and qualified operation', async () => {
-    const { model, assertRunsHere } = await signedJobsCapsule();
+  it.each([2, 3])('admits only the verified v%i envelope, accepted digest and qualified operation', async version => {
+    const { model, assertRunsHere } = await signedJobsCapsule({ version });
     const binding = model.executablePack;
+    expect(binding.schema).toBe('doppler.capsule/v' + version);
     await expect(assertRunsHere(model)).resolves.toBeUndefined();
     await expect(assertRunsHere({ ...model, executablePack: { ...binding,
       acceptedTargetPlanDigests: [digest('1'), ...binding.acceptedTargetPlanDigests] } })).resolves.toBeUndefined();
     expect(() => assertRunsOnNode(model)).toThrow(refusal);
     for (const change of [{ envelopeDigest: digest('3') }, { requiredOperation: 'embed' },
-      { acceptedTargetPlanDigests: [digest('4')] }, { schema: 'doppler.pack/v2' }]) {
+      { acceptedTargetPlanDigests: [digest('4')] }, { acceptedTargetPlanDigests: [] },
+      { capsuleId: '' }, { schema: 'unknown' }, { artifacts: [] }]) {
       await expect(assertRunsHere({ ...model, executablePack: { ...binding, ...change } })).rejects.toThrow(refusal);
+    }
+    const { capsuleId, ...fields } = binding;
+    for (const schema of ['doppler.pack/v2', 'doppler.pack/v3']) {
+      await expect(assertRunsHere({ ...model, executablePack: { ...fields, schema, packId: capsuleId } })).rejects.toThrow(refusal);
+    }
+    const qualification = { surface: 'node-webgpu', status: 'passed', operation: binding.requiredOperation };
+    for (const change of [{ surface: 'browser-webgpu' }, { status: 'failed' }, { operation: 'embed' }]) {
+      const plans = new Map([[binding.acceptedTargetPlanDigests[0], { modelId: model.modelId,
+        envelopeDigest: binding.envelopeDigest, qualification: [{ ...qualification, ...change }] }]]);
+      expect(() => assertRunsOnNode(model, plans)).toThrow(refusal);
     }
     await expect(assertRunsHere({ ...model, modelId: 'another' })).rejects.toThrow(refusal);
   });

@@ -1,6 +1,7 @@
 /** Tiny synthetic Doppler v2 recipe adapted from Doppler's capsule-v2-fixture. The signer exists for
  * one test only. No production signing authority, remote artifact source or physical GPU is used. */
-import { buildCapsuleV2, getCapsuleIdentity, signCapsuleV2, verifyCapsule } from 'dopplerx/host';
+import { buildCapsuleV2, buildCapsuleV3, getCapsuleIdentity, signCapsuleV2, signCapsuleV3,
+  signCapsuleReleaseEvent, verifyCapsule } from 'dopplerx/host';
 import * as api from 'dopplerx';
 import { assertRunsOnNode } from '../../server/jobs/node-model-check.js';
 import { createReploidDopplerRuntimeService } from '../../shared/infrastructure/doppler-runtime-service.js';
@@ -10,14 +11,14 @@ import data from './node-jobs-capsule.json' with { type: 'json' };
 
 const artifactStore = { readArtifact: async ({ artifactId }) => Uint8Array.from(Buffer.from(data.artifacts[artifactId], 'base64')) };
 
-export async function signedJobsCapsule({ surface = 'node-webgpu', operation = 'generate' } = {}) {
+export async function signedJobsCapsule({ version = 2, surface = 'node-webgpu', operation = 'generate' } = {}) {
   const recipe = structuredClone(data.recipe);
   recipe.targetPlans[0].qualification[0].surface = surface;
   const keys = await crypto.subtle.generateKey('Ed25519', true, ['sign', 'verify']);
   const authority = 'reploid-test-only';
   const publicKeyJwk = await crypto.subtle.exportKey('jwk', keys.publicKey);
-  const capsule = await signCapsuleV2(buildCapsuleV2(recipe), { authority, publicKeyJwk,
-    privateKeyJwk: await crypto.subtle.exportKey('jwk', keys.privateKey) });
+  const signer = { authority, publicKeyJwk, privateKeyJwk: await crypto.subtle.exportKey('jwk', keys.privateKey) };
+  const capsule = version === 3 ? await signCapsuleV3(buildCapsuleV3(recipe), signer) : await signCapsuleV2(buildCapsuleV2(recipe), signer);
   const identity = getCapsuleIdentity(capsule);
   // Pinned by Doppler hashTargetPlan for each variant. Session opening checks the selected digest again.
   const digest = data.targetPlanDigests[surface];
@@ -28,9 +29,22 @@ export async function signedJobsCapsule({ surface = 'node-webgpu', operation = '
     executablePack: { ...identity, requiredOperation: operation, artifacts: capsule.artifacts, acceptedTargetPlanDigests: [digest] },
     packSource: 'https://fixture.invalid/capsule.json', packOpenOptions: { trustedSigners: { [authority]: publicKeyJwk } }
   };
+  if (version === 3) {
+    const { schema, semanticRoot, envelopeDigest } = identity;
+    const event = await signCapsuleReleaseEvent({ capsule: { schema, semanticRoot, envelopeDigest }, release: recipe.release,
+      sequence: 1, previousEventDigest: null, issuedAtUtc: new Date(Date.now() - 60000).toISOString(),
+      expiresAtUtc: new Date(Date.now() + 300000).toISOString(), action: 'eligible', migratedFrom: null, nextSigner: null }, signer);
+    model.application = recipe.release.application;
+    model.packOpenOptions.releaseEvents = [event];
+    model.packOpenOptions.releaseTrustedSigners = { [authority]: publicKeyJwk };
+    model.packOpenOptions.releasePolicy = { minimumSequence: 1 };
+  }
   // Stand in for the release's offline pinning step. Doppler checks the signature and all local artifact bytes.
   async function assertRunsHere(selected) {
-    const verified = await verifyCapsule(capsule, { ...model.packOpenOptions, artifactStore });
+    const options = { ...model.packOpenOptions, artifactStore };
+    if (version === 3) options.releasePolicy = { ...options.releasePolicy,
+      now: new Date().toISOString(), checkpoint: { sequence: 0, digest: null } };
+    const verified = await verifyCapsule(capsule, options);
     const [plan] = verified.capsule.targetPlans;
     assertRunsOnNode(selected, new Map([[digest, {
       modelId: verified.capsule.modelId, envelopeDigest: verified.identity.envelopeDigest, qualification: plan.qualification
@@ -40,7 +54,7 @@ export async function signedJobsCapsule({ surface = 'node-webgpu', operation = '
 }
 
 // Doppler opens the signed capsule again and produces real operation receipts over synthetic logits.
-export function capsuleExecutor(capsule) {
+export function capsuleExecutor(capsule, prepareRelease) {
   const runtime = createReploidDopplerRuntimeService({ loadModule: async () => api, expectedVersion: api.DOPPLER_VERSION });
   const device = {
     getDevice: () => ({ limits: { maxBufferSize: 1024 }, createBuffer: () => ({ destroy() {} }),
@@ -55,8 +69,9 @@ export function capsuleExecutor(capsule) {
     async executePhase() { return { logits: new Float32Array([3, 2, 1]) }; },
     releaseStepResult() {}, close() {}
   });
+  // The injected-port entry takes session options under "session". The production compat host takes them directly.
   const service = { ...runtime, openCapsule: ({ scope, options }) => runtime.openCapsule({
-    scope, source: capsule, options: { ...options, artifactStore, device, programFactory }
+    scope, source: capsule, options: { trustedSigners: options.trustedSigners, artifactStore, device, programFactory, session: options }
   }) };
-  return { service, executor: createLocalPackExecutor({ service }) };
+  return { service, executor: createLocalPackExecutor({ service, prepareRelease }) };
 }

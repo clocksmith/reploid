@@ -1,10 +1,9 @@
 /**
- * @fileoverview The part of IndexedDB that the Pack job journal (packages/reploid/src/artifacts/job-journal.js)
- * uses, kept in one SQLite file per database, so a Node provider keeps its attempts across a restart with the
- * same journal code a browser runs.
+ * @fileoverview The part of IndexedDB used by the Pack job journal and release checkpoints, kept in one
+ * SQLite file per database so a Node provider retains both across restarts.
  *
- * Covered: open with a version and an upgrade that creates object stores (key paths) and single-field
- * indexes; readwrite transactions over named stores; getAll, put, add, delete, and an index's getAll and
+ * Covered: open with a version and an upgrade that creates object stores (inline or explicit keys) and single-field
+ * indexes; readwrite transactions over named stores; get, getAll, put, add, delete, and an index's getAll and
  * getAllKeys. Keys are strings, numbers or arrays of them, ordered as IndexedDB orders them; values are JSON.
  *
  * Each transaction runs in one SQLite transaction (WAL, synchronous FULL) and commits, as IndexedDB does, once
@@ -146,8 +145,9 @@ function createDatabase(sqlite, name) {
     get objectStoreNames() { return { contains: storeName => stores.has(storeName), length: stores.size }; },
     createObjectStore(storeName, { keyPath } = {}) {
       if (!db.upgrading) throw domError('InvalidStateError', 'Object stores are created only during an upgrade');
-      if (typeof keyPath !== 'string' || !keyPath) throw domError('InvalidAccessError', 'A string key path is required');
-      statements.addStore.run(storeName, keyPath);
+      if (keyPath !== undefined && (typeof keyPath !== 'string' || !keyPath)) throw domError('InvalidAccessError', 'Invalid key path');
+      // The existing NOT NULL column reserves the empty path for a key supplied with each write.
+      statements.addStore.run(storeName, keyPath ?? '');
       stores = schema();
       return {
         createIndex(indexName, indexKeyPath) {
@@ -257,12 +257,13 @@ function createDatabase(sqlite, name) {
       return req;
     }
     function objectStore(storeName) {
-      const keyPathOf = () => stores.get(storeName).keyPath;
+      const { keyPath } = stores.get(storeName);
       const read = () => statements.all.all(storeName)
         .map(row => ({ key: JSON.parse(row.key), value: JSON.parse(row.value) }))
         .sort((left, right) => compareKeys(left.key, right.key));
-      const write = (value, { overwrite }) => {
-        const key = assertKey(value?.[keyPathOf()]);
+      const write = (value, suppliedKey, { overwrite }) => {
+        if (keyPath && suppliedKey !== undefined) throw domError('DataError', 'Inline keys cannot be overridden');
+        const key = assertKey(keyPath ? value?.[keyPath] : suppliedKey);
         const encoded = JSON.stringify(key);
         if (!overwrite && statements.get.get(storeName, encoded)) throw domError('ConstraintError', 'Key already exists');
         statements.put.run(storeName, encoded, JSON.stringify(value));
@@ -275,12 +276,16 @@ function createDatabase(sqlite, name) {
       };
       const limit = (rows, count) => (count === undefined || count === null ? rows : rows.slice(0, count));
       return {
+        get: key => request({ run: () => {
+          const row = statements.get.get(storeName, JSON.stringify(assertKey(key)));
+          return row ? JSON.parse(row.value) : undefined;
+        } }),
         getAll: (query = null, count) => request({ run: () => {
           if (query !== null && query !== undefined) throw domError('DataError', 'Only an unbounded getAll is supported');
           return limit(read().map(row => row.value), count);
         } }),
-        put: value => request({ writes: true, run: () => write(value, { overwrite: true }) }),
-        add: value => request({ writes: true, run: () => write(value, { overwrite: false }) }),
+        put: (value, key) => request({ writes: true, run: () => write(value, key, { overwrite: true }) }),
+        add: (value, key) => request({ writes: true, run: () => write(value, key, { overwrite: false }) }),
         delete: key => request({ writes: true, run: () => {
           const encoded = JSON.stringify(assertKey(key));
           statements.remove.run(storeName, encoded);

@@ -9,6 +9,9 @@ import { expect, it } from 'vitest';
 import { runJobsCommand } from '../../server/jobs/jobs-command.js';
 import { aborted } from '../../server/jobs/command-frame.js';
 import { openPackProviderState } from '../../server/jobs/provider-state.js';
+import { createSqliteIndexedDB } from '../../server/jobs/sqlite-indexeddb.js';
+import { openPackReleaseCheckpoints } from '../../shared/infrastructure/pack-release-storage.js';
+import { prepareLocalPackRelease } from '../../shared/pool/pack-release-policy.js';
 import { verifyPackPeerMessage } from '../../shared/pool/peer-pack-job.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
 import { capsuleExecutor, signedJobsCapsule } from '../fixtures/node-jobs-capsule.js';
@@ -27,11 +30,14 @@ async function run(host, directory, args, onLine, expected = 0) {
   return job.lines.at(-1);
 }
 
-it('admits a signed Node capsule and persists verified completion and cancellation through jobs', async () => {
-  const { model, capsule, assertRunsHere } = await signedJobsCapsule();
+it.each([2, 3])('admits a signed Node v%i capsule and persists verified completion and cancellation through jobs', async version => {
+  const { model, capsule, assertRunsHere } = await signedJobsCapsule({ version });
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-capsule-'));
   const owner = path.join(root, 'owner'), asker = path.join(root, 'asker'), input = path.join(root, 'job.json');
-  const { executor, service } = capsuleExecutor(capsule);
+  const openCheckpoints = () => openPackReleaseCheckpoints({
+    indexedDB: createSqliteIndexedDB(path.join(owner, 'providing', 'releases'))
+  });
+  const { executor, service } = capsuleExecutor(capsule, options => prepareLocalPackRelease({ ...options, openCheckpoints }));
   let hold = false;
   const host = {
     models: async () => [model], assertRunsHere, peerConnection: async () => wrtc.RTCPeerConnection, engineService: async () => service,
@@ -61,6 +67,15 @@ it('admits a signed Node capsule and persists verified completion and cancellati
     expect(complete.result.assessment).toMatchObject({ accepted: true, claim: 'execution-identity-only' });
     expect(complete.result.receipt).toMatchObject({ capsule: { envelopeDigest: model.executablePack.envelopeDigest },
       targetPlanDigest: model.executablePack.acceptedTargetPlanDigests[0] });
+    if (version === 3) {
+      const [event] = model.packOpenOptions.releaseEvents;
+      expect(complete.result.receipt).toMatchObject({ releaseEventDigest: event.digest,
+        releaseAuthorization: { mode: 'managed', eventExpired: false, retainedLocalUse: null } });
+      const reopened = await prepareLocalPackRelease({ model, openCheckpoints });
+      try {
+        expect(reopened.options.releasePolicy.checkpoint).toEqual({ sequence: event.sequence, digest: event.digest });
+      } finally { reopened.close(); }
+    }
     expect(complete.result.output.tokenIds).toEqual([0, 0]);
     await verifyPackPeerMessage(complete.receipt.acceptance, { type: PEER_MESSAGE_TYPES.ACCEPTANCE,
       recipient: providerId, sender: requesterId });
