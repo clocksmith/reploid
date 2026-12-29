@@ -4,6 +4,59 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## A browser tab asked three Node servers to run Qwen 3.6 35B, 2026-12-29
+
+A Linux computer ran headless Chrome with the GPU disabled and stored no model
+weights. In a private room on an operator-owned LAN, the permission dialog
+named all three stages before the user chose **Allow once**. WebRTC ICE
+statistics showed direct UDP traffic to each stage with round trips of 3-6 ms.
+The browser used no WebSocket shim and blocked external HTTP requests.
+
+Each stage had 16 GiB of RAM. Stage 0 used Linux Intel Gen12LP Vulkan with an
+8 GiB GPU buffer cap. Stages 1 and 2 ran Windows 11 D3D12 on Intel Xe-2LPG
+(8 GiB cap) and AMD RDNA 3 (6 GiB cap), respectively. Stage 2 used four-token
+prefill chunks. The pinned Q4_0 manifest's 297 shards total 19,927,296,512
+bytes (19.93 GB). The sealed report incorrectly lists 20.07 GB.
+
+Both 21-token answers matched the visible text of the Pack 12 whole-model
+reference exactly. Times start at approval. Delivered rates include the wait
+for the first token. Decode rates count the remaining 20 tokens.
+
+| Turn | Time to first token | Total time | Delivered tok/s | Decode tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| Cold (p1) | 116.71 s | 139.04 s | 0.151 | 0.896 |
+| Warm (p2) | 13.71 s | 35.95 s | 0.584 | 0.899 |
+
+The warm turn took about 22.4 times as long as the same answer on one
+computer with 122.8 GiB of usable RAM (1.61 s, 13.07 tok/s).
+
+- In p3, all three stages settled 1,680 ms after the user pressed **Stop**
+  during streaming. No process restarted.
+- In p4, the same processes answered six times seven with `42`. The first
+  token arrived in 10.76 s and the answer finished in 13.67 s.
+- In p5, the operator killed stage 2 mid-stream. After 18.95 s the tab
+  reported "Connection lost. Partial answer unverified." The attempt failed
+  without a completion receipt. Both surviving stages settled with their
+  original process IDs.
+
+All five scenarios passed before the final storage assertion failed.
+`10-pack15-summary.json` records `"ok": false` because the harness
+required `opfsFiles === 0` but counted two directory handles from
+`root.values()`. A separate inspection of the origin private file system
+found an empty `doppler-models/` directory and a two-byte `{}` file at
+`reploid-chat-checkpoints-v1/index.json`. The browser recorded zero weight
+requests, zero cache entries and 0 B of stored weights.
+
+This private LAN run does not qualify a public release. It did not test
+cellular networks, NAT traversal or sessions on physical phones.
+
+**Reproduction pins and private evidence digests (Pack 15)**
+
+- Browser and proxy Reploid commit `77b6c34ab31610229a533d3593e095029788e79b`, tree `c40de1925a133417afc91700bb422a6d41be3f56`. The three servers reused the Pack 12 runtime below.
+- Implementation receipt manifest SHA-256 `f8b44f70a155cda7751b627267c30b4c98ff4c972a1ebd7c76369226c8ca8a71`.
+- Model manifest SHA-256 `ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2`, portable configuration SHA-256 `d12d7494481cd0d52d673fa8d9420c82b0852c6810effd188b8554083bf96ac0`, ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`.
+- Report SHA-256 `34bc29d11aa2280ea7ca9fabb65f35cad333e54e4852448bcc83f5cf4de85d90`, 21-file manifest SHA-256 `f6f855770266032f32270b305c0280b2c20ef9009b1fa4588698efd74b7b0fef`.
+
 ## Three Node servers ran a portable Qwen 3.6 35B split, 2026-12-29
 
 The three stages shared 19,927,296,512 bytes of Q4_0 weights across 297 shards
