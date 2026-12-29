@@ -38,6 +38,7 @@ export interface PeerGenerationMesh extends GenerationProvider {
       acceptResult?: (response: GenerationResult) => boolean | void | Promise<boolean | void> }): Promise<GenerationResult>;
   rotateIdentity(input?: object): Promise<unknown>; getSwarmSnapshot(): Record<string, unknown>;
   getInboundWork(): number;
+  isInboundIdleFor(peerId: string, requestId: string): boolean;
   /** Whether one of `recipientIds` serves the model, asking unproven computers who they are for up to `timeoutMs` (5 s). */
   hasNamedProvider(modelId: string, options: { modelIdentity?: string | null; adapterIdentities?: readonly string[];
     recipientIds: readonly string[]; signal?: AbortSignal | null; timeoutMs?: number }): Promise<boolean>;

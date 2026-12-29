@@ -151,7 +151,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   const provenPeer = async peer => mesh.getVerifiedPeerIdentity(peer) ?? await mesh.verifyPeerIdentity(peer);
   // With owner pairing, this host serves its paired owner and guests holding a live invite (see guest-access.js).
   const allowedOwner = createHostRequesterRule({ ownerPairing, guestAccess, verifyPeer: provenPeer,
-    isIdle: () => whole?.getExecutionState?.().phase === 'idle' });
+    isIdle: (peerId, requestId) => whole?.getState().phase === 'ready' && !meshOperations?.running()
+      && mesh.isInboundIdleFor(peerId, requestId) });
 
   const formatFor = identity => (requesterModels ?? [model]).find(entry => entry.identity === identity)?.toolCallFormat;
   const mesh = createPeerGenerationMesh({ config, ports: {
@@ -200,7 +201,9 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
         model: { modelId: model.id, modelIdentity: model.identity, executionMode: 'whole-model', adapterIdentities: controls.adapterIdentities || [] },
         ...(controls.settings === undefined ? {} : { settings: controls.settings }) });
       controls.signal.throwIfAborted();
-      return whole.generate(messages, onUpdate, controls);
+      const limit = guestAccess?.outputLimit({ participantId: controls.consumer, requestId: controls.requestId });
+      return whole.generate(messages, onUpdate, limit == null ? controls
+        : { ...controls, maxOutputTokens: Math.min(limit, controls.maxOutputTokens ?? Infinity) });
     },
     onGenerationTerminal: async terminal => {
       if (!executionAdmission) return;
@@ -210,7 +213,12 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       finally { earningWrites.delete(write); }
     },
     onReceipt: async receipt => {
-      try { guestAccess?.settle({ participantId: receipt?.consumer, requestId: receipt?.requestId, outputTokens: Number.isSafeInteger(receipt?.outputTokens) ? receipt.outputTokens : 0 }); }
+      // The countersigned generation receipt binds the request in jobHash.
+      try {
+        if (guestAccess && receipt.jobHash?.startsWith('request:')) guestAccess.settle({
+          participantId: receipt.consumer, requestId: receipt.jobHash.slice('request:'.length), outputTokens: receipt.outputTokens
+        });
+      }
       catch (error) { logger.warn('Guest settlement deferred', error?.message); }
       if (!earning?.recordWholeModelReceipt && !executionAdmission) return;
       const write = Promise.all([earning?.recordWholeModelReceipt(receipt), executionAdmission?.receipt(receipt)]); earningWrites.add(write);
@@ -283,7 +291,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
     if (knownComputers?.listen) networks.add(await openIntroductionEndpoint({ listen: knownComputers.listen,
       getIntroductions: () => closed ? null : transport.getIntroductions(), onError: error => logger.warn('Introduction refused:', error.message) }));
     ownerPairing?.attach({ transport, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity });
-    guestAccess?.attach({ transport, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity });
+    guestAccess?.attach({ transport, verifyPeer: mesh.verifyPeerIdentity, currentPeer: mesh.getVerifiedPeerIdentity, ownerPairing, roomId });
     // A score is served only as an admitted, accounted mesh operation (below). A requester on a release before the
     // envelope asks with the receipt-bound score request (mesh/target-scoring.js), its payload in the first frame and no
     // admission, hold or signed terms: it is answered with a refusal at once, before anything is read or run, so its

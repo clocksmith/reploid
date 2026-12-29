@@ -2,6 +2,7 @@ import {
   ownerPairingCode,
   ownerPairingRoomId,
   ownerParticipantId,
+  requestCircleOwner,
   requestOwnerPairing,
   sendConnectionEcho
 } from '../../../packages/reploid/src/transport/index.js';
@@ -88,6 +89,12 @@ export function createBrowserOwnerPairing({
   let closed = false;
   let activeAbort = null;
   let diagnosticAbort = null;
+  let invitePort = null;
+
+  function closeInvitePort() {
+    invitePort?.controller.abort(new Error('The paired computer connection changed.'));
+    invitePort = null;
+  }
 
   const findAndVerifyHostPeer = (channel, hostParticipantId, targetRoomId, signal, waitMs) => findVerifiedHostPeer({
     getChannel, channel, hostParticipantId, targetRoomId, signal, waitMs, now, isClosed: () => closed,
@@ -174,6 +181,7 @@ export function createBrowserOwnerPairing({
     const label = validLabel(hostLabel) ? hostLabel.trim() : hostParticipantId;
     const controller = new AbortController();
     activeAbort = controller;
+    closeInvitePort();
     const requestSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     pairing = true;
     pendingTarget = { hostParticipantId, hostLabel: label, roomId: targetRoomId };
@@ -256,6 +264,26 @@ export function createBrowserOwnerPairing({
     };
   }
 
+  /** A retained control must never send a command to a different paired computer. */
+  function circleOwnerRequest() {
+    const target = saved, channel = getChannel();
+    const live = !closed && !pairing && target && resolveVerifiedPeer(channel, target.hostParticipantId);
+    if (!live) { closeInvitePort(); return null; }
+    const { transport } = channel, { hostPeer } = live;
+    if (invitePort?.target !== target || invitePort.transport !== transport || invitePort.hostPeer !== hostPeer) {
+      closeInvitePort();
+      const controller = new AbortController();
+      const request = command => requestCircleOwner({
+        transport, hostPeer, hostParticipantId: target.hostParticipantId, command,
+        currentPeer: peer => !closed && !pairing && saved === target && getChannel()?.transport === transport
+          ? channel.currentPeer(peer) : null,
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
+      });
+      invitePort = { target, transport, hostPeer, request, controller };
+    }
+    return invitePort.request;
+  }
+
   async function testConnection(requestedPath, onProgress) {
     if (diagnosticAbort) throw Error('A test message is already in progress.');
     const channel = getChannel(), participant = saved?.hostParticipantId;
@@ -281,6 +309,7 @@ export function createBrowserOwnerPairing({
   }
 
   function unpair() {
+    closeInvitePort();
     activeAbort?.abort(new Error('Owner pairing cancelled'));
     diagnosticAbort?.abort(new Error('Computer forgotten.'));
     recheck.cancel();
@@ -293,11 +322,12 @@ export function createBrowserOwnerPairing({
   function close() {
     if (closed) return;
     closed = true;
+    closeInvitePort();
     activeAbort?.abort(new Error('Owner pairing closed'));
     diagnosticAbort?.abort(new Error('Connection closed.'));
     recheck.cancel();
     activeAbort = null;
   }
 
-  return Object.freeze({ state, pair, reconnect, unpair, close, refreshConnection, connectionDetails, testConnection, retryRelay });
+  return Object.freeze({ state, pair, reconnect, unpair, close, refreshConnection, connectionDetails, testConnection, retryRelay, circleOwnerRequest });
 }

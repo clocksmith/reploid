@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import rtcModule from '@roamhq/wrtc';
 import { WebSocket } from 'ws';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CANONICAL_CHAT_MODELS, createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { parseCircleInviteUrl } from '../../apps/poolday/host/circle-invites.js';
 import { createCoalescedRefresh } from '../../apps/poolday/host/coalesced-refresh.js';
@@ -16,8 +16,10 @@ import { createSigningIdentity } from '../../packages/reploid/src/artifacts/iden
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createPeerGenerationMesh } from '../../packages/reploid/src/mesh/peer-generation.js';
-import { createRoomIntroductionAdmission, createSwarmTransport, ownerPairingRoomMarker } from '../../packages/reploid/src/transport/index.js';
-import { createGuestAccess, createHostRequesterRule } from '../../server/circles/guest-access.js';
+import { createRoomIntroductionAdmission, createSwarmTransport, ownerPairingRoomMarker, requestCircleOwner } from '../../packages/reploid/src/transport/index.js';
+import { createGuestAccess } from '../../server/circles/guest-access.js';
+import { openOwnerPairing } from '../../server/circles/owner-pairing.js';
+import { createNativeParticipant } from '../../server/native-participant-runtime.js';
 import { openCircleInvites } from '../../server/circles/invites.js';
 import { guestInviteLink } from '../../server/circles/owner-pairing-terminal.js';
 import { PublicSwarmServer } from '../../server/public-swarm-server.js';
@@ -55,9 +57,12 @@ describe('guest invites over the mesh (#185)', () => {
     const [hostIdentity, decoyIdentity] = await Promise.all([createSigningIdentity({ algorithm: 'Ed25519' }), createSigningIdentity({ algorithm: 'Ed25519' })]);
     const cleanups = [];
     let busy = false;
-    const hostPrompts = [], decoyPrompts = [];
+    const hostPrompts = [], decoyPrompts = [], generations = [];
+    const sent = vi.spyOn(rtc.RTCDataChannel.prototype, 'send');
+    const sentText = text => sent.mock.calls.some(([data]) => Buffer.from(data).includes(text));
+    const release = Promise.withResolvers();
 
-    async function startHost({ label, identity, roomId, token, authorize, attach = () => {}, onPrompt }) {
+    async function startHost({ label, identity, roomId, token, onPrompt }) {
       const url = new URL(baseSignalingUrl);
       url.searchParams.set('scope', roomId === bootstrap.publicRoomId ? 'public' : 'private');
       url.searchParams.set('roomId', roomId);
@@ -68,25 +73,23 @@ describe('guest invites over the mesh (#185)', () => {
       const events = { emit: hub.emit.bind(hub), on(name, fn) { hub.on(name, fn); return () => hub.off(name, fn); } };
       const instanceId = `${label}-${randomUUID()}`;
       const admission = roomId === bootstrap.publicRoomId ? null : createRoomIntroductionAdmission({ roomId, token });
-      let transport = null, mesh = null;
-      mesh = createPeerGenerationMesh({ config, ports: {
+      const mesh = createPeerGenerationMesh({ config, ports: {
         instanceId, modelConfig: { id: MODEL.id }, admitsBeforeDisclosure: true,
         getExecutionState: () => ({ phase: busy ? 'executing' : 'ready', modelIdentity: MODEL.identity, adapterIdentities: [] }),
         identity: { ensure: async () => identity, sync: async () => {}, save: async () => {} },
         events, eventBus: events, utils: { logger, generateId: prefix => `${prefix}:${randomUUID()}` },
-        authorize: request => authorize(request, mesh),
+        authorize: async () => true,
         generate: async messages => {
           onPrompt(messages);
           return { model: MODEL.id, modelIdentity: MODEL.identity, adapterIdentities: [], content: `reply-from-${label}`,
             completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 4, generatedTokenCount: 3, stopReason: 'eos-token' } };
         },
-        createTransport: () => (transport = createSwarmTransport({ Utils: { logger, generateId: () => randomUUID() }, EventBus: events, config, ...rtc,
+        createTransport: () => createSwarmTransport({ Utils: { logger, generateId: () => randomUUID() }, EventBus: events, config, ...rtc,
           WebSocket: OriginWebSocket, getSessionId: () => instanceId, getRtcConfig: async () => ({ iceServers: [] }),
           getRoomCredentials: () => ({ roomId, token }),
-          introductions: { getIdentity: () => identity, ...(admission ? { createAdmission: admission.create } : {}), authorize: async req => req.roomId === roomId } }))
+          introductions: { getIdentity: () => identity, ...(admission ? { createAdmission: admission.create } : {}), authorize: async req => req.roomId === roomId } })
       } });
       await mesh.connect();
-      attach({ transport, verifyPeer: (peer, signal) => mesh.verifyPeerIdentity(peer, signal), currentPeer: peer => mesh.getVerifiedPeerIdentity(peer) });
       cleanups.push(() => mesh.close());
       return mesh;
     }
@@ -115,23 +118,48 @@ describe('guest invites over the mesh (#185)', () => {
     try {
       invites = await openCircleInvites({ file: path.join(directory, 'invites.sqlite'), hostPeerId: hostIdentity.peerId, hostLabel: 'Desk' });
       const guestAccess = createGuestAccess({ invites, hostParticipantId: hostIdentity.peerId });
-      const rule = mesh => createHostRequesterRule({ ownerPairing: { isOwner: () => false }, guestAccess,
-        verifyPeer: peer => mesh.verifyPeerIdentity(peer), isIdle: () => !busy });
+      const ownerPairing = await openOwnerPairing({ file: path.join(directory, 'pairing.sqlite'), hostParticipantId: hostIdentity.peerId,
+        onRequest: request => ownerPairing.decide(request.requestId, true) });
+      cleanups.push(() => { ownerPairing.close(); guestAccess.close(); });
       const marker = ownerPairingRoomMarker(ROOM);
       await startHost({ label: 'decoy', identity: decoyIdentity, roomId: bootstrap.publicRoomId, token: bootstrap.publicJoinMarker,
-        authorize: async () => true, onPrompt: messages => decoyPrompts.push(messages) });
-      await startHost({ label: 'desk', identity: hostIdentity, roomId: ROOM, token: marker,
-        authorize: async (request, mesh) => request.action === 'mesh.connect' || (request.action === 'mesh.admit' || request.action === 'mesh.execute')
-          && await rule(mesh)(request, request.action === 'mesh.execute' ? 'execute' : 'admit'),
-        attach: channel => guestAccess.attach(channel), onPrompt: messages => hostPrompts.push(messages) });
-
-      // The desktop terminal's guest link: fragment-only, routing room, no room credential.
-      const issued = invites.issue({ expiresAt: Date.now() + 3_600_000, maxRequests: 3, maxOutputTokens: 256 });
-      const link = guestInviteLink({ token: issued.token, hostParticipantId: hostIdentity.peerId, room: ROOM });
+        onPrompt: messages => decoyPrompts.push(messages) });
+      // Exercise native admission and countersigned settlement. Only the resident model is scripted.
+      const binding = { modelIdentity: MODEL.identity, adapterIdentities: [] };
+      const host = await createNativeParticipant({ identity: hostIdentity, model: MODEL, modelDirectory: directory,
+        executionMode: 'whole-model', rtc, WebSocket: OriginWebSocket, signalingUrl: baseSignalingUrl, roomId: ROOM,
+        roomToken: marker, guestAccess, ownerPairing, logger, getRtcConfig: async () => ({ iceServers: [] }),
+        nativeGpu: async () => { throw Error('Unexpected GPU request'); },
+        createWholeModel: () => ({
+          getState: () => ({ ...binding, ready: true, phase: busy ? 'executing' : 'ready' }),
+          getExecutionState: () => ({ ...binding, phase: 'ready' }),
+          supportedOperations: () => [], close() {},
+          async generate(messages, _update, controls) {
+            hostPrompts.push(messages);
+            generations.push(controls);
+            if (messages.at(-1).content === 'Guest follow-up') await release.promise;
+            return { ...binding, model: MODEL.id, content: 'reply-from-desk',
+              completion: { schema: 'doppler.generation-completion/v1', promptTokenCount: 4, generatedTokenCount: 3, stopReason: 'eos-token' } };
+          }
+        }) });
+      cleanups.push(() => host.close());
+      const owner = openGuestBrowser();
+      expect(owner.session.circleInvites).toBeNull();
+      await owner.session.ownerPairing.pair({ ...ownerPairing.issue(), roomId: ROOM, signal: AbortSignal.timeout(15000) });
+      const port = owner.session.circleInvites;
+      expect(await port.list()).toEqual([]);
+      vi.stubGlobal('location', new URL('https://replo.id/'));
+      const { link, inviteId } = await port.issue({ expiresAt: Date.now() + 3_600_000, maxRequests: 3, maxOutputTokens: 256 });
+      vi.unstubAllGlobals();
+      const issued = await port.list();
+      expect(issued).toMatchObject([{ inviteId, status: 'active', revocationPolicy: 'finish' }]);
+      expect(issued[0]).not.toHaveProperty('token');
       expect(new URL(link).search).toBe('');
       expect(link).not.toContain(marker);
       const parsed = parseCircleInviteUrl(link);
-      expect(parsed).toEqual({ token: issued.token, hostPeerId: hostIdentity.peerId, roomId: ROOM });
+      expect(parsed).toEqual({ token: expect.any(String), hostPeerId: hostIdentity.peerId, roomId: ROOM });
+      expect(link).toBe(guestInviteLink({ token: parsed.token, hostParticipantId: hostIdentity.peerId, room: ROOM }));
+      expect(JSON.stringify(owner.storage.dump())).not.toContain(parsed.token);
 
       // Join from a fresh browser that starts in the public room.
       const guest = openGuestBrowser();
@@ -139,9 +167,13 @@ describe('guest invites over the mesh (#185)', () => {
       const joined = await guest.session.guestJoin.join({ ...parsed, signal: AbortSignal.timeout(10000) });
       expect(joined).toMatchObject({ hostParticipantId: hostIdentity.peerId, hostLabel: 'Desk', roomId: ROOM, remainingRequests: 3 });
       expect(guest.swarm.getNetworkId()).toBe(ROOM);
-      expect(signalingFrames.some(frame => frame.includes(issued.token))).toBe(false);
-      expect(JSON.stringify(guest.storage.dump())).not.toContain(issued.token);
+      expect(signalingFrames.some(frame => frame.includes(parsed.token))).toBe(false);
+      expect(JSON.stringify(guest.storage.dump())).not.toContain(parsed.token);
       await expect.poll(() => guest.session.guestJoin.state().status, { timeout: 8000 }).toBe('online');
+      const channel = guest.swarm.getOwnerPairingChannel();
+      const hostPeer = channel.transport.getConnectedPeers().find(p => channel.currentPeer(p.id) === hostIdentity.peerId).id;
+      await expect(requestCircleOwner({ ...channel, hostPeer, hostParticipantId: hostIdentity.peerId,
+        command: { op: 'circle-invites.revoke', inviteId } })).rejects.toThrow('declined');
 
       // The invite works on no second device.
       const thief = openGuestBrowser();
@@ -154,19 +186,43 @@ describe('guest invites over the mesh (#185)', () => {
       const thread = guest.session.createThread({ model, privacy: policy, executionLocation: 'network' });
       await guest.session.send(thread, PROMPT);
       expect(hostPrompts.map(messages => JSON.stringify(messages).includes(PROMPT))).toEqual([true]);
-      await expect.poll(() => invites.list()[0].usedRequests, { timeout: 5000 }).toBe(1);
+      expect(sentText(PROMPT)).toBe(true);
+      expect(generations[0].maxOutputTokens).toBe(256);
+      const settlement = i => invites.getSettlement({ guestPeerId: generations[i].consumer, requestId: generations[i].requestId });
+      await expect.poll(() => settlement(0), { timeout: 5000 }).toMatchObject({ inviteId, outputTokens: 3 });
+
+      // A guest and the paired owner can both continue their own conversations.
+      const ownThread = owner.session.createThread({ model, privacy: policy, executionLocation: 'network' });
+      await owner.session.send(ownThread, 'Owner question');
+      const follow = guest.session.send(thread, 'Guest follow-up');
+      await expect.poll(() => hostPrompts.length, { timeout: 5000 }).toBe(3);
+      sent.mockClear();
+      const ownFollow = owner.session.send(ownThread, 'Owner follow-up');
+      // The only advertised slot is occupied. The second browser can start its turn but keeps the text locally.
+      await expect.poll(() => owner.session.getState().activeThread.attempts.length, { timeout: 5000 }).toBe(2);
+      expect(sentText('Owner follow-up')).toBe(false);
+      expect(hostPrompts).toHaveLength(3);
+      release.resolve();
+      await Promise.all([follow, ownFollow]);
+      expect(hostPrompts.map(messages => messages.at(-1).content)).toEqual([PROMPT, 'Owner question', 'Guest follow-up', 'Owner follow-up']);
+      expect(JSON.stringify(hostPrompts[3])).not.toContain(PROMPT);
+      expect(JSON.stringify(hostPrompts[2])).not.toContain('Owner question');
+      expect(generations[3].maxOutputTokens).toBeUndefined();
+      expect(invites.list()[0].usedRequests).toBe(2);
 
       // Revoked while waiting for a busy host: nothing is reserved, no prompt reaches any computer.
       busy = true;
-      const waiting = guest.session.send(thread, `${PROMPT} (second)`).catch(error => error);
-      await new Promise(resolve => setTimeout(resolve, 400));
-      invites.revoke(issued.inviteId);
+      sent.mockClear();
+      const waiting = guest.session.send(thread, 'Withheld while waiting').catch(error => error);
+      await expect.poll(() => sentText('reploid:generation-admit'), { timeout: 5000 }).toBe(true);
+      expect(await port.revoke(inviteId)).toMatchObject({ inviteId, status: 'revoked' });
       busy = false;
       await waiting;
       await new Promise(resolve => setTimeout(resolve, 400));
-      expect(hostPrompts).toHaveLength(1);
+      expect(sentText('Withheld while waiting')).toBe(false);
+      expect(hostPrompts).toHaveLength(4);
       expect(decoyPrompts).toEqual([]);
-      expect(invites.list()[0]).toMatchObject({ status: 'revoked', usedRequests: 1 });
+      expect(invites.list()[0]).toMatchObject({ status: 'revoked', usedRequests: 2 });
 
       // Two guests at once: one reloads while the other stays, finds the host again, and its next message arrives there.
       const joinAs = async tab => {
@@ -178,18 +234,21 @@ describe('guest invites over the mesh (#185)', () => {
       await returning.close();
       // Another computer in the same private room offers the same model; it is not the host and must be sent nothing.
       const impostorPrompts = [];
-      await startHost({ label: 'impostor', identity: decoyIdentity, roomId: ROOM, token: marker, authorize: async () => true,
+      await startHost({ label: 'impostor', identity: decoyIdentity, roomId: ROOM, token: marker,
         onPrompt: messages => impostorPrompts.push(messages) });
       const reloaded = openGuestBrowser(returning.storage);
       await expect.poll(() => reloaded.session.guestJoin.state().status, { timeout: 30000 }).toBe('online');
       await expect.poll(() => reloaded.session.getState().models?.find(item => item.id === MODEL.id)?.networkAvailability, { timeout: 30000 }).toBe('ready');
       const again = reloaded.session.createThread({ model: reloaded.session.getState().models.find(item => item.id === MODEL.id), privacy: policy, executionLocation: 'network' });
       await reloaded.session.send(again, 'Back after a reload');
-      expect(hostPrompts).toHaveLength(2);
-      expect(JSON.stringify(hostPrompts[1])).toContain('Back after a reload');
+      expect(hostPrompts).toHaveLength(5);
+      expect(JSON.stringify(hostPrompts.at(-1))).toContain('Back after a reload');
       expect(impostorPrompts).toEqual([]);
       expect(decoyPrompts).toEqual([]);
     } finally {
+      release.resolve();
+      vi.unstubAllGlobals();
+      sent.mockRestore();
       for (const close of cleanups.reverse()) { try { await close(); } catch { /* best effort */ } }
       invites?.close();
       await signalingServer.close();

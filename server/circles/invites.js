@@ -133,8 +133,12 @@ export async function openCircleInvites({ file, hostPeerId, hostLabel = hostPeer
       const inviteId = randomUUID(), token = randomBytes(32).toString('base64url');
       return transaction(() => {
         if (db.prepare('SELECT count(*) AS n FROM circle_invite').get().n >= MAX_RETAINED_INVITES) {
-          const oldest = db.prepare('SELECT id FROM circle_invite WHERE expires_at<=? OR revoked_at IS NOT NULL ORDER BY created_at LIMIT 1').get(at);
-          if (!oldest) throw Error('Too many active invites');
+          // Cascading deletion must not discard a finish-policy turn awaiting its receipt.
+          const oldest = db.prepare(`SELECT id FROM circle_invite
+            WHERE (expires_at<=? OR revoked_at IS NOT NULL)
+            AND NOT EXISTS (SELECT 1 FROM circle_request WHERE invite_id=circle_invite.id AND settled_at IS NULL)
+            ORDER BY created_at, rowid LIMIT 1`).get(at);
+          if (!oldest) throw Error('Too many active or unsettled invites');
           db.prepare('DELETE FROM circle_invite WHERE id=?').run(oldest.id);
         }
         db.prepare('INSERT INTO circle_invite (id, token_hash, created_at, expires_at, max_requests, max_output_tokens) VALUES (?, ?, ?, ?, ?, ?)')
@@ -165,6 +169,12 @@ export async function openCircleInvites({ file, hostPeerId, hostLabel = hostPeer
     },
     hasRequest({ guestPeerId, requestId }) {
       return validId(guestPeerId) && validId(requestId) && !!selectRequest.get(guestPeerId, requestId);
+    },
+    /** The original admission survives invite rotation, expiry and revocation. */
+    getRequest({ guestPeerId, requestId }) {
+      if (!validId(guestPeerId) || !validId(requestId)) return null;
+      const row = selectRequest.get(guestPeerId, requestId);
+      return row ? settlementView(row) : null;
     },
     admit({ inviteId, guestPeerId, hostPeerId: target, requestId, maxOutputTokens }) {
       if (!validId(requestId) || !bounded(maxOutputTokens, 32768)) return null;

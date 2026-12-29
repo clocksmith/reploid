@@ -1585,8 +1585,14 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
     });
     return closing;
   };
-  return Object.freeze({ connect: initialize, initialize, generate, recoverGeneration, rotateIdentity, getSwarmSnapshot,
-    getInboundWork: () => inbound.counts().running + inbound.counts().queued + validatingInbound.size + admitting.size + admitArrivals.size + admitted.size + inboundSettlements.size,
+  const getInboundWork = () => inbound.counts().running + inbound.counts().queued + validatingInbound.size
+    + admitting.size + admitArrivals.size + admitted.size + inboundSettlements.size;
+  return Object.freeze({ connect: initialize, initialize, generate, recoverGeneration, rotateIdentity, getSwarmSnapshot, getInboundWork,
+    // During mesh.admit the question itself is tracked, twice when delivery is acknowledged.
+    isInboundIdleFor(peerId, requestId) {
+      const key = `${peerId}:${requestId}`;
+      return admitting.has(key) && getInboundWork() === 1 + Number(admitArrivals.has(key));
+    },
     identifyComputer: (peerId, options = {}) => {
       if (closed || !peerIdentity) throw new Error('Peer identity verification is unavailable');
       return identifyComputer(peerId, { ...options,

@@ -12,3 +12,4 @@ export * from './introduction-admission.js';
 export * from './owner-pairing.js';
 export * from './connection-diagnostic.js';
 export * from './circle-join.js';
+export * from './circle-owner.js';

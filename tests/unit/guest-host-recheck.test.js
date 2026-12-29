@@ -30,6 +30,37 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 afterEach(() => vi.useRealTimers());
 
 describe('a returning guest and its host', () => {
+  it('publishes invite controls only for a live paired host and invalidates retained controls on disconnect', async () => {
+    const network = room();
+    const storage = memoryStorage({ 'reploid.owner-paired-desktop:v1': JSON.stringify({ hostParticipantId: HOST, roomId: ROOM }) });
+    const swarm = { getState: () => ({ consumer: { peers: [] } }), connect: async () => {}, getOwnerPairingChannel: () => network.channel };
+    const session = createChatSession({ storage, service: createChatTestService(), swarm });
+    const changes = [];
+    const off = session.subscribe(() => changes.push(Boolean(session.circleInvites)));
+    try {
+      expect(session.circleInvites).toBeNull();
+      network.arrive('desk', HOST);
+      session.refreshNetwork();
+      await vi.waitFor(() => expect(changes.at(-1)).toBe(true));
+      const port = session.circleInvites;
+      expect(session.circleInvites).toBe(port);
+      network.depart('desk');
+      session.refreshNetwork();
+      expect(changes.at(-1)).toBe(false);
+      expect(session.circleInvites).toBeNull();
+      await expect(port.list()).rejects.toThrow('changed');
+    } finally { off(); await session.close(); }
+  });
+
+  it('respects an explicit owner command port even without a network', async () => {
+    const request = vi.fn(async () => []);
+    const session = createChatSession({ storage: memoryStorage(), service: createChatTestService(), getCircleOwnerRequest: () => request });
+    try {
+      expect(await session.circleInvites.list()).toEqual([]);
+      expect(request).toHaveBeenCalledWith({ op: 'circle-invites.list' });
+    } finally { await session.close(); }
+  });
+
   it('finds the host behind another guest, through the session\'s own network refresh', async () => {
     const network = room();
     network.arrive('friend', FRIEND); network.arrive('desk', HOST);

@@ -1,5 +1,6 @@
 import { CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT, circleInviteToken, circleJoinRequestId, ownerParticipantId }
   from '../../packages/reploid/src/transport/index.js';
+import { attachCircleInviteOwner } from './owner-invites.js';
 
 /**
  * Host-side guest access over the mesh. A guest redeems a host invite once over a verified channel; afterwards
@@ -9,7 +10,7 @@ import { CIRCLE_JOIN_REQUEST, CIRCLE_JOIN_RESULT, circleInviteToken, circleJoinR
  */
 export function createGuestAccess({ invites, hostParticipantId, isBusy = () => false, onJoin = () => {} }) {
   if (!ownerParticipantId(hostParticipantId) || invites?.hostPeerId !== hostParticipantId
-    || !['redeem', 'liveForGuest', 'admit', 'hasRequest', 'settle', 'lookup'].every(name => typeof invites[name] === 'function')) {
+    || !['redeem', 'liveForGuest', 'admit', 'getRequest', 'settle', 'lookup'].every(name => typeof invites[name] === 'function')) {
     throw Error('Guest access requires this host\'s invite store');
   }
   let attached = false, closed = false;
@@ -29,28 +30,37 @@ export function createGuestAccess({ invites, hostParticipantId, isBusy = () => f
       if (!invite || isBusy()) return false;
       const admitted = invites.admit({ inviteId: invite.inviteId, guestPeerId: participantId, hostPeerId: hostParticipantId,
         requestId, maxOutputTokens: invite.maxOutputTokens });
-      return admitted?.status === 'admitted' || admitted?.status === 'duplicate';
+      return admitted?.status === 'admitted' || (admitted?.status === 'duplicate'
+        && invites.getRequest({ guestPeerId: participantId, requestId })?.settledAt === null);
     },
 
     /** After disclosure: execute only a request admitted for this guest whose invite is still live. */
     mayExecute({ participantId, requestId }) {
       if (closed || !ownerParticipantId(participantId)) return false;
-      return !!invites.liveForGuest(participantId) && invites.hasRequest({ guestPeerId: participantId, requestId });
+      const row = invites.getRequest({ guestPeerId: participantId, requestId });
+      return row?.settledAt === null && !!invites.lookup(row);
+    },
+
+    outputLimit({ participantId, requestId }) {
+      if (closed || !ownerParticipantId(participantId)) return null;
+      return invites.getRequest({ guestPeerId: participantId, requestId })?.maxOutputTokens ?? null;
     },
 
     /** Record a completed guest request against its invite (no-op for other requesters). */
     settle({ participantId, requestId, outcome = 'completed', outputTokens = 0, modelWeightBytes = 0 }) {
-      if (closed || !ownerParticipantId(participantId) || !invites.hasRequest({ guestPeerId: participantId, requestId })) return null;
-      const invite = invites.liveForGuest(participantId);
-      if (!invite) return null;
-      return invites.settle({ inviteId: invite.inviteId, guestPeerId: participantId, hostPeerId: hostParticipantId, requestId,
+      if (closed || !ownerParticipantId(participantId)) return null;
+      const row = invites.getRequest({ guestPeerId: participantId, requestId });
+      if (!row) return null;
+      return invites.settle({ inviteId: row.inviteId, guestPeerId: participantId, hostPeerId: hostParticipantId, requestId,
         outcome, outputTokens, modelWeightBytes });
     },
 
-    attach({ transport, verifyPeer, currentPeer }) {
+    attach({ transport, verifyPeer, currentPeer, ownerPairing, roomId }) {
       if (closed) throw Error('Guest access is closed');
       if (attached) throw Error('Guest access is already connected');
       attached = true;
+      if (ownerPairing) attachCircleInviteOwner({ transport, verifyPeer, currentPeer, invites, roomId,
+        isOwner: participant => !closed && ownerPairing.isOwner(participant) });
       transport.onMessage(CIRCLE_JOIN_REQUEST, (peer, input) => {
         void (async () => {
           if (closed || !circleJoinRequestId(input?.requestId) || !circleInviteToken(input?.token) || !transport.getPeerBinding(peer)) return;
@@ -88,6 +98,6 @@ export function createHostRequesterRule({ ownerPairing = null, guestAccess = nul
     if (!guestAccess) return false;
     const requestId = request.request?.requestId;
     if (stage === 'execute') return guestAccess.mayExecute({ participantId, requestId });
-    return isIdle() && guestAccess.admit({ participantId, requestId });
+    return isIdle(request.peerId, requestId) && guestAccess.admit({ participantId, requestId });
   };
 }

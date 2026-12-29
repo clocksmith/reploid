@@ -133,7 +133,7 @@ export function createChatSession({
   fleetAccount = null,
   // The person's answer preference (route-preference.js). It orders eligible computers and nothing else.
   routePreference = null,
-  getCircleOwnerRequest = () => null,
+  getCircleOwnerRequest = null,
   // Reads declared adapter evaluation files; only verified passing receipts label an adapter evaluated.
   fetchEvidence = globalThis.fetch?.bind(globalThis),
   // Another host of the client API (a Node server's createInferenceClient). Conversations then use only what that API
@@ -824,7 +824,7 @@ export function createChatSession({
     ownerPairing,
     guestJoin,
     get circleInvites() {
-      const current = getCircleOwnerRequest();
+      const current = getCircleOwnerRequest ? getCircleOwnerRequest() : ownerPairing.circleOwnerRequest();
       if (current !== ownerRequest) {
         ownerRequest = current;
         inviteControls = current ? createCircleInviteOwner({ request: current }) : null;
