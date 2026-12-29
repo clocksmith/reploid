@@ -15,6 +15,7 @@ import swarmBootstrap from '../config/swarm-bootstrap.json' with { type: 'json' 
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createEnrolledRtcConfigProvider } from '../pool/enrolled-rtc-config.js';
 import { createLegacyNetworkOptions } from '../capabilities/communication/library-adapter.js';
+import { resolveSwarmSignalingUrl } from '../capabilities/communication/swarm-join-policy.js';
 import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '../identity.js';
 import Utils from '../core/utils.js';
 import EventBus from '../infrastructure/event-bus.js';
@@ -45,6 +46,20 @@ import { claimBrowserComputer, ensureBrowserComputerIdentity, isCreditedModel, o
 
 const PRODUCER_COMPUTE_CHOICE = NETWORK_CHOICES.answerRequests.storageKey, PRODUCER_FILES_CHOICE = NETWORK_CHOICES.shareModelFiles.storageKey;
 
+function roomSignalingUrl(signalingUrl, location, join) {
+  const url = new URL(signalingUrl || swarmBootstrap.signalingUrl);
+  // The initial public join already appended these routing fields to the default endpoint.
+  const endpoint = new URL(url);
+  endpoint.searchParams.delete('scope');
+  endpoint.searchParams.delete('roomId');
+  if (join.scope === 'private' && location?.href && endpoint.href === swarmBootstrap.signalingUrl) {
+    return resolveSwarmSignalingUrl({ location, policy: swarmBootstrap, join });
+  }
+  url.searchParams.set('scope', join.scope);
+  url.searchParams.set('roomId', join.roomId);
+  return url.href;
+}
+
 /** Storage key of this browser's readiness records. Its value is a reploid.capacity-utilization-input/v1
  * document (bounded, latest copy per span or admission) that scripts/capacity-utilization.js reads as is;
  * `exportReadiness()` returns the same document. Records stay on this computer. */
@@ -73,22 +88,20 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, open
     if (options.enrolledRelay) throw new Error('Enrolled bootstrap cannot switch rooms');
     if (!ownerPairingRoomId(roomId)) throw new Error('Invalid desktop room hint');
     const isPublic = roomId === swarmBootstrap.publicRoomId;
-    const baseSignaling = options.config.value.webrtc?.signalingUrl || swarmBootstrap.signalingUrl;
-    const nextUrl = new URL(baseSignaling);
-    nextUrl.searchParams.set('scope', isPublic ? 'public' : 'private');
-    nextUrl.searchParams.set('roomId', roomId);
+    const scope = isPublic ? 'public' : 'private';
+    const signalingUrl = roomSignalingUrl(options.config.value.webrtc?.signalingUrl, eventTarget?.location, { scope, roomId });
     const nextConfig = resolveConfig({
       overrides: {
         ...options.config.value,
         mesh: { ...options.config.value.mesh, roomId },
-        webrtc: { ...options.config.value.webrtc, signalingUrl: nextUrl.href, broadcastRoomId: roomId }
+        webrtc: { ...options.config.value.webrtc, signalingUrl, broadcastRoomId: roomId }
       }
     });
     return {
       ...options,
       introductionBootstrap: isPublic ? options.introductionBootstrap : undefined,
       config: nextConfig,
-      discoveryScope: isPublic ? 'public' : 'private',
+      discoveryScope: scope,
       getRoomCredentials() {
         if (isPublic) return { roomId, token: swarmBootstrap.publicJoinMarker };
         const storedToken = storage?.getItem?.(`REPLOID_SWARM_TOKEN:${roomId}`);
