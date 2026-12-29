@@ -369,8 +369,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
-      "bytes": 7664,
-      "sha256": "144bef08a3079b8c9d4ab2561f87de8c8fbd3bbbcc010d4fd353667895cc970f"
+      "bytes": 8118,
+      "sha256": "c0150809821cea319ed53399909fe121f5aeb7c1ed6fb8c1aa90981f0e41c652"
     },
     {
       "path": "vendor/reploid/mesh/preparation-progress.js",
