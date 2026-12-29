@@ -4,6 +4,57 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## One CPU ran Qwen 3.6 35B faster than the three-server split, 2026-12-29
+
+The split missed the [goal of beating the best single-host CPU offload
+baseline](../../../GOALS.md). On the second prompt, the Linux stage 0
+computer alone finished in 18.87 s at 4.3 decode tok/s. The warm Pack 15
+browser run took 35.95 s at 0.899 decode tok/s. The split took about 1.9
+times as long and the CPU decoded about 4.8 times as fast.
+
+The CPU timing covers the local process. The browser timing runs from
+approval to the final answer. The browser stored 0 B of weights, with
+7.07, 7.17 and 5.69 GB of shards on stages 0, 1 and 2 respectively.
+
+**Solo CPU and Vulkan (control B).** The two successful runs used a local
+20,836,243,072-byte Q4_0 GGUF and four threads in `llama-cli` b13358.
+The CPU memory-mapped the file with `--device none -ngl 0 --no-repack --fit off`
+and no `--mlock`. Available RAM was 15.5-15.8 GiB and the 2.00 GiB of swap
+was nearly full. Neither Windows computer ran the GGUF baseline.
+
+| Prompt | Wall time | Prompt tok/s | Decode tok/s | Peak RSS | Disk reads |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| p1 | 31.49 s | 6.5 | 2.7 | 13.58 GiB | 29.14 GB |
+| p2 | 18.87 s | 7.0 | 4.3 | 14.91 GiB | 22.18 GB |
+
+Both raw answers matched the Pack 12 and 15 text verbatim. The JSON parser
+included the `ftype : Q4_0` header in each answer and reported two false
+mismatches. The Pack 12 whole-model reference times were 1.622 s and 1.607 s.
+
+A watchdog stopped every run with default repacking and every Intel Vulkan
+offload attempt (`-ngl 12` or `-ngl 99 --cpu-moe`) after 3.5-12.1 s when
+available RAM fell below 3 GiB (exit 137).
+
+**Solo WebGPU (control A).** The Node server's `models` check rejected
+the full model (19,927,296,512 bytes of weights) on all three computers. It reported
+`files exceed available RAM` on Linux and `files exceed host RAM` on both
+Windows computers. Only Linux ran live whole-model loads. The stock kernel
+required 32-lane subgroups and rejected Intel's `8..32` range after 18.14 s.
+The portable loader reached layer 24 of 40 (numbered from 0) in 37.1 s before
+the watchdog stopped it at 2,833,524 kB available (exit 137).
+
+**Piece integrity (fault C).** In a separate copy of `shard_00010.bin`,
+one byte of `blk.0.attn_norm.weight` changed from `0x00` to `0x01`.
+Stage 0 reported `Acquired piece integrity mismatch` and entered the
+`failed` phase 2.56 s after loading began. It never advertised a ready partition.
+The cached original retained SHA-256 `a3857b4910867ded732f374873b1bcbb86f6ff5b6170e851357523a39fa54478`.
+
+**Reproduction pins and private evidence digests (Pack 16)**
+
+- The checkout started at `057f7c9a1b86797e44e1f8a69fff90d8273ada43` and ended at `21fbf44ab8f4ea25a4e8ce73d47502701b0db4c5`. The servers used Reploid `fc01e3f237b64270ac2928801cc109c6357235bc` and Doppler `db6f6b62f8bf26514b37f2330a6959dee6076e45`.
+- Model manifest SHA-256 `ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2`, GGUF SHA-256 `52312daa5b2190c1f5723d33c3315c01c55af4206f6c6e6eb63f3d8dd52bb85e`.
+- Report SHA-256 `5cfe9c0a8448a62328422929a758fcd6cc8311dafc5b678bda9d29cc064cc79f`, 20-file manifest SHA-256 `8f77f859179de990b5ab3f5fd1205980d910aa3047a2516e9958d0b8574120cb`.
+
 ## A browser tab asked three Node servers to run Qwen 3.6 35B, 2026-12-29
 
 A Linux computer ran headless Chrome with the GPU disabled and stored no model
@@ -12,10 +63,12 @@ named all three stages before the user chose **Allow once**. WebRTC ICE
 statistics showed direct UDP traffic to each stage with round trips of 3-6 ms.
 The browser used no WebSocket shim and blocked external HTTP requests.
 
-Each stage had 16 GiB of RAM. Stage 0 used Linux Intel Gen12LP Vulkan with an
-8 GiB GPU buffer cap. Stages 1 and 2 ran Windows 11 D3D12 on Intel Xe-2LPG
-(8 GiB cap) and AMD RDNA 3 (6 GiB cap), respectively. Stage 2 used four-token
-prefill chunks. The pinned Q4_0 manifest's 297 shards total 19,927,296,512
+Follow-up OS measurements showed 31.01 GiB of physical RAM on stage 0,
+with about 15.5-15.6 GiB available while other services ran. The OS reported
+15.68 GiB on stage 1 and 13.80 GiB on stage 2. Stage 0 used Linux Intel
+Gen12LP Vulkan with an 8 GiB GPU buffer cap. Stages 1 and 2 ran Windows 11
+D3D12 on Intel Xe-2LPG (8 GiB cap) and AMD RDNA 3 (6 GiB cap), respectively.
+Stage 2 used four-token prefill chunks. The pinned Q4_0 manifest's 297 shards total 19,927,296,512
 bytes (19.93 GB). The sealed report incorrectly lists 20.07 GB.
 
 Both 21-token answers matched the visible text of the Pack 12 whole-model
