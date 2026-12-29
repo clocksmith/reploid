@@ -3,7 +3,9 @@ export interface JsonRecord { [key: string]: unknown }
 export interface ForecastModel {
   modelId: string; modelHash: string; manifestHash: string;
   workload: 'timeseries.forecast.v1'; executionMode: 'complete_forecast'; runtime: 'doppler'; backend: 'browser-webgpu';
-  executablePack: { schema: string; packId: string; semanticRoot: string; envelopeDigest: string; artifactClosureDigest: string;
+  executablePack: ({ schema: 'doppler.pack/v2' | 'doppler.pack/v3'; packId: string }
+    | { schema: 'doppler.capsule/v2' | 'doppler.capsule/v3'; capsuleId: string }) & {
+    semanticRoot: string; envelopeDigest: string; artifactClosureDigest: string;
     requiredOperation: 'forecast'; acceptedTargetPlanDigests: string[];
     artifacts: { artifactId: string; hash: string; sizeBytes: number; path: string; role: string }[] };
   forecast: { contextLength: number; maxHorizon: number; quantiles: number[]; applicationDigest: string; contractDigest: string };

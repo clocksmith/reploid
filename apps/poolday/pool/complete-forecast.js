@@ -5,6 +5,7 @@ import { sealPeerAssignmentIdentity } from '../../../shared/pool/peer-assignment
 import { exactModelContractKey } from '../../../shared/pool/model-contract.js';
 import { evaluateProviderRouteCandidate, compareProviderRouteCandidates, sealArtifactRouteDecision } from '../../../shared/pool/artifact-router.js';
 import { receiptMatchesAssignment } from '../../../shared/pool/peer-agreement.js';
+import { resolveDopplerExecutionContract } from '../../../shared/config/doppler-execution-contracts.js';
 import { assertPackExecutionEvidence, hashDopplerEvidence } from '../../../shared/pool/executable-pack.js';
 import { FORECAST_WORKLOAD, validateForecastModelContract, validateForecastValues, validateForecastCosts } from '../../../shared/pool/forecast-workload.js';
 
@@ -167,6 +168,17 @@ export async function validateForecastAssignment({ assignment, intent, advert, e
   return true;
 }
 
+function assertCapsuleExecution(contract, { targetId, releaseEventDigest, releaseAuthorization }) {
+  if (typeof targetId !== 'string' || !targetId.length) throw new Error('Missing forecast Capsule target');
+  if (contract.releaseHistory && !digest(releaseEventDigest)) throw new Error('Invalid forecast Capsule release event');
+  // V3 binds a managed release decision. Retained local use cannot authorize a peer assignment.
+  if (contract.releaseHistory || releaseAuthorization !== undefined) {
+    if (!releaseAuthorization || typeof releaseAuthorization !== 'object' || Array.isArray(releaseAuthorization) ||
+        releaseAuthorization.mode !== 'managed' || releaseAuthorization.eventExpired !== false ||
+        releaseAuthorization.retainedLocalUse !== null) throw new Error('Invalid delegated forecast Capsule authorization');
+  }
+}
+
 async function assertExecution({ assignment, model, request, output, executionReceipt }) {
   if (exactModelContractKey(assignment.model) !== exactModelContractKey(model) || !Array.isArray(request.context) ||
       request.context.length < 8 || request.context.length > model.forecast.contextLength || request.context.some(value => !Number.isFinite(value))) throw new Error('Unqualified forecast model or context');
@@ -174,24 +186,27 @@ async function assertExecution({ assignment, model, request, output, executionRe
   for (let h = 0; h < output.timestamps.length; h++) if (Date.parse(output.timestamps[h]) !==
     Date.parse(assignment.generationConfig.lastObservation) + (h + 1) * assignment.generationConfig.stepMs) throw new Error('Forecast period differs from the assignment');
   await assertPackExecutionEvidence(model.executablePack, executionReceipt);
+  const contract = resolveDopplerExecutionContract(model.executablePack.schema);
+  if (contract.receiptIdentity === 'capsule') assertCapsuleExecution(contract, executionReceipt);
   const { receiptDigest, ...receiptPayload } = executionReceipt;
-  if (executionReceipt.schema !== 'doppler.pack-execution-receipt/v1' || executionReceipt.operation !== 'forecast' ||
+  if (executionReceipt.schema !== contract.sequenceReceiptSchema || executionReceipt.operation !== 'forecast' ||
       receiptDigest !== await hashDopplerEvidence(receiptPayload) || executionReceipt.assignmentHash !== await hashDopplerEvidence(assignment) ||
       await hashJson(request.application) !== model.forecast.applicationDigest ||
       request.horizon !== assignment.generationConfig.horizon || request.assignmentHash !== executionReceipt.assignmentHash ||
       executionReceipt.inputHash !== await hashDopplerEvidence(request) ||
       executionReceipt.outputHash !== await hashDopplerEvidence({ horizon: output.point.length, quantileLevels: assignment.generationConfig.quantiles,
         layout: 'time-quantile', values: output.quantiles.flat() })) throw new Error('Doppler receipt does not bind the complete forecast assignment and output');
+  return contract;
 }
 
 export async function createForecastReceipt({ identity, assignment, request, output, executionReceipt, costs }) {
   assignment = copy(assignment); request = copy(request); output = copy(output); executionReceipt = copy(executionReceipt); costs = copy(costs);
   if (identity.keyId !== assignment.providerId) throw new Error('Only the assigned provider can sign this execution');
   validateForecastCosts(costs);
-  await assertExecution({ assignment, model: assignment.model, request, output, executionReceipt });
+  const contract = await assertExecution({ assignment, model: assignment.model, request, output, executionReceipt });
   const forecast = { domain: assignment.domain, output, executionReceipt, costs };
   const receipt = await buildPoolReceipt({ assignment, provider: { device: {} }, model: assignment.model,
-    runtime: { backend: 'browser-webgpu', execution: 'doppler-pack', hardwareAttestation: null },
+    runtime: { backend: 'browser-webgpu', execution: `doppler-${contract.receiptIdentity}`, hardwareAttestation: null },
     execution: { outputKind: FORECAST_WORKLOAD, outputText: canonicalize(output), transcript: forecast,
       dopplerProviderReceipt: executionReceipt, timing: { totalMs: costs.durationMs } } });
   return signProviderReceipt({ ...receipt, forecast }, identity.privateKey);
@@ -205,7 +220,11 @@ export async function verifyForecastReceipt({ receipt, assignment, request, expe
         { domain: SIGNATURE_DOMAINS.providerReceipt }) || canonicalize(receipt.forecast?.domain) !== canonicalize(assignment.domain) ||
       canonicalize(receipt.dopplerProviderReceipt) !== canonicalize(receipt.forecast?.executionReceipt) ||
       receipt.transcriptHash !== await hashJson(receipt.forecast) || receipt.outputHash !== await hashJson(receipt.forecast.output)) throw new Error('Forecast provider receipt rejected: ' + reasons.join('; '));
-  await assertExecution({ assignment, model: expectedModel, request, output: receipt.forecast.output, executionReceipt: receipt.forecast.executionReceipt });
+  const contract = await assertExecution({ assignment, model: expectedModel, request, output: receipt.forecast.output,
+    executionReceipt: receipt.forecast.executionReceipt });
+  if (receipt.runtime?.execution !== `doppler-${contract.receiptIdentity}` || receipt.runtime?.backend !== expectedModel.backend) {
+    throw new Error('Forecast runtime differs from the assigned execution contract');
+  }
   validateForecastCosts(receipt.forecast.costs);
   return { receiptHash: await hashJson(receipt), output: copy(receipt.forecast.output), costs: copy(receipt.forecast.costs) };
 }
