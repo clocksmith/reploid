@@ -1,0 +1,127 @@
+{
+  "schema": "reploid.whole-model-reference/v1",
+  "checkedAt": "2026-12-29T03:50:33.450Z",
+  "source": "verify-ref-27b-a4774a772-20261229",
+  "manifestSha256": "55cd5a3eb539c4419f49724a8d80e5078e2cdd50b43a6770431f069e4d171733",
+  "host": "jupiter",
+  "build": {
+    "commit": "a4774a772d4f289c8439fe28763be58b92eea60f",
+    "tree": "8a71ff9790d6651688189fdf35aa34e3926c085a",
+    "dopplerx": "0.3.0",
+    "webgpu": "0.6.2",
+    "node": "v22.22.1",
+    "archiveSha256": "5c9bf000f2629896e35b9bd30126897e5a12ffc433b448362985d2d26dcb526d",
+    "catalogSha256": "0710006bea8c5bbff6dc35c43c25b2651e9bfeea895b77927f4dcddf773138e5"
+  },
+  "modelId": "qwen-3-8-27b-text-q4k-ef16-af32",
+  "modelIdentity": "sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972",
+  "tokenizerSha256": "ae50d65939a34a089eaf1e541c15c8a7d866079a5fe9a1d35454e0aa88577753",
+  "shardCount": 254,
+  "totalShardBytes": 16994352128,
+  "generation": {
+    "maxTokens": 256,
+    "temperature": 0,
+    "topK": 1,
+    "topP": 1,
+    "repetitionPenalty": 1,
+    "maxSeqLen": 4096,
+    "useChatTemplate": true,
+    "repetitionPenaltyWindow": 1
+  },
+  "splitPlanId": "sha256:99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9",
+  "splitSources": [
+    {
+      "source": "three-qual-20261229",
+      "record": "suby-venus-pluto-private-three-27b.json",
+      "build": "Scratch plan patch and Pluto prefill override over tree 1444bb794a3c6fd05e9670747a7dc1c49cb77060"
+    },
+    {
+      "source": "verify-a4774a772-20261229",
+      "record": "suby-venus-pluto-private-three-27b.json",
+      "commit": "a4774a772d4f289c8439fe28763be58b92eea60f"
+    },
+    {
+      "source": "verify-no-coordinator-a4774a772-20261229",
+      "record": "suby-venus-pluto-introductions-27b.json",
+      "commit": "a4774a772d4f289c8439fe28763be58b92eea60f"
+    }
+  ],
+  "wholeModelLoadMs": 49775,
+  "gpuOutOfMemoryCount": 0,
+  "drmGttUsedBytes": {
+    "beforeLoad": 21798563840,
+    "afterLoad": 39122321408,
+    "beforeClose": 39715946496,
+    "afterClose": 24341360640,
+    "afterTeardown": 21798563840
+  },
+  "comparison": "For each question, the visible answer from whole.generate and a second call through session.generate matched the archived three-stage answer exactly.",
+  "tokenReference": "The direct session supplied the prompt token IDs and emitted output token IDs, including stop ID 248046. Each digest is SHA-256 over the UTF-8 JSON array without whitespace.",
+  "cases": [
+    {
+      "id": "p1",
+      "splitSource": "three-qual-20261229",
+      "question": "Answer in one short sentence: what is 19 times 23?",
+      "answer": "19 times 23 is 437.",
+      "splitElapsedMs": 50244,
+      "wholeElapsedMs": 10994,
+      "promptTokenIds": [248045, 846, 198, 15666, 303, 799, 2716, 11316, 25, 1092, 369, 220, 16, 24, 2942, 220, 17, 18, 30, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271],
+      "promptDigest": "sha256:f430da9dfdabd9840e070465ecd640fe952664dd159105120b32c7b712c61a24",
+      "outputTokenIds": [16, 24, 2942, 220, 17, 18, 369, 220, 19, 18, 22, 13, 248046],
+      "outputTokenDigest": "sha256:5dd572b6a85a961a293bb5f610412570935afbec8a0a2d99484630f5bbae43cf"
+    },
+    {
+      "id": "p2",
+      "splitSource": "three-qual-20261229",
+      "question": "Answer in one short sentence: what is the capital of Japan?",
+      "answer": "The capital of Japan is Tokyo.",
+      "splitElapsedMs": 30000,
+      "wholeElapsedMs": 4110,
+      "promptTokenIds": [248045, 846, 198, 15666, 303, 799, 2716, 11316, 25, 1092, 369, 279, 6511, 314, 6124, 30, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271],
+      "promptDigest": "sha256:82b88c96cd81897f1f4494bca6df52405e54b1a71cf61aefc0cdb27930e62433",
+      "outputTokenIds": [760, 6511, 314, 6124, 369, 25358, 13, 248046],
+      "outputTokenDigest": "sha256:60daff573b808e6fa8b239e1098b1eda435fb4b3f871fb76f1f83d352724340b"
+    },
+    {
+      "id": "p3",
+      "splitSource": "three-qual-20261229",
+      "question": "Answer in one short sentence: what is 12 times 14?",
+      "answer": "12 times 14 is 168.",
+      "splitElapsedMs": 38682,
+      "wholeElapsedMs": 4127,
+      "promptTokenIds": [248045, 846, 198, 15666, 303, 799, 2716, 11316, 25, 1092, 369, 220, 16, 17, 2942, 220, 16, 19, 30, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271],
+      "promptDigest": "sha256:880f8f30fd99c7b9305e1551873cc313706d6d36c1d5da736bd1822aaaa3907f",
+      "outputTokenIds": [16, 17, 2942, 220, 16, 19, 369, 220, 16, 21, 23, 13, 248046],
+      "outputTokenDigest": "sha256:5368fca532898dbad962baebc545b9d6329eb463f70d1f502347bb981c8455ac"
+    },
+    {
+      "id": "p4",
+      "splitSource": "verify-a4774a772-20261229",
+      "question": "Answer in one short sentence without extra explanation: what is 21 times 15, and what is the capital of Italy?",
+      "answer": "21 times 15 is 315, and the capital of Italy is Rome.",
+      "splitElapsedMs": 64512,
+      "wholeElapsedMs": 3863,
+      "promptTokenIds": [248045, 846, 198, 15666, 303, 799, 2716, 11316, 1973, 4799, 15673, 25, 1092, 369, 220, 17, 16, 2942, 220, 16, 20, 11, 321, 1092, 369, 279, 6511, 314, 14898, 30, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271],
+      "promptDigest": "sha256:188ebf98de25b705788f6886ffb54924ffa91cdd96fc2650d359e653277dfd51",
+      "outputTokenIds": [17, 16, 2942, 220, 16, 20, 369, 220, 18, 16, 20, 11, 321, 279, 6511, 314, 14898, 369, 21047, 13, 248046],
+      "outputTokenDigest": "sha256:a8bf2553c64437d04939f75b8feb4967a7f0500b0251329965d6883a935e79a2"
+    },
+    {
+      "id": "p5",
+      "splitSource": "verify-no-coordinator-a4774a772-20261229",
+      "question": "Answer in one short sentence without extra explanation: what is 16 times 17, and what is the capital of Spain?",
+      "answer": "16 times 17 is 272, and the capital of Spain is Madrid.",
+      "splitElapsedMs": 61078,
+      "wholeElapsedMs": 3880,
+      "promptTokenIds": [248045, 846, 198, 15666, 303, 799, 2716, 11316, 1973, 4799, 15673, 25, 1092, 369, 220, 16, 21, 2942, 220, 16, 22, 11, 321, 1092, 369, 279, 6511, 314, 17163, 30, 248046, 198, 248045, 74455, 198, 248068, 271, 248069, 271],
+      "promptDigest": "sha256:696921c8f44df84e02dd23474ecc921da83ddbad91c9869abb105d15f9e519e0",
+      "outputTokenIds": [16, 21, 2942, 220, 16, 22, 369, 220, 17, 22, 17, 11, 321, 279, 6511, 314, 17163, 369, 23327, 13, 248046],
+      "outputTokenDigest": "sha256:e5d75f581a2b485a04296155482b6bc616c61e8da6c4b4124ca2b133ee189261"
+    }
+  ],
+  "limits": [
+    "The split runs captured answer text only. Token IDs are single-host references. The first three split answers came from the scratch build.",
+    "Whole-model timings exclude loading. The first request used cold pipelines. The machines and paths differ, so the timings do not establish a general speed comparison.",
+    "GTT values are device-wide samples. Only the post-teardown sample returned to the initial reading."
+  ]
+}

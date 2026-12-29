@@ -4,6 +4,18 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Whole-model 27B reference on Jupiter, 2026-12-29
+
+Jupiter ran the whole 27B on `a4774a772` with Doppler 0.3.0. All five answers
+matched the archived three-stage text exactly. Three [split answers](../../../reports/fleet-split/20261229/suby-venus-pluto-private-three-27b.json)
+came from the scratch build. The fourth and the [answer with signaling down](../../../reports/fleet-split/20261229/suby-venus-pluto-introductions-27b.json)
+came from `a4774a772`.
+
+For each question, a second call to the same session produced the same text.
+The [reference record](../../../reports/fleet-split/20261229/jupiter-whole-27b-reference.json)
+includes prompt and output token IDs from those direct calls. The split runs
+captured only visible text, so token-by-token agreement remains unverified.
+
 ## Three computers split the 27B, 2026-12-29
 
 Suby (Linux), Venus and Pluto (Windows) ran the [three-stage plan](../../native-participant.md#named-catalog-plans)
