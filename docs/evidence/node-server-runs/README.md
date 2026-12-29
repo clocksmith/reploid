@@ -4,6 +4,136 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## The three-server Qwen 3.6 35B split finished one warm turn in 18.56 s, 2026-12-29
+
+**On the warm prompt, the browser finished 311 ms ahead of the solo CPU
+process.** Pack 18 took 18,561 ms from approval to the final answer.
+Pack 16's `llama-cli` process took 18,872 ms including the cost of
+memory-mapping the model on each invocation. The CPU still decoded 3.02
+times as fast (4.3 versus 1.425 tok/s). The split has yet to
+[beat solo CPU offload](../../../GOALS.md) on sustained decode throughput.
+
+Pack 18 used the same three Node servers, layer ranges and Doppler WS12b
+source as Pack 17 below. Both `model.loadOptions` and `partitionRuntime`
+now selected the same candidate kernel path. All 856 WGSL digest references
+matched the source and entry points. The partition path used
+`matmul_q4_0_tile64x128_bounded.wgsl` with 256 threads per workgroup for
+all 81 prefill entries that differed in Pack 17.
+
+Both 21-token answers matched the Pack 12 reference text verbatim. Delivered
+rates include the wait for the first token. Decode rates cover the next 20.
+
+| Turn | Time to first token | Total time | Delivered tok/s | Decode tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| Cold (p1) | 103.08 s | 125.75 s | 0.167 | 0.882 |
+| Warm (p2) | 4.53 s | 18.56 s | 1.131 | 1.425 |
+
+On p2, Pack 15 took 3.03 times as long to deliver the first token (13.71 s).
+Packs 15 and 17 took 1.94 and 1.15 times as long to finish (35.95 and
+21.27 s). Pack 18 decoded at 1.59 and 1.18 times their respective rates.
+
+**Where the warm turn spent time.** The `reploid.mesh.partition-summary/v2`
+records show 4,088.50 ms across stages for the 74-token prompt. The stage
+means for the 20 decode steps totaled 687.73 ms per token before rounding.
+
+| Stage | Prompt (ms) | Mean decode (ms/token) | Decode range (ms) | Peak GPU buffers / cap |
+| --- | ---: | ---: | ---: | ---: |
+| 0, Linux Intel Vulkan | 1,426 | 100.89 | 93.20-126.44 | 6.68 / 8 GiB |
+| 1, Windows Intel D3D12 | 1,252 | 325.14 | 98.71-758.73 | 6.78 / 8 GiB |
+| 2, Windows AMD D3D12 | 1,411 | 261.69 | 87.39-616.43 | 5.32 / 6 GiB |
+
+Payload uploads averaged 0.44 and 0.56 ms on stages 1 and 2. Stage 2
+averaged 20.58 ms for logits readback and 4.30 ms for sampling. GPU
+allocation counters stayed at 1,181, 1,244 and 4,324 during warm decode.
+Submission waits ranged from 77.1 to 86.3 ms on Linux. On Windows they
+varied by factors of 24 and 26. Possible explanations include synchronization
+or memory residency stalls in the Windows graphics stack (Dawn, D3D12 and
+WDDM). The trace cannot establish the cause or attribute the spikes to
+on-demand expert gathering.
+
+Adding each stage's rounded minimum gives 180.79 ms per token for execution
+alone (5.53 tok/s) and 279.30 ms elapsed (3.58 tok/s). These estimates
+combine independent minima that may have occurred on different tokens.
+
+**Browser and safety checks.** Headless Chrome 146.0.7680.177 ran with
+`--disable-gpu`. A recursive OPFS check found 0 B of weights. Direct LAN
+UDP round trips were 3-6 ms. No stage rejected a GPU allocation. Windows
+recorded no new GPU timeout resets and Linux had at least 7.85 GiB of RAM
+available. Both browser summaries were complete. An optional command-line
+request to the Node server failed because its temporary model directory
+lacked `manifest.json`. Testing two physical phones over cellular networks
+remains open.
+
+**Reproduction pins and private evidence digests (Pack 18)**
+
+- The run used local Reploid snapshot `79330de00b6b0be331d68d672ac1c3f5225b4781`. Only this evidence page differed from the Pack 17 commit. The model manifest, ordered plan and extracted Doppler source digests were unchanged.
+- Synchronized configuration SHA-256 `4ae2ddbbc9924de8c5739cea302dd6016276b5500a0c0a1285e1138649a8a204`, partition summary SHA-256 `5eee37311d561818c798031cc023ed654228c717a4f7e0216e7afd1ec0361906`.
+- Report SHA-256 `26529e74480a8f1e0e31ed1bceea00df5c8091b81fdf7713d0d6e99caddca4a6`, 19-file manifest SHA-256 `c33f494fa5e1d166540d6c5a484e2d6c33a04d5c33b9893f68f3306a72be150a`.
+
+## A three-server Qwen 3.6 35B split finished the warm turn in 21.27 s, 2026-12-29
+
+Pack 17 used Doppler's WS12b source for narrow subgroups. The partition
+servers used the candidate's exact decode kernels and constants. For
+prefill, `partitionRuntime` retained 81 entries for `matmul_q4_0_tile64.wgsl`
+with 128 threads per workgroup. Separately, 227 partition digest strings
+were stale. The original check covered only the kernel path under
+`model.loadOptions`. Pack 18 above checked both paths.
+
+The browser tab received the first token of the warm answer in 4.68 s and
+the last in 21.27 s. Both 21-token answers matched the Pack 12 reference text verbatim.
+Times start at approval. Delivered rates include the wait for the first
+token. Decode rates cover the remaining 20 tokens.
+
+| Turn | Time to first token | Total time | Delivered tok/s | Decode tok/s |
+| --- | ---: | ---: | ---: | ---: |
+| Cold (p1) | 108.74 s | 135.27 s | 0.155 | 0.754 |
+| Warm (p2) | 4.68 s | 21.27 s | 0.987 | 1.206 |
+
+On p2, Pack 15 took 2.93 times as long to deliver the first token (13.71 s)
+and 1.69 times as long to finish (35.95 s). Those waits fell by 65.8% and
+40.8% respectively. Delivered throughput rose 69.0% from 0.584 tok/s and
+decode throughput rose 34.1% from 0.899 tok/s.
+
+**The split still missed the [solo CPU offload goal](../../../GOALS.md).**
+Pack 16's single CPU memory-mapped a local 20.84 GB GGUF on the 31.01 GiB
+Linux computer. Its process finished p2 in 18.87 s and decoded at 4.3 tok/s,
+3.57 times the split's rate. The browser's approval-to-completion time fell
+from 1.90 to 1.13 times the CPU process time, leaving a 2.40 s gap.
+
+**Browser and lifecycle.** Headless Chrome 146.0.7680.177 ran with
+`--disable-gpu` and no WebSocket shim. WebRTC carried data directly over
+LAN UDP to all three Node servers. Round trips were 2-6 ms on those direct
+paths and 2-17 ms across all seven successful ICE pairs. A recursive OPFS check
+found 0 B of weights and only a two-byte empty checkpoint index. The tab
+recorded zero cache entries, weight requests or page errors.
+
+The opaque approval dialog named all three recipients before sending the
+prompt. Its measured background was `rgb(247, 249, 253)`. After **Stop**
+during streaming, all stages settled in 1.68 s. The same processes then
+answered `42` with the first token at 3.96 s and completion at 5.63 s.
+
+| Stage | Device and API | Subgroup size | Layers inclusive | Peak GPU buffers | Cap |
+| --- | --- | --- | --- | ---: | ---: |
+| 0 | Linux Intel Gen12LP Vulkan | 8-32 | 0-13 | 6.68 GiB | 8.00 GiB |
+| 1 | Windows Intel Xe2-LPG D3D12 | 16-32 | 14-28 | 6.78 GiB | 8.00 GiB |
+| 2 | Windows AMD RDNA 3 D3D12 | 32-64 | 29-39 | 5.32 GiB | 6.00 GiB |
+
+Stage 2 used `--prefill-token-chunk-size 4`. No stage rejected a GPU
+allocation. Windows recorded no new GPU timeout resets (TDRs). Available
+RAM on Linux reached a low of 7.81 GiB, above the 3.00 GiB watchdog floor.
+A test with two physical phones over cellular networks remains open.
+
+**Reproduction pins and private evidence digests (Pack 17)**
+
+The summary's static `modelConfigSha256` field carried over Pack 15's value.
+Staging verified the Pack 17 configuration below on each server. All
+three live servers reported the same extracted Doppler source digest.
+
+- Reploid `7c13a0117e37ec7c29d89d9f142b80e15e5e6a29` included the opaque approval dialog build `21fbf44ab8f4ea25a4e8ce73d47502701b0db4c5`.
+- Doppler `08644cbebef4656ff17fc36610e132f5d10966c0`, runtime source SHA-256 `d60a31c58d85df4453870ff4efd856368087b22e239b048b40a53ff885ac8a41`, Pack 17 `config/model.json` SHA-256 `b222befb229a3dd3de33e19115cab2e0d93ee4ff76522dc3c1f93bd067e5b849`.
+- Model manifest SHA-256 `ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2`, ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`.
+- Report SHA-256 `d8fe944d15ddde40f668255930f215cdb05a070d67dcb41087a19f735ac63246`, 20-file manifest SHA-256 `2fef69cc345fa23108fd8cb560cfa0c8317acf84fa9d17822c1395ad6b3fe778`.
+
 ## One CPU ran Qwen 3.6 35B faster than the three-server split, 2026-12-29
 
 The split missed the [goal of beating the best single-host CPU offload
