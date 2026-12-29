@@ -1412,8 +1412,9 @@
     {
       "path": "pool/complete-forecast.js",
       "owner": "pool",
-      "sha256": "sha256:a6fc16a576ed096a07bb01863ba65769e72a68128c7f188d867e1f34d5e801b7",
+      "sha256": "sha256:de7e08d336ea7f68eee18c5d80ca16885ba72ebbd3b7d112f51c3d2e93acc545",
       "imports": [
+        "../config/doppler-execution-contracts.js",
         "./artifact-router.js",
         "./executable-pack.js",
         "./forecast-workload.js",

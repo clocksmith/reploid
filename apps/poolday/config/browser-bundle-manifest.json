@@ -1495,8 +1495,8 @@
     },
     {
       "path": "config/module-inventory.json",
-      "byteLength": 661181,
-      "sha256": "sha256:df29d269cef4a383dd46f9c1e711b34907604d7d01ee57a04897cded8d87c80b"
+      "byteLength": 661233,
+      "sha256": "sha256:945c0b293bc8359c576b736344e3d27c94997be5116dcef2618ce019864505ce"
     },
     {
       "path": "config/module-registry.json",
@@ -2975,8 +2975,8 @@
     },
     {
       "path": "pool/complete-forecast.js",
-      "byteLength": 23832,
-      "sha256": "sha256:a6fc16a576ed096a07bb01863ba65769e72a68128c7f188d867e1f34d5e801b7"
+      "byteLength": 25243,
+      "sha256": "sha256:de7e08d336ea7f68eee18c5d80ca16885ba72ebbd3b7d112f51c3d2e93acc545"
     },
     {
       "path": "pool/config-contract.js",
@@ -13734,5 +13734,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:91ca45db08abb0aaa277dbacf4af8e6e52a877cdea33f8ea4e3cfdd93b985adc"
+  "bundleHash": "sha256:d7a0a2b04e898871285dd5bb15e43ae7a97097c71dc08e05b109409b2687e469"
 }
