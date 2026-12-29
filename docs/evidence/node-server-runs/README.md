@@ -4,6 +4,26 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three computers split the 27B, 2026-12-29
+
+Suby (Linux), Venus and Pluto (Windows) ran the [three-stage plan](../../native-participant.md#named-catalog-plans)
+with Doppler 0.3.0 in a private room with signaling. On `a4774a772` the three
+computers used the same catalog. Pluto set a four-token prefill cap and lowered
+its GPU buffer budget from 7 to 6 GiB. The answer gave both 315 and Rome in
+64.512 s. All three stages released their reservations and stayed within budget.
+
+The [run record](../../../reports/fleet-split/20261229/suby-venus-pluto-private-three-27b.json)
+also covers an earlier scratch build. After cancellation all three stages
+released their reservations within 1.631 s and served another answer without
+restarting. When Pluto was killed mid-answer, the requester reported that
+remote cleanup was unconfirmed. Only Pluto restarted. A fresh request succeeded
+with one aborted identity check for Venus (stage 1, `c8ae4a12`).
+
+On that scratch build, three answers matched the text from the best working
+llama.cpp offload tested on Suby. Median times were 38.682 s split and 189.591 s
+solo. Suby was a shared host with four standing services, 18,158 MiB (17.73 GiB)
+available and full swap. The runtimes, quantizations and prompt templates differed.
+
 ## Doppler packed-experts retest, 2026-12-28
 
 **The Windows failure at MXFP8 output 128 did not recur.** Reploid

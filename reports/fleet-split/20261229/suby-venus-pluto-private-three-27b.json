@@ -1,0 +1,320 @@
+{
+  "schema": "reploid.split-qualification/v1",
+  "checkedAt": "2026-12-29T03:23:51.329Z",
+  "room": "private",
+  "modelId": "qwen-3-8-27b-text-q4k-ef16-af32",
+  "modelIdentity": "sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972",
+  "partition": {
+    "plan": "three",
+    "planId": "sha256:99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9",
+    "stages": [
+      {
+        "index": 0,
+        "host": "suby",
+        "layers": [
+          0,
+          13
+        ]
+      },
+      {
+        "index": 1,
+        "host": "venus",
+        "layers": [
+          14,
+          44
+        ]
+      },
+      {
+        "index": 2,
+        "host": "pluto",
+        "layers": [
+          45,
+          63
+        ]
+      }
+    ]
+  },
+  "build": {
+    "reploid": "0.2.18",
+    "dopplerx": "0.3.0"
+  },
+  "runs": [
+    {
+      "source": "three-qual-20261229",
+      "manifestSha256": "a8f7b8a69aaab0090baa4295e2e7c703f1227545b3ed6821c3980e31e65a0160",
+      "checkedAt": "2026-12-29T01:36:46.568Z",
+      "build": {
+        "base": "571921553d2736034ffcc59d40c93a952669dacf",
+        "patchedTree": "1444bb794a3c6fd05e9670747a7dc1c49cb77060",
+        "additionalPlanPatchSha256": "b46cf4e6f76679d0dfcc520cbca97526446711ef91cbded05a2200b4196457c0",
+        "plutoOnlyCatalogPrefillTokenChunkSize": 4
+      },
+      "gpuBuffers": [
+        {
+          "index": 0,
+          "maxBytes": 8589934592,
+          "peakBytes": 5664669640,
+          "rejected": 0
+        },
+        {
+          "index": 1,
+          "maxBytes": 8589934592,
+          "peakBytes": 6824730440,
+          "rejected": 0
+        },
+        {
+          "index": 2,
+          "maxBytes": 7516192768,
+          "peakBytes": 4878679888,
+          "rejected": 0
+        }
+      ],
+      "cases": [
+        {
+          "kind": "answer",
+          "question": "Answer in one short sentence: what is 19 times 23?",
+          "answer": "19 times 23 is 437.",
+          "seconds": 50.244,
+          "stagesAfter": [
+            {
+              "index": 0,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 5656566152
+            },
+            {
+              "index": 1,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 6810769736
+            },
+            {
+              "index": 2,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 4858866360
+            }
+          ],
+          "soloSeconds": 155.147
+        },
+        {
+          "kind": "stop",
+          "signal": "SIGINT",
+          "question": "Count from 1 to 25, separated by commas, with no other words.",
+          "textAtStop": "1, 2, 3",
+          "attempt": "cancelled",
+          "stagesAfter": [
+            {
+              "index": 0,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 5661154280,
+              "releaseMs": 1170
+            },
+            {
+              "index": 1,
+              "phase": "failed",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 6815357832,
+              "releaseMs": 1631
+            },
+            {
+              "index": 2,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 4858892328,
+              "releaseMs": 1190
+            }
+          ],
+          "observation": "Stage 1 recorded a failed reservation on cancellation. All three original processes served the next answer. Process snapshots exclude the PID probe self-match."
+        },
+        {
+          "kind": "answer",
+          "question": "Answer in one short sentence: what is the capital of Japan?",
+          "answer": "The capital of Japan is Tokyo.",
+          "seconds": 30,
+          "stagesAfter": [
+            {
+              "index": 0,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 5650800584
+            },
+            {
+              "index": 1,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 6805004104
+            },
+            {
+              "index": 2,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 4858867256
+            }
+          ],
+          "soloSeconds": 189.591
+        },
+        {
+          "kind": "drop",
+          "stage": 2,
+          "question": "Count from 1 to 25, separated by commas, with no other words.",
+          "textAtDrop": "1, 2,",
+          "requesterExit": 1,
+          "secondsToFailure": 18.566,
+          "attempt": "cleanup-failed",
+          "remoteCleanupConfirmed": false,
+          "stagesAfter": [
+            {
+              "index": 0,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 5661155272,
+              "releaseMs": 18337
+            },
+            {
+              "index": 1,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 6815358792,
+              "releaseMs": 18275
+            }
+          ],
+          "observation": "Only Pluto restarted. The next request began a new attempt."
+        },
+        {
+          "kind": "answer",
+          "question": "Answer in one short sentence: what is 12 times 14?",
+          "answer": "12 times 14 is 168.",
+          "seconds": 38.682,
+          "stagesAfter": [
+            {
+              "index": 0,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 5656567752
+            },
+            {
+              "index": 1,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 6810771272
+            },
+            {
+              "index": 2,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 4858866360
+            }
+          ],
+          "soloSeconds": 232.361,
+          "warning": "One identity verification aborted for Venus (stage 1, peer prefix c8ae4a12). Venus served and settled the request. The cause remains unknown."
+        }
+      ],
+      "soloControl": {
+        "host": "suby",
+        "runtime": "llama.cpp b13358",
+        "model": "Qwen3.8-27B-UD-Q4_K_M.gguf",
+        "options": "-t 4 -c 2048 --parallel 1 --reasoning-budget 0 -ngl 32 --no-kv-offload --cache-ram 0",
+        "memAvailableMiB": 18158,
+        "swapUsedMiB": 2047,
+        "swapTotalMiB": 2047,
+        "standingServices": 4,
+        "splitMedianSeconds": 38.682,
+        "soloMedianSeconds": 189.591,
+        "medianRatio": 4.9,
+        "scope": "Three matching answer texts after warmup. Strongest working offload tested on a live shared host. The runtime, quantization and prompt template differed. This comparison does not establish an idle-host bound or a general speedup."
+      }
+    },
+    {
+      "source": "verify-a4774a772-20261229",
+      "manifestSha256": "903639d83d71488f2bfae40c2eb086a4ae0fa84871a2969e21a1e9d188dd1daf",
+      "checkedAt": "2026-12-29T03:23:51.329Z",
+      "build": {
+        "commit": "a4774a772d4f289c8439fe28763be58b92eea60f",
+        "tree": "8a71ff9790d6651688189fdf35aa34e3926c085a",
+        "catalogSha256": "0710006bea8c5bbff6dc35c43c25b2651e9bfeea895b77927f4dcddf773138e5"
+      },
+      "plutoCliFlags": {
+        "prefillTokenChunkSize": 4,
+        "maxGpuBufferBytes": 6442450944
+      },
+      "gpuBuffers": [
+        {
+          "index": 0,
+          "maxBytes": 8589934592,
+          "peakBytes": 5682933128,
+          "rejected": 0
+        },
+        {
+          "index": 1,
+          "maxBytes": 8589934592,
+          "peakBytes": 6843768136,
+          "rejected": 0
+        },
+        {
+          "index": 2,
+          "maxBytes": 6442450944,
+          "peakBytes": 4878679888,
+          "rejected": 0
+        }
+      ],
+      "rejectedWithExit1": [
+        "stage 3",
+        "prefill chunk 0",
+        "fractional GPU byte limit",
+        "Windows room token file"
+      ],
+      "cases": [
+        {
+          "kind": "answer",
+          "question": "Answer in one short sentence without extra explanation: what is 21 times 15, and what is the capital of Italy?",
+          "answer": "21 times 15 is 315, and the capital of Italy is Rome.",
+          "seconds": 64.512,
+          "stagesAfter": [
+            {
+              "index": 0,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 5679308168
+            },
+            {
+              "index": 1,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 6834101576
+            },
+            {
+              "index": 2,
+              "phase": "settled",
+              "active": 0,
+              "unsettledOwners": 0,
+              "liveBytes": 4859130152
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "Both runs used signaling in a private room. Participants could read the data. These runs establish neither confidentiality nor operation without a coordinator.",
+    "Release intervals use recorded reservation timestamps relative to the harness trigger. They do not measure GPU termination. Pluto had 11 kernel dumps before and after each run.",
+    "Only the second run used the unmodified commit. The local prefill setting is a configured cap. Neither run compared generated token IDs to a single-host reference."
+  ]
+}
