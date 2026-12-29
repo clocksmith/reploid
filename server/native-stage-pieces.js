@@ -1,36 +1,102 @@
-/** Which verified pieces each stage of an ordered plan needs, from the model's own manifest and piece index.
- * Supports the standard layout only: untied output head, one owner per tensor, tensors grouped as `embed`, `head` or
- * `layer.<n>`. Anything else is refused by code, never guessed, so a caller can fall back to reading pieces on demand. */
+/** Which verified pieces each stage of an ordered plan needs, from the model's own manifest and piece index. */
 const unsupported = message => Object.assign(new Error(message), { code: 'STAGE_ASSIGNMENT_UNSUPPORTED' });
 const invalid = message => Object.assign(new Error(message), { code: 'STAGE_ASSIGNMENT_INVALID' });
 
-/** One row per stage of `plan`: `{ stage, tensorBytes, ranges }`, ranges in shard order as
- * `{ shardIndex, path, offset, size, identity }`. */
-export function assignStagePieces({ manifest, index, plan }) {
-  if (manifest.inference?.output?.tieWordEmbeddings !== false) throw unsupported('Tied heads need an explicit shared embedding dependency');
+/** The standard untied layout supported without a Doppler ownership resolver. */
+function standardOwner(partitions, name, group) {
+  const layer = /^layer\.(\d+)$/.exec(group);
+  const owners = [];
+  partitions.forEach((stage, index) => {
+    const owns = layer ? stage.layerRange[0] <= Number(layer[1]) && Number(layer[1]) <= stage.layerRange[1]
+      : (group === 'embed' && stage.hasEmbedding) || (group === 'head' && stage.hasLmHead);
+    if (owns) owners.push(index);
+  });
+  if (owners.length !== 1) throw unsupported('Unexpected ownership for tensor ' + name);
+  return { owners, residency: 'gpu' };
+}
+
+const record = value => value && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
+
+function checkStageRequirements(stages, partitions, inference) {
+  for (const [index, stage] of partitions.entries()) {
+    const row = stages[index];
+    if (!record(row) || Object.keys(row).length !== 2 || row.stageIndex !== index
+      || row.requiresTokenIds !== Boolean(stage.hasEmbedding || inference?.hyperConnections)) {
+      throw invalid('Invalid token requirement for stage ' + index);
+    }
+  }
+}
+
+function checkTensorOwner(row, partitions, name) {
+  const { owners, residency } = row;
+  if (Object.keys(row).length !== 2 || !Array.isArray(owners) || !owners.length || new Set(owners).size !== owners.length
+    || !['gpu', 'host-range'].includes(residency)) throw invalid('Invalid ownership for tensor ' + name);
+  for (const index of owners) {
+    if (!Number.isSafeInteger(index) || index < 0 || index >= partitions.length || !partitions[index]) {
+      throw invalid('Invalid stage owner for tensor ' + name);
+    }
+  }
+}
+
+function checkTensorTable(tensors, manifest, partitions) {
+  const names = Object.keys(manifest.tensors);
+  if (Object.keys(tensors).length !== names.length) throw invalid('Tensor ownership does not cover the manifest');
+  for (const name of names) {
+    const row = tensors[name];
+    if (!Object.hasOwn(tensors, name) || !record(row)) throw invalid('Missing ownership for tensor ' + name);
+    checkTensorOwner(row, partitions, name);
+    if (manifest.inference?.output?.tieWordEmbeddings && manifest.tensors[name].group === 'embed'
+      && partitions.some((stage, index) => (stage.hasEmbedding || stage.hasLmHead) && !row.owners.includes(index))) {
+      throw invalid('Missing tied embedding owner for tensor ' + name);
+    }
+  }
+}
+
+/** Only the trusted Doppler resolver can supply ownership. A field on the manifest or plan has no authority.
+ * Require the complete reply before assigning any pieces. Stage token needs are metadata, never a grant. */
+function resolveOwners(manifest, plan, resolvePartitionTensorOwnership) {
+  if (resolvePartitionTensorOwnership === undefined) {
+    if (manifest.inference?.output?.tieWordEmbeddings !== false) throw unsupported('Tied heads need an explicit shared embedding dependency');
+    return null;
+  }
+  if (typeof resolvePartitionTensorOwnership !== 'function') throw invalid('Expected a Doppler ownership resolver');
+  const reply = resolvePartitionTensorOwnership(manifest, plan);
+  if (!record(reply) || !record(reply.tensors) || Object.keys(reply).length !== 2
+    || !Array.isArray(reply.stages) || reply.stages.length !== plan.partitions.length) {
+    throw invalid('Expected complete Doppler tensor and stage ownership');
+  }
+  checkStageRequirements(reply.stages, plan.partitions, manifest.inference);
+  checkTensorTable(reply.tensors, manifest, plan.partitions);
+  return reply;
+}
+
+/** One row per stage. tensorBytes counts all assigned spans, gpuTensorBytes only GPU-resident spans.
+ * Disk ranges cover both kinds, one copy of each verified piece per stage in shard order. */
+export function assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership }) {
+  const ownership = resolveOwners(manifest, plan, resolvePartitionTensorOwnership);
   const files = new Map(index.files.map(file => [file.path, file]));
-  const stages = plan.partitions.map(stage => ({ stage, pieces: new Set(), tensorBytes: 0 }));
+  const stages = plan.partitions.map(stage => ({ stage, pieces: new Set(), tensorBytes: 0, gpuTensorBytes: 0 }));
   for (const [name, tensor] of Object.entries(manifest.tensors)) {
-    const layer = /^layer\.(\d+)$/.exec(tensor.group);
-    const owners = stages.filter(({ stage }) => {
-      if (layer) return stage.layerRange[0] <= Number(layer[1]) && Number(layer[1]) <= stage.layerRange[1];
-      return tensor.group === 'embed' ? stage.hasEmbedding : tensor.group === 'head' && stage.hasLmHead;
-    });
-    if (owners.length !== 1) throw unsupported('Unexpected ownership for tensor ' + name);
+    const { owners, residency } = ownership ? ownership.tensors[name] : standardOwner(plan.partitions, name, tensor.group);
     for (const span of tensor.spans ?? [tensor]) {
       const shard = manifest.shards[span.shardIndex ?? span.shard], file = shard && files.get(shard.filename);
       if (!file || file.size !== shard.size) throw invalid('Piece index does not match the shard of tensor ' + name);
-      owners[0].tensorBytes += span.size;
+      for (const owner of owners) {
+        stages[owner].tensorBytes += span.size;
+        if (residency === 'gpu') stages[owner].gpuTensorBytes += span.size;
+      }
       let covered = 0;
       for (const piece of file.pieces) {
         const overlap = Math.min(span.offset + span.size, piece.offset + piece.size) - Math.max(span.offset, piece.offset);
         if (overlap <= 0) continue;
-        owners[0].pieces.add(piece); covered += overlap;
+        for (const owner of owners) stages[owner].pieces.add(piece);
+        covered += overlap;
       }
       if (covered !== span.size) throw invalid('Piece index does not cover a tensor span of ' + name);
     }
   }
-  return stages.map(({ stage, pieces, tensorBytes }) => ({ stage, tensorBytes,
+  return stages.map(({ stage, pieces, tensorBytes, gpuTensorBytes }, i) => ({ stage, tensorBytes, gpuTensorBytes,
+    ...(ownership ? { requiresTokenIds: ownership.stages[i].requiresTokenIds } : {}),
     ranges: manifest.shards.flatMap((shard, position) => (files.get(shard.filename)?.pieces ?? []).filter(piece => pieces.has(piece))
       .map(piece => ({ shardIndex: shard.index ?? position, path: shard.filename, offset: piece.offset, size: piece.size, identity: piece.identity }))) }));
 }
