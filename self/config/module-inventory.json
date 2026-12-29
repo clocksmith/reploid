@@ -3128,7 +3128,7 @@
     {
       "path": "self/host/chat-execution.js",
       "owner": "self",
-      "sha256": "sha256:0c3095f3c0c70e289d4bdb466ee8f42da6792adf42ad8379cfa62338c90db31b",
+      "sha256": "sha256:8b4391841dd9419d7fb94a9b76b57aba0a8c8e2890d2e1e27fad8f8a599cfd4d",
       "imports": [
         "../config/chat-execution-policy.json",
         "../config/doppler-local-models.js",
@@ -3165,7 +3165,7 @@
     {
       "path": "self/host/chat-session.js",
       "owner": "self",
-      "sha256": "sha256:89ce5237dfd233ffc4be175054b51eedfb19ddd1e003231d8d6becb4ac364835",
+      "sha256": "sha256:e035041ceb7247d1269014c69a93e813c65e275021ee377ea39f3b944624c67f",
       "imports": [
         "../config/doppler-local-models.js",
         "../config/requester-weights.json",
@@ -3587,7 +3587,7 @@
     {
       "path": "self/host/decisions/privacy-dialog.js",
       "owner": "self",
-      "sha256": "sha256:44bd203cb805281d0432d8541524a2e22463104bdb650a65cdfdd21814a53663",
+      "sha256": "sha256:69252864dc3c0b845263f9ad2a4632f4cc7b720ab75ad31d15d26b366c041a45",
       "imports": [
         "../../ui/pool-home/choice-availability.js",
         "../../ui/pool-home/privacy-controls.js",
@@ -3984,7 +3984,7 @@
     {
       "path": "self/host/partition-release.js",
       "owner": "self",
-      "sha256": "sha256:5a3e3d34b1a62130dc35cbdc848e4d347bf6432c3bf620126c50834d39e34620",
+      "sha256": "sha256:b2d9f7b026bba406173ec046716d3b2f59d53a3a45331dc83d2d7f4ee08251fb",
       "imports": [
         "../config/partition-releases.json",
         "../vendor/reploid/execution/index.js",
@@ -4223,7 +4223,7 @@
     {
       "path": "self/host/tab-inference.js",
       "owner": "self",
-      "sha256": "sha256:a0fcc13ca25ae76d0c082235c33c648de72dda182bed23e67373671198a941e9",
+      "sha256": "sha256:1f0b639712f489c134b89498f9b341473c60b24c648e8727a6c401275a50cce6",
       "imports": [
         "../config/work-profile.json",
         "../vendor/reploid/inference/index.js",
@@ -5557,7 +5557,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:fd78485c384985b03913103de818e9ab97d79e04e1b0f954ce32f5ebd4690b8c",
+      "sha256": "sha256:c9c890ecb3b8f0bc3f5c3da35d4e79f513852da0daaba7b8db59dbd2aba8193c",
       "imports": []
     },
     {
