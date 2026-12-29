@@ -605,6 +605,17 @@ npx reploid split 27b --stage 1 --plan pooled   # second computer: layers 32-63 
 npx reploid ask 27b --plan pooled "Your question"
 ```
 
+With an empty model directory, a numbered stage downloads only its own part of the model: for `pooled`, 9.4 GB for
+stage 0 and 7.6 GB for stage 1, instead of 17 GB each. Pieces come from permitted computers in the room first, then from
+the model's pinned public source, and each is checked before it is written. Stop and start again to resume.
+
+- The directory then belongs to that stage. `stage-directory.json` says so (`stage-directory.partial.json` until the
+  download finishes), and its shard files show their full size although the other stage's bytes are missing. Serving the
+  whole model, or another stage or plan, from it is refused: use another directory (`--weights`).
+- A directory that already holds a model is read as before and is never changed. So is one used with `--stage auto`,
+  because such a computer may move to another stage.
+- `--share-files` offers the pieces of a finished stage and nothing of an unfinished one.
+
 ### Model and split JSON
 
 `--model-config /absolute/model.json` adds an operator-local model or replaces a

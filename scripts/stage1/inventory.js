@@ -2,16 +2,12 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { rangesDigest } from '../../server/native-stage-directory.js';
+
+export { rangesDigest };
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const rangeKey = range => `${range.path}\0${range.offset}\0${range.size}\0${range.identity}`;
-const byPosition = (a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : a.offset - b.offset);
-
-/** Independent of listing order: the same set of ranges always has the same digest. */
-export function rangesDigest(ranges) {
-  const rows = [...ranges].sort(byPosition).map(range => [range.path, range.offset, range.size, range.identity]);
-  return 'sha256:' + sha256(JSON.stringify(rows));
-}
 
 export function summarizeRanges(ranges) {
   return { rangeCount: ranges.length, bytes: ranges.reduce((sum, range) => sum + range.size, 0), rangesDigest: rangesDigest(ranges) };

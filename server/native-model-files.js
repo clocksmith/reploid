@@ -18,6 +18,8 @@ import { hashDopplerEvidence, validateExecutablePack, executablePacksMatch } fro
 import policy from '../shared/config/chat-files.json' with { type: 'json' };
 import { resolveServedFile } from './browser-roots.js';
 import { fillWholeModelDirectory, wholeModelDirectoryComplete } from './native-whole-model-fill.js';
+import { fillStageModelDirectory } from './native-stage-model-fill.js';
+import { admitStageRanges, heldStageRanges, isUnusedDirectory, readFinishedStage, readStageDirectory } from './native-stage-directory.js';
 import { createNativeSourceFileReader } from './native-source-files.js';
 import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js';
 import { engine } from './engine/index.js';
@@ -132,7 +134,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
   const custodyCertificate = async () => certifyCustodyKey
     ? certifyCustodyKey({ custodyPeerId: custodyKey.peerId, custodyPublicKey: custodyKey.publicKey }) : null;
   const receipts = [], retained = new Map(), operations = new Set(), offeredFiles = new Map(), localPieces = new Map();
-  let closed = false, shareController = null, closing = null, suppliedModel = null;
+  let closed = false, shareController = null, closing = null, suppliedModel = null, awaitingStage = null, sharing = null;
   const own = operation => { operations.add(operation); operation.finally(() => operations.delete(operation)).catch(() => {}); return operation; };
   const readLocal = async (name, { offset, size, signal, file } = {}) => {
     signal?.throwIfAborted(); assert(/^[\w.-]+$/.test(name), 'Plain model filename required');
@@ -199,7 +201,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
     }
     return bytes;
   };
-  const readMetadata = async (file, signal, onSupplier = null, modelId = null) => {
+  const readMetadata = async (file, signal, onSupplier = null, modelId = null, retainIndex = true) => {
     let bytes = await readAvailableMetadata(file, signal);
     if (!bytes) {
       const external = modelId && isExternalPieceIndex(modelId, file);
@@ -214,18 +216,18 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         assert(external, 'No authorized peer offers required model metadata');
         bytes = await fetchPieceIndex(modelId, file, signal, originFetch);
       }
-      if (external) {
+      if (external && retainIndex) {
         await verify(file, bytes);
         await retainPieceIndex(root, bytes, signal);
       }
     }
     await verify(file, bytes); signal.throwIfAborted(); await cache.put(file, bytes, { signal }); retained.set(key(file), file); return bytes;
   };
-  const metadata = async (model, signal) => {
+  const metadata = async (model, signal, { retainIndex = true } = {}) => {
     const manifestFile = model.source.files.find(file => file.path === 'manifest.json');
     const indexFile = model.source.files.find(file => file.role === 'model-piece-index');
     assert(manifestFile && 'sha256:' + manifestFile.hash === model.identity && indexFile, 'Pinned manifest and piece index required');
-    const manifestBytes = await readMetadata(manifestFile, signal), indexBytes = await readMetadata(indexFile, signal, null, model.id);
+    const manifestBytes = await readMetadata(manifestFile, signal), indexBytes = await readMetadata(indexFile, signal, null, model.id, retainIndex);
     const runtime = suppliedRuntime ?? await engine.load('pieces', ['createVerifiedPieceStorage']);
     // Doppler validates the index closure before any piece is offered or read.
     const checked = await runtime.createVerifiedPieceStorage({ manifestBytes, indexBytes, indexIdentity: 'sha256:' + indexFile.hash,
@@ -234,10 +236,163 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
     return { runtime, manifestBytes, indexBytes, indexIdentity: 'sha256:' + indexFile.hash, manifest: checked.manifest,
       index: JSON.parse(new TextDecoder().decode(indexBytes)) };
   };
+  /** Where a fill's bytes come from: verified cache, authorized custody peers, then the pinned origin if the model has
+   * one. `exactRange` refuses an origin that answers a range request with more than the range. */
+  const openFillSources = (model, data, { onProgress, exactRange = false }) => {
+    const origin = resolvePinnedOrigin(model, modelOrigins, originFetch), graceUntil = Date.now() + peerGraceMs;
+    // One active transfer per supplier is enforced by exchange.js; fillConcurrency allows
+    // overlapping transfers across different suppliers while capping total requester payload slots.
+    const fillConcurrency = Math.min(2, policy.maxTransfers, policy.channel.maxPendingRequests);
+    const peerGrants = createNativeCustodySlots(fillConcurrency);
+    // A pinned origin serves many ranges at once; one at a time, a first download waits mostly on round trips.
+    const originConcurrency = 8, originRanges = createNativeCustodySlots(originConcurrency);
+    let supplied = false, waiting = false, originAnnounced = false;
+    const peerOffers = (file, whole) => exchange.has(file) || Boolean(whole && exchange.has(whole));
+    // Peers are preferred. Without a pinned origin the fill waits for a first supplier and then
+    // allows one channel timeout per piece; with one, it waits only a short grace for peers to announce.
+    const awaitPeers = async (file, whole, current) => {
+      let deadline = origin ? (supplied ? 0 : graceUntil) : Infinity;
+      while (!peerOffers(file, whole)) {
+        current.throwIfAborted();
+        if (!origin && supplied && !Number.isFinite(deadline)) {
+          const timeout = owner ? owner.pieceTimeoutMs(policy.channel.timeoutMs, policy.maxArtifactBytes) : policy.channel.timeoutMs;
+          deadline = Date.now() + timeout;
+        }
+        if (Date.now() >= deadline) {
+          assert(origin, `No authorized peer offers piece ${file.hash} of ${whole?.path ?? file.path}`);
+          return false;
+        }
+        if (!waiting) { waiting = true; onProgress({ phase: 'waiting-for-supplier' }); }
+        exchange.announce(); await delay(1000, undefined, { signal: current });
+      }
+      waiting = false; return true;
+    };
+    const fromOrigin = async (name, range, reason, current) => {
+      if (!originAnnounced) { originAnnounced = true; onProgress({ phase: 'source', source: origin.id, origin: origin.label, reason }); }
+      const bytes = await originRanges.run(current, () => readPinnedOrigin(origin, name, { ...range, exactRange, signal: current }));
+      return { bytes, source: origin.id, supplier: origin.supplier };
+    };
+    const acquire = async (piece, controls) => {
+      const file = pieceFile(piece), cached = await cache.get(file);
+      if (cached) return { bytes: cached, source: 'verified-cache' };
+      const shard = data.manifest.shards.find(row => row.filename === piece.path);
+      const whole = shard ? { path: shard.filename, role: 'model-weights', sizeBytes: shard.size, hash: shard.hash, hashAlgorithm: data.manifest.hashAlgorithm } : null;
+      let reason = 'no authorized peer offers the piece';
+      if (await awaitPeers(file, whole, controls.signal)) {
+        let overlapped = false;
+        const request = () => peerGrants.run(controls.signal, async () => {
+          overlapped ||= peerGrants.active > 1;
+          let supplier = null; const onSupplier = id => { supplier = id; };
+          const bytes = exchange.has(file) ? await exchange.acquire(file, { ...controls, onSupplier })
+            : await exchange.acquire(whole, { ...controls, onSupplier, range: { offset: piece.offset, size: piece.size, identity: piece.identity } });
+          supplied = true; return { bytes, source: 'authorized-custody-peers', supplier };
+        });
+        try {
+          try { return await request(); }
+          catch (error) {
+            const errors = error instanceof AggregateError ? error.errors : [error];
+            // Older or rate-limited suppliers can admit just one grant. Finish the
+            // other one and retry in order before considering the pinned origin.
+            if ((!overlapped && !peerGrants.active) || !errors.every(row => row.message === 'File contribution unavailable')) throw error;
+            peerGrants.serialize();
+          }
+          return await request();
+        } catch (error) {
+          controls.signal.throwIfAborted();
+          if (!origin) throw error;
+          reason = 'authorized peers failed: ' + error.message;
+          onProgress({ phase: 'source-failed', source: 'authorized-custody-peers', piece: piece.identity, error: error.message });
+        }
+      }
+      return fromOrigin(piece.path, { offset: piece.offset, size: piece.size }, reason, controls.signal);
+    };
+    const readPinned = async (file, current) => {
+      try {
+        let supplier = null;
+        const bytes = await readMetadata(file, current, id => { supplier = id; });
+        return supplier ? { bytes, source: 'authorized-custody-peers', supplier } : bytes;
+      }
+      catch (error) {
+        // The manifest is always the bundled pinned copy, never an origin's.
+        if (!origin || file.path === 'manifest.json' || current.aborted) throw error;
+        const read = await fromOrigin(file.path, { size: file.sizeBytes, whole: true }, error.message, current);
+        await verify(file, read.bytes); return read;
+      }
+    };
+    return { acquire, readPinned, scratchBytes: fillConcurrency * data.index.maxPieceBytes,
+      // Overlap grants and durable writes under one host-wide signed chunk limit.
+      concurrency: origin ? originConcurrency : fillConcurrency };
+  };
+  const freeBytes = async directory => { const stat = await fs.statfs(directory); return stat.bavail * stat.bsize; };
   const getState = ({ includeReceipts = true } = {}) => ({ ...exchange.getState(), cache: cache.getState(), payloadSlots: payloadSlots.getStats(),
     supplyBudgetError: budgetError && { code: budgetError.code || 'CUSTODY_BUDGET_STORAGE', message: budgetError.message },
     retainedFiles: retained.size, offeredFileCount: offeredFiles.size, receiptCount: receipts.length,
     ...(includeReceipts ? { receipts: structuredClone(receipts) } : {}) });
+  const shareModel = async (model, approved = true) => {
+    assert(approved === true && !closed, 'Approve file contribution separately from compute');
+    assert(supplyEnabled, 'Native file supply is disabled');
+    if (budgetError) throw budgetError;
+    assert(!shareController, 'File inventory preparation already active');
+    let finished; sharing = new Promise(resolve => { finished = resolve; });
+    const controller = new AbortController(); shareController = controller;
+    const signal = AbortSignal.any([lifetime.signal, controller.signal]);
+    try {
+      const stage = await readStageDirectory(root);
+      awaitingStage = null;
+      if (stage && !stage.complete) {
+        // Its files may have holes that no finished record accounts for. fillStageModel shares it once it is complete.
+        awaitingStage = model.identity; suppliedModel = null; offeredFiles.clear(); localPieces.clear(); exchange.offer([]);
+        return getState();
+      }
+      const data = await metadata(model, signal), offered = [], approvedLocalPieces = new Map();
+      if (stage) assert(stage.record.modelIdentity === model.identity, 'This directory holds a stage of another model');
+      // Of a stage directory, only the ranges its record names are weights; all else in its shards reads as zeros.
+      const heldByFile = stage && Map.groupBy(heldStageRanges(stage.record, data.index), range => range.path);
+      for (const file of [...model.source.files, ...(model.adapters || []).filter(adapter => !adapter.publication).map(adapter => ({ ...adapter.artifact, hash: adapter.artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' }))]) {
+        // Program/evidence metadata ships in the application. Custody offers
+        // manifest-local model files and verified pieces, never nested program paths.
+        if (!offerableMetadata(file)) continue;
+        const bytes = await readAvailableMetadata(file, signal);
+        if (bytes) { await verify(file, bytes); await cache.put(file, bytes, { signal }); offered.push(file); }
+      }
+      // Large verified indexes can contain thousands of pieces. One verified shard offer
+      // lets existing requesters acquire each of its pieces through their pinned range.
+      const compact = offered.length + data.index.files.reduce((sum, file) => sum + file.pieces.length, 0) > maxOfferedFiles;
+      const shards = new Map(data.manifest.shards.map(shard => [shard.filename, shard]));
+      files: for (const file of data.index.files) {
+        if (offered.length >= maxOfferedFiles) break;
+        signal.throwIfAborted();
+        const shard = compact && !stage && shards.get(file.path);
+        if (shard && shard.size <= policy.maxArtifactBytes) {
+          const bytes = await readLocal(file.path, { offset: 0, size: shard.size, signal });
+          if (bytes) {
+            const descriptor = { path: file.path, role: 'model-weights', sizeBytes: shard.size,
+              hash: shard.hash, hashAlgorithm: data.manifest.hashAlgorithm };
+            await verify(descriptor, bytes);
+            approvedLocalPieces.set(key(descriptor), { path: file.path, offset: 0, size: shard.size, pieces: file.pieces });
+            offered.push(descriptor);
+            continue;
+          }
+        }
+        const pieces = stage && shards.has(file.path) ? heldByFile.get(file.path) ?? [] : file.pieces;
+        for (const piece of pieces) {
+          if (offered.length >= maxOfferedFiles) break files;
+          signal.throwIfAborted();
+          const descriptor = pieceFile(piece);
+          const cached = await cache.get(descriptor);
+          const bytes = cached || await readLocal(file.path, { ...piece, signal });
+          if (!bytes) continue;
+          await verify(descriptor, bytes);
+          if (!cached) approvedLocalPieces.set(key(descriptor), { ...piece, path: file.path });
+          offered.push(descriptor);
+        }
+      }
+      signal.throwIfAborted(); offeredFiles.clear(); localPieces.clear();
+      for (const [id, piece] of approvedLocalPieces) localPieces.set(id, piece);
+      for (const file of offered) offeredFiles.set(key(file), file);
+      suppliedModel = model.identity; exchange.offer(offered); return getState();
+    } finally { if (shareController === controller) shareController = null; finished(); }
+  };
   exchange.announce();
   return Object.freeze({ getState, announce: () => exchange.announce(), custodyCertificate, getDeliveryEvidence: () => structuredClone(deliveries),
     acquireAdapter(artifact, { signal }) {
@@ -263,12 +418,16 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         return bytes;
       })());
     },
-    preparePartitionSource(model, { signal, waitForOfferMs = 0 } = {}) { return own((async () => {
+    /** `stage`: `{ index, resolvePlan(manifest) }`, the stage to open; a directory that holds one stage opens for no other. */
+    preparePartitionSource(model, { signal, waitForOfferMs = 0, stage = null } = {}) { return own((async () => {
       assert(Number.isSafeInteger(waitForOfferMs) && waitForOfferMs >= 0, 'Invalid custody offer wait');
       signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
+      const marked = await readFinishedStage(root, stage);
       const data = await metadata(model, signal), descriptors = new Map(); signal.throwIfAborted();
+      const admitted = marked && admitStageRanges(marked, { model, manifest: data.manifest, index: data.index, stage });
       const partitionOrigin = resolvePinnedOrigin(model, modelOrigins, originFetch);
-      for (const file of data.index.files) for (const piece of file.pieces) descriptors.set(piece.identity, { ...piece, path: file.path });
+      // Equal content has one identity: in a stage directory it is read where the stage holds it.
+      for (const piece of admitted?.pieces ?? data.index.files.flatMap(file => file.pieces.map(piece => ({ ...piece, path: file.path })))) descriptors.set(piece.identity, piece);
       const acquisition = createPieceAcquisition({
         limits: { maxConcurrent: policy.maxPieceAcquisitions, maxQueued: policy.maxQueuedPieceAcquisitions,
           maxPieceBytes: policy.maxArtifactBytes,
@@ -311,12 +470,14 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           ...(partitionOrigin ? [{ id: partitionOrigin.id, supplier: partitionOrigin.supplier, read: (_, controls) => readPinnedOrigin(partitionOrigin, piece.path,
             { offset: piece.offset, size: piece.size, signal: controls.signal }) }] : [])
         ] });
+      // Checked before the acquisition, whose cache and running transfers know a piece by its content alone.
+      const acquirePiece = (piece, controls) => { admitted?.assertHeld(piece); return acquisition.acquire(piece, controls); };
       const abort = () => { acquisition.close().catch(() => {}); };
       signal.addEventListener('abort', abort, { once: true });
       let opened;
       try {
         opened = await data.runtime.createVerifiedPieceStorage({ ...data, signal,
-          acquire: (piece, controls) => acquisition.acquire(piece, controls) });
+          acquire: async (piece, controls) => acquirePiece(piece, controls) });
       } catch (error) {
         signal.removeEventListener('abort', abort);
         try { await acquisition.close(); }
@@ -339,7 +500,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           const piece = data.index.files.find(row => row.path === file.path)?.pieces
             .find(piece => piece.offset === offset && piece.size === size);
           assert(piece, 'Capsule range is not a complete pinned piece');
-          return acquisition.acquire({ ...piece, path: file.path }, {
+          return acquirePiece({ ...piece, path: file.path }, {
             ...controls, signal: AbortSignal.any([signal, controls.signal].filter(Boolean)) });
         }
       });
@@ -364,149 +525,46 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
       if (await wholeModelDirectoryComplete(root, model)) return { complete: true, filled: false };
       const data = await metadata(model, signal);
-      const origin = resolvePinnedOrigin(model, modelOrigins, originFetch), graceUntil = Date.now() + peerGraceMs;
-      // One active transfer per supplier is enforced by exchange.js; fillConcurrency allows
-      // overlapping transfers across different suppliers while capping total requester payload slots.
-      const fillConcurrency = Math.min(2, policy.maxTransfers, policy.channel.maxPendingRequests);
-      const peerGrants = createNativeCustodySlots(fillConcurrency);
-      // A pinned origin serves many ranges at once; one at a time, a first download waits mostly on round trips.
-      const originConcurrency = 8, originRanges = createNativeCustodySlots(originConcurrency);
-      let supplied = false, waiting = false, originAnnounced = false;
-      const peerOffers = (file, whole) => exchange.has(file) || Boolean(whole && exchange.has(whole));
-      // Peers are preferred. Without a pinned origin the fill waits for a first supplier and then
-      // allows one channel timeout per piece; with one, it waits only a short grace for peers to announce.
-      const awaitPeers = async (file, whole, current) => {
-        let deadline = origin ? (supplied ? 0 : graceUntil) : Infinity;
-        while (!peerOffers(file, whole)) {
-          current.throwIfAborted();
-          if (!origin && supplied && !Number.isFinite(deadline)) {
-            const timeout = owner ? owner.pieceTimeoutMs(policy.channel.timeoutMs, policy.maxArtifactBytes) : policy.channel.timeoutMs;
-            deadline = Date.now() + timeout;
-          }
-          if (Date.now() >= deadline) {
-            assert(origin, `No authorized peer offers piece ${file.hash} of ${whole?.path ?? file.path}`);
-            return false;
-          }
-          if (!waiting) { waiting = true; onProgress({ phase: 'waiting-for-supplier' }); }
-          exchange.announce(); await delay(1000, undefined, { signal: current });
-        }
-        waiting = false; return true;
-      };
-      const fromOrigin = async (name, range, reason, current) => {
-        if (!originAnnounced) { originAnnounced = true; onProgress({ phase: 'source', source: origin.id, origin: origin.label, reason }); }
-        const bytes = await originRanges.run(current, () => readPinnedOrigin(origin, name, { ...range, signal: current }));
-        return { bytes, source: origin.id, supplier: origin.supplier };
-      };
-      const acquire = async (piece, controls) => {
-        const file = pieceFile(piece), cached = await cache.get(file);
-        if (cached) return { bytes: cached, source: 'verified-cache' };
-        const shard = data.manifest.shards.find(row => row.filename === piece.path);
-        const whole = shard ? { path: shard.filename, role: 'model-weights', sizeBytes: shard.size, hash: shard.hash, hashAlgorithm: data.manifest.hashAlgorithm } : null;
-        let reason = 'no authorized peer offers the piece';
-        if (await awaitPeers(file, whole, controls.signal)) {
-          let overlapped = false;
-          const request = () => peerGrants.run(controls.signal, async () => {
-            overlapped ||= peerGrants.active > 1;
-            let supplier = null; const onSupplier = id => { supplier = id; };
-            const bytes = exchange.has(file) ? await exchange.acquire(file, { ...controls, onSupplier })
-              : await exchange.acquire(whole, { ...controls, onSupplier, range: { offset: piece.offset, size: piece.size, identity: piece.identity } });
-            supplied = true; return { bytes, source: 'authorized-custody-peers', supplier };
-          });
-          try {
-            try { return await request(); }
-            catch (error) {
-              const errors = error instanceof AggregateError ? error.errors : [error];
-              // Older or rate-limited suppliers can admit just one grant. Finish the
-              // other one and retry in order before considering the pinned origin.
-              if ((!overlapped && !peerGrants.active) || !errors.every(row => row.message === 'File contribution unavailable')) throw error;
-              peerGrants.serialize();
-            }
-            return await request();
-          } catch (error) {
-            controls.signal.throwIfAborted();
-            if (!origin) throw error;
-            reason = 'authorized peers failed: ' + error.message;
-            onProgress({ phase: 'source-failed', source: 'authorized-custody-peers', piece: piece.identity, error: error.message });
-          }
-        }
-        return fromOrigin(piece.path, { offset: piece.offset, size: piece.size }, reason, controls.signal);
-      };
-      const readPinned = async (file, current) => {
-        try {
-          let supplier = null;
-          const bytes = await readMetadata(file, current, id => { supplier = id; });
-          return supplier ? { bytes, source: 'authorized-custody-peers', supplier } : bytes;
-        }
-        catch (error) {
-          // The manifest is always the bundled pinned copy, never an origin's.
-          if (!origin || file.path === 'manifest.json' || current.aborted) throw error;
-          const read = await fromOrigin(file.path, { size: file.sizeBytes, whole: true }, error.message, current);
-          await verify(file, read.bytes); return read;
-        }
-      };
+      const { acquire, readPinned, concurrency } = openFillSources(model, data, { onProgress });
       const result = await fillWholeModelDirectory({ root, model, manifest: data.manifest, index: data.index, signal,
-        onProgress: event => onProgress({ ...event, receiverBackpressure: payloadSlots.getStats() }), acquire,
-        // Overlap grants and durable writes under one host-wide signed chunk limit.
-        concurrency: origin ? originConcurrency : fillConcurrency,
+        onProgress: event => onProgress({ ...event, receiverBackpressure: payloadSlots.getStats() }), acquire, concurrency,
         readMetadata: readPinned,
         release: async file => { for (const piece of file.pieces) await cache.remove(pieceFile(piece)); },
-        freeBytes: async directory => { const stat = await fs.statfs(directory); return stat.bavail * stat.bsize; } });
+        freeBytes });
       return { complete: true, filled: true, ...result, receiverBackpressure: payloadSlots.getStats() };
     })()); },
-    share(model, approved) { return own((async () => {
-      assert(approved === true && !closed, 'Approve file contribution separately from compute');
-      assert(supplyEnabled, 'Native file supply is disabled');
-      if (budgetError) throw budgetError;
-      assert(!shareController, 'File inventory preparation already active');
-      const controller = new AbortController(); shareController = controller;
-      const signal = AbortSignal.any([lifetime.signal, controller.signal]);
+    /** Fills the model directory with one stage of a split model, and nothing of the other stages. `resolvePlan(manifest)`
+     * returns `{ plan, planId }`. Only an empty directory, or one an earlier fill of this same stage began, is used; an
+     * owner's existing copy without a stage record, or the Stage 1 builder's, is left as it is and `filled` is false; opening
+     * checks the latter. So is a model whose layout has no exact assignment. An unreadable record is refused. */
+    fillStageModel(model, { stageIndex, resolvePlan, signal, onProgress = () => {} }) { return own((async () => {
+      signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
+      const descriptor = model.source.files.find(file => file.role === 'model-piece-index');
+      const present = await readStageDirectory(root);
+      if (present ? present.foreign : !await isUnusedDirectory(root, descriptor)) return { complete: false, filled: false, reason: 'existing-directory' };
+      const data = await metadata(model, signal, { retainIndex: false });
+      const { acquire, readPinned, concurrency, scratchBytes } = openFillSources(model, data, { onProgress, exactRange: true });
+      const { plan, planId } = resolvePlan(data.manifest);
+      let result;
       try {
-        const data = await metadata(model, signal), offered = [], approvedLocalPieces = new Map();
-        for (const file of [...model.source.files, ...(model.adapters || []).filter(adapter => !adapter.publication).map(adapter => ({ ...adapter.artifact, hash: adapter.artifact.hash.replace(/^sha256:/, ''), hashAlgorithm: 'sha256' }))]) {
-          // Program/evidence metadata ships in the application. Custody offers
-          // manifest-local model files and verified pieces, never nested program paths.
-          if (!offerableMetadata(file)) continue;
-          const bytes = await readAvailableMetadata(file, signal);
-          if (bytes) { await verify(file, bytes); await cache.put(file, bytes, { signal }); offered.push(file); }
-        }
-        // Large verified indexes can contain thousands of pieces. One verified shard offer
-        // lets existing requesters acquire each of its pieces through their pinned range.
-        const compact = offered.length + data.index.files.reduce((sum, file) => sum + file.pieces.length, 0) > maxOfferedFiles;
-        const shards = new Map(data.manifest.shards.map(shard => [shard.filename, shard]));
-        files: for (const file of data.index.files) {
-          if (offered.length >= maxOfferedFiles) break;
-          signal.throwIfAborted();
-          const shard = compact && shards.get(file.path);
-          if (shard && shard.size <= policy.maxArtifactBytes) {
-            const bytes = await readLocal(file.path, { offset: 0, size: shard.size, signal });
-            if (bytes) {
-              const descriptor = { path: file.path, role: 'model-weights', sizeBytes: shard.size,
-                hash: shard.hash, hashAlgorithm: data.manifest.hashAlgorithm };
-              await verify(descriptor, bytes);
-              approvedLocalPieces.set(key(descriptor), { path: file.path, offset: 0, size: shard.size, pieces: file.pieces });
-              offered.push(descriptor);
-              continue;
-            }
-          }
-          for (const piece of file.pieces) {
-            if (offered.length >= maxOfferedFiles) break files;
-            signal.throwIfAborted();
-            const descriptor = pieceFile(piece);
-            const cached = await cache.get(descriptor);
-            const bytes = cached || await readLocal(file.path, { ...piece, signal });
-            if (!bytes) continue;
-            await verify(descriptor, bytes);
-            if (!cached) approvedLocalPieces.set(key(descriptor), { ...piece, path: file.path });
-            offered.push(descriptor);
-          }
-        }
-        signal.throwIfAborted(); offeredFiles.clear(); localPieces.clear();
-        for (const [id, piece] of approvedLocalPieces) localPieces.set(id, piece);
-        for (const file of offered) offeredFiles.set(key(file), file);
-        suppliedModel = model.identity; exchange.offer(offered); return getState();
-      } finally { if (shareController === controller) shareController = null; }
+        result = await fillStageModelDirectory({ root, model, manifest: data.manifest, index: data.index, plan, planId, stageIndex, signal, onProgress,
+          acquire, concurrency, scratchBytes, freeBytes, cached: piece => cache.get(pieceFile(piece)), release: piece => cache.remove(pieceFile(piece)),
+          readMetadata: (file, current) => file.path === 'manifest.json' ? new Uint8Array(data.manifestBytes)
+            : file === descriptor ? new Uint8Array(data.indexBytes) : readPinned(file, current) });
+      } catch (error) {
+        if (error.code !== 'STAGE_ASSIGNMENT_UNSUPPORTED' || present) throw error;
+        return { complete: false, filled: false, reason: 'unsupported-layout' };
+      }
+      // Sharing approved before these files existed offered none of them. One under way may have looked before the record was finished.
+      while (result.filled && shareController) await sharing;
+      if (result.filled && !closed && (suppliedModel === model.identity || awaitingStage === model.identity)) {
+        try { await shareModel(model); }
+        catch (error) { if (closed) throw error; onProgress({ phase: 'share-failed', error: error.message }); }
+      }
+      return result;
     })()); },
-    stopSupply() { suppliedModel = null; offeredFiles.clear(); localPieces.clear(); shareController?.abort(new Error('Native file contribution stopped')); exchange.stopSupply(); },
+    share: (model, approved) => own(shareModel(model, approved)),
+    stopSupply() { suppliedModel = null; awaitingStage = null; offeredFiles.clear(); localPieces.clear(); shareController?.abort(new Error('Native file contribution stopped')); exchange.stopSupply(); },
     close() {
       if (closing) return closing;
       const operation = (async () => {

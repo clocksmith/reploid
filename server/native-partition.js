@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { snapshotWorkPartitionSelection, createWorkPartitionPlan, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../shared/host/work-partition-plan.js';
+import { snapshotWorkPartitionSelection, createWorkPartitionPlan, isWorkOrderedModel, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../shared/host/work-partition-plan.js';
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import {
@@ -17,7 +17,7 @@ import { engine } from './engine/index.js';
 
 export async function openNativePartition({ model: selected, modelDirectory, nativeGpu, index, signal, participantId,
   files, releaseDirectory, registerCleanup, canonical = null, ordered = null, device = null, attemptBytes, onProgress = () => {},
-  gpuBufferBytes, evidenceSigner = null, onEvidence = null, shaderCache = null, resolveSource = null, sourceRuntime = null }) {
+  gpuBufferBytes, onStageFill = null, evidenceSigner = null, onEvidence = null, shaderCache = null, resolveSource = null, sourceRuntime = null }) {
   selected = snapshotWorkPartitionSelection(selected);
   const stageBinding = snapshotWorkPartitionStage(selected, index, participantId, ordered, canonical);
   if (selected.capsule !== undefined) requireValue(files && selected.packOpenOptions && selected.executablePack && releaseDirectory,
@@ -44,7 +44,15 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
   }
   const gpu = await nativeGpu({ model: selected, mode: 'partition' }); signal.throwIfAborted();
   await memory.configureDeviceMemoryBudget({ maxBytes: gpuBufferBytes ?? selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes });
-  const source = await openNativeModelSource({ model: selected, modelDirectory, signal, runtime: pieces, files, resolveSource,
+  const stage = { index, resolvePlan: manifest => { const plan = createWorkPartitionPlan(runtime, manifest, selected, index); return { plan, planId: runtime.hashLayerPartitionPlan(plan) }; } };
+  // An empty model directory is filled with this stage only. A directory that already holds a model is read as it is.
+  if (onStageFill && files && resolveSource === null && isWorkOrderedModel(selected)) {
+    await files.fillStageModel(selected, { stageIndex: index, signal, onProgress: event => {
+      onStageFill(event); if (event.phase === 'start') onProgress({ stage: 'acquiring', message: 'Downloading this computer\'s part of the model' });
+    }, resolvePlan: stage.resolvePlan });
+    signal.throwIfAborted();
+  }
+  const source = await openNativeModelSource({ model: selected, modelDirectory, signal, runtime: pieces, files, resolveSource, stage,
     gather: sourceRuntime?.gather ?? null });
   let resident, release = null, capsuleVerification = null, commitAuthority = null;
   const ownerId = canonical ? randomUUID().replaceAll('-', '') : null;

@@ -346,6 +346,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
         const program = await openNativePartition({ model: selected, index, modelDirectory, resolveSource: resolvePartitionSource, sourceRuntime,
           releaseDirectory: cacheDirectory && path.join(path.dirname(cacheDirectory), 'release-checkpoints'),
           nativeGpu: request => gpuPromise ||= nativeGpu(request).catch(error => { gpuPromise = null; throw error; }), files, ...controls, evidenceSigner, shaderCache,
+          // A host that may change stages keeps reading pieces on demand; its directory cannot belong to one stage.
+          onStageFill: ordered?.stage && ordered.stage.assignment !== 'auto' && !privateCustodyPrefill ? onModelFill : null,
           onEvidence: executionAdmission ? bundle => executionAdmission.partitionReceipt(bundle) : null,
           ...(epochs ? { canonical: { ...controls.canonical, epochs } } : {}),
           ...(ownerGate ? { gpuBufferBytes: ownerGate.gpuBufferBytes(selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes) } : {}) });

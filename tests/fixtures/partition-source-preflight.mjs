@@ -11,6 +11,7 @@ import { createWorkPartitionPlan, isWorkOrderedModel } from '../../shared/host/w
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { resolveServedFile } from '../../server/browser-roots.js';
 import { openNativeModelSource } from '../../server/native-model-source.js';
+import { assignStagePieces } from '../../server/native-stage-pieces.js';
 
 const [modelId, input, ...extra] = process.argv.slice(2);
 assert(modelId && input && !extra.length, 'Usage: node tests/fixtures/partition-source-preflight.mjs MODEL LOCAL_WEIGHT_DIRECTORY|--piece-inventory');
@@ -28,47 +29,16 @@ assert.equal(hash(indexBytes), descriptor.hash);
 const index = JSON.parse(indexBytes);
 assert.equal(index.manifestIdentity, model.identity);
 const files = new Map(index.files.map(file => [file.path, file]));
-assert.equal(manifest.inference.output.tieWordEmbeddings, false, 'Tied heads need an explicit shared embedding dependency');
 const plan = createWorkPartitionPlan(runtime, manifest, model);
 assert.equal(await runtime.hashLayerPartitionPlan(plan), model.partitionPlanId);
-const stages = plan.partitions.map(stage => ({ stage, pieces: new Set(), shards: new Set(), tensorBytes: 0 }));
-for (const [name, tensor] of Object.entries(manifest.tensors)) {
-  const layer = /^layer\.(\d+)$/.exec(tensor.group);
-  const owners = stages.filter(({stage}) => layer ? stage.layerRange[0] <= Number(layer[1]) && Number(layer[1]) <= stage.layerRange[1]
-    : tensor.group === 'embed' ? stage.hasEmbedding : tensor.group === 'head' && stage.hasLmHead);
-  assert.equal(owners.length, 1, 'Unexpected ownership for tensor ' + name);
-  const owner = owners[0];
-  for (const span of tensor.spans ?? [tensor]) {
-    const shard = manifest.shards[span.shardIndex ?? span.shard];
-    const file = files.get(shard.filename);
-    assert.equal(file.size, shard.size);
-    assert.equal(path.basename(file.path), file.path);
-    owner.shards.add(file);
-    owner.tensorBytes += span.size;
-    let covered = 0;
-    for (const piece of file.pieces) {
-      const start = Math.max(span.offset, piece.offset), end = Math.min(span.offset + span.size, piece.offset + piece.size);
-      if (end <= start) continue;
-      owner.pieces.add(piece);
-      covered += end - start;
-    }
-    assert.equal(covered, span.size, 'Piece index does not cover a tensor span of ' + name);
-  }
-}
+const pieceOf = range => files.get(range.path).pieces.find(piece => piece.offset === range.offset);
+const assigned = assignStagePieces({ manifest, index, plan });
+const stages = assigned.map(({ stage, tensorBytes, ranges }) => ({ stage, tensorBytes, ranges,
+  pieces: new Set(ranges.map(pieceOf)), shards: new Set(ranges.map(range => files.get(range.path))) }));
 const total = (items, key) => [...items].reduce((n, value) => n + value[key], 0);
 if (inventoryOnly) {
-  const assignments = stages.map(({ stage, pieces }, stageIndex) => {
-    const ranges = [];
-    for (const shard of manifest.shards) {
-      const file = files.get(shard.filename);
-      for (const piece of file.pieces) {
-        if (pieces.has(piece)) ranges.push({ shardIndex: shard.index, path: file.path,
-          offset: piece.offset, size: piece.size, identity: piece.identity });
-      }
-    }
-    assert.equal(ranges.length, pieces.size, 'Inventory must include each assigned range');
-    return { stageIndex, layerRange: stage.layerRange, assignedBytes: total(ranges, 'size'), ranges };
-  });
+  const assignments = stages.map(({ stage, ranges }, stageIndex) => ({ stageIndex, layerRange: stage.layerRange,
+    assignedBytes: total(ranges, 'size'), ranges }));
   process.stdout.write(JSON.stringify({ modelId, modelIdentity: model.identity, planId: model.partitionPlanId,
     indexSha256: descriptor.hash, stages: assignments }) + '\n');
 } else {

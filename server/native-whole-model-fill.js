@@ -13,6 +13,7 @@ import { countSupplier, supplierLabel, OTHER_SUPPLIERS } from '../packages/replo
 import { digestChunks, fileDigest } from './native-file-digest.js';
 import { supersededIdentities } from './native-model-names.js';
 import { keepSupersededFile } from './native-piece-index.js';
+import { assertNotStageDirectory, syncDirectory } from './native-stage-directory.js';
 
 const assert = (ok, message, code) => { if (!ok) throw Object.assign(new Error(message), code ? { code } : {}); };
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -25,8 +26,10 @@ async function regularSize(filename) {
 }
 
 /** True when the directory already holds the catalog manifest and every file it needs at its
- * pinned size. Reads only the local manifest, so an owner-provided directory never needs peers. */
+ * pinned size. Reads only the local manifest, so an owner-provided directory never needs peers. Throws for a
+ * directory that holds one stage of a split model: its files have their full size and other stages' bytes missing. */
 export async function wholeModelDirectoryComplete(root, model) {
+  await assertNotStageDirectory(root);
   let manifestBytes;
   try { manifestBytes = await fs.readFile(path.join(root, 'manifest.json')); }
   catch (error) { if (error.code === 'ENOENT') return false; throw error; }
@@ -83,13 +86,6 @@ async function readRange(handle, offset, size) {
   return bytes;
 }
 
-async function syncDirectory(root) {
-  let handle;
-  try { handle = await fs.open(root, constants.O_RDONLY); await handle.sync(); }
-  catch (error) { if (!['EISDIR', 'EINVAL', 'EPERM', 'EBADF'].includes(error.code)) throw error; }
-  finally { await handle?.close(); }
-}
-
 /**
  * `acquire(piece, {signal})` returns a piece's bytes, or `{bytes, source, supplier}` naming the
  * source class and the supplier (a room participant id or `origin:<repo>@<revision>`; never an address),
@@ -102,6 +98,7 @@ async function syncDirectory(root) {
 export async function fillWholeModelDirectory({ root, model, manifest, index, acquire, readMetadata,
   release = async () => {}, freeBytes, concurrency = 1, signal = AbortSignal.timeout(2 ** 31 - 1), onProgress = () => {} }) {
   assert(Number.isSafeInteger(concurrency) && concurrency > 0, 'Explicit fill concurrency required');
+  await assertNotStageDirectory(root);
   const started = Date.now(), plan = wholeModelFillPlan({ model, manifest, index });
   // Never overwrite a directory that holds another model. A directory that holds the manifest this model
   // replaced (a reissue under a new name) is the same weights: it is adopted, each file is still used only

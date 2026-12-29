@@ -49,9 +49,9 @@ export async function probeStage({ stageIndex, directory, remap = false, prefill
   try {
     await gpu.open();
     await runtime.configureDeviceMemoryBudget({ maxBytes: model.partitionRuntime.maxGpuBufferBytes[stageIndex] });
-    source = await openNativeModelSource({ model, modelDirectory: directory, signal, runtime });
-    const plan = createWorkPartitionPlan(runtime, source.manifest, model, stageIndex);
-    const planId = runtime.hashLayerPartitionPlan(plan);
+    const resolvePlan = manifest => { const plan = createWorkPartitionPlan(runtime, manifest, model, stageIndex); return { plan, planId: runtime.hashLayerPartitionPlan(plan) }; };
+    source = await openNativeModelSource({ model, modelDirectory: directory, signal, runtime, stage: { index: stageIndex, resolvePlan } });
+    const { plan, planId } = resolvePlan(source.manifest);
     const generation = resolvePartitionGeneration(model);
     const factory = runtime.createManifestResidentPartitionFactory({ manifest: source.manifest, manifestIdentity: model.identity, runtimeConfig,
       createStorage: async () => source.storage });

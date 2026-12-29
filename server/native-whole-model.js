@@ -6,6 +6,7 @@ import { sha256Digest } from './hashing.js';
 import { engine } from './engine/index.js';
 import { createNativeResidentProvider } from './native-resident-provider.js';
 import { openNativeModelSource } from './native-model-source.js';
+import { assertNotStageDirectory } from './native-stage-directory.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
 import { createModelAdapterResolver, selectPreparedAdapters } from '../packages/reploid/src/adapters/resident.js';
 import profile from '../shared/config/work-profile.json' with { type: 'json' };
@@ -134,6 +135,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
           if (!enabled || closed) throw new Error('Whole-model contribution stopped');
         }
         const root = await fs.realpath(modelDirectory);
+        await assertNotStageDirectory(root);
         const manifestPath = await fs.realpath(path.join(root, 'manifest.json'));
         if (!manifestPath.startsWith(root + path.sep)) throw Object.assign(new Error('Native whole-model manifest escapes approved directory'), { code: 'NATIVE_MODEL_REFUSED' });
         const manifest = await fs.readFile(manifestPath);

@@ -4,9 +4,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { resolveServedFile } from './browser-roots.js';
 import { requireValue } from './native-host-utils.js';
+import { admitStageRanges, readFinishedStage } from './native-stage-directory.js';
 
-/** Read only complete authenticated pieces requested by Doppler's public reader. */
-export async function openNativeModelSource({ model, modelDirectory, signal, runtime, files, resolveSource = null, gather = null }) {
+/** Read only complete authenticated pieces requested by Doppler's public reader. `stage`, `{ index, resolvePlan(manifest) }`, is
+ * the one stage being opened: a directory that holds a single stage opens for no other, and not without it. */
+export async function openNativeModelSource({ model, modelDirectory, signal, runtime, files, resolveSource = null, gather = null, stage = null }) {
   gather = gather === null ? null : { ...gather };
   const maxRanges = gather?.maxRanges === undefined ? 3 : gather.maxRanges;
   requireValue(gather === null || (!files && resolveSource === null),
@@ -34,8 +36,11 @@ export async function openNativeModelSource({ model, modelDirectory, signal, run
       throw error;
     }
   }
-  if (files) return files.preparePartitionSource(model, { signal });
+  if (files) return files.preparePartitionSource(model, { signal, ...(stage ? { stage } : {}) });
   const root = await fs.realpath(modelDirectory);
+  const marked = await readFinishedStage(root, stage);
+  // A worker reads by itself, past the check below. The Stage 1 builder's directories were made and proved for it.
+  requireValue(!marked || gather === null || marked.foreign, 'Worker gather cannot read a downloaded stage directory');
   const read = async (name, offset, size) => {
     signal?.throwIfAborted();
     requireValue(/^[a-zA-Z0-9_.-]+$/.test(name), 'Model file must be a plain filename');
@@ -84,6 +89,8 @@ export async function openNativeModelSource({ model, modelDirectory, signal, run
   // is kept as pieces.json.superseded-*) and is checked against the catalog below like any other.
   if (hash(indexBytes) !== 'sha256:' + descriptor.hash && isExternalPieceIndex(model.id, descriptor)) indexBytes = await fetchExternal();
   requireValue(hash(indexBytes) === 'sha256:' + descriptor.hash, 'Native piece index differs from the approved catalog');
+  const admitted = marked && admitStageRanges(marked, { model, stage, manifest: JSON.parse(new TextDecoder().decode(manifestBytes)),
+    index: JSON.parse(new TextDecoder().decode(indexBytes)) });
   let nodeGather;
   if (gather !== null) {
     requireValue(Number.isSafeInteger(gather.maxPartBytes) && gather.maxPartBytes > 0
@@ -112,7 +119,7 @@ export async function openNativeModelSource({ model, modelDirectory, signal, run
         : { fileIdentities: identities, verificationCache: { directory: gather.verificationCache.directory } }) };
   }
   const opened = await runtime.createVerifiedPieceStorage({ manifestBytes, indexBytes, indexIdentity: 'sha256:' + descriptor.hash,
-    signal, nodeGather, acquire: piece => read(piece.path, piece.offset, piece.size) });
+    signal, nodeGather, acquire: async piece => { admitted?.assertHeld(piece); return read(piece.path, piece.offset, piece.size); } });
   if (nodeGather && (typeof opened.storage?.rangeLease?.read !== 'function' || typeof opened.getGatherReceipt !== 'function'
     || (opened.storage.rangeLease.concurrency ?? 1) !== (gather.concurrency ?? 1)
     || (opened.storage.rangeLease.maxRanges === undefined ? 3 : opened.storage.rangeLease.maxRanges) !== maxRanges

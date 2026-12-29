@@ -26,12 +26,13 @@ export function resolvePinnedOrigin(model, table = origins, fetch = (...args) =>
 }
 
 /** Reads `size` bytes at `offset` of `name` (a range request), or the whole file when `whole` is
- * set. Returns exactly the requested length or throws. Credentials and cookies are never sent. */
-export async function readPinnedOrigin(origin, name, { offset = 0, size, whole = false, signal, fetch = origin.fetch }) {
+ * set. Returns exactly the requested length or throws. With `exactRange` a whole-file answer to a range request is
+ * refused instead of cut, so nothing outside the range is asked for or used. Credentials and cookies are never sent. */
+export async function readPinnedOrigin(origin, name, { offset = 0, size, whole = false, exactRange = false, signal, fetch = origin.fetch }) {
   assert(Number.isSafeInteger(offset) && offset >= 0 && Number.isSafeInteger(size) && size > 0, 'Explicit origin range required');
   const response = await fetch(origin.url(name), { signal, credentials: 'omit', redirect: 'follow', cache: 'no-store',
     headers: whole ? {} : { range: `bytes=${offset}-${offset + size - 1}` } });
-  const ranged = response.status === 206, complete = response.status === 200 && (whole || offset === 0);
+  const ranged = response.status === 206, complete = response.status === 200 && (whole || offset === 0 && !exactRange);
   if (!ranged && !complete) { await response.body?.cancel(); assert(false, `Pinned origin answered ${response.status} for ${name}`, 'MODEL_ORIGIN_UNAVAILABLE'); }
   if (ranged) {
     const match = /^bytes (\d+)-(\d+)\/(\d+|\*)$/.exec(response.headers.get('content-range') || '');
