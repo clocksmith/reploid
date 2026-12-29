@@ -66,6 +66,12 @@ it('gives faults in this computer\'s own files their own exit status, and nothin
   }
 });
 
+it('stops on a misconfigured stage directory and retries a busy one', () => {
+  expect(nativeExitStatus({ code: 'STAGE_DIRECTORY_CONFLICT' })).toBe(78);
+  expect(nativeExitStatus({ code: 'STAGE_DIRECTORY_NOT_WHOLE_MODEL' })).toBe(78);
+  expect(nativeExitStatus({ code: 'STAGE_DIRECTORY_BUSY' })).toBe(1);
+});
+
 it('ends a stage host whose stage stays failed, not one that moves to another stage or only asks', async () => {
   vi.useFakeTimers();
   const ended = [], watch = createServingWatch(error => ended.push(error.message), { contributing: true });

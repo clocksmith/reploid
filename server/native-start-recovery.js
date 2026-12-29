@@ -17,7 +17,10 @@ const FIRST_DELAY_MS = 30_000, MAX_DELAY_MS = 900_000, STABLE_MS = 600_000;
 export const REFUSED_EXIT_STATUS = 78;
 /** Only faults in this computer's own files or setup. Bytes another computer sent are never here: one bad peer must not
  * be able to stop a host for good. */
-const REFUSED = new Set(['NATIVE_MODEL_REFUSED', 'WHOLE_MODEL_DIRECTORY_CONFLICT']);
+const REFUSED = new Set([
+  'NATIVE_MODEL_REFUSED', 'WHOLE_MODEL_DIRECTORY_CONFLICT',
+  'STAGE_DIRECTORY_CONFLICT', 'STAGE_DIRECTORY_NOT_WHOLE_MODEL'
+]);
 
 const refused = (error, seen = new Set()) => {
   if (!error || typeof error !== 'object' || seen.has(error)) return false;
