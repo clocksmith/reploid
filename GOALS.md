@@ -1,6 +1,6 @@
 # Reploid Goals
 
-<!-- goals: from GOALS.json, edit there -->
+<!-- goals: generated from the private Mesh registry -->
 ## Ideal state
 
 Reploid is **a compute mesh and an open marketplace**. Every participating computer offers what it really has:

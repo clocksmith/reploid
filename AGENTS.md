@@ -123,3 +123,7 @@ Other commands:
   script in `package.json`.
 - `npm run verify:catscan` checks component-map links and inventory after
   component-map or boundary changes. `catscan:chain` is an optional lookup.
+
+## Deco objectives
+
+Within Deco, edit goals in the private `ouroboros/deco/mesh/registry/goals/reploid.json`. `GOALS.md` presents those goals for readers.
