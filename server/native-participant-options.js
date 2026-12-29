@@ -9,6 +9,15 @@ participantOptions['upgrade-socket'] = { type: 'string' };
 participantOptions['introductions'] = { type: 'string' };
 // A catalog row's further pinned plan, by name (`partitionPlans`); the row's default plan when absent.
 participantOptions['plan'] = { type: 'string' };
+participantOptions['prefill-token-chunk-size'] = { type: 'string' };
+participantOptions['max-gpu-buffer-bytes'] = { type: 'string' };
+
+export const partitionOnlyFlags = Object.freeze(['--partition-index', '--plan', '--ordered-config', '--canonical',
+  '--readiness-log', '--prefill-token-chunk-size', '--max-gpu-buffer-bytes']);
+
+export function isPartitionIndex(value) {
+  return value === 'auto' || /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(Number(value));
+}
 
 export function nativeWeightSupplyMode(values) {
   if (values['no-share-files'] && values['share-files']) throw Error('Choose --share-files or --no-share-files.');
@@ -39,8 +48,10 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--adapter <catalog adapter id>] (repeat to prepare exact catalog adapters with their base model)
   [--execution-mode partition|whole-model] (default: partition; never falls back;
      whole-model fills an incomplete --model-directory from verified peer pieces)
-  [--partition-index 0|1|auto] (explicit eligible stage for a two-stage route; auto needs an ordered plan)
-  [--plan <name>] (another pinned plan of the catalog model, such as pooled; every stage and the requester name the same one)
+  [--partition-index NUMBER|auto] (zero-based stage in the selected plan; auto needs an ordered plan)
+  [--plan <name>] (another pinned plan, such as pooled or three; every stage and the requester name the same one)
+  [--prefill-token-chunk-size N] (cap tokens per prefill chunk on this partition contributor)
+  [--max-gpu-buffer-bytes N] (lower this contributor's GPU buffer budget for any stage it serves)
   [--ordered-config <absolute JSON path>] (explicit stage assignment and ordered limits)
   [--model-config <absolute JSON path>] (pinned operator model and partition request; private rooms only)
   [--runtime-source-config <absolute JSON path>] (hash-pinned local Doppler source and bounded gather;

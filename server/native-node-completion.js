@@ -1,18 +1,20 @@
 // Embed the installed catalog once. Pressing Tab never runs npm or opens a provider.
+import { partitionOnlyFlags } from './native-participant-options.js';
+
 const PATH_FLAGS = ['--weights', '--model-directory', '--identity-file', '--journal', '--state', '--room-token-file', '--owner-policy',
   '--model-config', '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log',
   '--shader-cache-root', '--browser-search-profile', '--runtime-source-config', '--upgrade-socket', '--introductions', '--archive', '--root', '--input', '--suites'];
 const BOOLEAN_FLAGS = ['--help', '--contribute', '--share-files', '--no-share-files', '--no-relay', '--connect-only',
   '--canonical', '--web-search', '--no-browser-search', '--owner-pairing', '--json', '--served', '--show-thinking', '--stage-only', '--public-input', '--wait'];
 
-export function shellCompletion(shell, { commands, models, splitModels, flags, askFlags = [], doctorFlags = [], peersFlags = [], historyFlags = [], jobsCommands = [], jobsFlags = [], checksCommands = [], checksFlags = [] }) {
+export function shellCompletion(shell, { commands, models, splitModels, plans = {}, flags, askFlags = [], doctorFlags = [], peersFlags = [], historyFlags = [], jobsCommands = [], jobsFlags = [], checksCommands = [], checksFlags = [] }) {
   const words = items => {
     if (!items.every(item => /^[a-zA-Z0-9_.-]+$/.test(item))) throw Error('Invalid completion word');
     return [...new Set(items)].join(' ');
   };
   const modes = ['--contribute', '--share-files', '--connect-only', '--execution-mode'];
   const namedFlags = flags.filter(flag => !modes.includes(flag));
-  const common = ['--weights', ...namedFlags.filter(flag => !['--partition-index', '--ordered-config', '--plan', '--canonical', '--readiness-log'].includes(flag))];
+  const common = ['--weights', ...namedFlags.filter(flag => !partitionOnlyFlags.includes(flag))];
   const cases = {
     help: [commands.concat('options'), []],
     models: [[], ['--help']],
@@ -35,65 +37,21 @@ export function shellCompletion(shell, { commands, models, splitModels, flags, a
   // Count positional words already entered, skipping flag values so '--room lab' does
   // not consume the model slot. Values are never evaluated or sent anywhere.
   const root = words([...commands, ...models, '--help']);
-  if (shell === 'fish') {
-    const fishCases = Object.entries(cases).map(([name, [positional, options]]) =>
-      `        case ${name}\n            set choices ${words(options)}\n            if test $count_args -eq 0; set -a choices ${words(positional)}; end`).join('\n');
-    return `function __reploid_words
-    set -l tokens (commandline -opc)
-    set -e tokens[1]
-    if test "$argv[1]" = npx; set -e tokens[1]; end
-    if not set -q tokens[1]; printf '%s\\n' ${root}; return; end
-    set -l cmd $tokens[1]
-    set -e tokens[1]
-    set -l expecting
-    set -l count_args 0
-    for token in $tokens
-        if test -n "$expecting"
-            set expecting
-        else if contains -- $token ${words(valueFlags)}
-            set expecting $token
-        else if not string match -q -- '-*' $token
-            set count_args (math $count_args + 1)
-        end
-    end
-    set -l choices
-    if test -n "$expecting"
-        switch $expecting
-        case ${words(pathFlags)}
-            __fish_complete_path (commandline -ct)
-            return
-        case --model
-            if test "$cmd" = split; printf '%s\\n' ${words(splitModels)}; else; printf '%s\\n' ${words(models)}; end
-            return
-        case --stage --partition-index
-            set choices 0 1 auto
-        case --execution-mode
-            set choices whole-model partition
-        end
-    else
-        switch $cmd
-${fishCases}
-        case '*'
-            set choices --weights ${words(flags)}
-        end
-    end
-    if set -q choices[1]; printf '%s\\n' $choices; end
-end
-function __reploid_npx_active
-    set -l tokens (commandline -opc)
-    test "$tokens[2]" = reploid
-end
-complete -c reploid -f -a '(__reploid_words reploid)'
-complete -c npx -n __reploid_npx_active -f -a '(__reploid_words npx)'`;
-  }
+  const planNames = words(Object.keys(plans));
+  const stages = Object.entries(plans).map(([name, plan]) => [name,
+    Array.from({ length: plan.partitionRequest.splitLayers.length + 1 }, (_, index) => index).join(' ')]);
+  if (shell === 'fish') return fishCompletion({ words, cases, pathFlags, valueFlags, models, splitModels, root, flags, stages, planNames });
   const cmdCases = Object.entries(cases).map(([name, [positional, options]]) =>
     `      ${name}) choices='${words(options)}'; if (( count_args == 0 )); then choices="$choices ${words(positional)}"; fi ;;`).join('\n');
-  const choices = `local expecting="" token count_args=0 i
+  const choices = `local expecting="" token plan="" count_args=0 i
   for (( i=start+1; i<end; i++ )); do
     token="${shell === 'zsh' ? '$words[i]' : '${COMP_WORDS[i]}'}"
-    if [[ -n "$expecting" ]]; then expecting=""
+    if [[ -n "$expecting" ]]; then
+      if [[ "$expecting" == --plan ]]; then plan="$token"; fi
+      expecting=""
     else
       case "$token" in
+        --plan=*) plan="\${token#--plan=}" ;;
         ${valueFlags.join('|')}) expecting="$token" ;;
         -*) ;;
         *) ((count_args+=1)) ;;
@@ -104,7 +62,12 @@ complete -c npx -n __reploid_npx_active -f -a '(__reploid_words npx)'`;
     case "$expecting" in
       ${pathFlags.join('|')}) paths=1 ;;
       --model) if [[ "$cmd" == split ]]; then choices='${words(splitModels)}'; else choices='${words(models)}'; fi ;;
-      --stage|--partition-index) choices='0 1 auto' ;;
+      --plan) choices='${planNames}' ;;
+      --stage|--partition-index)
+        case "$plan" in
+${stages.map(([name, indexes]) => `          ${name}) choices='${indexes} auto' ;;`).join('\n')}
+          *) choices='0 1 auto' ;;
+        esac ;;
       --execution-mode) choices='whole-model partition' ;;
     esac
   else
@@ -158,4 +121,63 @@ elif [[ "$_reploid_spec" =~ ' -F '([[:alnum:]_:-]+)' ' && "\${BASH_REMATCH[1]}" 
   eval "\${_reploid_spec/ -F $_reploid_previous_npx / -F _reploid_complete }"
 fi
 unset _reploid_spec`;
+}
+
+function fishCompletion({ words, cases, pathFlags, valueFlags, models, splitModels, root, flags, stages, planNames }) {
+  const fishCases = Object.entries(cases).map(([name, [positional, options]]) =>
+    `        case ${name}\n            set choices ${words(options)}\n            if test $count_args -eq 0; set -a choices ${words(positional)}; end`).join('\n');
+  return `function __reploid_words
+    set -l tokens (commandline -opc)
+    set -e tokens[1]
+    if test "$argv[1]" = npx; set -e tokens[1]; end
+    if not set -q tokens[1]; printf '%s\\n' ${root}; return; end
+    set -l cmd $tokens[1]
+    set -e tokens[1]
+    set -l expecting
+    set -l plan
+    set -l count_args 0
+    for token in $tokens
+        if test -n "$expecting"
+            if test "$expecting" = --plan; set plan "$token"; end
+            set expecting
+        else if string match -q -- '--plan=*' $token
+            set plan (string replace -- '--plan=' '' $token)
+        else if contains -- $token ${words(valueFlags)}
+            set expecting $token
+        else if not string match -q -- '-*' $token
+            set count_args (math $count_args + 1)
+        end
+    end
+    set -l choices
+    if test -n "$expecting"
+        switch $expecting
+        case ${words(pathFlags)}
+            __fish_complete_path (commandline -ct)
+            return
+        case --model
+            if test "$cmd" = split; printf '%s\\n' ${words(splitModels)}; else; printf '%s\\n' ${words(models)}; end
+            return
+        case --stage --partition-index
+            set choices 0 1 auto
+${stages.map(([name, indexes]) => `            if test "$plan" = ${name}; set choices ${indexes} auto; end`).join('\n')}
+        case --plan
+            set choices ${planNames}
+        case --execution-mode
+            set choices whole-model partition
+        end
+    else
+        switch $cmd
+${fishCases}
+        case '*'
+            set choices --weights ${words(flags)}
+        end
+    end
+    if set -q choices[1]; printf '%s\\n' $choices; end
+end
+function __reploid_npx_active
+    set -l tokens (commandline -opc)
+    test "$tokens[2]" = reploid
+end
+complete -c reploid -f -a '(__reploid_words reploid)'
+complete -c npx -n __reploid_npx_active -f -a '(__reploid_words npx)'`;
 }

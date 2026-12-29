@@ -11,7 +11,7 @@ import { readNativeModelConfiguration, catalogWholeRuntime } from './native-mode
 import { openNativeOwnerControls, nativeOwnerStatus, NO_OWNER_POLICY } from './native-owner/controls.js';
 import custodyPolicy from '../shared/config/chat-files.json' with { type: 'json' };
 import fs from 'node:fs/promises';
-import { selectPartitionPlan, snapshotWorkOrderedParticipation } from '../shared/host/work-partition-plan.js';
+import { selectPartitionPlan } from '../shared/host/work-partition-plan.js';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { installedPackageDirectory, nativeShaderCacheIdentity, openNativeShaderCache } from './native-shader-cache.js';
 import dopplerPin from '../shared/config/doppler-package.json' with { type: 'json' };
@@ -26,7 +26,7 @@ import { requireValue } from './native-host-utils.js';
 import { createServingWatch, summarizeNativeNetwork, summarizeNativePartitionState } from './native-participant-state.js';
 import { createNativeRtcAdapter } from './native-rtc-adapter.js';
 import { createNativeGpuHost } from './native-gpu-host.js';
-import { shortcutOrderedParticipation } from './native-ordered-shortcut.js';
+import { nativeStageSelection } from './native-ordered-shortcut.js';
 import { nativeExitStatus, openStartRecovery } from './native-start-recovery.js';
 import { createIntroductionContactStore, readNativeIntroductions } from './native-introductions.js';
 import { createNativeParticipant } from './native-participant-runtime.js';
@@ -108,7 +108,6 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   // Before source-runtime, identity, provider or connection side effects; read once.
   const roomToken = await resolveNativeRoomToken(values);
   const getRtcConfig = resolveNativeRtcConfig(values);
-  if (getRtcConfig) await getRtcConfig();
   let sourceRuntime = null;
   if (values['runtime-source-config'] !== undefined) {
     assertNativeRuntimeSourceMode({ roomId: values.room, publicRoomId: bootstrap.publicRoomId,
@@ -126,8 +125,24 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       ...(sourceRuntime ? { loadRuntime: async () => sourceRuntime.runtime } : {}),
     })];
   }
-  if (sourceRuntime) assertNativeRuntimeSourceMode({ roomId: values.room, publicRoomId: bootstrap.publicRoomId,
-    model: configuredModels.find(row => row.id === values.model) });
+  const selected = configuredModels.find(row => row.id === values.model);
+  if (sourceRuntime) assertNativeRuntimeSourceMode({ roomId: values.room, publicRoomId: bootstrap.publicRoomId, model: selected });
+  const identityFile = path.resolve(values['identity-file']);
+  let orderedConfig = null;
+  if (values['ordered-config']) {
+    requireValue(!values.canonical && path.isAbsolute(values['ordered-config']), 'Ordered config requires an absolute file path and ordinary execution');
+    orderedConfig = JSON.parse(await fs.readFile(values['ordered-config'], 'utf8'));
+    requireValue(orderedConfig && typeof orderedConfig === 'object', 'Ordered config requires an explicit configuration object');
+  }
+  let { model, ordered } = nativeStageSelection(selected, values, orderedConfig);
+  if (values.adapter?.length) model = { ...model, adapters: resolveCliAdapters(model, values.adapter) };
+  // A catalog entry's whole-model gather policy remembers verified pieces beside this provider's identity.
+  if (values['model-config'] === undefined && model.wholeRuntime !== undefined) {
+    model = { ...model, wholeRuntime: catalogWholeRuntime(model, path.dirname(identityFile)) };
+  }
+  if (sourceRuntime) assertNativeRuntimeSourceMode({ roomId: values.room, publicRoomId: bootstrap.publicRoomId, model });
+  // Automatic relay setup creates local state and contacts the issuer. Validate the plan and local limits first.
+  if (getRtcConfig) await getRtcConfig();
   let logNetwork = () => {}, observeReadiness = () => {};
   const owner = values['owner-policy'] === undefined ? null : await openNativeOwnerControls({ file: values['owner-policy'],
     // An owner decision changes admitted capacity without a partition notification.
@@ -135,31 +150,6 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     // Doppler's application GPU buffer accounting; null until compute opens a device.
     readGpuBuffers: values.contribute ? async () => (sourceRuntime === null
       ? await engine.load('memory', ['inspectDeviceMemory']) : sourceRuntime.runtime).inspectDeviceMemory() : null });
-  let ordered = null;
-  if (values['ordered-config']) {
-    requireValue(!values.canonical && path.isAbsolute(values['ordered-config']), 'Ordered config requires an absolute file path and ordinary execution');
-    ordered = JSON.parse(await fs.readFile(values['ordered-config'], 'utf8'));
-    requireValue(ordered && typeof ordered === 'object', 'Ordered config requires an explicit configuration object');
-    snapshotWorkOrderedParticipation(ordered, null, configuredModels);
-  }
-  requireValue(values['partition-index'] === undefined || ['0', '1', 'auto'].includes(values['partition-index'])
-    && !values['ordered-config'] && values['execution-mode'] !== 'whole-model', 'Partition index requires a two-stage partition contributor');
-  const identityFile = path.resolve(values['identity-file']);
-  let model = configuredModels.find(row => row.id === values.model); requireValue(model, 'Model is absent from the application catalog');
-  if (values.adapter?.length) model = { ...model, adapters: resolveCliAdapters(model, values.adapter) };
-  // An ordered plan needs a full host configuration; the stage shortcut and the weightless requester supply the documented one.
-  const shortcut = ordered === null && !values.canonical && values['execution-mode'] !== 'whole-model'
-    && (values['partition-index'] !== undefined || values['connect-only'])
-    ? shortcutOrderedParticipation({ model, models: configuredModels,
-      stageIndex: values['partition-index'] === undefined ? null : values['partition-index'] === 'auto' ? 'auto' : Number(values['partition-index']) }) : null;
-  requireValue(shortcut || values['partition-index'] !== 'auto', `${model.name} needs a numbered stage; only a model with an ordered plan can choose its own`);
-  if (shortcut) ordered = shortcut;
-  else if (values['partition-index'] !== undefined) model = { ...model, partitionContributionIndexes: [Number(values['partition-index'])] };
-  // A catalog entry's whole-model gather policy remembers verified pieces beside this provider's identity.
-  if (values['model-config'] === undefined && model.wholeRuntime !== undefined) {
-    model = { ...model, wholeRuntime: catalogWholeRuntime(model, path.dirname(identityFile)) };
-  }
-  if (sourceRuntime) assertNativeRuntimeSourceMode({ roomId: values.room, publicRoomId: bootstrap.publicRoomId, model });
   const moduleSpecifier = value => {
     requireValue(path.isAbsolute(value) || ['@roamhq/wrtc', 'ws', 'webgpu'].includes(value),
       'Native modules require an operator-selected absolute local path or supported package name');

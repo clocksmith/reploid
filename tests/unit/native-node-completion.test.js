@@ -80,6 +80,14 @@ echo "---PEERS---"
 check reploid peers --
 echo "---SERVE---"
 check reploid serve --
+echo "---SPLIT---"
+check reploid split 27b --
+echo "---PLANS---"
+check reploid split 27b --plan ''
+echo "---THREE---"
+check reploid split 27b --plan three --stage ''
+echo "---POOLED---"
+check reploid split 27b --plan=pooled --partition-index ''
 `;
   const result = spawnSync('bash', ['--noprofile', '--norc'], { input: check, encoding: 'utf8' });
   expect(result.status, result.stderr).toBe(0);
@@ -94,6 +102,12 @@ check reploid serve --
   expect(sections.PEERS).toContain('--plan');
   expect(sections.PEERS).toContain('--room-token');
   expect(sections.SERVE).not.toContain('--plan');
+  expect(sections.SERVE).not.toContain('--prefill-token-chunk-size');
+  expect(sections.SPLIT).toContain('--prefill-token-chunk-size');
+  expect(sections.SPLIT).toContain('--max-gpu-buffer-bytes');
+  expect(sections.PLANS).toEqual(expect.arrayContaining(['pooled', 'three']));
+  expect(sections.THREE).toEqual(['0', '1', '2', 'auto']);
+  expect(sections.POOLED).toEqual(['0', '1', 'auto']);
 });
 
 it('completes the jobs subcommands and their flags, and prints their help without running one', () => {

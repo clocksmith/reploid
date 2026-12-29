@@ -148,7 +148,7 @@ origin as its last source. The native delivery pins six models in `clocksmith/rd
 | `qwen4` | `models/qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple` | `7666230c25599ec4ebf2d0be3219399e98766c27` |
 
 `reploid serve 27b` fills missing pieces for the whole model. A
-`reploid split 27b --stage 0` or `--stage 1` contributor fetches its
+`reploid split 27b --stage N` contributor fetches its
 assigned ranges as needed. Both use the same pinned 27B manifest and verify
 each piece. The 0.8B and 2B origins retain their earlier directory names.
 35B and Flash use a local directory or authorized peers for weights.
@@ -605,12 +605,30 @@ npx reploid split 27b --stage 1 --plan pooled   # second computer: layers 32-63 
 npx reploid ask 27b --plan pooled "Your question"
 ```
 
+For three computers, `--plan three` assigns layers 0-13, 14-44 and 45-63 with GPU buffer
+budgets of 8, 8 and 7 GiB. In a private room, pass the same `--room`, `--signaling-url` and
+`--room-token-file` options to each command. Each contributor uses its own weights directory.
+Public use still requires a reviewed release for that exact plan.
+
+```bash
+npx reploid split 27b --plan three --stage 0
+npx reploid split 27b --plan three --stage 1
+npx reploid split 27b --plan three --stage 2 --prefill-token-chunk-size 4
+npx reploid ask 27b --plan three "Your question"
+```
+
+Stage numbers start at zero. `--partition-index` accepts the same numbers as `--stage`.
+For an unsigned partition contributor, `--prefill-token-chunk-size` caps tokens per prefill chunk
+and `--max-gpu-buffer-bytes` caps GPU buffers in bytes. Both take positive integers. Each cap
+applies on this computer, including after `--stage auto` moves it. Tighter model, stage and
+owner limits still apply. Other computers keep their settings and the plan digest stays the same.
+
 With an empty model directory, a numbered stage downloads only its own part of the model: for `pooled`, 9.4 GB for
 stage 0 and 7.6 GB for stage 1, instead of 17 GB each. Pieces come from permitted computers in the room first, then from
 the model's pinned public source, and each is checked before it is written. Stop and start again to resume.
 
 - The directory then belongs to that stage. `stage-directory.json` says so (`stage-directory.partial.json` until the
-  download finishes), and its shard files show their full size although the other stage's bytes are missing. Serving the
+  download finishes), and its shard files show their full size although bytes for other stages are missing. Serving the
   whole model, or another stage or plan, from it is refused: use another directory (`--weights`).
 - A directory that already holds a model is read as before and is never changed. So is one used with `--stage auto`,
   because such a computer may move to another stage.

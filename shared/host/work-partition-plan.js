@@ -49,7 +49,7 @@ export function selectPartitionPlan(models, modelId, name) {
 }
 
 /** A catalog model participates in ordered routes only through its declared Doppler plan version. */
-const orderedStageCount = model => model?.partitionRequest?.splitLayers?.length + 1 || model?.partitionPlan?.stageCount;
+export const orderedStageCount = model => model?.partitionRequest?.splitLayers?.length + 1 || model?.partitionPlan?.stageCount;
 export const isWorkOrderedModel = model => model?.partitionRequest !== undefined
   || model?.partitionPlan?.schema === 'doppler.layer-partition-contract/v3';
 

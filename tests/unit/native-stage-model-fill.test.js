@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { createNativeModelFiles } from '../../server/native-model-files.js';
 import { createNativeWholeModel } from '../../server/native-whole-model.js';
 import { openNativePartition } from '../../server/native-partition.js';
+import { withNativePartitionCaps } from '../../server/native-partition-limits.js';
 import { openNativeModelSource } from '../../server/native-model-source.js';
 import * as pieceRuntime from 'dopplerx/partitions';
 import { resolveServedFile } from '../../server/browser-roots.js';
@@ -21,7 +22,7 @@ import policy from '../../shared/config/chat-files.json' with { type: 'json' };
 import { channels } from '../helpers/memory-peer-network.js';
 
 // Everything is Doppler's own but the GPU buffer limit, which needs a device; no test here opens one.
-vi.mock('dopplerx/partitions', async importOriginal => ({ ...await importOriginal(), configureDeviceMemoryBudget: async () => {} }));
+vi.mock('dopplerx/partitions', async importOriginal => ({ ...await importOriginal(), configureDeviceMemoryBudget: vi.fn(async () => {}) }));
 const roots = [], hosts = [];
 afterEach(async () => {
   await Promise.allSettled(hosts.splice(0).map(host => host.close()));
@@ -374,18 +375,26 @@ it('T8 (files only): two empty computers together hold the whole model, and neit
   }
 });
 
-it('T7: starting a stage of the pinned pooled 27B plan fills exactly that stage before the model is opened', async () => {
-  const id = 'qwen-3-8-27b-text-q4k-ef16-af32', model = selectPartitionPlan(catalog, id, 'pooled').find(row => row.id === id);
-  const pinned = async role => JSON.parse(await fs.readFile(resolveServedFile(model.source.files.find(file => file.role === role).url)));
+it.each([
+  ['pooled', [{ rangeCount: 3000, assignedBytes: 9410988544 }, { rangeCount: 2512, assignedBytes: 7583363584 }]],
+  ['three', [{ rangeCount: 1869, assignedBytes: 5551112000 }, { rangeCount: 1951, assignedBytes: 6651820096 },
+    { rangeCount: 1692, assignedBytes: 4791420032 }]],
+])('T7: starting a stage of the pinned %s 27B plan fills exactly that stage before the model is opened', async (name, expected) => {
+  const id = 'qwen-3-8-27b-text-q4k-ef16-af32', base = selectPartitionPlan(catalog, id, name).find(row => row.id === id);
+  const pinned = async role => JSON.parse(await fs.readFile(resolveServedFile(base.source.files.find(file => file.role === role).url)));
   const manifest = await pinned('model-manifest'), index = await pinned('model-piece-index'), stopped = new Error('stop before weights');
-  const expected = [{ rangeCount: 3000, assignedBytes: 9410988544 }, { rangeCount: 2512, assignedBytes: 7583363584 }];
-  for (const stageIndex of [0, 1]) {
+  for (const stageIndex of expected.keys()) {
+    const model = stageIndex === 2 ? withNativePartitionCaps(base, { contribute: true,
+      'prefill-token-chunk-size': '4', 'max-gpu-buffer-bytes': String(6 * 2 ** 30) }) : base;
     const participantId = 'participant', stage = { index: stageIndex, participantId, transportId: 'transport', residentId: 'resident', executionId: 'execution' }, order = [];
     const open = onStageFill => openNativePartition({ model, modelDirectory: '/unused', index: stageIndex, participantId, ordered: { stage }, signal: new AbortController().signal,
       registerCleanup: () => {}, nativeGpu: async () => ({}), onStageFill, files: {
         fillStageModel: async (selected, options) => {
           const { plan, planId } = options.resolvePlan(manifest); order.push('fill');
           expect(planId).toBe(model.partitionPlanId); expect(options.stageIndex).toBe(stageIndex);
+          expect(pieceRuntime.configureDeviceMemoryBudget).toHaveBeenLastCalledWith({
+            maxBytes: stageIndex === 2 ? 6 * 2 ** 30 : base.partitionRuntime.maxGpuBufferBytes[stageIndex] });
+          if (stageIndex === 2) expect(selected.partitionRuntime.runtimeConfig.inference.session.prefillTokenChunkSize).toBe(4);
           expect(stageModelFillPlan({ model: selected, manifest, index, plan, planId, stageIndex }).record).toMatchObject(expected[stageIndex]);
         },
         preparePartitionSource: async (_, { stage: asked }) => {

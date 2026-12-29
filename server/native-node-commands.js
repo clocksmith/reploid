@@ -7,7 +7,7 @@ import { parseArgs } from 'node:util';
 import catalog from '../shared/config/chat-models.json' with { type: 'json' };
 import { resolvePinnedOrigin } from './native-model-origin.js';
 import { findCatalogModel } from './native-model-names.js';
-import { participantHelp, participantOptions } from './native-participant-options.js';
+import { isPartitionIndex, participantHelp, participantOptions } from './native-participant-options.js';
 import { shellCompletion } from './native-node-completion.js';
 import { ASK_DEFAULT_TIMEOUT_MS, ASK_MAX_TIMEOUT_MS, ASK_MIN_TIMEOUT_MS, askExecution, parseAskSendIntent } from './native-node-ask.js';
 import { PEERS_MAX_WAIT_MS, PEERS_MIN_WAIT_MS, PEERS_WAIT_MS } from './native-node-peers.js';
@@ -19,7 +19,7 @@ import { JOBS_FLAGS, JOBS_SUBCOMMANDS, jobsHelp } from './jobs/jobs-help.js';
 const commands = {
   ask: 'Send one prompt to a ready mesh provider',
   serve: 'Serve a whole model on this GPU',
-  split: 'Serve one stage of a model with another computer',
+  split: 'Serve one stage of a model across computers',
   connect: 'Join discovery without offering compute or files',
   peers: 'List the computers in the room and which can answer now',
   history: 'Inspect served generation metadata and timings',
@@ -89,13 +89,15 @@ Execution: --participant ID (repeatable) limits who may read the prompt; --allow
 This command runs plaintext only: any other protection is refused before anything is sent, never retried as plaintext.`,
   doctor: 'npx reploid doctor [--signaling-url URL] [--origin URL]\nCheck Node, host RAM, the installed Doppler version, GPU adapter and signaling connectivity.',
   serve: 'npx reploid serve [model] [--weights DIRECTORY] [--no-share-files]\nServe the whole model; without a model, the 0.8B. Missing weights can come from authorized peers or a pinned origin. Catalog providers offer verified files to peers by default.',
-  split: `npx reploid split <model> --stage 0|1|auto [--plan NAME] [--weights DIRECTORY]
+  split: `npx reploid split <model> --stage NUMBER|auto [--plan NAME] [--weights DIRECTORY]
 Start one contributor on each computer, using a different stage on each.
+Stages start at 0. For 27b --plan three, use stages 0, 1 and 2. The requester also needs --plan three.
 --stage auto (a model with an ordered plan, such as 27b) picks the stage fewest computers hold, and may move while idle.
+--prefill-token-chunk-size N and --max-gpu-buffer-bytes N lower this computer's prefill and GPU buffer limits.
 Catalog contributors offer verified files they hold. Use --no-share-files to opt out.
-For a private room, pass these options on both computers and the requester:
+For a private room, pass these options on each contributor and the requester:
   --room reploid-swarm-NAME --signaling-url URL --room-token-file /absolute/path/to/token
-Use a token file owned by you with mode 0600. Both stages and a requester are needed to answer.`,
+Use a token file owned by you with mode 0600. Every stage and a requester are needed to answer.`,
   connect: 'npx reploid connect [model] [--room reploid-swarm-NAME]\nJoin discovery without starting a GPU or sharing files.',
   peers: `npx reploid peers [model] [--plan NAME] [--json] [--wait-ms MILLISECONDS]
 List the computers in the room now, one row each: what it serves (a whole model or a split stage), whether it is
@@ -226,6 +228,7 @@ function completionText(rest) {
       commands: commandNames,
       models: modelNames(catalog),
       splitModels: modelNames(catalog.filter(canSplit)),
+      plans: Object.assign({}, ...catalog.map(model => model.partitionPlans)),
       flags: Object.keys(participantOptions).map(k => '--' + k),
     }),
   };
@@ -287,7 +290,7 @@ export function nativeCommand(argv) {
   if (values.weights !== undefined && values['model-directory'] !== undefined) throw Error('Choose --weights or --model-directory once.');
   if (values.stage !== undefined && (command !== 'split' || values['partition-index'] !== undefined)) throw Error('Use --stage with split, in place of --partition-index.');
   const stage = values.stage ?? values['partition-index'];
-  if (command === 'split' && (!name || !['0', '1', 'auto'].includes(stage))) throw Error(details.split);
+  if (command === 'split' && (!name || !isPartitionIndex(stage))) throw Error(details.split);
   if (command === 'split' && model && !canSplit(model) && !values['model-config']) throw Error(`${model.name} supports whole-model serving only. Try reploid serve ${name}.`);
   const modes = { ask: ['--connect-only'], serve: ['--contribute', '--execution-mode', 'whole-model'], split: ['--contribute', '--execution-mode', 'partition'],
     connect: ['--connect-only'], share: ['--share-files'] };

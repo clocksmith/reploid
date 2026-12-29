@@ -11,6 +11,7 @@ import { openNativeReleaseCheckpoints } from './native-release-storage.js';
 import { assertWorkResidentCapsule } from '../shared/host/work-partition-capsule.js';
 import { createModelAdapterResolver } from '../packages/reploid/src/adapters/resident.js';
 import { requireValue } from './native-host-utils.js';
+import { nativePartitionRuntimeConfig } from './native-partition-limits.js';
 import { openNativeModelSource } from './native-model-source.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
 import { engine } from './engine/index.js';
@@ -96,9 +97,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
         assertSession: assertWorkResidentCapsule, closeSources, trackSession, canonical: !!canonical,
         onVerification: value => { capsuleVerification = value; }, onLoadProgress });
     } else factory = runtime.createManifestResidentPartitionFactory({ resolveAdapter: createModelAdapterResolver({ models: [selected], acquire: files?.acquireAdapter }), manifest, manifestIdentity: selected.identity, onLoadProgress,
-      runtimeConfig: selected.partitionRuntime?.runtimeConfig ?? { shared: { bufferPool: policy.bufferPool, debug: { profiler: { enabled: policy.profileGpu } } },
-        inference: { session: { kvcache: { maxSeqLen: configured.generation.maxSeqLen },
-          prefillChunkLayers: policy.prefillChunkLayers, prefillTokenChunkSize: policy.prefillTokenChunkSize } } },
+      runtimeConfig: nativePartitionRuntimeConfig(selected, configured.generation),
       createStorage: async () => tokenizer.storage });
     resident = createResidentPartition({ runtime: factory, model: configured, plan, planId, index, participantId,
       limits: policy.limits, onEvidence, ...canonicalOptions, ...orderedOptions, ...(device ? { device, attemptBytes } : {}),

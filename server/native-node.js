@@ -6,7 +6,7 @@
  * what it chose. The participant, its consent rules and its checks are unchanged.
  */
 import { parseArgs } from 'node:util';
-import { participantOptions } from './native-participant-options.js';
+import { participantOptions, partitionOnlyFlags } from './native-participant-options.js';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { askMesh } from './native-node-ask.js';
 import { runDoctor } from './native-node-doctor.js';
@@ -24,8 +24,6 @@ const MODES = ['--connect-only', '--share-files', '--contribute'];
 // The model `reploid` serves when no model id is given: the smallest, which most computers can run. `ask` without a
 // model is not bound to it: it uses the smallest model a ready provider serves.
 export const DEFAULT_MODEL = 'qwen-3-5-0-8b-text-q4k-af32';
-// Options that only exist for partition execution; giving one keeps the participant's own default.
-const PARTITION_ONLY = ['--partition-index', '--plan', '--ordered-config', '--canonical', '--readiness-log'];
 /** The participant arguments this command stands for. Pure, so it can be checked. */
 export function nodeArguments(argv, { home, exists = existsSync, models = catalog }) {
   // Without a model id (nothing, or options only) the default model is served.
@@ -37,7 +35,7 @@ export function nodeArguments(argv, { home, exists = existsSync, models = catalo
   if (!MODES.some(given)) { args.push('--contribute'); chosen.mode = 'contribute'; }
   const contributes = !MODES.some(given) || given('--contribute');
   const fill = (name, value) => { if (!given(name)) { args.push(name, value); chosen[name.slice(2)] = value; } };
-  if (contributes && !PARTITION_ONLY.some(given)) fill('--execution-mode', 'whole-model');
+  if (contributes && !partitionOnlyFlags.some(given)) fill('--execution-mode', 'whole-model');
   // One directory per model: catalog models share file names such as manifest.json. A model reissued under a
   // new name keeps its weights: without a directory of its own, the directory of the name it replaced is used.
   const own = path.join(state, 'weights', model);

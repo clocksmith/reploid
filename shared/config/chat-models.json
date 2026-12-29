@@ -372,6 +372,22 @@
           12884901888,
           12884901888
         ]
+      },
+      "three": {
+        "partitionRequest": {
+          "splitLayers": [
+            14,
+            45
+          ],
+          "activationDtype": "f32",
+          "activationPrecision": "f32"
+        },
+        "partitionPlanId": "sha256:99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9",
+        "maxGpuBufferBytes": [
+          8589934592,
+          8589934592,
+          7516192768
+        ]
       }
     },
     "partitionRuntime": {

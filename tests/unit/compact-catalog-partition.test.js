@@ -10,6 +10,7 @@ import * as native from 'dopplerx/partitions';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createWorkPartitionPlan, selectPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import { readNativeModelConfiguration } from '../../server/native-model-config.js';
+import { withNativePartitionCaps } from '../../server/native-partition-limits.js';
 import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/engine/doppler-urls.js';
 import { resolveServedFile } from '../../server/browser-roots.js';
 
@@ -18,6 +19,25 @@ const browser = await import(pathToFileURL(resolveServedFile(DOPPLER_PARTITIONS_
 
 const pinned = 'sha256:a000b91dd404ff328a0deaa2f5e3ff89b5c73c9a93001d1870c145df4fdd882c';
 const digest = bytes => 'sha256:' + createHash('sha256').update(bytes).digest('hex');
+
+it('binds the same three-stage 27B plan in the browser and installed runtime with a local prefill cap', async () => {
+  const base = catalog.find(model => model.partitionPlanId === pinned);
+  const [selected] = selectPartitionPlan([base], base.id, 'three');
+  const manifest = JSON.parse(await readFile(new URL('../../shared' +
+    base.source.files.find(file => file.role === 'model-manifest').url, import.meta.url)));
+  const expected = 'sha256:99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9';
+  const plan = createWorkPartitionPlan(browser, manifest, selected);
+  assert.equal(browser.hashLayerPartitionPlan(plan), expected);
+  assert.deepEqual(plan.splitLayers, [14, 45]);
+  assert.deepEqual(plan.partitions.map(stage => stage.layerRange), [[0, 13], [14, 44], [45, 63]]);
+  assert.deepEqual(selected.partitionRuntime.maxGpuBufferBytes, [8, 8, 7].map(gib => gib * 2 ** 30));
+  const capped = withNativePartitionCaps(selected, { contribute: true, 'prefill-token-chunk-size': '4' });
+  for (const index of [0, 1, 2]) {
+    const local = createWorkPartitionPlan(native, manifest, index === 2 ? capped : selected, index);
+    assert.deepEqual(local, plan);
+    assert.equal(native.hashLayerPartitionPlan(local), expected);
+  }
+});
 
 it('reconstructs the pinned 27B ordered contract in browser and native and refuses incompatible inputs', async () => {
   const selected = catalog.find(model => model.partitionPlanId === pinned);
