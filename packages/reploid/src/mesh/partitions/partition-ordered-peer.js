@@ -93,7 +93,7 @@ export function createOrderedPartitionPeer({ channel, localParticipantId, remote
   // Match the local plan to the signed disclosure on reservation and every step. Always allow authorized cleanup.
   const execution = async (request, settlement = false) =>
     await permit(request, 'mesh.execute_partition_stage', request.executionGrant, {}, settlement)
-    && (settlement || plan.partitions[index].requiresTokenIds !== true || tokenStage(request));
+    && (settlement || (ordered.requiresTokenIds !== true && plan.partitions[index].requiresTokenIds !== true) || tokenStage(request));
   const token = request => !tokenStage(request) || permit(request, 'mesh.transfer_token_context', request.tokenContextGrant,
     { recipients: unique([coordinatorId, stage.participantId]) });
   const activation = (request, outgoing) => {

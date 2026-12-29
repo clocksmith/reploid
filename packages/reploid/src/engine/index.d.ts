@@ -5,7 +5,7 @@ export declare const ENGINE_CAPABILITIES: Readonly<Record<EngineCapability, read
 
 export interface EngineDefinition {
   name: string;
-  /** Each loader resolves to the engine's module; only the names in ENGINE_CAPABILITIES reach a caller. */
+  /** Loaders return engine modules. Views expose the baseline names and optional partition ownership for split and pieces. */
   capabilities: Partial<Record<EngineCapability, () => Promise<object>>>;
   wholeModel?: () => object;
   packageEntry?: () => string;

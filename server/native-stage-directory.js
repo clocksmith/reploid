@@ -8,7 +8,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { constants } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
-import { assignStagePieces } from './native-stage-pieces.js';
+import { assignStagePieces, stageRequirements } from './native-stage-pieces.js';
 
 export const STAGE_DIRECTORY_SCHEMA = 'reploid.stage-directory/v1';
 export const STAGE_DIRECTORY_RECORD = 'stage-directory.json';
@@ -107,9 +107,10 @@ export async function readFinishedStage(root, stage) {
 
 /** The pieces a finished stage may be read for, and the check that every read must pass before any cache, file or peer is
  * asked: elsewhere its shard files are holes, and a hole passes the hash check of a piece that is all zeros. */
-export function admitStageRanges(present, { model, manifest, index, stage }) {
+export function admitStageRanges(present, { model, manifest, index, stage, resolvePartitionTensorOwnership }) {
   const { record } = present, { plan, planId } = stage.resolvePlan(manifest);
-  const ranges = assignStagePieces({ manifest, index, plan })[stage.index]?.ranges ?? [];
+  const assigned = assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership })[stage.index];
+  const ranges = assigned?.ranges ?? [];
   // The builder's record names no plan; its digest still names exactly these ranges.
   if (record.modelIdentity !== model.identity || record.stageIndex !== stage.index || !present.foreign && record.planId !== planId
     || !ranges.length || record.rangesDigest !== rangesDigest(ranges)) {
@@ -118,7 +119,7 @@ export function admitStageRanges(present, { model, manifest, index, stage }) {
   const shards = new Set(manifest.shards.map(shard => shard.filename)), place = piece => piece.path + '\0' + piece.offset;
   const pieces = [...ranges, ...index.files.filter(file => !shards.has(file.path)).flatMap(file => file.pieces.map(piece => ({ ...piece, path: file.path })))];
   const held = new Map(pieces.map(piece => [place(piece), piece]));
-  return { pieces, assertHeld(piece) {
+  return { ...stageRequirements(assigned), pieces, assertHeld(piece) {
     const own = held.get(place(piece));
     if (!own || own.size !== piece.size || own.identity !== piece.identity) {
       throw coded('STAGE_RANGE_NOT_HELD', `${piece.path} at ${piece.offset} is not part of this stage`);

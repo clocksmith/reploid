@@ -8,7 +8,7 @@ import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { countSupplier } from '../packages/reploid/src/artifacts/custody/runtime.js';
 import { assertSameStage, beginStageDirectory, finishStageDirectory, holdStageDirectory, isUnusedDirectory, readStageDirectory, stageDirectoryRecord, syncDirectory } from './native-stage-directory.js';
-import { assignStagePieces } from './native-stage-pieces.js';
+import { assignStagePieces, stageRequirements } from './native-stage-pieces.js';
 
 const assert = (ok, message, code) => { if (!ok) throw Object.assign(new Error(message), code ? { code } : {}); };
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -69,8 +69,8 @@ async function writeFile(root, name, bytes) {
 
 /** What the directory will hold: the stage's weight ranges, every piece of the indexed non-weight files (the
  * tokenizer), and the pinned files outside the index (the manifest; the piece index unless the release ships it). */
-export function stageModelFillPlan({ model, manifest, index, plan, planId, stageIndex }) {
-  const assigned = assignStagePieces({ manifest, index, plan })[stageIndex];
+export function stageModelFillPlan({ model, manifest, index, plan, planId, stageIndex, resolvePartitionTensorOwnership }) {
+  const assigned = assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership })[stageIndex];
   assert(assigned?.ranges.length, 'The plan has no such stage', 'STAGE_ASSIGNMENT_INVALID');
   const shards = new Set(manifest.shards.map(shard => shard.filename)), sizes = new Map(index.files.map(file => [file.path, file.size]));
   const other = index.files.filter(file => !shards.has(file.path));
@@ -80,7 +80,7 @@ export function stageModelFillPlan({ model, manifest, index, plan, planId, stage
   const metadata = model.source.files.filter(file => plainName(file.path) && !sizes.has(file.path)
     && !(file === descriptor && String(file.url || '').startsWith('/config/')));
   assert(names.every(plainName) && metadata.some(file => file.path === 'manifest.json'), 'Stage files must have plain names and a pinned manifest');
-  return { pieces, metadata, files: names.map(name => ({ path: name, size: sizes.get(name) })),
+  return { ...stageRequirements(assigned), pieces, metadata, files: names.map(name => ({ path: name, size: sizes.get(name) })),
     record: stageDirectoryRecord({ model, planId, stageIndex, indexSha256: descriptor.hash, ranges: assigned.ranges }) };
 }
 
@@ -93,11 +93,11 @@ export function stageModelFillPlan({ model, manifest, index, plan, planId, stage
  * `release` is called only once the piece is durable in the directory. A crash in between leaves a spare copy, never a
  * lost piece, and the next run drops spares before it asks for anything, so they cannot use up a bounded cache.
  */
-export async function fillStageModelDirectory({ root, model, manifest, index, plan, planId, stageIndex, acquire, readMetadata,
+export async function fillStageModelDirectory({ root, model, manifest, index, plan, planId, stageIndex, resolvePartitionTensorOwnership, acquire, readMetadata,
   cached = async () => null, release = async () => {}, freeBytes, holes = process.platform !== 'win32', scratchBytes = 0, concurrency = 1, signal = new AbortController().signal, onProgress = () => {} }) {
   assert(Number.isSafeInteger(concurrency) && concurrency > 0, 'Explicit fill concurrency required');
   root = await fs.realpath(root);
-  const started = Date.now(), wanted = stageModelFillPlan({ model, manifest, index, plan, planId, stageIndex }), { record } = wanted;
+  const started = Date.now(), wanted = stageModelFillPlan({ model, manifest, index, plan, planId, stageIndex, resolvePartitionTensorOwnership }), { record } = wanted;
   const descriptor = model.source.files.find(file => file.role === 'model-piece-index');
   const inspect = async () => {
     const present = await readStageDirectory(root);
@@ -111,8 +111,8 @@ export async function fillStageModelDirectory({ root, model, manifest, index, pl
   const unlock = await holdStageDirectory(root);
   try {
     const present = await inspect();
-    if (present?.complete) return { complete: true, filled: false, stageIndex, assignedBytes: record.assignedBytes };
-    const totals = { stageIndex, pieces: wanted.pieces.length, bytes: total(wanted.pieces, 'size') + total(wanted.metadata, 'sizeBytes') };
+    if (present?.complete) return { complete: true, filled: false, stageIndex, assignedBytes: record.assignedBytes, ...stageRequirements(wanted) };
+    const totals = { ...stageRequirements(wanted), stageIndex, pieces: wanted.pieces.length, bytes: total(wanted.pieces, 'size') + total(wanted.metadata, 'sizeBytes') };
     const progress = { fetchedPieces: 0, fetchedBytes: 0, reusedPieces: 0, reusedBytes: 0, sources: {}, suppliers: {} };
     const emit = (phase, extra = {}) => onProgress(structuredClone({ phase, ...totals, ...progress, elapsedMs: Date.now() - started, ...extra }));
     const count = (source, rows, reused) => {

@@ -133,7 +133,8 @@ describe('ordered route under an edges binding', () => {
   it.each([
     { requiresTokenIds: false, behavior: 'sends token IDs only to the first and last stage' },
     { requiresTokenIds: true, behavior: 'refuses a middle stage that requires token IDs before reservation' },
-  ])('$behavior', async ({ requiresTokenIds }) => {
+    { requiresTokenIds: false, localRequirement: true, behavior: 'honors a local ownership requirement without changing the plan' },
+  ])('$behavior', async ({ requiresTokenIds, localRequirement }) => {
     const count = 4, f = routeFixture(count), signer = await createSigningIdentity({ algorithm: 'ECDSA' });
     f.plan.partitions[1].requiresTokenIds = requiresTokenIds;
     // Leave stage 2 undeclared for legacy plans. Stage 3 receives IDs under the signed disclosure.
@@ -160,7 +161,8 @@ describe('ordered route under an edges binding', () => {
       stage.getState = () => ({ ready: true, descriptor: { schema: 'doppler.resident-partition/v2', ready: true, index, stageCount: count,
         modelId: f.route.modelId, modelIdentity: f.route.modelIdentity, planId: f.route.planId, layerRange: f.plan.partitions[index].layerRange } });
       const common = { runtime: f.runtime, plan: f.plan, planId: f.route.planId, modelIdentity: f.route.modelIdentity, limits,
-        receiverLimits: { maxAttempts: 20, maxSteps: 10 }, ordered: { route: f.route, partitionIndex: index } };
+        receiverLimits: { maxAttempts: 20, maxSteps: 10 }, ordered: { route: f.route, partitionIndex: index,
+          requiresTokenIds: index === 1 ? localRequirement : undefined } };
       const pair = channels();
       peers.push(createPartitionPeer({ ...common, channel: pair[1], localParticipantId: stage.id, remoteParticipantId: signer.peerId, authority: owner, contributor: stage }));
       const client = createPartitionPeer({ ...common, channel: pair[0], localParticipantId: signer.peerId, remoteParticipantId: stage.id, authority });
@@ -179,7 +181,7 @@ describe('ordered route under an edges binding', () => {
       const generation = chat.generate({ meshId: 'mesh', model: chat.getModels()[0], participantId: 'requester', threadId: 'thread', attemptId: 'attempt',
         placementGeneration: 0, messages: [{ role: 'user', content: 'Hello' }], privacy, privacyBinding, permissions: { sharingScope: 'approved-partition-path' } },
       { signal: new AbortController().signal, onState: () => {}, onDelta: () => {}, requestApproval: async preview => { approvals.push(preview); return true; } });
-      if (requiresTokenIds) {
+      if (requiresTokenIds || localRequirement) {
         await expect(generation).rejects.toMatchObject({ code: 'AUTHORIZATION_DENIED' });
         expect(f.stages[1].reserve).not.toHaveBeenCalled();
         for (const stage of f.stages) expect(stage.executeStage).not.toHaveBeenCalled();
@@ -188,7 +190,7 @@ describe('ordered route under an edges binding', () => {
         expect((await generation).content).toBe('012');
       }
       expect(approvals[0].disclosure.tokenRecipients).toEqual([f.route.stages[0].participantId, f.route.stages[3].participantId]);
-      if (requiresTokenIds) return;
+      if (requiresTokenIds || localRequirement) return;
       // The coordinator's own first stage and the final stage get the real token IDs; the middle stages never do.
       expect(f.stages[0].executeStage.mock.calls.every(([request]) => Array.isArray(request.inputTokenIds))).toBe(true);
       expect(seen.get(3).every(row => row.context === 'sent' && row.ids.length > 0)).toBe(true);

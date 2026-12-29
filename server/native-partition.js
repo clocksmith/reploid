@@ -13,8 +13,16 @@ import { createModelAdapterResolver } from '../packages/reploid/src/adapters/res
 import { requireValue } from './native-host-utils.js';
 import { nativePartitionRuntimeConfig } from './native-partition-limits.js';
 import { openNativeModelSource } from './native-model-source.js';
+import { orderedTokenRequirements } from './native-stage-pieces.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
 import { engine } from './engine/index.js';
+
+function resolveStagePlan(runtime, manifest, selected, index, source) {
+  const plan = createWorkPartitionPlan(runtime, manifest, selected, index);
+  const requirements = source && isWorkOrderedModel(selected) ? orderedTokenRequirements(manifest, plan,
+    runtime.resolvePartitionTensorOwnership, { index, requiresTokenIds: source.requiresTokenIds }) : {};
+  return { plan, planId: runtime.hashLayerPartitionPlan(plan), ...requirements };
+}
 
 export async function openNativePartition({ model: selected, modelDirectory, nativeGpu, index, signal, participantId,
   files, releaseDirectory, registerCleanup, canonical = null, ordered = null, device = null, attemptBytes, onProgress = () => {},
@@ -45,7 +53,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
   }
   const gpu = await nativeGpu({ model: selected, mode: 'partition' }); signal.throwIfAborted();
   await memory.configureDeviceMemoryBudget({ maxBytes: gpuBufferBytes ?? selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes });
-  const stage = { index, resolvePlan: manifest => { const plan = createWorkPartitionPlan(runtime, manifest, selected, index); return { plan, planId: runtime.hashLayerPartitionPlan(plan) }; } };
+  const stage = { index, resolvePlan: manifest => resolveStagePlan(runtime, manifest, selected, index) };
   // An empty model directory is filled with this stage only. A directory that already holds a model is read as it is.
   if (onStageFill && files && resolveSource === null && isWorkOrderedModel(selected)) {
     await files.fillStageModel(selected, { stageIndex: index, signal, onProgress: event => {
@@ -67,8 +75,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
   try {
     signal.throwIfAborted();
     const manifest = source.manifest;
-    const plan = createWorkPartitionPlan(runtime, manifest, selected, index);
-    const planId = runtime.hashLayerPartitionPlan(plan);
+    const { plan, planId, ...requirements } = resolveStagePlan(runtime, manifest, selected, index, source);
     let canonicalOptions = {};
     if (canonical) {
       canonical.epochs.assertCurrent();
@@ -120,7 +127,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
           canonical.epochs.assertCurrent(); return result;
       };
     };
-    return { runtime, model: configured, plan, planId, resident: canonical ? Object.freeze(Object.fromEntries(
+    return { runtime, model: configured, plan, planId, ...requirements, resident: canonical ? Object.freeze(Object.fromEntries(
       Object.entries(resident).map(([name, value]) => [name, bindCanonicalMethod(name, value)]))) : resident,
       getGatherReceipt: source.getGatherReceipt ?? null,
       getReceipt: () => ({ ...(selected.capsule === undefined ? source.getReceipt() : { sourceAcquisition: source.getReceipt() }),

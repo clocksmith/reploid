@@ -16,13 +16,14 @@ import { resolveServedFile } from '../../server/browser-roots.js';
 import { selectPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { fillStageModelDirectory, stageModelFillPlan } from '../../server/native-stage-model-fill.js';
-import { STAGE_DIRECTORY_PARTIAL, STAGE_DIRECTORY_RECORD, holdStageDirectory, rangesDigest } from '../../server/native-stage-directory.js';
+import { STAGE_DIRECTORY_PARTIAL, STAGE_DIRECTORY_RECORD, admitStageRanges, holdStageDirectory, rangesDigest } from '../../server/native-stage-directory.js';
 import { fillWholeModelDirectory, wholeModelDirectoryComplete } from '../../server/native-whole-model-fill.js';
 import policy from '../../shared/config/chat-files.json' with { type: 'json' };
 import { channels } from '../helpers/memory-peer-network.js';
 
 // Everything is Doppler's own but the GPU buffer limit, which needs a device; no test here opens one.
-vi.mock('dopplerx/partitions', async importOriginal => ({ ...await importOriginal(), configureDeviceMemoryBudget: vi.fn(async () => {}) }));
+vi.mock('dopplerx/partitions', async importOriginal => ({ resolvePartitionTensorOwnership: undefined, ...await importOriginal(),
+  configureDeviceMemoryBudget: vi.fn(async () => {}) }));
 const roots = [], hosts = [];
 afterEach(async () => {
   await Promise.allSettled(hosts.splice(0).map(host => host.close()));
@@ -407,6 +408,43 @@ it.each([
 });
 
 const opening = (t, index = 0, planId = t.planId) => ({ index, resolvePlan: () => ({ plan: t.plan, planId }) });
+
+it('fills and reopens a trusted host range without charging it to GPU tensors or trusting the directory for token needs', async () => {
+  const t = tinyModel(), root = await folder(), whole = await folder(), cache = await folder(), net = network();
+  const hostRange = t.ofStage(1)[0];
+  const tensors = Object.fromEntries(Object.entries(t.manifest.tensors).map(([name, tensor]) => [name,
+    name === 't0.1' ? { owners: [0], residency: 'host-range' } : { owners: [tensor.offset / PIECE % 2], residency: 'gpu' }]));
+  const resolvePartitionTensorOwnership = vi.fn(() => ({ tensors,
+    stages: [{ stageIndex: 0, requiresTokenIds: true }, { stageIndex: 1, requiresTokenIds: false }] }));
+  const artifactRuntime = { createVerifiedPieceStorage: pieceRuntime.createVerifiedPieceStorage, resolvePartitionTensorOwnership };
+  const host = await net.host(root, cache, { artifactRuntime }), supplier = await net.host(whole, await folder());
+  const runtime = { ...artifactRuntime };
+  artifactRuntime.resolvePartitionTensorOwnership = () => { throw Error('Mutated host resolver'); };
+  await placeWhole(t, whole); await seedMetadata(t, cache); await supplier.share(t.model, true);
+  const requirements = { gpuTensorBytes: t.ofStage(0).length * PIECE, requiresTokenIds: true };
+  const fill = await host.fillStageModel(t.model, stageOptions(t));
+  expect(fill).toMatchObject({ ...requirements, filled: true, assignedBytes: requirements.gpuTensorBytes + PIECE });
+  expect(await host.fillStageModel(t.model, stageOptions(t))).toMatchObject({ ...requirements, filled: false });
+  const record = JSON.parse(await fs.readFile(path.join(root, STAGE_DIRECTORY_RECORD)));
+  expect(record).not.toHaveProperty('requiresTokenIds');
+  const stage = opening(t);
+  const admitted = admitStageRanges({ record: { ...record, requiresTokenIds: false } }, { ...t, stage, resolvePartitionTensorOwnership });
+  expect(admitted).toMatchObject(requirements);
+  expect(() => admitted.assertHeld(hostRange)).not.toThrow();
+  expect(() => admitted.assertHeld(t.ofStage(1)[1])).toThrow();
+  await expect(openNativeModelSource({ model: t.model, modelDirectory: root, runtime: pieceRuntime, stage }))
+    .rejects.toMatchObject({ code: 'STAGE_DIRECTORY_CONFLICT' });
+  for (const open of [() => host.preparePartitionSource(t.model, { stage }),
+    () => openNativeModelSource({ model: t.model, modelDirectory: root, runtime, stage })]) {
+    const source = await open();
+    try {
+      expect(source).toMatchObject(requirements);
+      const bytes = await source.storage.loadShardRange(0, hostRange.offset, hostRange.size);
+      expect(hash(new Uint8Array(bytes))).toBe(hostRange.identity.slice(7));
+    } finally { await source.storage.close(); }
+  }
+  expect(resolvePartitionTensorOwnership).toHaveBeenCalledTimes(5);
+});
 const load = (source, piece) => source.storage.loadShardRange(Number(piece.path[10]), piece.offset, piece.size);
 /** Both ways a stage is opened: through the file host, and straight from the directory with no host. */
 async function openers(t, root, options = {}) {

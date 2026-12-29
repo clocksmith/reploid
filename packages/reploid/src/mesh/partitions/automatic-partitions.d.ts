@@ -82,6 +82,8 @@ export interface OrderedAutomaticPartitionOptions extends Omit<AutomaticPartitio
     registerCleanup(owner: { close(): void | Promise<void> }): () => void;
     onProgress(value: unknown): void }): Promise<{ runtime: import('./partition-route-execution.js').OrderedExecutionRuntime;
       model: ChatModel; plan: import('./partition-route-execution.js').OrderedExecutionPlan; planId: string;
+      /** Trusted local ownership requirements, indexed by stage. They can restrict a grant, never add a recipient. */
+      stageTokenRequirements?: readonly boolean[];
       resident: import('./resident-partition.js').OrderedResidentPartition; getReceipt?(): unknown }>;
   onChange?(state: OrderedAutomaticPartitionState & { progress?: unknown }): void;
 }

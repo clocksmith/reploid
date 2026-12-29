@@ -19,6 +19,7 @@ import policy from '../shared/config/chat-files.json' with { type: 'json' };
 import { resolveServedFile } from './browser-roots.js';
 import { fillWholeModelDirectory, wholeModelDirectoryComplete } from './native-whole-model-fill.js';
 import { fillStageModelDirectory } from './native-stage-model-fill.js';
+import { stageRequirements } from './native-stage-pieces.js';
 import { admitStageRanges, heldStageRanges, isUnusedDirectory, readFinishedStage, readStageDirectory } from './native-stage-directory.js';
 import { createNativeSourceFileReader } from './native-source-files.js';
 import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js';
@@ -107,6 +108,21 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
   return Object.freeze({ get, put, remove, getState: () => ({ quarantined: structuredClone(quarantined) }), close: () => writing });
 }
 
+// Trusted host composition only. Snapshot both functions before asynchronous admission.
+function snapshotArtifactRuntime(runtime) {
+  if (runtime === null) return null;
+  const { createVerifiedPieceStorage, resolvePartitionTensorOwnership } = runtime;
+  assert(typeof createVerifiedPieceStorage === 'function', 'Native artifact runtime requires the verified piece storage factory');
+  assert(resolvePartitionTensorOwnership === undefined || typeof resolvePartitionTensorOwnership === 'function',
+    'Native tensor ownership resolver must be a function');
+  return Object.freeze({ createVerifiedPieceStorage: createVerifiedPieceStorage.bind(runtime),
+    resolvePartitionTensorOwnership: resolvePartitionTensorOwnership?.bind(runtime) });
+}
+
+function stageInputs({ manifest, index, runtime }) {
+  return { manifest, index, resolvePartitionTensorOwnership: runtime.resolvePartitionTensorOwnership };
+}
+
 /** `owner` is the optional native owner gate (server/native-owner/controls.js). Without
  * it, channels, supply admission and acquisition deadlines are exactly as before.
  * `certifyCustodyKey` (packages/reploid/src/artifacts/custody-certificate.js) lets the persistent
@@ -114,13 +130,7 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
  * unattributable to any device. */
 export async function createNativeModelFiles({ transport, modelDirectory, cacheDirectory, maxCacheBytes, onChange = () => {}, observeServed, owner = null, certifyCustodyKey = null, authorizeRequester = undefined, canSupply = () => true, supplyEnabled = true,
   maxSupplyBytes = policy.maxSupplyBytes, modelOrigins = undefined, originFetch = undefined, peerGraceMs = PEER_GRACE_MS, authorizePeer, authorizeSupplier, reserveDownload, sourceFilePaths = undefined, artifactRuntime = null }) {
-  assert(artifactRuntime === null || typeof artifactRuntime?.createVerifiedPieceStorage === 'function',
-    'Native artifact runtime requires the verified piece storage factory');
-  // Trusted host composition only. Snapshot the factory before asynchronous
-  // admission; model metadata cannot select a verifier or bypass custody.
-  const suppliedRuntime = artifactRuntime === null ? null : Object.freeze({
-    createVerifiedPieceStorage: artifactRuntime.createVerifiedPieceStorage.bind(artifactRuntime)
-  });
+  const suppliedRuntime = snapshotArtifactRuntime(artifactRuntime);
   assert(Number.isSafeInteger(maxSupplyBytes) && maxSupplyBytes > 0, 'File supply allowance must be a positive byte count');
   const readMappedSource = await createNativeSourceFileReader(sourceFilePaths);
   const root = await fs.realpath(modelDirectory), cache = await createNativeArtifactCache({ directory: cacheDirectory, maxBytes: maxCacheBytes });
@@ -424,7 +434,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
       const marked = await readFinishedStage(root, stage);
       const data = await metadata(model, signal), descriptors = new Map(); signal.throwIfAborted();
-      const admitted = marked && admitStageRanges(marked, { model, manifest: data.manifest, index: data.index, stage });
+      const admitted = marked && admitStageRanges(marked, { model, stage, ...stageInputs(data) });
       const partitionOrigin = resolvePinnedOrigin(model, modelOrigins, originFetch);
       // Equal content has one identity: in a stage directory it is read where the stage holds it.
       for (const piece of admitted?.pieces ?? data.index.files.flatMap(file => file.pieces.map(piece => ({ ...piece, path: file.path })))) descriptors.set(piece.identity, piece);
@@ -504,7 +514,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
             ...controls, signal: AbortSignal.any([signal, controls.signal].filter(Boolean)) });
         }
       });
-      const source = { manifest: opened.manifest, artifactStore,
+      const source = { manifest: opened.manifest, artifactStore, ...stageRequirements(admitted),
         storage: { ...opened.storage, async close() {
           sourceClosed = true;
           signal.removeEventListener('abort', abort);
@@ -547,7 +557,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       const { plan, planId } = resolvePlan(data.manifest);
       let result;
       try {
-        result = await fillStageModelDirectory({ root, model, manifest: data.manifest, index: data.index, plan, planId, stageIndex, signal, onProgress,
+        result = await fillStageModelDirectory({ root, model, ...stageInputs(data), plan, planId, stageIndex, signal, onProgress,
           acquire, concurrency, scratchBytes, freeBytes, cached: piece => cache.get(pieceFile(piece)), release: piece => cache.remove(pieceFile(piece)),
           readMetadata: (file, current) => file.path === 'manifest.json' ? new Uint8Array(data.manifestBytes)
             : file === descriptor ? new Uint8Array(data.indexBytes) : readPinned(file, current) });

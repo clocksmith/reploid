@@ -27,6 +27,6 @@ export interface OrderedPartitionPeerOptions {
   authority: PartitionGrantAuthority; contributor?: OrderedResidentPartition | null;
   onReceiveTiming?: PartitionReceiveTimingObserver;
   limits: PartitionChannelLimits; receiverLimits: { maxAttempts: number; maxSteps: number };
-  ordered: { route: PartitionRoute; partitionIndex: number }; canonical?: false;
+  ordered: { route: PartitionRoute; partitionIndex: number; requiresTokenIds?: boolean }; canonical?: false;
 }
 export function createOrderedPartitionPeer(options: OrderedPartitionPeerOptions): OrderedPartitionPeer;

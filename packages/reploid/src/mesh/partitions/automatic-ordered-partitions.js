@@ -243,7 +243,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
           return createPartitionPeer({ channel, localParticipantId: identity.peerId, remoteParticipantId, runtime: program.runtime,
             plan: program.plan, planId: program.planId, modelIdentity: program.model.identity, authority,
             contributor: stage.index > 0 ? program.resident : null, limits: config.executionChannel, receiverLimits: config.receiver,
-            onReceiveTiming, ordered: { route, partitionIndex: index } });
+            onReceiveTiming, ordered: { route, partitionIndex: index, requiresTokenIds: program.stageTokenRequirements?.[index] } });
         } });
       phase = 'ready'; progress = null; readyAt = Date.now(); quicken();
     } catch (cause) {

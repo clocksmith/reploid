@@ -70,6 +70,23 @@ function resolveOwners(manifest, plan, resolvePartitionTensorOwnership) {
   return reply;
 }
 
+/** Local requirements accompany the validated program without changing Doppler's hashed plan or the signed route. */
+export function orderedTokenRequirements(manifest, plan, resolvePartitionTensorOwnership, localStage) {
+  const stages = resolvePartitionTensorOwnership === undefined ? undefined
+    : resolveOwners(manifest, plan, resolvePartitionTensorOwnership).stages;
+  // A separately supplied piece reader must not lose a token requirement when the execution module differs.
+  if (localStage?.requiresTokenIds === true && !stages?.[localStage.index]?.requiresTokenIds) {
+    throw invalid('Stage storage requires token IDs missing from the execution contract');
+  }
+  return stages ? { stageTokenRequirements: Object.freeze(stages.map(row => row.requiresTokenIds)) } : {};
+}
+
+/** Recompute this from trusted ownership on open. It is never read from a directory record. */
+export function stageRequirements(assignment) {
+  if (assignment?.requiresTokenIds === undefined) return {};
+  return { gpuTensorBytes: assignment.gpuTensorBytes, requiresTokenIds: assignment.requiresTokenIds };
+}
+
 /** One row per stage. tensorBytes counts all assigned spans, gpuTensorBytes only GPU-resident spans.
  * Disk ranges cover both kinds, one copy of each verified piece per stage in shard order. */
 export function assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership }) {

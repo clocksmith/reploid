@@ -7,7 +7,7 @@
  */
 import { ReploidError } from '../contracts/error.js';
 
-/** Every function or constant a capability may carry. Anything else an engine's modules export stays private to its adapter. */
+/** Baseline exports of each capability in the pinned engine. */
 export const ENGINE_CAPABILITIES = Object.freeze({
   /** Run part of a model: plans, identities, resident stages and activation frames. */
   split: Object.freeze([
@@ -51,6 +51,9 @@ export const ENGINE_CAPABILITIES = Object.freeze({
   training: Object.freeze(['createNativeQwenLoRATrainer', 'loadNativeQwenTrainingPipeline'])
 });
 
+// Newer partition modules can describe ownership. Keep the installed baseline and all other views unchanged.
+const partitionExports = ['resolvePartitionTensorOwnership'];
+const optionalExports = { pieces: partitionExports, split: partitionExports };
 const refuse = (message, code) => { throw new ReploidError(message, { code }); };
 
 /**
@@ -69,7 +72,8 @@ export function defineEngine({ name, capabilities, wholeModel, packageEntry }) {
   const viewOf = (id, module) => {
     const known = views.get(module) ?? views.set(module, new Map()).get(module);
     if (!known.has(id)) {
-      known.set(id, Object.freeze(Object.defineProperties({}, Object.fromEntries(ENGINE_CAPABILITIES[id].filter(key => key in module)
+      const names = ENGINE_CAPABILITIES[id].concat(optionalExports[id] ?? []);
+      known.set(id, Object.freeze(Object.defineProperties({}, Object.fromEntries(names.filter(key => key in module)
         .map(key => [key, { enumerable: true, get: () => module[key] }])))));
     }
     return known.get(id);

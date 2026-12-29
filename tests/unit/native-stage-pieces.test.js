@@ -1,6 +1,10 @@
 import { expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { engine } from '../../server/engine/index.js';
+import { defineEngine } from '../../packages/reploid/src/engine/index.js';
+import dopplerPin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { stageDirectoryRecord } from '../../server/native-stage-directory.js';
-import { assignStagePieces } from '../../server/native-stage-pieces.js';
+import { assignStagePieces, orderedTokenRequirements } from '../../server/native-stage-pieces.js';
 
 // The mixer shares a piece with a layer and spans a second piece. Its name carries no placement semantics.
 function fixture() {
@@ -30,6 +34,44 @@ function fixture() {
 
 const unsupported = expect.objectContaining({ code: 'STAGE_ASSIGNMENT_UNSUPPORTED' });
 const invalid = expect.objectContaining({ code: 'STAGE_ASSIGNMENT_INVALID' });
+
+it('keeps unsupported layouts closed with the installed Doppler 0.3.0 partition module', async () => {
+  const config = name => JSON.parse(readFileSync(new URL('../../shared/config/' + name, import.meta.url), 'utf8'));
+  const { version, integrity } = dopplerPin;
+  expect(version).toBe('0.3.0');
+  expect(JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url))).packages['node_modules/dopplerx'])
+    .toMatchObject({ version, integrity });
+  const split = await engine.load('split'), pieces = await engine.load('pieces');
+  expect(split.resolvePartitionTensorOwnership).toBeUndefined();
+  expect(pieces.resolvePartitionTensorOwnership).toBeUndefined();
+  for (const [filename, splitLayers] of [['qwen4-35b-q4k-q40ple-pieces', [11, 23, 31]], ['inkling-2-mini-pieces', [10]]]) {
+    const index = config('model-pieces/' + filename + '.json');
+    const manifest = config('model-manifests/' + index.manifestIdentity.slice(7) + '.json');
+    const plan = split.createOrderedLayerPartitionPlanFromManifest(manifest, { splitLayers, activationDtype: 'f32', activationPrecision: 'f32' });
+    expect(() => assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership: pieces.resolvePartitionTensorOwnership }))
+      .toThrow(unsupported);
+  }
+});
+
+it('exposes trusted ownership only on partition views and keeps token requirements separate from the plan', async () => {
+  const f = fixture(), load = async () => ({ resolvePartitionTensorOwnership: f.resolvePartitionTensorOwnership });
+  const newer = defineEngine({ name: 'fixture', capabilities: { pieces: load, split: load, memory: load } });
+  expect((await newer.load('memory')).resolvePartitionTensorOwnership).toBeUndefined();
+  expect((await newer.load('pieces')).resolvePartitionTensorOwnership).toBe(f.resolvePartitionTensorOwnership);
+  const split = await newer.load('split', ['resolvePartitionTensorOwnership']), plan = structuredClone(f.plan);
+  f.stages[2].requiresTokenIds = false;
+  expect(orderedTokenRequirements(f.manifest, f.plan, split.resolvePartitionTensorOwnership).stageTokenRequirements).toEqual([true, true, false]);
+  expect(f.plan).toEqual(plan);
+});
+
+it('refuses to drop a local storage token requirement under a missing or disagreeing split resolver', () => {
+  const f = fixture(), local = { index: 1, requiresTokenIds: true };
+  f.stages[1].requiresTokenIds = false;
+  for (const resolve of [undefined, f.resolvePartitionTensorOwnership]) {
+    expect(() => orderedTokenRequirements(f.manifest, f.plan, resolve, local)).toThrow(invalid);
+  }
+  expect(orderedTokenRequirements(f.manifest, f.plan, undefined)).toEqual({});
+});
 
 it('keeps the mixer on the final stage and counts host ranges on disk only', () => {
   const f = fixture();

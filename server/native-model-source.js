@@ -5,6 +5,11 @@ import path from 'node:path';
 import { resolveServedFile } from './browser-roots.js';
 import { requireValue } from './native-host-utils.js';
 import { admitStageRanges, readFinishedStage } from './native-stage-directory.js';
+import { stageRequirements } from './native-stage-pieces.js';
+
+function stageSource(opened, admitted) {
+  return admitted?.requiresTokenIds === undefined ? opened : { ...opened, ...stageRequirements(admitted) };
+}
 
 /** Read only complete authenticated pieces requested by Doppler's public reader. `stage`, `{ index, resolvePlan(manifest) }`, is
  * the one stage being opened: a directory that holds a single stage opens for no other, and not without it. */
@@ -90,7 +95,7 @@ export async function openNativeModelSource({ model, modelDirectory, signal, run
   if (hash(indexBytes) !== 'sha256:' + descriptor.hash && isExternalPieceIndex(model.id, descriptor)) indexBytes = await fetchExternal();
   requireValue(hash(indexBytes) === 'sha256:' + descriptor.hash, 'Native piece index differs from the approved catalog');
   const admitted = marked && admitStageRanges(marked, { model, stage, manifest: JSON.parse(new TextDecoder().decode(manifestBytes)),
-    index: JSON.parse(new TextDecoder().decode(indexBytes)) });
+    index: JSON.parse(new TextDecoder().decode(indexBytes)), resolvePartitionTensorOwnership: runtime.resolvePartitionTensorOwnership });
   let nodeGather;
   if (gather !== null) {
     requireValue(Number.isSafeInteger(gather.maxPartBytes) && gather.maxPartBytes > 0
@@ -127,5 +132,5 @@ export async function openNativeModelSource({ model, modelDirectory, signal, run
     await opened.storage?.close?.();
     throw new Error('Installed Doppler does not support the requested authenticated worker gather');
   }
-  return opened;
+  return stageSource(opened, admitted);
 }
