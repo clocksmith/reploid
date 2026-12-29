@@ -3,7 +3,7 @@
   "scope": "The wire protocol a requester needs to send one whole-model text request to a provider and verify the answer, and to pair a phone with its owner's desktop and ask only that desktop: signaling, the WebRTC data channel envelope, identity proof, admission before disclosure, streaming, the version 2 receipt, cancellation, recovery and owner pairing; the items under notCovered are out of scope.",
   "notCovered": [
     "Split (partition) routes, their auxiliary data channels (reploid-partitions and the other SWARM_AUXILIARY_CHANNELS) and catalog rows with a partition member.",
-    "Credits, earning, the fleet ledger and guest invitations (reploid:circle-join-*).",
+    "Credits, earning, the fleet ledger and guest invitations (reploid:circle-join-* and reploid:circle-owner-*).",
     "The desktop side of owner pairing: issuing codes, the owner's approval at the terminal and the stored list of paired phones. The contract covers what the phone sends, receives and stores.",
     "Per-request generation settings (maxOutputTokens, tools, outputSchema, thinking, reversePrompt), the version 3 receipt and the version 2 terminal that bind them.",
     "Adapters: adapterIdentities is always [] here.",
@@ -1234,6 +1234,8 @@
       "reploid:owner-pairing-result",
       "reploid:circle-join-request",
       "reploid:circle-join-result",
+      "reploid:circle-owner-request",
+      "reploid:circle-owner-result",
       "reploid:connection-echo-request",
       "reploid:connection-echo-received",
       "reploid:connection-echo-reply"
