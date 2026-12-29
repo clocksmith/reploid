@@ -2,34 +2,52 @@ import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { assertRunsOnNode } from '../../server/jobs/node-model-check.js';
 import { runJobsCommand } from '../../server/jobs/jobs-command.js';
+import { signedJobsCapsule } from '../fixtures/node-jobs-capsule.js';
 import { listPoolModels } from '../../shared/pool/model-contract.js';
 
 const digest = character => `sha256:${character.repeat(64)}`;
-const model = { modelId: 'protein', executablePack: { requiredOperation: 'encodeSequence', acceptedTargetPlanDigests: [digest('1'), digest('2')] } };
+const refusal = 'cannot run on a Node server';
 
 describe('a signed model on a Node server', () => {
-  it('is offered when an accepted plan is signed for its operation there', () => {
-    expect(() => assertRunsOnNode(model, new Map([[digest('2'), ['encodeSequence']]]))).not.toThrow();
+  it('admits only the verified envelope, accepted digest and qualified operation', async () => {
+    const { model, assertRunsHere } = await signedJobsCapsule();
+    const binding = model.executablePack;
+    await expect(assertRunsHere(model)).resolves.toBeUndefined();
+    await expect(assertRunsHere({ ...model, executablePack: { ...binding,
+      acceptedTargetPlanDigests: [digest('1'), ...binding.acceptedTargetPlanDigests] } })).resolves.toBeUndefined();
+    expect(() => assertRunsOnNode(model)).toThrow(refusal);
+    for (const change of [{ envelopeDigest: digest('3') }, { requiredOperation: 'embed' },
+      { acceptedTargetPlanDigests: [digest('4')] }, { schema: 'doppler.pack/v2' }]) {
+      await expect(assertRunsHere({ ...model, executablePack: { ...binding, ...change } })).rejects.toThrow(refusal);
+    }
+    await expect(assertRunsHere({ ...model, modelId: 'another' })).rejects.toThrow(refusal);
   });
 
-  it.each([['no plan', []], ['only a plan this release does not accept', [[digest('3'), ['encodeSequence']]]],
-    ['only another operation', [[digest('1'), ['generate']]]]])('is refused when %s is', (_name, plans) => {
-    expect(() => assertRunsOnNode(model, new Map(plans))).toThrow('protein cannot run on a Node server');
-  });
-
-  it('stops provide before it opens a GPU, a room or an executor, and fetches nothing', async () => {
-    const opened = [], warnings = [];
-    const refuse = name => async () => { opened.push(name); throw new Error(name); };
-    const { fetch } = globalThis;
-    globalThis.fetch = refuse('fetch');
-    try {
+  it.each(['production', 'browser', 'wrong operation', 'unsigned', 'damaged signature'])(
+    'stops %s before opening the executor, a room or a GPU, with zero fetches', async kind => {
+      const { model, capsule, assertRunsHere } = await signedJobsCapsule({
+        surface: kind === 'browser' ? 'browser-webgpu' : 'node-webgpu',
+        operation: kind === 'wrong operation' ? 'embed' : 'generate'
+      });
+      if (kind === 'unsigned') delete capsule.signature;
+      if (kind === 'damaged signature') capsule.signature.signatureHex = '0'.repeat(128);
       const [enabled] = listPoolModels({ enabledOnly: true });
-      const code = await runJobsCommand(['provide', '--allow', digest('a'), '--state', '/nonexistent/reploid-jobs'], { warn: message => warnings.push(message), print: () => {},
-        host: { models: async () => [enabled], assertRunsHere: assertRunsOnNode, executor: refuse('executor'), peerConnection: refuse('peerConnection'), engineService: refuse('engineService') } });
-      expect({ code, opened }).toEqual({ code: 1, opened: [] });
-      expect(warnings).toEqual([`${enabled.modelId} cannot run on a Node server: none of its accepted plans is signed for one`]);
-    } finally { globalThis.fetch = fetch; }
-  });
+      const selected = kind === 'production' ? enabled : model;
+      const opened = [], warnings = [];
+      const refuse = name => async () => { opened.push(name); throw new Error(name); };
+      const { fetch } = globalThis;
+      globalThis.fetch = refuse('fetch');
+      try {
+        const code = await runJobsCommand(['provide', '--allow', digest('a'), '--state', '/nonexistent/reploid-jobs'], {
+          warn: message => warnings.push(message), print: () => {},
+          host: { models: async () => [selected], assertRunsHere: kind === 'production' ? assertRunsOnNode : assertRunsHere,
+            executor: refuse('executor'), peerConnection: refuse('peerConnection'), engineService: refuse('engineService') }
+        });
+        expect({ code, opened }).toEqual({ code: 1, opened: [] });
+        if (kind === 'unsigned' || kind === 'damaged signature') expect(warnings).toEqual([expect.stringMatching(/signature/i)]);
+        else expect(warnings).toEqual([`${selected.modelId} cannot run on a Node server: none of its accepted plans is signed for one`]);
+      } finally { globalThis.fetch = fetch; }
+    });
 
   it('is what the guide says of every enabled model', async () => {
     const guide = await readFile('docs/native-participant.md', 'utf8');

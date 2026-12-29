@@ -91,7 +91,7 @@ const subcommands = {
       try { checkProviderTerms({ requesters: values.allow, host: values.host }); } catch (error) { throw usage(error.message); }
       const registry = createPackOperationRegistry();
       const model = choose(await host.models(), values.model, item => item.modelId, 'model');
-      host.assertRunsHere(model);
+      await host.assertRunsHere(model);
       const local = await host.executor({ directory: providing, registry });
       try {
         const provider = await openPairedProvider({ directory: providing, host: values.host, port, model, registry, executor: local.executor,
