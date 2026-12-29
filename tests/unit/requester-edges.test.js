@@ -130,8 +130,14 @@ describe('requester-edges through @reploid/core/inference', () => {
 });
 
 describe('ordered route under an edges binding', () => {
-  it('sends token IDs only to the first and last stage; middle stages run on activations with no token context', async () => {
+  it.each([
+    { requiresTokenIds: false, behavior: 'sends token IDs only to the first and last stage' },
+    { requiresTokenIds: true, behavior: 'refuses a middle stage that requires token IDs before reservation' },
+  ])('$behavior', async ({ requiresTokenIds }) => {
     const count = 4, f = routeFixture(count), signer = await createSigningIdentity({ algorithm: 'ECDSA' });
+    f.plan.partitions[1].requiresTokenIds = requiresTokenIds;
+    // Leave stage 2 undeclared for legacy plans. Stage 3 receives IDs under the signed disclosure.
+    f.plan.partitions[3].requiresTokenIds = true;
     f.route.stages[0].participantId = signer.peerId; f.stages[0].id = signer.peerId;
     f.stages[0].tokenize = vi.fn(async () => ({ modelIdentity: f.route.modelIdentity, tokenIds: [1, 2], generation: f.request.generation }));
     f.stages.forEach((stage, index) => Object.assign(stage, { index, getState: () => ({ ready: true }), subscribe: () => () => {}, refresh: vi.fn(async () => ({ ready: true })) }));
@@ -170,11 +176,19 @@ describe('ordered route under an edges binding', () => {
     f.route.stages.map(stage => stage.participantId), f.route);
     const approvals = [];
     try {
-      const result = await chat.generate({ meshId: 'mesh', model: chat.getModels()[0], participantId: 'requester', threadId: 'thread', attemptId: 'attempt',
+      const generation = chat.generate({ meshId: 'mesh', model: chat.getModels()[0], participantId: 'requester', threadId: 'thread', attemptId: 'attempt',
         placementGeneration: 0, messages: [{ role: 'user', content: 'Hello' }], privacy, privacyBinding, permissions: { sharingScope: 'approved-partition-path' } },
       { signal: new AbortController().signal, onState: () => {}, onDelta: () => {}, requestApproval: async preview => { approvals.push(preview); return true; } });
-      expect(result.content).toBe('012');
+      if (requiresTokenIds) {
+        await expect(generation).rejects.toMatchObject({ code: 'AUTHORIZATION_DENIED' });
+        expect(f.stages[1].reserve).not.toHaveBeenCalled();
+        for (const stage of f.stages) expect(stage.executeStage).not.toHaveBeenCalled();
+        expect(peers.every(peer => peer.getState().unsettled === 0)).toBe(true);
+      } else {
+        expect((await generation).content).toBe('012');
+      }
       expect(approvals[0].disclosure.tokenRecipients).toEqual([f.route.stages[0].participantId, f.route.stages[3].participantId]);
+      if (requiresTokenIds) return;
       // The coordinator's own first stage and the final stage get the real token IDs; the middle stages never do.
       expect(f.stages[0].executeStage.mock.calls.every(([request]) => Array.isArray(request.inputTokenIds))).toBe(true);
       expect(seen.get(3).every(row => row.context === 'sent' && row.ids.length > 0)).toBe(true);

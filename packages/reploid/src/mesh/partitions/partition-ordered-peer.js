@@ -25,6 +25,13 @@ const grantDigest = async grant => {
 };
 const isReference = value => value?.schema === GRANT_REFERENCE && Object.keys(value).length === 2
   && /^sha256:[a-f0-9]{64}$/.test(value.digest);
+
+function validTokenIds({ inputTokenIds, inputTokenCount }, disclosed, vocabSize) {
+  if (!disclosed) return inputTokenIds === undefined;
+  return Array.isArray(inputTokenIds) && inputTokenIds.length === inputTokenCount
+    && inputTokenIds.every(id => Number.isSafeInteger(id) && id >= 0 && id < vocabSize);
+}
+
 /** Ordered mode of the existing peer. Binary outputs return to the explicitly disclosed coordinator
  * on the reply to the step that produced them. A step names a signed grant already delivered for its
  * attempt by digest; the stage resolves it only from grants it verified for that attempt. */
@@ -81,9 +88,12 @@ export function createOrderedPartitionPeer({ channel, localParticipantId, remote
     if (reason === 'expired') throw partitionFailure('ANSWER_DEADLINE_EXCEEDED');
     return ok;
   };
-  const execution = (request, settlement = false) => permit(request, 'mesh.execute_partition_stage', request.executionGrant, {}, settlement);
   // Whether this stage receives token IDs: the signed disclosure names it (an edges route names only its first and last stage).
   const tokenStage = request => request.executionGrant?.claim?.disclosure?.tokenRecipients?.includes(stage.participantId) === true;
+  // Match the local plan to the signed disclosure on reservation and every step. Always allow authorized cleanup.
+  const execution = async (request, settlement = false) =>
+    await permit(request, 'mesh.execute_partition_stage', request.executionGrant, {}, settlement)
+    && (settlement || plan.partitions[index].requiresTokenIds !== true || tokenStage(request));
   const token = request => !tokenStage(request) || permit(request, 'mesh.transfer_token_context', request.tokenContextGrant,
     { recipients: unique([coordinatorId, stage.participantId]) });
   const activation = (request, outgoing) => {
@@ -99,9 +109,7 @@ export function createOrderedPartitionPeer({ channel, localParticipantId, remote
     && request.maxTokens <= request.executionGrant?.claim?.limits?.maxTokens
     && Number.isSafeInteger(request.tokenPosition) && request.tokenPosition >= 0
     && Number.isSafeInteger(request.inputTokenCount) && request.inputTokenCount > 0
-    && (tokenStage(request) ? Array.isArray(request.inputTokenIds) && request.inputTokenIds.length === request.inputTokenCount
-      && request.inputTokenIds.every(id => Number.isSafeInteger(id) && id >= 0 && id < plan.vocabSize)
-      : request.inputTokenIds === undefined);
+    && validTokenIds(request, tokenStage(request), plan.vocabSize);
   const validFrame = (request, byteLength, frame = request.frame) => {
     const layout = route.activation;
     return validStep(request) && frame?.schema === layout.schema && matchingPartitionActivation(frame, layout, true)
@@ -149,9 +157,7 @@ export function createOrderedPartitionPeer({ channel, localParticipantId, remote
       assert(serving && contributor.canAccept(request.identity), 'Ordered contributor unavailable');
       const frame = { ...request.frame, buffer: request.payload.slice().buffer };
       const decoded = runtime.validateActivationFrameForPlan(frame, plan);
-      // A stage outside the token context gets none. Doppler's resident still takes a token array of the step's length;
-      // a stage without the embedding or head never reads its values (its layers consume the activation), so it is
-      // given zeros. Answer parity against the single-host reference is what checks that claim on a real model.
+      // A withheld stage still needs the step length. Authorization excludes stages that require real IDs.
       const tokens = tokenStage(request) ? {} : { inputTokenIds: new Array(request.inputTokenCount).fill(0), tokenContext: 'withheld' };
       const result = await contributor.executeStage({ ...request, ...tokens, activation: decoded, signal });
       if (index === route.stages.length - 1) {
