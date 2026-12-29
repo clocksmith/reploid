@@ -3,6 +3,38 @@
 Dated runs behind the [independence checklist](../../deco-only-cutover.md), newest first, as they were written at the
 time. The checklist holds the current state of each gate.
 
+## Browser guests on a second computer over an owned LAN, 2026-12-29
+
+One Linux computer ran the WebGPU Node server on AMD RDNA 3 and the paired
+owner in Chrome 146.0.7680.177. A second Linux computer ran the guests in
+separate Chromium 145.0.7632.6 contexts. Both browsers had GPU use disabled.
+The owner created two invitations and revoked one through the browser.
+The pairing and guest links used unmodified fragments, an empty query and
+no WebSocket shim. The browser harness blocked external HTTP requests.
+
+An SSH reverse forward (`ssh -R`) carried HTTP and signaling to provide a
+loopback secure context. WebRTC carried the prompts and answers separately
+over UDP. Guest 1 had a direct LAN IPv4 host pair at 2 ms round trip.
+Guest 2's observations included a LAN IPv4 host pair at 4 ms and an IPv6
+overlay pair at 3 ms. The test disabled local address hiding in the guest
+browser to inspect candidate pairs. It did not test phone cameras, mobile
+Safari, cellular links or TURN traversal across public networks.
+
+| Check | Observation |
+| --- | --- |
+| First response | Guest 1 received 491 for 17 times 23 in 1.9 s (4 tokens). The correct product is 391. This test measured delivery. |
+| Reuse | A fresh browser context received an explicit refusal in 1.39 s. |
+| Overlap | Requests started 150 ms apart. Guest 1 received the count through 12 in 1.4 s (38 tokens). Guest 2 received Lisbon in 1.1 s (2 tokens). No cross-talk was observed. |
+| Revocation | The owner revoked Guest 1 during generation. The admitted turn completed with 230 tokens and settled once in SQLite 2,866 ms after revocation. All three admitted requests for this invite had one settlement each. |
+| Next request | The revoked guest's test prompt was absent from the host log and signaling frames. SQLite had no fourth request for that invite. Guest 2 received Oslo in 0.7 s (2 tokens) and the owner received 42 in 1.0 s (3 tokens). |
+
+**Reproduction pins and private evidence digests (Pack 14)**
+
+- Reploid commit `4c7fd4df027db4bab8c07c5b4b1724ec7f62028a`, tree `8b86c7bbf291f0bb15a217eb444ce4545f60d59e`.
+- Model `qwen-3-5-0-8b-q4k-ef16-af32-vf16`, catalog manifest SHA-256 `cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d`.
+- Signaling change manifest SHA-256 `fd8c3b4260bd756cc54699a7eee5db5e1be6400a9f6916dd1289e8bd40ed236c`.
+- Report SHA-256 `637576005fce08a4c3020daef5f5896c36d1a743edbd563fe22201cc573ba016`, 12-file manifest SHA-256 `0efbb44c6242fa3fd3d1ffe99175b7973aad7324e41aa51c5b9795c7dd965236`.
+
 ## Three-stage 27B answer with signaling down, 2026-12-29
 
 On `a4774a772`, Suby, Venus and Pluto ran `split 27b --plan three` with a

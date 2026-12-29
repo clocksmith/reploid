@@ -4,6 +4,55 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three Node servers ran a portable Qwen 3.6 35B split, 2026-12-29
+
+The three stages shared 19,927,296,512 bytes of Q4_0 weights across 297 shards
+without shard overlap. The requester's default weights directory was empty.
+A separate Linux AMD RDNA 3
+computer with 122.8 GiB usable RAM ran the whole model for comparison. The
+weights exceeded each stage's GPU buffer budget. These budgets do not measure
+physical memory or rule out single-computer execution with paging.
+
+| Stage | Device and API | Layers inclusive | GPU buffer cap | Peak buffer bytes |
+| --- | --- | --- | --- | ---: |
+| 0 | Linux Intel Gen12LP Vulkan | 0-13 | 8 GiB | 7,152,605,284 |
+| 1 | Windows 11 Intel Xe-2LPG D3D12 | 14-28 | 8 GiB | 7,253,569,332 |
+| 2 | Windows 11 AMD RDNA 3 D3D12 | 29-39 | 6 GiB | 5,714,285,288 |
+
+Stage 2 used a four-token prefill chunk. The portable configuration used
+manifest attention and native f16 KV storage. The earlier candidate required
+32 subgroup lanes and could not run on the first device.
+
+Both greedy split answers matched the whole model's visible text exactly.
+Each whole-model reference recorded 39 input and 21 output tokens. The split
+comparison covered text only.
+
+| Turn | Visible answer | Whole model | Three stages |
+| --- | --- | ---: | ---: |
+| Cold | 17 times 23 is 391, and the capital of Portugal is Lisbon. | 1,622 ms | 142,781 ms |
+| Warm after cancellation | 14 times 18 is 252, and the capital of Norway is Oslo. | 1,607 ms | 33,811 ms |
+
+Between turns the requester interrupted a count after `1, 2, 3`. Each stage
+settled with zero active requests, zero unsettled owners and two free slots.
+The same processes served the warm turn. The cancellation record reports
+11,464 ms elapsed, while its signal and settlement timestamps are 13,936 ms
+apart. The discrepancy remains unresolved. Settlement gives no timing
+guarantee for GPU termination.
+
+This operator run used hosted signaling and direct WebRTC. The plaintext
+route disclosed the prompt, activations and answer to the stages. The
+wrong-token probe timed out reaching signaling after six seconds. It sent no
+prompt and provides inconclusive evidence of credential enforcement.
+This run does not qualify a signed release or the published npm package.
+
+**Reproduction pins and private evidence digests (Pack 12)**
+
+- Reploid commit `fc01e3f237b64270ac2928801cc109c6357235bc`, tree `1d9fcd5b601fa151209e424bd6f4b1711b8954cd`.
+- Doppler commit `db6f6b62f8bf26514b37f2330a6959dee6076e45`, tree `3eb29205338163686820cd4f491dfaadec3bb6ea`, runtime source SHA-256 `151c56114eba117905caef257df60e8f7a2c06d712eb3659a6dd5d03b368f480`.
+- Model manifest SHA-256 `ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2`, ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`.
+- Portable configuration SHA-256 `d12d7494481cd0d52d673fa8d9420c82b0852c6810effd188b8554083bf96ac0`, nine-file manifest SHA-256 `1ef014204770e12ec700dadc1a1e2e526aa70d199b7155f20c5564d15a277667`.
+- Report SHA-256 `72b44cce7b73672ac1252b8e5cc249eb8d3ebeae0885e514fb978335e9b94d7d`, 24-file manifest SHA-256 `df445f83958f11bf7042780dbe2bbea59be3da3b158dcb2a9cf56d8208f12273`.
+
 ## Whole-model 27B reference on Jupiter, 2026-12-29
 
 Jupiter ran the whole 27B on `a4774a772` with Doppler 0.3.0. All five answers
