@@ -469,6 +469,12 @@ export function createConversationController(session, {
     return !!id && state.ownerPairing.status !== 'online' && recipients?.kind === 'named' && recipients.ids.length > 0
       && recipients.ids.every(item => item === id);
   };
+  /** The request may go only to the computer that invited this visitor, and that invite has ended: its host would refuse. */
+  const inviteEnded = state => {
+    const guest = state.guestAccess, recipients = explicitPrivacy(state).recipients;
+    return !viewState.guestInvite && !!guest?.ended && recipients?.kind === 'named' && recipients.ids.length > 0
+      && recipients.ids.every(id => id === guest.hostParticipantId);
+  };
   const currentRoute = state => {
     const key = destinationKey(state), ids = explicitPrivacy(state).recipients?.ids;
     return key === 'named' && ids?.length === 1 && ids[0] === state.ownerPairing?.hostParticipantId ? 'desktop' : key;
@@ -877,7 +883,7 @@ export function createConversationController(session, {
       && !choosingStill(state)) viewState.draftModel = selectedModel;
     const prepareHere = location === 'local' && selectedModel?.localCached === true;
     // A route restricted to the paired desktop answers only there: contributors serving the model do not make it usable.
-    const blocked = ownDesktopOffline(state);
+    const ended = inviteEnded(state), blocked = ownDesktopOffline(state) || ended;
     const usableAnywhere = explicitPrivacy(state).computation === 'plaintext' && (execution.usable || prepareHere) && !blocked;
     // A pinned conversation is answered only by its computer: while that one cannot take it, nothing is sent and no
     // other computer answers in its place unless the person asks for another (askAnotherComputer).
@@ -918,7 +924,7 @@ export function createConversationController(session, {
       });
     }
     const invite = viewState.guestInvite, guest = state.guestAccess;
-    const inviteJoined = !!invite && guest?.joined && guest.hostParticipantId === invite.hostPeerId;
+    const inviteJoined = !!invite && guest?.joined && !guest.ended && guest.hostParticipantId === invite.hostPeerId;
     const queueable = !busy && (settling || !usable && finding) && canWaitForPublicModel(state, selectedModel, location);
     // With nothing chosen and no contributor to answer, Send asks where to run only when contributors are not the route.
     const askFirst = !thread && !busy && !usable && !queueable && viewState.privacy === undefined && !viewState.privacyTouched && !lockedDestination(state)
@@ -929,14 +935,14 @@ export function createConversationController(session, {
     elsewhereReady = pinBlocks && usableAnywhere && !busy && !held() && !queueable && !attachmentReader.pending && !thread?.closed && !state.storageError;
     // What the composer reads of the sheet is its staging before the sheet follows this change.
     const frame = { state, finding, thread, catalogModels, runningIds, pinnedModel, models, location, freshVisitor, current, selectedModel,
-      execution, usable, settling, blocked, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel: pickerModel, sheetChoice: pickerChoice, pin };
+      execution, usable, settling, blocked, ended, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel: pickerModel, sheetChoice: pickerChoice, pin };
     if (sheet.open) advanceSheet(state);
     threadList.follow(state);
     return frame;
   }
 
   function project({ state, finding, thread, catalogModels, runningIds, pinnedModel, models, location, freshVisitor, current, selectedModel,
-    execution, usable, settling, blocked, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel, sheetChoice, pin }) {
+    execution, usable, settling, blocked, ended, sendMode, busy, ready, invite, guest, inviteJoined, sheetModel, sheetChoice, pin }) {
     const localPreparing = state.localModel?.phase === 'loading';
     const requestedModel = selectedModel || pinnedModel || models.find(model => modelKey(model) === current)
       || catalogModels.find(model => modelKey(model) === current)
@@ -984,6 +990,7 @@ export function createConversationController(session, {
       else if (usable) {
         if (execution.source === 'network') statusText = networkNote;
       } else if (preparing) statusText = state.localModel?.progress?.message || 'Model preparing…';
+      else if (ended) statusText = `Your invite to ${guest.hostLabel} has ended.`;
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
       else if (location === 'local') statusText = requestedModel?.localLoadError || localBindingLimitMessage(state.localModel?.error, requestedModel?.name) || state.localModel?.error || state.localDownloadIssue

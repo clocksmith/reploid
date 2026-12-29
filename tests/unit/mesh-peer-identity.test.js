@@ -130,7 +130,7 @@ it('rejects a replayed signature under a fresh challenge and a changed connectio
     const prior = f.messages.find(m => m.type.endsWith('proof')).payload;
     f.hold();
     const pending = f.owners[0].verify('connection-1');
-    const rejected = expect(pending).rejects.toThrow('Invalid recipient identity proof');
+    const rejected = expect(pending).rejects.toMatchObject({ message: 'Invalid recipient identity proof', code: 'invalid-identity-proof' });
     const nonce = f.messages.at(-1).payload.nonce;
     f.handlers[0].get('reploid:identity-proof')('connection-1', { ...prior, nonce });
     await rejected;
@@ -138,6 +138,23 @@ it('rejects a replayed signature under a fresh challenge and a changed connectio
     const stopped = expect(changed).rejects.toThrow('peer disconnected');
     f.owners[0].retirePeer('connection-1'); await stopped;
   } finally { f.close(); }
+});
+
+it('reports a malformed proof as invalid when the browser itself rejects it', async () => {
+  const f = await fixture(), reject = vi.spyOn(crypto.subtle, 'verify');
+  try {
+    f.hold();
+    const pending = f.owners[0].verify('connection-1');
+    const challenge = f.messages.at(-1).payload;
+    f.handlers[1].get('reploid:identity-challenge')('connection-0', structuredClone(challenge));
+    await vi.waitFor(() => expect(f.messages.some(message => message.type.endsWith('proof'))).toBe(true));
+    const native = new DOMException('Malformed signature', 'DataError');
+    expect(() => { 'use strict'; native.code = 'x'; }).toThrow(TypeError);
+    reject.mockRejectedValue(native);
+    const rejected = expect(pending).rejects.toMatchObject({ message: 'Malformed signature', code: 'invalid-identity-proof', cause: native });
+    f.handlers[0].get('reploid:identity-proof')('connection-1', f.messages.find(message => message.type.endsWith('proof')).payload);
+    await rejected;
+  } finally { reject.mockRestore(); f.close(); }
 });
 
 it('does not prove a recipient without a channel binding and cancels pending verification', async () => {

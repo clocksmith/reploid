@@ -1,10 +1,11 @@
 import { circleInviteToken, ownerPairingRoomId, ownerParticipantId, requestCircleJoin }
   from '../../../packages/reploid/src/transport/index.js';
 import { describeCircleHost } from './circle-invites.js';
-import { findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
+import { createHostRecheck, findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
 
 const STORAGE_KEY = 'reploid.guest-host:v1';
 const PEER_WAIT_MS = 8000;
+const MAX_TIMER_MS = 2 ** 31 - 1; // A longer timeout fires at once.
 const validLabel = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 128;
 
 function loadSaved(storage) {
@@ -28,14 +29,33 @@ function loadSaved(storage) {
 export function createBrowserGuestJoin({ storage = globalThis.localStorage, getChannel = () => null, connect = null,
   onChange = () => {}, now = Date.now } = {}) {
   let saved = loadSaved(storage), joining = null, error = '', closed = false, activeAbort = null;
+  // A returning guest's host proves its identity again on each new connection, until the invite ends.
+  const recheck = createHostRecheck({ getChannel, onVerified: () => onChange(), target: () => closed || joining || !valid() ? null : saved });
+  let expiry = null;
+  watchExpiry();
+
+  /** While the page stays open, an ended invite still names its host, so nothing meant for it goes to another computer. */
+  function valid() { return !!saved && !(saved.expiresAt !== null && saved.expiresAt <= now()); }
+
+  function watchExpiry() {
+    clearTimeout(expiry);
+    if (closed || !valid() || saved.expiresAt === null) return;
+    expiry = setTimeout(() => {
+      if (valid()) { watchExpiry(); return; }
+      recheck.cancel();
+      onChange();
+    }, Math.min(saved.expiresAt - now(), MAX_TIMER_MS));
+    expiry.unref?.();
+  }
 
   function state() {
     const target = joining || saved;
-    if (!target) return Object.freeze({ status: 'none', joined: false, hostParticipantId: null, hostLabel: null, roomId: null, error });
-    const live = saved && !joining ? resolveVerifiedPeer(getChannel(), saved.hostParticipantId) : null;
+    if (!target) return Object.freeze({ status: 'none', joined: false, ended: false, hostParticipantId: null, hostLabel: null, roomId: null, error });
+    const live = valid() && !joining ? resolveVerifiedPeer(getChannel(), saved.hostParticipantId) : null;
     return Object.freeze({
       status: joining ? 'joining' : live ? 'online' : 'offline',
       joined: !!saved && !joining,
+      ended: !!saved && !joining && !valid(),
       hostParticipantId: target.hostParticipantId,
       hostLabel: target.hostLabel,
       roomId: target.roomId,
@@ -56,6 +76,7 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
     activeAbort = controller;
     const requestSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     joining = { hostParticipantId: hostPeerId, hostLabel: label, roomId: targetRoomId };
+    recheck.cancel();
     error = '';
     onChange();
     try {
@@ -76,6 +97,7 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
       saved = { hostParticipantId: hostPeerId, hostLabel: validLabel(hostLabel) ? label : joined.hostLabel,
         roomId: targetRoomId || (ownerPairingRoomId(matched.channel.roomId) ? matched.channel.roomId : null), expiresAt: joined.expiresAt };
       storage?.setItem?.(STORAGE_KEY, JSON.stringify(saved));
+      watchExpiry();
       return { ...saved, remainingRequests: joined.remainingRequests, maxOutputTokens: joined.maxOutputTokens };
     } catch (cause) {
       error = cause?.message || 'Could not join';
@@ -83,6 +105,7 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
     } finally {
       if (activeAbort === controller) activeAbort = null;
       joining = null;
+      recheck.refresh(); // A join that failed leaves the earlier host remembered.
       if (!closed) onChange();
     }
   }
@@ -91,11 +114,14 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
     if (closed || !saved || typeof connect !== 'function') return state();
     const channel = getChannel();
     if (!channel || saved.roomId && channel.roomId !== saved.roomId) await connect(saved.roomId ? { roomId: saved.roomId } : {});
+    recheck.refresh();
     if (!closed) onChange();
     return state();
   }
 
   function leave() {
+    recheck.cancel();
+    clearTimeout(expiry);
     activeAbort?.abort(new Error('Left the invited computer'));
     saved = null; error = '';
     storage?.removeItem?.(STORAGE_KEY);
@@ -104,8 +130,10 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
 
   function close() {
     closed = true;
+    recheck.cancel();
+    clearTimeout(expiry);
     activeAbort?.abort(new Error('Guest join closed'));
   }
 
-  return Object.freeze({ state, join, reconnect, leave, close });
+  return Object.freeze({ state, join, reconnect, refreshConnection: () => recheck.refresh(), leave, close });
 }

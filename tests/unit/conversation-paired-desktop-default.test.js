@@ -190,4 +190,43 @@ describe('Paired desktop default', () => {
     expect(composer().send.disabled).toBe(false);
     history.replaceState(null, '', '/');
   });
+
+  it('stops Send when the invite ends, even while its host is still connected, and never offers another computer', () => {
+    const host = 'peer:860c7025bc31969cada679cd';
+    let guest = { status: 'online', joined: true, ended: false, hostParticipantId: host, hostLabel: 'Studio', readyModel: CANONICAL_CHAT_MODELS[0].id, error: '' };
+    const { viewState } = setup({ status: 'unpaired', paired: false, canSend: false, hostParticipantId: null }, { guestAccess: () => guest });
+    controller.setDraft?.('For Studio only');
+    expect(composer().send.disabled).toBe(false);
+    guest = { ...guest, status: 'offline', ended: true, readyModel: null };
+    session.refreshNetwork();
+    expect(composer().send.disabled).toBe(true);
+    expect(composer().status.text).toBe('Your invite to Studio has ended.');
+    expect(viewState.privacy.recipients).toEqual({ kind: 'named', ids: [host] });
+  });
+
+  it('asks to join again when the invite ends while a new link from the same host is open, and sends nothing before that', async () => {
+    const host = 'peer:860c7025bc31969cada679cd';
+    history.replaceState(null, '', `/#circle=${'T'.repeat(43)}&host=${encodeURIComponent(host)}&name=Studio`);
+    const joined = { status: 'online', joined: true, ended: false, hostParticipantId: host, hostLabel: 'Studio', readyModel: CANONICAL_CHAT_MODELS[0].id, error: '' };
+    let guest = joined;
+    const guestJoin = { join: vi.fn(async () => { guest = joined; session.refreshNetwork(); return {}; }) };
+    const { viewState } = setup({ status: 'unpaired', paired: false, canSend: false, hostParticipantId: null }, { guestAccess: () => guest, guestJoin });
+    const sent = vi.spyOn(session, 'send').mockImplementation(async () => {});
+    controller.setDraft('For Studio only');
+    expect(composer().send.disabled).toBe(false);
+    guest = { ...joined, status: 'offline', ended: true, readyModel: null };
+    session.refreshNetwork();
+    expect(composer().send.disabled).toBe(true);
+    expect(composer().nextAction).toBe('join');
+    await controller.send();
+    expect(sent).not.toHaveBeenCalled();
+    expect(viewState.privacy.recipients).toEqual({ kind: 'named', ids: [host] });
+    controller.joinHost();
+    await vi.waitFor(() => expect(viewState.guestInvite).toBeNull());
+    expect(composer().send.disabled).toBe(false);
+    await controller.send();
+    expect(sent).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(sent.mock.calls[0])).toContain('For Studio only');
+    history.replaceState(null, '', '/');
+  });
 });

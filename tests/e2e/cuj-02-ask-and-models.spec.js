@@ -1275,7 +1275,7 @@ const PAIRING_KEY = 'reploid.owner-paired-desktop:v1';
 
 // Android-like: touch, a phone's pixel ratio, and the browser's text size raised to 130% (Android's font-size setting
 // raises the default font size, which em-based media queries follow).
-for (const [width, largeText] of [[390, false], [320, true]]) {
+for (const [width, largeText] of [[390, false], [390, true], [320, true]]) {
     test.describe(`${width}px${largeText ? ', text 130%' : ''}`, () => {
       test.use({ viewport: { width, height: 760 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2.75 });
 

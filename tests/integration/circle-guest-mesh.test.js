@@ -10,6 +10,7 @@ import { WebSocket } from 'ws';
 import { describe, expect, it } from 'vitest';
 import { CANONICAL_CHAT_MODELS, createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { parseCircleInviteUrl } from '../../apps/poolday/host/circle-invites.js';
+import { createCoalescedRefresh } from '../../apps/poolday/host/coalesced-refresh.js';
 import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
@@ -90,13 +91,13 @@ describe('guest invites over the mesh (#185)', () => {
       return mesh;
     }
 
-    function openGuestBrowser() {
-      const storage = memoryStorage();
+    function openGuestBrowser(storage = memoryStorage()) {
+      let refresh = null;
       const defaultUrl = new URL(baseSignalingUrl);
       defaultUrl.searchParams.set('scope', 'public');
       defaultUrl.searchParams.set('roomId', bootstrap.publicRoomId);
       const sessionId = `guest-${randomUUID()}`;
-      const swarm = createWorkSwarm({ storage, service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
+      const swarm = createWorkSwarm({ storage, onChange: () => refresh?.request(), service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} },
         createModelFiles: () => ({ attach: async () => {}, announce() {}, stop: async () => {}, close: async () => {}, getState: () => ({ sharing: false, preparing: false }) }),
         networkOptions: deps => ({ ...deps, ...rtc, WebSocket: OriginWebSocket, getSessionId: () => sessionId,
           config: resolveConfig({ overrides: { mesh: { enabled: true, roomId: bootstrap.publicRoomId },
@@ -104,8 +105,10 @@ describe('guest invites over the mesh (#185)', () => {
           getRtcConfig: async () => ({ iceServers: [] }), autoConnect: false, discoveryScope: 'public',
           getRoomCredentials: () => ({ roomId: bootstrap.publicRoomId, token: bootstrap.publicJoinMarker }), getInviteUrl: () => 'https://replo.id/' }) });
       const session = createChatSession({ storage, service: { getState: () => ({ phase: 'idle' }), subscribe: () => () => {} }, swarm });
-      cleanups.push(async () => { await session.close(); await swarm.close(); });
-      return { storage, swarm, session };
+      refresh = createCoalescedRefresh(() => session.refreshNetwork(), { minimumMs: 100 });
+      const close = async () => { refresh?.close?.(); refresh = null; await session.close(); await swarm.close(); };
+      cleanups.push(close);
+      return { storage, swarm, session, close };
     }
 
     let invites;
@@ -164,6 +167,28 @@ describe('guest invites over the mesh (#185)', () => {
       expect(hostPrompts).toHaveLength(1);
       expect(decoyPrompts).toEqual([]);
       expect(invites.list()[0]).toMatchObject({ status: 'revoked', usedRequests: 1 });
+
+      // Two guests at once: one reloads while the other stays, finds the host again, and its next message arrives there.
+      const joinAs = async tab => {
+        const { token } = invites.issue({ expiresAt: Date.now() + 3_600_000, maxRequests: 3, maxOutputTokens: 256 });
+        await tab.session.guestJoin.join({ token, hostPeerId: hostIdentity.peerId, roomId: ROOM, signal: AbortSignal.timeout(30000) });
+      };
+      const friend = openGuestBrowser(), returning = openGuestBrowser();
+      await joinAs(friend); await joinAs(returning);
+      await returning.close();
+      // Another computer in the same private room offers the same model; it is not the host and must be sent nothing.
+      const impostorPrompts = [];
+      await startHost({ label: 'impostor', identity: decoyIdentity, roomId: ROOM, token: marker, authorize: async () => true,
+        onPrompt: messages => impostorPrompts.push(messages) });
+      const reloaded = openGuestBrowser(returning.storage);
+      await expect.poll(() => reloaded.session.guestJoin.state().status, { timeout: 30000 }).toBe('online');
+      await expect.poll(() => reloaded.session.getState().models?.find(item => item.id === MODEL.id)?.networkAvailability, { timeout: 30000 }).toBe('ready');
+      const again = reloaded.session.createThread({ model: reloaded.session.getState().models.find(item => item.id === MODEL.id), privacy: policy, executionLocation: 'network' });
+      await reloaded.session.send(again, 'Back after a reload');
+      expect(hostPrompts).toHaveLength(2);
+      expect(JSON.stringify(hostPrompts[1])).toContain('Back after a reload');
+      expect(impostorPrompts).toEqual([]);
+      expect(decoyPrompts).toEqual([]);
     } finally {
       for (const close of cleanups.reverse()) { try { await close(); } catch { /* best effort */ } }
       invites?.close();
@@ -172,5 +197,5 @@ describe('guest invites over the mesh (#185)', () => {
       await new Promise(resolve => httpServer.close(resolve));
       await rm(directory, { recursive: true, force: true });
     }
-  }, 40000);
+  }, 150000);
 });

@@ -37,6 +37,9 @@ export async function verifyComputerLink(link, roomId) {
   } catch { return null; }
 }
 
+/** The computer answered with a proof that does not hold. Asking again on that connection cannot help, unlike no answer. */
+export const INVALID_IDENTITY_PROOF = 'invalid-identity-proof';
+
 export function createMeshPeerIdentity({ transport, getIdentity, roomId, timeoutMs, maxPending, onVerified = () => {} }) {
   let closed = false;
   const signing = new Set();
@@ -79,9 +82,14 @@ export function createMeshPeerIdentity({ transport, getIdentity, roomId, timeout
     pending.processing = true;
     try {
       const proof = structuredClone(input);
-      if (await createPeerIdFromPublicJwk(proof.publicJwk) !== proof.participantId) throw new Error('Recipient signing identity mismatch');
-      if (!await verifyIdentitySignature(proof.publicJwk, fromBase64Url(proof.signature),
-        signedBytes(pending.challenge, proof.participantId))) throw new Error('Invalid recipient identity proof');
+      try {
+        if (await createPeerIdFromPublicJwk(proof.publicJwk) !== proof.participantId) throw new Error('Recipient signing identity mismatch');
+        if (!await verifyIdentitySignature(proof.publicJwk, fromBase64Url(proof.signature),
+          signedBytes(pending.challenge, proof.participantId))) throw new Error('Invalid recipient identity proof');
+      } catch (cause) {
+        // A new error: a browser's own DOMException has a read-only code.
+        throw Object.assign(new Error(cause?.message || 'Invalid recipient identity proof', { cause }), { code: INVALID_IDENTITY_PROOF });
+      }
       if (closed || owner.get(proof.nonce, peerId) !== pending) return;
       if (!sameBinding(pending.channel, binding(peerId))) throw new Error('Recipient connection changed during verification');
       if (pending.attemptId !== attempt(peerId)) throw new Error('Recipient connection attempt changed during verification');

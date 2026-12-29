@@ -737,7 +737,7 @@ export function createChatSession({
       listener(getSessionState());
       return () => listeners.delete(listener);
     },
-    refreshNetwork() { ownerPairing.refreshConnection(); if (externalInference) void loadServed(); notifyAll(); },
+    refreshNetwork() { ownerPairing.refreshConnection(); guestJoin.refreshConnection(); if (externalInference) void loadServed(); notifyAll(); },
     async discoverPublicModel(modelId, { signal } = {}) {
       assertOpen();
       signal?.throwIfAborted();

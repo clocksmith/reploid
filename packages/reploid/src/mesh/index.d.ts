@@ -52,6 +52,8 @@ export interface PublicPreparationProgress {
 export function publicPreparationProgress(progress: unknown): PublicPreparationProgress | null;
 export { ROUTE_ENVELOPE_POLICY } from './partitions/partition-route-envelope.js';
 export { createGenerationContextCache } from './generation-context-cache.js';
+/** `code` of the error when a computer's identity proof does not hold; asking again on that connection cannot help. */
+export const INVALID_IDENTITY_PROOF: 'invalid-identity-proof';
 export const WEB_ACCESS_POLICY: Readonly<{
   pollMs: number; timeoutMs: number; maxPending: number; maxInbound: number; maxPeers: number; maxMessageBytes: number;
   maxQueryCharacters: number; maxResults: number; maxSourceCharacters: number; maxSeen: number; resultTtlMs: number;

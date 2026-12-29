@@ -6,7 +6,7 @@ import {
   sendConnectionEcho
 } from '../../../packages/reploid/src/transport/index.js';
 import { describeCircleHost } from './circle-invites.js';
-import { findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
+import { createHostRecheck, findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
 
 const STORAGE_KEY = 'reploid.owner-paired-desktop:v1';
 const DEFAULT_PEER_WAIT_MS = 6000;
@@ -88,8 +88,6 @@ export function createBrowserOwnerPairing({
   let closed = false;
   let activeAbort = null;
   let diagnosticAbort = null;
-  let readinessProbe = null;
-  const checkedConnections = new WeakMap();
 
   const findAndVerifyHostPeer = (channel, hostParticipantId, targetRoomId, signal, waitMs) => findVerifiedHostPeer({
     getChannel, channel, hostParticipantId, targetRoomId, signal, waitMs, now, isClosed: () => closed,
@@ -179,6 +177,7 @@ export function createBrowserOwnerPairing({
     const requestSignal = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     pairing = true;
     pendingTarget = { hostParticipantId, hostLabel: label, roomId: targetRoomId };
+    recheck.cancel();
     error = '';
     onChange();
     try {
@@ -227,6 +226,7 @@ export function createBrowserOwnerPairing({
       if (activeAbort === controller) activeAbort = null;
       pairing = false;
       pendingTarget = null;
+      recheck.refresh(); // A pairing that failed leaves the earlier desktop remembered.
       if (!closed) onChange();
     }
   }
@@ -244,35 +244,8 @@ export function createBrowserOwnerPairing({
   }
 
   // Returning devices prove their identity again, even when they have no model to advertise.
-  function refreshConnection() {
-    const channel = getChannel(), target = saved;
-    if (closed || pairing || readinessProbe || !target || !channel?.transport
-      || (target.roomId && channel.roomId !== target.roomId) || resolveVerifiedPeer(channel, target.hostParticipantId)) return;
-    const transport = channel.transport;
-    let checked = checkedConnections.get(transport);
-    if (!checked) { checked = new Map(); checkedConnections.set(transport, checked); }
-    const connections = (channel.getPeerStates?.() || []).filter(peer => peer.channelState === 'open' && peer.attemptId);
-    const peers = connections.filter(peer => checked.get(peer.id) !== peer.attemptId);
-    if (!peers.length) return;
-    const controller = new AbortController();
-    readinessProbe = controller;
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(2500)]);
-    void (async () => {
-      for (const peer of peers) {
-        if (signal.aborted || saved !== target || getChannel()?.transport !== transport) return;
-        checked.set(peer.id, peer.attemptId);
-        const attempt = AbortSignal.any([signal, AbortSignal.timeout(500)]);
-        const participant = await channel.verifyPeer(peer.id, attempt).catch(() => {
-          // A failed proof leaves this computer offline while we check the next channel.
-          return null;
-        });
-        if (participant === target.hostParticipantId) {
-          onChange();
-          return;
-        }
-      }
-    })().finally(() => { readinessProbe = null; });
-  }
+  const recheck = createHostRecheck({ getChannel, target: () => closed || pairing ? null : saved, onVerified: () => onChange() });
+  const refreshConnection = () => recheck.refresh();
 
   function connectionDetails() {
     const channel = getChannel();
@@ -310,7 +283,7 @@ export function createBrowserOwnerPairing({
   function unpair() {
     activeAbort?.abort(new Error('Owner pairing cancelled'));
     diagnosticAbort?.abort(new Error('Computer forgotten.'));
-    readinessProbe?.abort();
+    recheck.cancel();
     saved = null;
     error = '';
     storage?.removeItem?.(STORAGE_KEY);
@@ -322,7 +295,7 @@ export function createBrowserOwnerPairing({
     closed = true;
     activeAbort?.abort(new Error('Owner pairing closed'));
     diagnosticAbort?.abort(new Error('Connection closed.'));
-    readinessProbe?.abort();
+    recheck.cancel();
     activeAbort = null;
   }
 
