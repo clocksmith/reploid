@@ -1,0 +1,124 @@
+{
+  "schema": "reploid.split-introductions/v1",
+  "checkedAt": "2026-12-29T03:41:20.273Z",
+  "source": "verify-no-coordinator-a4774a772-20261229",
+  "manifestSha256": "a980316ffcd3a9dd90512f9333795c5e1d4a4f8d99b78ccd5f94263d5cbf9c72",
+  "room": "private",
+  "modelId": "qwen-3-8-27b-text-q4k-ef16-af32",
+  "modelIdentity": "sha256:74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972",
+  "build": {
+    "reploid": "0.2.18",
+    "dopplerx": "0.3.0",
+    "commit": "a4774a772d4f289c8439fe28763be58b92eea60f",
+    "tree": "8a71ff9790d6651688189fdf35aa34e3926c085a"
+  },
+  "partition": {
+    "plan": "three",
+    "planId": "sha256:99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9",
+    "stages": [
+      {
+        "index": 0,
+        "host": "suby",
+        "layers": [
+          0,
+          13
+        ],
+        "assignedBytes": 5551112000,
+        "rangeCount": 1869,
+        "fileCount": 89,
+        "apparentBytes": 5713960355,
+        "allocatedBytes": 5561167872
+      },
+      {
+        "index": 1,
+        "host": "venus",
+        "layers": [
+          14,
+          44
+        ],
+        "assignedBytes": 6651820096,
+        "rangeCount": 1951,
+        "fileCount": 104,
+        "apparentBytes": 6720595604
+      },
+      {
+        "index": 2,
+        "host": "pluto",
+        "layers": [
+          45,
+          63
+        ],
+        "assignedBytes": 4791420032,
+        "rangeCount": 1692,
+        "fileCount": 77,
+        "apparentBytes": 4857349635
+      }
+    ],
+    "totalAssignedBytes": 16994352128
+  },
+  "requester": {
+    "host": "suby",
+    "defaultModelFilesAfterTeardown": 0
+  },
+  "discovery": {
+    "signaling": "connection refused",
+    "introductions": "Signed contacts over loopback and SSH forwards",
+    "noRelay": true,
+    "readyStages": 3,
+    "transport": "Direct authenticated WebRTC",
+    "connectionsPerContributor": 3
+  },
+  "plutoCliFlags": {
+    "prefillTokenChunkSize": 4,
+    "maxGpuBufferBytes": 6442450944
+  },
+  "plutoKernelDumpCount": {
+    "before": 11,
+    "after": 11
+  },
+  "cases": [
+    {
+      "kind": "answer",
+      "question": "Answer in one short sentence without extra explanation: what is 16 times 17, and what is the capital of Spain?",
+      "answer": "16 times 17 is 272, and the capital of Spain is Madrid.",
+      "seconds": 61.078,
+      "stagesAfter": [
+        {
+          "index": 0,
+          "phase": "settled",
+          "active": 0,
+          "unsettledOwners": 0,
+          "maxBytes": 8589934592,
+          "peakBytes": 5682933128,
+          "liveBytes": 5679308168,
+          "rejected": 0
+        },
+        {
+          "index": 1,
+          "phase": "settled",
+          "active": 0,
+          "unsettledOwners": 0,
+          "maxBytes": 8589934592,
+          "peakBytes": 6843768136,
+          "liveBytes": 6834101576,
+          "rejected": 0
+        },
+        {
+          "index": 2,
+          "phase": "settled",
+          "active": 0,
+          "unsettledOwners": 0,
+          "maxBytes": 6442450944,
+          "peakBytes": 4878679888,
+          "liveBytes": 4859130152,
+          "rejected": 0
+        }
+      ]
+    }
+  ],
+  "limits": [
+    "The signaling coordinator was unreachable and TURN was disabled. Built-in STUN remained available. Each stage could read data on this route.",
+    "Assigned bytes come from stage-directory.json. Apparent bytes and file counts cover the directory files. Only Suby reported allocated disk bytes. Its requester shared the computer with stage 0.",
+    "This was one split request with pre-existing stage directories. It did not test a fresh download, a signed jobs provider or token parity."
+  ]
+}

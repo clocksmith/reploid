@@ -3,6 +3,21 @@
 Dated runs behind the [independence checklist](../../deco-only-cutover.md), newest first, as they were written at the
 time. The checklist holds the current state of each gate.
 
+## Three-stage 27B answer with signaling down, 2026-12-29
+
+On `a4774a772`, Suby, Venus and Pluto ran `split 27b --plan three` with a
+signaling address that refused connections. Signed [introductions](../../native-participant.md#your-own-computers-while-discovery-is-down)
+used loopback endpoints and SSH forwards. All three stages reported direct,
+authenticated WebRTC connections. `--no-relay` disabled TURN. Built-in STUN
+remained available.
+
+The requester on Suby found three ready stages. One answer gave both 272
+and Madrid in 61.078 s. All reservations settled. The
+[run record](../../../reports/fleet-split/20261229/suby-venus-pluto-introductions-27b.json)
+lists the 16,994,352,128 bytes assigned across the three existing stage
+directories. Suby also held stage 0 in its own directory. The requester's
+default model directory was empty after teardown.
+
 ## The runnable entry
 
 **The runnable entry, 2026-12-21.** Until now both sides existed only behind
