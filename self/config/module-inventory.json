@@ -4509,9 +4509,10 @@
     {
       "path": "self/host/work-swarm.js",
       "owner": "self",
-      "sha256": "sha256:4a601fb5938c4eedd103a23c8e064de075d3b6b97416f7fecd9b226ff3af62c1",
+      "sha256": "sha256:dcc3d172f62f4abe5bf0646d482f44f4770fd3ace0341091d39f0c4ad859b49b",
       "imports": [
         "../capabilities/communication/library-adapter.js",
+        "../capabilities/communication/swarm-join-policy.js",
         "../config/doppler-local-models.js",
         "../config/model-release.js",
         "../config/partition-policy.json",
@@ -5556,7 +5557,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:3c7a26ae3d2ad33e949cb2669d9ba362c4686aa8b2aad8e17067f3679130ec20",
+      "sha256": "sha256:fd78485c384985b03913103de818e9ab97d79e04e1b0f954ce32f5ebd4690b8c",
       "imports": []
     },
     {
@@ -5740,6 +5741,12 @@
       "imports": []
     },
     {
+      "path": "ui/react/chunks/chunk-RBT6NXT6.js",
+      "owner": "ui",
+      "sha256": "sha256:8f36e816926f083df31cc211c5e9751de89a54318f24ff04549dabf155681151",
+      "imports": []
+    },
+    {
       "path": "ui/react/chunks/chunk-TOGKYMR3.js",
       "owner": "ui",
       "sha256": "sha256:a07f520c01d8bd9172324aef800007a44806361cf453fd2ac85400a836ad1e71",
@@ -5791,12 +5798,6 @@
       "path": "ui/react/chunks/chunk-VIEHADL3.js",
       "owner": "ui",
       "sha256": "sha256:2f7363cf6382b944762c203e0a441e4aa619256a9cdc805aa579e6bd8966d0ed",
-      "imports": []
-    },
-    {
-      "path": "ui/react/chunks/chunk-VRSL7ELX.js",
-      "owner": "ui",
-      "sha256": "sha256:ad886d51e9158cf885e637cc8d8c2fefad4d4c072f63b091de9f6b3cd0ebd1ed",
       "imports": []
     },
     {
@@ -5872,9 +5873,9 @@
       "imports": []
     },
     {
-      "path": "ui/react/chunks/OperatorRoute-ELA6JAXQ.js",
+      "path": "ui/react/chunks/OperatorRoute-AJSB3WUY.js",
       "owner": "ui",
-      "sha256": "sha256:cd2697220a8ceaceef4d9a964b29577a92339e361625392892a94f9d94d1a5cf",
+      "sha256": "sha256:adff43905c2a4672400223b959d10744ad722554d6d496619c1e5ed526caba95",
       "imports": []
     },
     {
