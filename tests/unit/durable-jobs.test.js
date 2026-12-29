@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { openJobStore } from '../../server/jobs/job-store.js';
-import { createDurableJobs } from '../../server/jobs/durable-jobs.js';
+import { OPEN_BYTES, openJobStore } from '../../server/jobs/job-store.js';
+import { JOB_LIMITS, createDurableJobs } from '../../server/jobs/durable-jobs.js';
 
 const opened = [];
 afterEach(async () => { for (const close of opened.splice(0)) await close(); });
@@ -14,8 +14,8 @@ async function storeFile() {
   opened.push(() => fs.rm(dir, { recursive: true, force: true }));
   return path.join(dir, 'jobs.sqlite');
 }
-async function open(file) {
-  const store = await openJobStore(file);
+async function open(file, options) {
+  const store = await openJobStore(file, options);
   opened.unshift(() => store.close());
   return store;
 }
@@ -110,9 +110,12 @@ describe('durable jobs on the Node server', () => {
     const bad = await jobs.submit('ann', { requestId: 'bad', request: { text: 'b' } });
     ex.handles[0].settle({ status: 'completed', result: { text: 'done' }, receipt: { jobHash: 'hash-1' } });
     ex.handles[1].settle({ status: 'completed', result: { text: 'forged' }, receipt: { jobHash: 'hash-other' } });
+    const huge = await jobs.submit('ann', { requestId: 'huge', request: { text: 'c' } });
+    ex.handles[2].settle({ status: 'completed', result: { text: 'x'.repeat(JOB_LIMITS.endingBytes) }, receipt: { jobHash: 'hash-3' } });
     await tick(); await tick();
     expect(await jobs.read('ann', good)).toMatchObject({ state: 'completed', result: { text: 'done' }, receipt: { jobHash: 'hash-1' } });
     expect(await jobs.read('ann', bad)).toMatchObject({ state: 'failed', reason: 'The ending did not verify', unresolved: true });
+    expect(await jobs.read('ann', huge)).toMatchObject({ state: 'failed', reason: 'The ending is larger than this server kept room for', unresolved: true });
     expect(await jobs.read('ann', bad)).not.toHaveProperty('result');
     const ended = await jobs.read('ann', good);
     expect(await jobs.cancel('ann', good)).toEqual(ended);
@@ -353,6 +356,70 @@ it('holds the caller to its allowance when jobs arrive together, and identical o
     await tick(); await tick();
     expect(await again.read('ann', short)).toMatchObject({ state: 'failed', reason: 'The ending did not verify', unresolved: true });
     expect(await again.read('ann', bare)).toMatchObject({ state: 'failed', unresolved: true });
+  });
+
+  it('takes a job only while there is room for its ending, and gives back what the ending did not use', async () => {
+    const clock = { now: 1_000 }, store = await openJobStore(await storeFile(), { maxBytes: 2 * (OPEN_BYTES + 4_000) + 2_000 }), ex = executor({ clock });
+    opened.unshift(() => store.close());
+    const port = { ...ex.port, prepare: async input => ({ ...await ex.port.prepare(input), endingBytes: 4_000 }) };
+    const jobs = createDurableJobs({ store, executor: port, now: () => clock.now, retentionMs: 1_000 });
+    const submit = requestId => jobs.submit('ann', { requestId, request: { text: 'a' } }), full = { status: 507, code: 'JOB_LIMIT' };
+    const [first, second] = [await submit('r1'), await submit('r2')];
+    await expect(submit('r3')).rejects.toMatchObject(full);
+    ex.handles[0].settle({ status: 'completed', result: { text: 'short' }, receipt: { jobHash: 'hash-1' } }); await tick(); await tick();
+    expect(await jobs.read('ann', first)).toMatchObject({ state: 'completed' });
+    const third = await submit('r4'); await expect(submit('r5')).rejects.toMatchObject(full);
+    // A larger ending than the job kept room for is refused aloud; one within it is kept, and then takes its real size.
+    ex.handles[1].settle({ status: 'completed', result: { text: 'x'.repeat(4_000) }, receipt: { jobHash: 'hash-2' } });
+    ex.handles[2].settle({ status: 'completed', result: { text: 'x'.repeat(3_900) }, receipt: { jobHash: ex.sent[2][1] } }); await tick(); await tick();
+    expect(await jobs.read('ann', second)).toMatchObject({ state: 'failed', reason: 'The ending is larger than this server kept room for', unresolved: true });
+    expect(await jobs.read('ann', third)).toMatchObject({ state: 'completed' });
+    await submit('r6'); await expect(submit('r7')).rejects.toMatchObject(full);
+    // Ended jobs past their retention make room, as for the number of jobs.
+    clock.now = third.expiresAt + 2_000;
+    await submit('r8'); expect(store.get(third.jobId)).toBeNull();
+  });
+
+  it('counts everything an open job may still write before it takes the job, in a batch and after a restart too', async () => {
+    // The longest a job's kept updates, progress and reason can get.
+    const updates = Array.from({ length: JOB_LIMITS.updates }, (_, index) => String(index).padEnd(256, '"'));
+    const longest = { updates, progress: 'x'.repeat(JOB_LIMITS.progressBytes - 2), reason: 'x'.repeat(512) };
+    expect(Buffer.byteLength(JSON.stringify(longest.updates)) + JOB_LIMITS.progressBytes + 512).toBeLessThanOrEqual(OPEN_BYTES);
+    const clock = { now: 1_000 }, ex = executor({ clock }), file = await storeFile();
+    const make = async requestId => ({ subject: 'ann', requestId, digest: 'd', requesterId: 'key-a', createdAt: 1, endingBytes: 1_000, ...await ex.port.prepare({ request: { text: 'a' } }) });
+    const [one, two] = [await make('r1'), await make('r2')], each = Buffer.byteLength(JSON.stringify(one.envelope)) + 1_000 + OPEN_BYTES;
+    const short = await open(await storeFile(), { maxBytes: each - 1 }); expect(short.insert(one)).toEqual({ created: false, limited: 'store' });
+    const batch = await open(await storeFile(), { maxBytes: 2 * each - 1 });
+    expect(() => batch.insertBatch([one, two])).toThrow('Insufficient space'); expect(batch.unsettled()).toEqual([]);
+    const store = await openJobStore(file, { maxBytes: 2 * each - 1 }); expect(store.insert(one)).toMatchObject({ created: true });
+    store.update(one.jobId, 0, { state: 'running', ...longest }); expect(store.insert(two)).toEqual({ created: false, limited: 'store' }); store.close();
+    const again = await open(file, { maxBytes: 2 * each - 1 }); expect(again.insert(two)).toEqual({ created: false, limited: 'store' });
+    // Ended, it takes what it holds.
+    again.update(one.jobId, 1, { state: 'failed', updates: [], progress: null, reason: null }); expect(again.insert(two)).toMatchObject({ created: true });
+  });
+
+  it('lists jobs without their evidence or a large result, and reads them whole one by one', async () => {
+    const clock = { now: 1_000 }, store = await open(await storeFile()), ex = executor({ clock });
+    const jobs = createDurableJobs({ store, executor: ex.port, now: () => clock.now }), sizes = { small: 10, large: 70_000 }, ids = {};
+    for (const [index, name] of Object.keys(sizes).entries()) {
+      ids[name] = await jobs.submit('ann', { requestId: name, request: { text: name } });
+      ex.handles[index].onUpdate({ index: 0, hash: 'h0' });
+      ex.handles[index].settle({ status: 'completed', result: { text: 'x'.repeat(sizes[name]) }, receipt: { jobHash: ex.sent[index][1], updates: ['h0'] } });
+    }
+    await tick(); await tick();
+    const listed = Object.fromEntries((await jobs.read('ann')).jobs.map(job => [job.jobId, job]));
+    expect(listed[ids.small.jobId]).toMatchObject({ state: 'completed', result: { text: 'x'.repeat(10) } });
+    expect(listed[ids.large.jobId]).toMatchObject({ state: 'completed' }); expect(listed[ids.large.jobId]).not.toHaveProperty('result');
+    for (const job of Object.values(listed)) expect(job).not.toHaveProperty('receipt');
+    expect(store.summaries('ann', 5).every(job => job.envelope === null && job.updates === null && job.receipt === null)).toBe(true);
+    const whole = await jobs.read('ann', ids.large); expect(whole.result.text).toHaveLength(70_000); expect(whole.receipt.updates).toEqual(['h0']);
+  });
+
+  it('opens a store of an earlier version and goes on with its jobs', async () => {
+    const clock = { now: 1_000 }, file = await storeFile(), ex = executor({ clock }), before = await openJobStore(file);
+    before.insert({ subject: 'ann', requestId: 'old', digest: 'd', requesterId: 'key-a', createdAt: 1, ...await ex.port.prepare({ request: { text: 'a' } }) }); before.close();
+    const { DatabaseSync } = await import('node:sqlite'), raw = new DatabaseSync(file); raw.exec('ALTER TABLE durable_job DROP COLUMN ending_bytes'); raw.close();
+    for (let round = 0; round < 2; round++) { const again = await openJobStore(file); expect(again.get('job-1')).toMatchObject({ state: 'accepted', endingBytes: JOB_LIMITS.endingBytes }); again.close(); }
   });
 
   it('keeps a bounded number of jobs, making room from ended ones past their retention', async () => {

@@ -52,6 +52,8 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     // A withdrawal sends its one cancellation itself; failing, it ends without sending another.
     if (!record.withdrawing) sendCancellation(record).catch(onError);
   }
+  /** Each time the job was sent, and its withdrawal, may draw one replay of the whole stream; traffic is bounded by that many. */
+  const replays = record => Math.max(1, record.deliveries) + (record.withdrawing ? 1 : 0);
   async function deliver(record) {
     current(record);
     if (record.withdrawing) return;
@@ -59,7 +61,18 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     record.sentBytes += packJobBytes(record.job);
     await bus.send(record.job);
     current(record);
-    if (record.deliveries < maxDeliveries && !record.withdrawing) record.retryTimer = setTimeout(() => {
+    repeatIfQuiet(record);
+  }
+  /**
+   * Sends the job again once the provider has been quiet for one interval, counted anew from each update: the job or an
+   * answer may be lost, or the provider restarted. A repeat while updates arrive would make it send the whole answer again.
+   */
+  function repeatIfQuiet(record) {
+    clearTimeout(record.retryTimer);
+    if (record.deliveries >= maxDeliveries || record.withdrawing) return;
+    record.retryTimer = setTimeout(() => {
+      // Updates that arrived and still wait to be checked are not quiet.
+      if (record.queued > 0) { repeatIfQuiet(record); return; }
       deliver(record).catch(error => { if (active === record) cancel(record, error); });
     }, retryMs);
   }
@@ -74,10 +87,9 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       && body.requestHash === record.requestHash && update.expiresAt === record.job.expiresAt, 'response binding mismatch');
     const bytes = packJobBytes(update);
     const limits = record.job.body.intent.limits;
-    // Every message received counts as traffic, repeats included. A withdrawal may draw one replay of the stream, so
-    // its traffic may reach twice the stream budget; the distinct updates stay within the budget itself.
+    // Every message received counts as traffic, repeats included; the distinct updates stay within the stream budget itself.
     if (!charged) record.receivedBytes += bytes;
-    requirePackJob(record.receivedBytes <= limits.maxStreamBytes * (record.withdrawing ? 2 : 1), 'received stream budget exhausted');
+    requirePackJob(record.receivedBytes <= limits.maxStreamBytes * replays(record), 'received stream budget exhausted');
     requirePackJob(Number.isSafeInteger(body.updateIndex) && body.updateIndex >= 0 && body.updateIndex < limits.maxEvents, 'response event limit exceeded');
     // A repeat of a kept update changes nothing and adds nothing to the distinct stream; a conflicting one is refused.
     if (body.updateIndex < record.updates.length) {
@@ -99,8 +111,7 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       // Otherwise an update ahead of the chain waits for the replay of the ones before it, within the stream's limits.
       const waiting = record.ahead.get(body.updateIndex);
       if (waiting) { requirePackJob(waiting.hash === update.messageHash, 'conflicting duplicate response'); return; }
-      requirePackJob(record.ahead.size < policy.limits.maxInboxMessages
-        && record.streamBytes + record.aheadBytes + bytes <= limits.maxStreamBytes, 'received stream budget exhausted');
+      requirePackJob(record.streamBytes + record.aheadBytes + bytes <= limits.maxStreamBytes, 'received stream budget exhausted');
       record.ahead.set(body.updateIndex, { message, hash: update.messageHash, bytes });
       record.aheadBytes += bytes;
       return;
@@ -112,6 +123,7 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
     requirePackJob(record.updates.length < record.job.body.intent.limits.maxEvents, 'response event limit exceeded');
     requirePackJob(body.updateIndex >= record.kept.length || record.kept[body.updateIndex] === update.messageHash, 'replayed update differs from the kept one');
     record.updates.push(update);
+    repeatIfQuiet(record);
     // A job being withdrawn ends with the provider's signed cancellation, which carries no event.
     if (body.status === 'cancelled' && record.withdrawing) {
       requirePackJob(body.event === null, 'invalid cancellation response');
@@ -169,7 +181,10 @@ function createPackPeerRequester({ identity, bus, models, registry = createPackO
       || message?.body?.schema !== PACK_UPDATE_SCHEMA || message.body.jobHash !== record.job.messageHash) return;
     try {
       const bytes = packJobBytes(message);
-      requirePackJob(record.queued < policy.limits.maxInboxMessages && record.queuedBytes + bytes <= policy.limits.maxWireBytes, 'requester inbox limit');
+      // A provider replays a whole kept answer at once, so what may wait is what this job's signed limits let it send.
+      const limits = record.job.body.intent.limits;
+      requirePackJob(bytes <= policy.limits.maxWireBytes && record.queued < limits.maxEvents * replays(record)
+        && record.queuedBytes + bytes <= limits.maxStreamBytes * replays(record), 'requester inbox limit');
       const copy = snapshot(message);
       record.queued++; record.queuedBytes += bytes;
       record.incoming = record.incoming.then(() => receive(record, copy))

@@ -22,13 +22,14 @@
  */
 import { createHash } from 'node:crypto';
 import { canonicalPartitionJson } from '../../packages/reploid/src/execution/index.js';
-import { TERMINAL_STATES } from './job-store.js';
+import { ENDING_BYTES, TERMINAL_STATES } from './job-store.js';
 
 const REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 // A signed update's hash, as the protocol writes it: printable, and short enough that the kept list stays bounded.
 const UPDATE_HASH = /^[\x21-\x7e]{1,256}$/;
 const MAX_REQUEST_BYTES = 256 * 1024;
-export const JOB_LIMITS = Object.freeze({ updates: 4096, progressBytes: 16 * 1024, endingBytes: 1024 * 1024 });
+// `endingBytes` is for a job whose executor names no size of its own: prepare() may return the `endingBytes` its ending can take.
+export const JOB_LIMITS = Object.freeze({ updates: 4096, progressBytes: 16 * 1024, endingBytes: ENDING_BYTES });
 const failure = (status, code, message) => Object.assign(new Error(message), { status, code });
 const unknown = () => failure(404, 'JOB_UNKNOWN', 'No job with this jobId is held here for this caller.');
 const bytes = value => Buffer.byteLength(JSON.stringify(value ?? null));
@@ -134,8 +135,11 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
         end(job.jobId, { state: 'failed', reason: 'The provider ended the job without a signed ending', unresolved: true });
         return;
       }
-      const verified = bytes(ending) <= JOB_LIMITS.endingBytes
-        && await (async () => executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates }))().catch(() => false) === true;
+      if (bytes(ending) > stored.endingBytes) {
+        end(job.jobId, { state: 'failed', reason: 'The ending is larger than this server kept room for', unresolved: true });
+        return;
+      }
+      const verified = await (async () => executor.verifyTerminal(stored.envelope, ending, { updates: stored.updates }))().catch(() => false) === true;
       if (!current()) return;
       end(job.jobId, latest => {
         // The ending must cover the updates kept when it was checked; one that arrived since means it did not.
@@ -212,13 +216,13 @@ export function createDurableJobs({ store, executor, now = Date.now, maxUnsettle
       send(kept.job);
       return jobSnapshot(store.get(kept.job.jobId));
     },
-    /** One job of `subject`'s, or with no jobId its recent jobs, newest first. */
+    /** One job of `subject`'s, or with no jobId its recent jobs, newest first: without their signed evidence, or a result too large for a list. */
     async read(subject, { jobId } = {}, { permit } = {}) {
       open();
       if (jobId !== undefined) id(jobId, 'jobId');
       await allowed(permit, {});
       open();
-      if (jobId === undefined) return Object.freeze({ jobs: store.recent(subject, listLimit).map(jobSnapshot) });
+      if (jobId === undefined) return Object.freeze({ jobs: store.summaries(subject, listLimit).map(jobSnapshot) });
       return jobSnapshot(own(subject, jobId));
     },
     /**

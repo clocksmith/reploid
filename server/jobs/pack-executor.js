@@ -7,6 +7,7 @@
  *
  * One requester serves one attempt, so jobs run side by side on one bus; each requester takes only its own job's updates.
  */
+import { setTimeout as delay } from 'node:timers/promises';
 import { assessPeerOperation, validateOperationReference } from '../../shared/pool/operation-acceptance.js';
 import { PACK_JOB_POLICY, resolvePackJobPolicy } from '../../shared/pool/peer-pack-job-policy.js';
 import { PEER_MESSAGE_TYPES } from '../../shared/pool/peer-protocol.js';
@@ -49,6 +50,12 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
     : { status: 'completed', result: { output: value.execution.output, receipt: value.execution.receipt, assessment: value.assessment },
       receipt: { acceptance: value.acceptance, updates: value.updates } };
 
+  /**
+   * The most an ending of a job with these limits takes: its whole signed stream, the last update's content once more
+   * (as the result, or as the signed stop), and this server's assessment and signed acceptance.
+   */
+  const endingBytes = limits => limits.maxStreamBytes + Math.min(limits.maxStreamBytes, resolved.limits.maxWireBytes) + 1024 * 1024;
+
   /** The attempt's own connection to its provider, or the shared bus; a connection closes with its attempt. */
   async function reach(job, signal) {
     if (!connect) return { bus, close() {} };
@@ -60,37 +67,63 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
 
   function open(envelope, { onUpdate, updates = [] } = {}, withdrawing) {
     const { job, reference = null } = envelope;
-    const report = ({ index, hash, status }) => onUpdate?.({ index, hash, progress: { status } });
+    // What this host has kept of the answer, the updates before this attempt included: a new connection starts from here.
+    const kept = [...updates];
+    const report = ({ index, hash, status }) => { if (index === kept.length) kept.push(hash); return onUpdate?.({ index, hash, progress: { status } }); };
     const lifetime = new AbortController();
-    let client = null, transport = null, withdrawal = null, wantWithdrawal = withdrawing, done = false;
+    let client = null, transport = null, withdrawal = null, wantWithdrawal = withdrawing, done = false, mayBeSent = false;
     const withdraw = () => {
-      withdrawal = client.withdraw({ job, reference, onUpdate: report, updates: [...updates] });
+      withdrawal = client.withdraw({ job, reference, onUpdate: report, updates: [...kept] });
       withdrawal.catch(() => {});
       return withdrawal;
     };
+    /** One connection's part of the attempt: its ending, or the error that stopped it. */
+    async function listen() {
+      transport = await reach(job, lifetime.signal);
+      lifetime.signal.throwIfAborted();
+      client = requester(transport.bus);
+      // A cancellation that came while the connection opened goes out as a withdrawal: an earlier process may have sent the job.
+      let current = wantWithdrawal ? withdraw() : client.runPrepared({ job, reference, kept: [...kept], onUpdate: report });
+      for (;;) {
+        try { return ending(await current); } catch (error) {
+          // The provider's signed failure is an ending too, checked like the others before it is kept.
+          if (error?.code === 'PACK_PROVIDER_FAILED' && error.ending) return ending(error.ending, true);
+          // A live attempt that became a withdrawal hands its ending to the withdrawal.
+          if (error?.code !== 'PACK_WITHDRAWN' || !withdrawal || current === withdrawal) throw error;
+          current = withdrawal;
+        }
+      }
+    }
+    async function hangUp() {
+      const [last, over] = [client, transport];
+      client = transport = withdrawal = null;
+      last?.close();
+      await over?.close();
+    }
     const settled = (async () => {
       try {
-        transport = await reach(job, lifetime.signal);
-        lifetime.signal.throwIfAborted();
-        client = requester(transport.bus);
-        // A cancellation that came while the connection opened goes out as a withdrawal: an earlier process may have sent the job.
-        let current = wantWithdrawal ? withdraw() : client.runPrepared({ job, reference, kept: [...updates], onUpdate: report });
-        for (;;) {
-          try { return ending(await current); } catch (error) {
-            // The provider's signed failure is an ending too, checked like the others before it is kept.
-            if (error?.code === 'PACK_PROVIDER_FAILED' && error.ending) return ending(error.ending, true);
-            // A live attempt that became a withdrawal hands its ending to the withdrawal.
-            if (error?.code !== 'PACK_WITHDRAWN' || !withdrawal || current === withdrawal) throw error;
-            current = withdrawal;
+        // A lost connection withdraws nothing: the provider keeps the job, or its journal after a restart. The same signed
+        // job over a new connection gets the kept updates again and then the rest, or the provider's signed stop.
+        for (let idle = 0, had = kept.length; ;) {
+          try { return await listen(); } catch (error) {
+            // Once the job may be out, a connection that does not open is one more lost one.
+            if (!connect || (error?.code !== 'PACK_TRANSPORT_DISCONNECTED' && !(mayBeSent && !client))) throw error;
+            // `idle` counts the connections in a row that brought nothing new. After one of those the next waits a little.
+            idle = kept.length > had ? 0 : idle + 1;
+            if (idle >= (maxDeliveries ?? resolved.retry.maxDeliveries)) throw error;
+            had = kept.length; mayBeSent = true;
+            await hangUp();
+            if (idle) await delay(retryMs ?? resolved.retry.delayMs, undefined, { signal: lifetime.signal }).catch(() => {});
+            lifetime.signal.throwIfAborted();
           }
         }
-      } finally { done = true; client?.close(); await transport?.close(); }
+      } finally { done = true; await hangUp(); }
     })();
     return {
       settled,
       /** True until the job can have left this server: its connection still opening, or its requester not yet delivering. */
       unsent() {
-        if (done) return false;
+        if (done || mayBeSent) return false;
         if (!client) return true;
         const state = client.getState();
         return state.active && state.deliveries === 0;
@@ -184,7 +217,7 @@ export function createPackJobExecutor({ identity, bus = null, connect = null, mo
       } catch (error) { throw refused(error); }
       const intent = job.body.intent;
       return { jobId: intent.jobId, attemptId: intent.attemptId, expiresAt: intent.limits.deadlineAt, jobHash: job.messageHash,
-        providerId: job.toPeerId, envelope: snapshot({ job, reference }) };
+        providerId: job.toPeerId, envelope: snapshot({ job, reference }), endingBytes: endingBytes(intent.limits) };
     },
     dispatch: (envelope, hooks) => open(envelope, hooks, false),
     withdraw: (envelope, hooks) => open(envelope, hooks, true),

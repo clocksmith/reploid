@@ -132,7 +132,7 @@ const subcommands = {
     }
     const store = await openJobStore(path.join(directory, 'jobs.sqlite'));
     try {
-      if (!jobId) { for (const job of store.recent(SUBJECT, 20)) print(summary(jobSnapshot(job))); return 0; }
+      if (!jobId) { for (const job of store.summaries(SUBJECT, 20)) print(summary(jobSnapshot(job))); return 0; }
       const job = store.get(jobId);
       if (!job) throw usage(`Unknown job ${jobId}`);
       print(jobSnapshot(job));
