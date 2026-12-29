@@ -65,7 +65,7 @@ test('pinned Doppler prefill consumes every prompt token in bounded chunks and r
   const at = file => new URL('inference/pipelines/text/generator/prefill/' + file, import.meta.resolve('dopplerx/compat'));
   const { _prefillInputIdsToLogits: prefill } = await import(at('prefill-sequence.js'));
   const { resolvePrefillTokenChunkSize } = await import(at('prefill-policy.js'));
-  const state = { runtimeConfig: options.runtimeConfig, modelConfig: { executionSchedule: { kind: 'fixed-loop', slidingSlotCount: 40 }, slidingWindow: 1024 } };
+  const state = { currentSeqLen: 0, runtimeConfig: options.runtimeConfig, modelConfig: { executionSchedule: { kind: 'fixed-loop', slidingSlotCount: 40 }, slidingWindow: 1024 } };
   const ids = Array.from({ length: 153 }, (_, i) => i);
   for (const targetCount of [1, 5, 32]) {
     const chunks = [], committed = [];

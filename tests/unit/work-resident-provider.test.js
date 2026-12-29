@@ -489,6 +489,53 @@ it('rejects requests whose prompt plus output budget exceed maxSeqLen without cl
   await f.owner.close();
 });
 
+// Doppler 0.3.0 reports context-limit when an answer has used the last token there is room for: one more than fits
+// behind the prompt, because that token is sampled and never read (its decode loop and tests/inference/context-limit-gpu.test.js).
+const dopplerEnding = (prompt, budget, holds) => {
+  const room = holds - prompt + 1, made = Math.min(budget, room);
+  return { schema: 'doppler.generation-completion/v1', stopReason: made >= room ? 'context-limit' : 'max-tokens',
+    promptTokenCount: prompt, generatedTokenCount: made };
+};
+
+it('never lets a budgeted answer end in context-limit, which an older requester would refuse', async () => {
+  const holds = 2048, budgets = [];
+  const f = fixture({
+    supports: capability => capability === 'advanced',
+    advanced: { createIncrementalDecoder: () => ({ push: token => token, finish: () => '' }),
+      getGenerationGeometry: () => ({ vocabSize: 151936, maxSeqLen: holds }),
+      tokenizePrompt: messages => new Array(Number(messages[0].tokenCount)) },
+    async *stream(messages, options) {
+      budgets.push(options.maxTokens);
+      yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text: 'long' };
+      yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: 'long', completion: dopplerEnding(messages[0].tokenCount, options.maxTokens, holds) };
+    }
+  }, { generation: { maxTokens: 512, useChatTemplate: true } });
+  await f.owner.prepare();
+  for (const [tokenCount, maxOutputTokens] of [[1536, 512], [1800, undefined], [2046, undefined], [2047, undefined], [2047, 1]]) {
+    const result = await f.owner.generate([{ role: 'user', content: 'x', tokenCount }], () => {}, { signal: signal(), maxOutputTokens });
+    expect(result.completion.stopReason).toBe('max-tokens');
+  }
+  expect(budgets).toEqual([512, 248, 2, 1, 1]);
+  await f.owner.close();
+});
+
+it('stays loaded when thinking alone fills the context for several people', async () => {
+  let text = '';
+  const f = fixture({ async *stream() {
+    if (text) yield { schema: 'doppler.generation-event/v1', type: 'text-delta', text };
+    yield { schema: 'doppler.generation-event/v1', type: 'complete', outputText: text, completion: dopplerEnding(10, 99, 20) };
+  } });
+  await f.owner.prepare();
+  for (const contextOwner of ['peer:a', 'peer:b', 'peer:c', 'peer:d']) {
+    expect(await f.owner.generate([{ content: 'hello' }], () => {}, { signal: signal(), contextOwner }))
+      .toMatchObject({ content: '', completion: { stopReason: 'context-limit', promptTokenCount: 10, generatedTokenCount: 11 } });
+  }
+  expect(f.owner.getState()).toMatchObject({ phase: 'ready', ready: true, error: null });
+  text = 'an answer';
+  expect((await f.owner.generate([{ content: 'hello' }], () => {}, { signal: signal(), contextOwner: 'peer:a' })).content).toBe('an answer');
+  await f.owner.close();
+});
+
 it('projects the shared device queue rather than counting only this provider calls', async () => {
   const f = fixture(); await f.owner.prepare();
   const hold = deferred(), entered = deferred();

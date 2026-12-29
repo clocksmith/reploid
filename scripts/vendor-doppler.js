@@ -78,14 +78,14 @@ try {
   const hostingHelper = path.join(root, 'scripts/hosting-file-set.js');
   const browserEntries = ['src/index.js', 'src/partitions.js', 'src/training-browser.js', 'src/tooling-exports.browser.js', 'src/tooling-exports/storage.js', 'src/tooling-exports/runtime.js'];
   if (existsSync(hostingHelper) && browserEntries.every(e => existsSync(path.join(staging, e)))) {
-    const { collectModuleClosure } = await import(hostingHelper);
+    const { collectModuleClosure, OPTIONAL_DOPPLER_REFERENCES } = await import(hostingHelper);
     const files = walkDir(staging);
     const seeds = new Set(browserEntries);
     for (const name of files) {
       if (name.startsWith('src/gpu/') && (name.endsWith('.wgsl') || name.endsWith('.js'))) seeds.add(name);
       if (/^src\/config\/(runtime|platforms|kernels)\//.test(name) && name.endsWith('.json')) seeds.add(name);
     }
-    const keep = await collectModuleClosure({ root: staging, entries: seeds, available: new Set(files) });
+    const keep = await collectModuleClosure({ root: staging, entries: seeds, available: new Set(files), optional: OPTIONAL_DOPPLER_REFERENCES });
     for (const meta of ['package.json', 'LICENSE', 'src/version.js', 'src/config/kernels/registry.json']) {
       if (existsSync(path.join(staging, meta))) keep.add(meta);
     }

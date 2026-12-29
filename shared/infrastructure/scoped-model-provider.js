@@ -84,6 +84,9 @@ async function qualifyAdapterEntries({ adapters, setAdapters, session, qualifica
   }
 }
 
+/** Thinking can use up the whole answer: that is a finished request with nothing to show, not a fault of the model. */
+const ranOutOfRoom = completion => ['max-tokens', 'context-limit'].includes(completion?.stopReason);
+
 export async function openScopedModelProvider({ model, service, scope, signal, generation, maxOutcomeCharacters, onProgress,
   resolveAdapter, retainGovernedAdapter = false, source = model.id, loadOptions = {}, providerPolicy, answerBudget }) {
   requireValue(providerPolicy?.contextCache && providerPolicy?.adapterQualification, 'Scoped provider policy is required');
@@ -298,6 +301,8 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
               ? requestGeneration.maxTokens : 1;
             // Chat treats the answer budget as a ceiling; the actual prompt and template take priority.
             // Outside chat keep the exact-request semantics, including constrained 16-token probes.
+            // The last token of an answer needs no room, so Doppler can produce one more than this allows and a budgeted
+            // answer always ends with max-tokens, never context-limit, which requesters before Doppler 0.3.0 refuse.
             const canShrink = maxOutputTokens === undefined || (answerBudget && !reversePrompt
               && [answerBudget.defaultOutputTokens, answerBudget.maxOutputTokens].includes(maxOutputTokens));
             if (promptTokens + requiredOutputTokens > maxSeqLen && canShrink && promptTokens < maxSeqLen) {
@@ -360,7 +365,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
               'Doppler execution identity changed during generation');
           }
           combined.throwIfAborted();
-          if (!text.trim() && completion?.stopReason !== 'max-tokens') throw unreadable(new Error('Provider returned no text'), contextOwner);
+          if (!text.trim() && !ranOutOfRoom(completion)) throw unreadable(new Error('Provider returned no text'), contextOwner);
           complete = true;
           unreadFor.clear();
         } catch (error) {
@@ -379,7 +384,7 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
         actualModel = actualIdentity.model;
       }
       combined.throwIfAborted();
-      requireValue(text.trim() || completion?.stopReason === 'max-tokens', 'Provider returned no text');
+      requireValue(text.trim() || ranOutOfRoom(completion), 'Provider returned no text');
       // A constraint is reported only for an answer every one of whose tokens was sampled under the mask.
       if (tooling.constraintIdentity) {
         const generated = completion?.generatedTokenCount;

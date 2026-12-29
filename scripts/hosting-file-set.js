@@ -39,13 +39,17 @@ function moduleReferences(source) {
   return references;
 }
 
-export async function collectModuleClosure({ root, entries, available }) {
+/** Files Doppler's code names but its package may leave out, because the code handles their absence. Every other missing file is an error. */
+export const OPTIONAL_DOPPLER_REFERENCES = Object.freeze(browserAssets.optionalReferences.map(row => row.file));
+
+export async function collectModuleClosure({ root, entries, available, optional = [] }) {
   available ||= new Set(await walkFiles(root));
   const selected = new Set();
   const queue = [...entries];
   while (queue.length) {
     const name = queue.pop();
     if (selected.has(name)) continue;
+    if (!available.has(name) && optional.includes(name)) continue;
     if (!available.has(name)) throw new Error(`Missing browser dependency: ${name}`);
     selected.add(name);
     if (!name.endsWith('.js')) continue;
@@ -107,7 +111,7 @@ export async function buildHostingFileSet(options = {}) {
       if (/^src\/config\/(runtime|platforms|kernels)\//.test(name) && name.endsWith('.json')) entries.add(name);
       if (name.startsWith('src/gpu/') && name.endsWith('.js')) entries.add(name);
     }
-    const closure = await collectModuleClosure({ root, entries, available: new Set(files) });
+    const closure = await collectModuleClosure({ root, entries, available: new Set(files), optional: OPTIONAL_DOPPLER_REFERENCES });
     for (const name of closure) selected.add(prefix + name);
     selected.add(prefix + 'LICENSE');
   }

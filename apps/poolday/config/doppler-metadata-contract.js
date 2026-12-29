@@ -236,7 +236,7 @@ var init_generation_contract = __esm({
       filterOrder: ["topK", "topP"],
       zeroWindow: "all-context-tokens",
       completionSchema: "doppler.generation-completion/v1",
-      stoppingReasons: ["max-tokens", "eos-token", "stop-token", "stop-sequence"],
+      stoppingReasons: ["max-tokens", "eos-token", "stop-token", "stop-sequence", "context-limit"],
       errors: {
         invalidRequest: "DOPPLER_GENERATION_INVALID_REQUEST",
         aborted: "DOPPLER_GENERATION_ABORTED",

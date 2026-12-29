@@ -15,6 +15,7 @@ var ERROR_CODES = Object.freeze({
   RESIDENT_OUTPUT_LIMIT: "DOPPLER_RESIDENT_OUTPUT_LIMIT",
   RESIDENT_PREPARATION_TIMEOUT: "DOPPLER_RESIDENT_PREPARATION_TIMEOUT",
   GENERATION_OUTPUT_INVALID: "DOPPLER_GENERATION_OUTPUT_INVALID",
+  PROMPT_TOO_LONG: "DOPPLER_PROMPT_TOO_LONG",
   GPU_DEVICE_LOST: "DOPPLER_GPU_DEVICE_LOST",
   GPU_TIMEOUT: "DOPPLER_GPU_TIMEOUT",
   GPU_UNSUPPORTED_ADAPTER: "DOPPLER_GPU_UNSUPPORTED_ADAPTER",
@@ -83,7 +84,7 @@ var generation_contract_default = {
   filterOrder: ["topK", "topP"],
   zeroWindow: "all-context-tokens",
   completionSchema: "doppler.generation-completion/v1",
-  stoppingReasons: ["max-tokens", "eos-token", "stop-token", "stop-sequence"],
+  stoppingReasons: ["max-tokens", "eos-token", "stop-token", "stop-sequence", "context-limit"],
   errors: {
     invalidRequest: "DOPPLER_GENERATION_INVALID_REQUEST",
     aborted: "DOPPLER_GENERATION_ABORTED",

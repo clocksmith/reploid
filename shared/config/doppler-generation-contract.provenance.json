@@ -1,7 +1,7 @@
 {
   "schema": "reploid.doppler-generation-contract/v1",
   "packageName": "dopplerx",
-  "packageVersion": "0.2.18",
+  "packageVersion": "0.3.0",
   "publicExport": "./generation-contract",
-  "bundleSha256": "02f19b2d203e80f752f84ecd96917c922a6a7bb4c7006fe373252f01fab10ef1"
+  "bundleSha256": "e350746dabb9ebbaa88e7f3efb44cb47b6064d50c011a00a8583fbcaf167e3ab"
 }

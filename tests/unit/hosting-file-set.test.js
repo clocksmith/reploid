@@ -41,6 +41,18 @@ describe('Hosting dependency projection', () => {
     await expect(collectModuleClosure({ root, entries: ['src/index.js'] })).rejects.toThrow('Missing browser dependency: src/lazy.js');
   });
 
+  it('skips only the named files that a package may leave out', async () => {
+    const root = await fixture();
+    await put(root, 'src/index.js', "export const data = new URL('./optional.json', import.meta.url), other = new URL('./other.json', import.meta.url);");
+    await put(root, 'src/other.json', '{}');
+    const optional = ['src/optional.json'];
+    expect([...await collectModuleClosure({ root, entries: ['src/index.js'], optional })].sort()).toEqual(['src/index.js', 'src/other.json']);
+    await put(root, 'src/optional.json', '{}'); // Present after all: it is kept.
+    expect(await collectModuleClosure({ root, entries: ['src/index.js'], optional })).toContain('src/optional.json');
+    await rm(path.join(root, 'src/other.json'));
+    await expect(collectModuleClosure({ root, entries: ['src/index.js'], optional })).rejects.toThrow('Missing browser dependency: src/other.json');
+  });
+
   it('excludes retired packages and declarations from the real runtime selection', async () => {
     const selfDir = path.resolve(import.meta.dirname, '../../self');
     const selected = await buildHostingFileSet({ selfDir });
