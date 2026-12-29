@@ -56,7 +56,7 @@ function memoryJournal() {
 async function setup(name = 'generate', { providerDirectory = null, limits: asked = {}, policy = PACK_JOB_POLICY } = {}) {
   const registry = createPackOperationRegistry();
   const f = await operationFixture(name, registry);
-  const openState = () => openPackProviderState({ directory: providerDirectory });
+  const journals = [], openState = async () => { const state = await openPackProviderState({ directory: providerDirectory }); journals.push(state.journal); return state; };
   const providerIdentity = providerDirectory ? (await openState()).identity : await packPeerIdentity(), serverIdentity = await packPeerIdentity();
   const toServer = new Set(), toProvider = new Set(), errors = [];
   const responses = [];
@@ -89,7 +89,7 @@ async function setup(name = 'generate', { providerDirectory = null, limits: aske
     hosts.push(host);
     return { host, executor };
   };
-  closers.push(async () => { for (const host of hosts) host.close(); for (const each of providers) await each.close(); store.close(); });
+  closers.push(async () => { for (const host of hosts) host.close(); for (const each of providers) await each.close(); for (const journal of journals) await journal.close(); store.close(); });
   /** The provider process restarts: the old one stops, a new one with the same key and journal holds nothing in memory. */
   const restartProvider = async () => { await providers.at(-1).close(); const next = await startProvider(); providers.push(next); return next; };
   return { f, registry, provider, request, store, server, responses, errors, serverIdentity, restartProvider, faults, serverBus, providerHearsDrop, providerIdentity };
@@ -266,8 +266,8 @@ describe('durable signed Pack jobs on a Node server', () => {
 
   it('settles on the provider\'s signed failure when the provider restarts mid-job: one execution, the failure kept as the receipt', async () => {
     const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-provider-restart-'));
-    closers.push(() => fs.rm(directory, { recursive: true, force: true }));
     const { f, request, store, server, restartProvider } = await setup('generate', { providerDirectory: directory });
+    closers.push(() => fs.rm(directory, { recursive: true, force: true })); // after setup's own closer, which lets go of the files
     const gate = holdAfterFirst(f);
     const { host, executor } = server();
     const submitted = await host.submit('caller-1', { requestId: 'r1', request });

@@ -153,6 +153,10 @@ export async function finishStageDirectory(root) {
  * it leaves a lock file there. The operating system drops the lock when the process ends, however it ends. */
 export async function holdStageDirectory(root) {
   const file = path.join(root, LOCK);
+  // Windows has no flag that refuses a link while opening, so look first. SQLite would follow one to its target.
+  if ((await fs.lstat(file).catch(error => { if (error.code !== 'ENOENT') throw error; }))?.isSymbolicLink()) {
+    throw coded('ELOOP', 'The stage directory\'s lock file is a link');
+  }
   await (await fs.open(file, constants.O_CREAT | constants.O_RDWR | (constants.O_NOFOLLOW ?? 0), 0o600)).close();
   const { DatabaseSync } = await import('node:sqlite');
   const lock = new DatabaseSync(file);

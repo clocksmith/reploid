@@ -34,6 +34,8 @@ const PIECE = 64 * 1024;
 
 /** Three shards of `perShard` pieces that alternate between the stages, so each stage touches every shard. In the
  * second shard one piece of stage 1 is all zeros: exactly what a hole reads as. */
+/** Windows gives a file its whole size on disk; elsewhere the bytes it does not hold take none. */
+const HOLES = process.platform !== 'win32';
 function tinyModel({ size = PIECE, perShard = 4, twin = null } = {}) {
   const shards = [], files = [], tensors = {}, content = new Map(); let serial = 0, zero = null;
   for (let s = 0; s < 3; s++) {
@@ -122,7 +124,7 @@ it('T1: fills one stage from a peer through a cache smaller than the stage and a
   expect(await names(root)).toEqual(['manifest.json', 'shard_00000.bin', 'shard_00001.bin', 'shard_00002.bin', STAGE_DIRECTORY_RECORD, 'tiny-pieces.json', 'tokenizer.json']);
   let blocks = 0;
   for (const shard of t.manifest.shards) { const stat = await fs.stat(path.join(root, shard.filename)); expect(stat.size).toBe(shard.size); blocks += stat.blocks * 512; }
-  expect(blocks).toBeGreaterThanOrEqual(assignedBytes); expect(blocks).toBeLessThanOrEqual(assignedBytes + assigned.length * 8192);
+  expect(blocks).toBeGreaterThanOrEqual(assignedBytes); if (HOLES) expect(blocks).toBeLessThanOrEqual(assignedBytes + assigned.length * 8192);
   // The stage then opens from disk alone; a range of the other stage is absent, not zeros.
   net.ids.length = 1;
   const source = await requester.preparePartitionSource(t.model, { stage: opening(t) });
@@ -155,7 +157,7 @@ it('T1: asks a pinned origin for exact ranges and refuses a whole file or a long
     const refused = await attempt(bad);
     expect(refused.outcome.code).toMatch(/^MODEL_ORIGIN_/);
     expect(await names(refused.root)).toContain(STAGE_DIRECTORY_PARTIAL);
-    for (const shard of t.manifest.shards) expect((await fs.stat(path.join(refused.root, shard.filename))).blocks).toBe(0);
+    if (HOLES) for (const shard of t.manifest.shards) expect((await fs.stat(path.join(refused.root, shard.filename))).blocks).toBe(0);
   }
 });
 
@@ -349,13 +351,13 @@ it('T5: a corrupt piece from a peer is never written, and the piece comes from a
   await expect(direct(t, await folder()).run({ acquire: async piece => ({ bytes: new Uint8Array(piece.size), source: 'memory' }) })).rejects.toMatchObject({ code: 'STAGE_MODEL_PIECE_REJECTED' });
 });
 
-it('T6: needs room for its own stage, not the whole model, and checks before asking for anything', async () => {
+it('T6: where empty bytes take no disk, needs room for its own stage, not the whole model, and checks before asking for anything', async () => {
   const t = tinyModel({ perShard: 40 }), stageBytes = t.ofStage(0).length * t.size, wholeBytes = t.weights.length * t.size;
-  const root = await folder(), short = direct(t, root, { freeBytes: async () => stageBytes });
+  const root = await folder(), short = direct(t, root, { holes: true, freeBytes: async () => stageBytes });
   await expect(short.run()).rejects.toMatchObject({ code: 'STAGE_MODEL_STORAGE' });
   expect(short.requested).toEqual([]); expect(await names(root)).toEqual([]);
   expect(stageBytes + 2 ** 20).toBeLessThan(wholeBytes);
-  expect(await direct(t, root, { freeBytes: async () => stageBytes + 2 ** 20 }).run()).toMatchObject({ filled: true });
+  expect(await direct(t, root, { holes: true, freeBytes: async () => stageBytes + 2 ** 20 }).run()).toMatchObject({ filled: true });
 });
 
 it('T8 (files only): two empty computers together hold the whole model, and neither holds all of it', async () => {
@@ -504,6 +506,17 @@ it('T10: a worker that reads by itself is refused for a downloaded stage directo
   const t = tinyModel(), root = await folder(); await direct(t, root).run();
   await expect(openNativeModelSource({ model: t.model, modelDirectory: root, runtime: pieceRuntime, stage: opening(t),
     gather: { maxPartBytes: t.size, memoryBudgetBytes: t.size * 4 } })).rejects.toThrow('Worker gather cannot read a downloaded stage directory');
+});
+
+it('T4: where a file takes its whole size on disk, asks for that much room, and on a resume only for what is still to grow', async () => {
+  const t = tinyModel(), root = await folder(), whole = t.manifest.shards.reduce((sum, shard) => sum + shard.size, 0);
+  const free = bytes => direct(t, root).run({ holes: false, freeBytes: async () => bytes });
+  const refused = await free(whole).catch(error => error); expect(refused.code).toBe('STAGE_MODEL_STORAGE');
+  const needed = Number(/needs (\d+) bytes/.exec(refused.message)[1]); expect(needed).toBeGreaterThan(whole);
+  await expect(free(needed - 1)).rejects.toMatchObject({ code: 'STAGE_MODEL_STORAGE' });
+  await expect(direct(t, root).run({ holes: false, freeBytes: async () => needed, acquire: async () => { throw new Error('stopped'); } })).rejects.toThrow('stopped');
+  // Every file has its full size now, and its pieces go into room it already has.
+  expect(await free(needed - whole)).toMatchObject({ complete: true, filled: true });
 });
 
 it('T2b: a link in place of the lock file is refused and its target left alone', async () => {

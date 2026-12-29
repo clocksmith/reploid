@@ -42,6 +42,13 @@ async function writePiece(root, piece, bytes) {
   } finally { await handle.close(); }
 }
 
+/** What the files take when growing one reserves its whole size: the bytes still missing from their full sizes. */
+async function missingLength(root, files) {
+  let bytes = 0;
+  for (const file of files) bytes += file.size - Math.min(file.size, (await fs.lstat(path.join(root, file.path)).catch(() => null))?.size ?? 0);
+  return bytes;
+}
+
 /** Creates `name` at its full size. The bytes no stage piece covers stay a hole. */
 async function sizeFile(root, name, size) {
   const handle = await fs.open(path.join(root, name), constants.O_RDWR | constants.O_CREAT | constants.O_NOFOLLOW, 0o600);
@@ -80,13 +87,14 @@ export function stageModelFillPlan({ model, manifest, index, plan, planId, stage
 /**
  * Ports: `acquire(piece, {signal})` as in fillWholeModelDirectory; `cached(piece)` returns a verified copy an earlier
  * run left in the transfer cache, or null; `release(piece)` drops that copy; `readMetadata(file, signal)`;
- * `freeBytes(root)`. `scratchBytes` is what transfers in progress may hold beside the directory.
+ * `freeBytes(root)`. `scratchBytes` is what transfers in progress may hold beside the directory. `holes` is false where
+ * the bytes a file does not hold take disk space too, as on Windows.
  *
  * `release` is called only once the piece is durable in the directory. A crash in between leaves a spare copy, never a
  * lost piece, and the next run drops spares before it asks for anything, so they cannot use up a bounded cache.
  */
 export async function fillStageModelDirectory({ root, model, manifest, index, plan, planId, stageIndex, acquire, readMetadata,
-  cached = async () => null, release = async () => {}, freeBytes, scratchBytes = 0, concurrency = 1, signal = new AbortController().signal, onProgress = () => {} }) {
+  cached = async () => null, release = async () => {}, freeBytes, holes = process.platform !== 'win32', scratchBytes = 0, concurrency = 1, signal = new AbortController().signal, onProgress = () => {} }) {
   assert(Number.isSafeInteger(concurrency) && concurrency > 0, 'Explicit fill concurrency required');
   root = await fs.realpath(root);
   const started = Date.now(), wanted = stageModelFillPlan({ model, manifest, index, plan, planId, stageIndex }), { record } = wanted;
@@ -122,7 +130,7 @@ export async function fillStageModelDirectory({ root, model, manifest, index, pl
       else missing.set(piece.identity, [...missing.get(piece.identity) ?? [], piece]);
     }
     const lacking = [...missing.values()].flat();
-    const needed = total(lacking, 'size') + total(wanted.metadata, 'sizeBytes') + scratchBytes
+    const needed = (holes ? total(lacking, 'size') : await missingLength(root, wanted.files)) + total(wanted.metadata, 'sizeBytes') + scratchBytes
       + (lacking.length + wanted.metadata.length + 1) * BLOCK_ROUNDING;
     const available = await freeBytes(root);
     assert(available >= needed, `This stage needs ${needed} bytes; ${available} are free`, 'STAGE_MODEL_STORAGE');
