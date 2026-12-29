@@ -139,5 +139,9 @@ describe('native --room-token-file', () => {
     const expected = '--room-token-file is unsupported on Windows (POSIX uid/0600 permission checks are unavailable); pass --room-token instead';
     await expect(readNativeRoomTokenFile(file, { uid: null })).rejects.toThrow(expected);
     await expect(resolveNativeRoomToken({ 'room-token-file': file }, { uid: null })).rejects.toThrow(expected);
+    const warnings = [];
+    const inline = await resolveNativeRoomToken({ 'room-token': TOKEN }, { uid: null, warn: message => warnings.push(message) });
+    expect(inline).toBe(TOKEN);
+    expect(warnings).toEqual(['Warning: --room-token exposes the room token in process arguments']);
   });
 });

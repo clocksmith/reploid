@@ -32,10 +32,13 @@ export async function readNativeRoomTokenFile(file, { uid = process.getuid?.() }
 /** One source for the room capability. The value then follows the same path as --room-token
  * (createRoomIntroductionAdmission and the signaling join), so it is validated identically.
  * --room-token remains for compatibility; it exposes the token in process arguments. */
-export async function resolveNativeRoomToken(values, { warn = message => console.error(message), uid } = {}) {
+export async function resolveNativeRoomToken(values, { warn = message => console.error(message), uid = process.getuid?.() } = {}) {
   const inline = values['room-token'], file = values['room-token-file'];
   requireValue(inline === undefined || file === undefined, 'Choose either --room-token or --room-token-file, not both');
   if (file !== undefined) return readNativeRoomTokenFile(file, { uid });
-  if (inline !== undefined) warn('Warning: --room-token exposes the room token in process arguments; use --room-token-file');
+  if (inline !== undefined) {
+    const warning = 'Warning: --room-token exposes the room token in process arguments';
+    warn(Number.isSafeInteger(uid) ? warning + '; use --room-token-file' : warning);
+  }
   return inline;
 }

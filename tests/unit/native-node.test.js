@@ -166,7 +166,9 @@ describe('native command vocabulary', () => {
     const listing = nativeCommand(['models']).text;
     expect(listing).toContain('GB of files');
     expect(listing).toMatch(/qwen-3-8-flash-next-177b-text-source-q40-hq80-af32\s+107\.0\s+solo\s/);
-    expect(nativeCommand(['help', 'split']).text).toContain('--room-token-file');
+    const splitHelp = nativeCommand(['help', 'split']).text;
+    expect(splitHelp).toContain('--room-token-file');
+    expect(splitHelp).toContain('On Windows, use --room-token TOKEN');
     expect(nativeCommand(['help', 'options']).text).toContain('--owner-policy');
   });
 });

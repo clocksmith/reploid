@@ -45,8 +45,8 @@ serving and can use a ready split. Without a model it takes the smallest model a
 ready provider serves and names it on standard error. It prints the recipient IDs
 to standard error before disclosure and the completed answer to standard output.
 Providers in the selected room can read the request. The room defaults to the
-public room; use `--room`, `--room-token-file` and `--signaling-url` to use a
-private room.
+public room. For a private room, supply `--room`, `--signaling-url` and a
+[room token](#private-room-tokens).
 `doctor` enumerates a GPU adapter and checks the installed Doppler package version
 and signaling handshake. A successful diagnostic does not establish model fit.
 
@@ -558,12 +558,19 @@ connections and file supply. For a host with no compute, installation may use
 provider, Vulkan driver and adapter. Optional dependency installation failure
 does not qualify compute; selecting an unavailable provider fails explicitly.
 
+### Private room tokens
+
 Public discovery uses the application's existing bootstrap configuration.
-Private deployments can supply `--signaling-url`, `--room`, `--room-token-file`
-and `--origin` explicitly. `--room-token-file` takes an absolute path to a
-regular file owned by the participant's user with mode `0600`; the token is read
-once at startup and one trailing newline is removed. Any other path, owner or
-mode stops startup before the identity, modules or network are touched.
+Private deployments can supply `--signaling-url`, `--room` and `--origin`
+explicitly. Use one token option on each computer.
+
+- On POSIX, `--room-token-file` takes an absolute path to a regular file owned
+  by the participant's user with mode `0600`. The participant reads it once at
+  startup and removes one trailing newline. An invalid path, owner or mode
+  stops startup before the identity, modules or network are touched.
+- Windows lacks the POSIX owner and mode checks, so the file option is refused.
+  Use `--room-token <token>`. The token is visible in process arguments and
+  any logs that record them.
 
 ### Your own computers while discovery is down
 
@@ -606,8 +613,8 @@ npx reploid ask 27b --plan pooled "Your question"
 ```
 
 For three computers, `--plan three` assigns layers 0-13, 14-44 and 45-63 with GPU buffer
-budgets of 8, 8 and 7 GiB. In a private room, pass the same `--room`, `--signaling-url` and
-`--room-token-file` options to each command. Each contributor uses its own weights directory.
+budgets of 8, 8 and 7 GiB. In a private room, use the same `--room`, `--signaling-url` and
+[room token](#private-room-tokens) on every computer. Each contributor uses its own weights directory.
 Public use still requires a reviewed release for that exact plan.
 
 ```bash

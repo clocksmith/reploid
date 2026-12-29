@@ -62,10 +62,10 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--shader-cache-root <absolute directory>] (sealed Mesa shader cache; default: shader-cache beside the identity file)
   [--readiness-log <absolute JSONL path>] (appends readiness spans and stage admissions for scripts/capacity-utilization.js; needs --contribute)
 
---room-token-file reads the private room token once at startup from a regular
-file owned by this user with mode 0600; one trailing newline is removed.
---room-token <join marker> still works but exposes the token in process
-arguments and prints a warning; it cannot be combined with --room-token-file.
+On POSIX, --room-token-file reads the private room token at startup from a regular
+file owned by this user with mode 0600. One trailing newline is removed.
+On Windows, use --room-token <join marker>. It exposes the token in process
+arguments and prints a warning. Choose only one token option.
 
 Catalog contributors offer verified files by default. Connect-only mode offers
 nothing. Owner pairing and operator-defined models require explicit file sharing.

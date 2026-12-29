@@ -95,9 +95,10 @@ Stages start at 0. For 27b --plan three, use stages 0, 1 and 2. The requester al
 --stage auto (a model with an ordered plan, such as 27b) picks the stage fewest computers hold, and may move while idle.
 --prefill-token-chunk-size N and --max-gpu-buffer-bytes N lower this computer's prefill and GPU buffer limits.
 Catalog contributors offer verified files they hold. Use --no-share-files to opt out.
-For a private room, pass these options on each contributor and the requester:
-  --room reploid-swarm-NAME --signaling-url URL --room-token-file /absolute/path/to/token
-Use a token file owned by you with mode 0600. Every stage and a requester are needed to answer.`,
+For a private room, use the same --room reploid-swarm-NAME, --signaling-url URL and token on every computer.
+On POSIX, use --room-token-file /absolute/path/to/token with a file you own (mode 0600).
+On Windows, use --room-token TOKEN. This exposes the token in process arguments.
+Every stage and a requester are needed to answer.`,
   connect: 'npx reploid connect [model] [--room reploid-swarm-NAME]\nJoin discovery without starting a GPU or sharing files.',
   peers: `npx reploid peers [model] [--plan NAME] [--json] [--wait-ms MILLISECONDS]
 List the computers in the room now, one row each: what it serves (a whole model or a split stage), whether it is
