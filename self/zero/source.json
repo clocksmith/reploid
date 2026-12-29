@@ -364,8 +364,8 @@
     },
     {
       "path": "vendor/reploid/mesh/peer-generation.js",
-      "bytes": 107452,
-      "sha256": "9a8cd3aade4fd3f9bf3b0bf9c1a806d00d40cb6dc1f19e790e7ff377c9428d30"
+      "bytes": 107756,
+      "sha256": "8e2cb3dc57be088917a79bb9d1e5a2bc972ce71a777b19107efb586b48b56e8d"
     },
     {
       "path": "vendor/reploid/mesh/peer-identity.js",
@@ -458,6 +458,11 @@
       "sha256": "592f77ec7bd993f53d6f94102825b04349d8952f096955e787f9f0a1e12eb38a"
     },
     {
+      "path": "vendor/reploid/transport/circle-owner.js",
+      "bytes": 5064,
+      "sha256": "2759b62b568bd63659c27ae558efeb4eb0fcd27f86fa462e904ad4d7163c0fc0"
+    },
+    {
       "path": "vendor/reploid/transport/connection-diagnostic.js",
       "bytes": 4816,
       "sha256": "e5a51e572e00f811aa97f441003d1c691665a2b7ef80cd1c48a535347e4d6f73"
@@ -489,8 +494,8 @@
     },
     {
       "path": "vendor/reploid/transport/message-types.js",
-      "bytes": 3187,
-      "sha256": "8757c77917cfdf87bd54a9a99563a6f53783352105a8f4628a185bc1205fbf18"
+      "bytes": 3311,
+      "sha256": "752fd6687603af13f0aaf4d10c7e2febec1eccb93fe0fa48a159bc28b180b929"
     },
     {
       "path": "vendor/reploid/transport/owner-pairing.js",
