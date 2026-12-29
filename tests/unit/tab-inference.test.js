@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createTabInference } from '../../shared/host/tab-inference.js';
 import { createHeldModels } from '../../shared/host/held-models.js';
 import { openBrowserTab } from '../../shared/host/browser-tab.js';
+import { orderedChatModel } from '../fixtures/ordered-chat-model.js';
 
 const approvals = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals } }));
@@ -73,7 +74,34 @@ describe('the client API of a browser tab', () => {
     await tab.close();
   });
 
-  it('runs a split only on an approved plan', async () => {
+  it('lists and plans the private split only while the tab is in that room', async () => {
+    const tab = boot({ models: [], partitionModels: [orderedChatModel()], localExecution: false });
+    let discoveryScope = 'private';
+    tab.swarm.getState = () => ({ discoveryScope });
+    const prepare = () => tab.inference.prepare({ model: pin, execution: asks('split') });
+    expect((await tab.inference.listModels()).models).toMatchObject([{ ...pin, routes: [{ route: 'split', availability: 'ready' }] }]);
+    const plan = await prepare();
+    expect(plan.routeKind).toBe('split');
+    discoveryScope = 'public';
+    expect((await tab.inference.listModels()).models).toEqual([]);
+    await expect(prepare()).rejects.toMatchObject(NOWHERE);
+    await expect(tab.inference.run({ planId: plan.id, requestId: 'left', input: { messages } })).rejects.toMatchObject(NOWHERE);
+    expect(tab.partitions.generate).not.toHaveBeenCalled();
+    await tab.close();
+  });
+
+  it('never substitutes a restarted private stage between preparation and dispatch', async () => {
+    const partitionModels = [orderedChatModel()];
+    const tab = boot({ models: [], partitionModels, localExecution: false });
+    tab.swarm.getState = () => ({ discoveryScope: 'private' });
+    const plan = await tab.inference.prepare({ model: pin, execution: asks('split') });
+    partitionModels[0].partition.route.stages[1].executionId = 'restarted';
+    await expect(tab.inference.run({ planId: plan.id, requestId: 'restart', input: { messages } })).rejects.toMatchObject(NOWHERE);
+    expect(tab.partitions.generate).not.toHaveBeenCalled();
+    await tab.close();
+  });
+
+  it('runs a public split only on an approved plan', async () => {
     const tab = boot({ models: [], partitionModels: [splitModel] });
     await expect(tab.inference.prepare({ model: pin, execution: asks('split') })).rejects.toMatchObject(NOWHERE);
     expect((await tab.inference.listModels()).models).toEqual([]);

@@ -24,12 +24,24 @@ export function createTabInference({ swarm = null, partitions = null, models = [
   const execution = createChatExecution({ profile, resolveLocalSource: held?.source, ...options, isCached, swarm, partitions, models, getModels, localExecution });
 
   const whole = () => getModels().filter(model => model.provider === 'doppler' && !model.partition && !model.fleet);
-  const split = () => getModels().filter(model => model.partition && currentPartitionRoute(model, getModels()));
+  const split = () => {
+    const catalog = getModels(), privateRoom = swarm?.getState?.()?.discoveryScope === 'private';
+    return catalog.filter(model => model.partition && currentPartitionRoute(model, catalog, undefined, { privateRoom }));
+  };
   const samePin = (model, pin) => model.id === pin.id && model.identity === pin.identity
     && JSON.stringify(adapterIdentitiesOf(model)) === JSON.stringify(pin.adapterIdentities);
+  // The tab API's immutable execution requirements follow a plan through prepare, recheck and
+  // dispatch. Keep the exact allocations with them, since the API route omits allocation ids.
+  const plannedSplits = new WeakMap();
+  const pinnedSplit = (pin, requirements) => {
+    if (!plannedSplits.has(requirements)) {
+      const model = split().find(item => samePin(item, pin));
+      if (model) plannedSplits.set(requirements, structuredClone(model));
+    }
+    return plannedSplits.get(requirements);
+  };
   /** The catalog model a pin names, with the exact adapters it lists. */
-  const pinned = (pin, shape) => {
-    if (shape === 'split') return split().find(model => samePin(model, pin));
+  const pinnedWhole = pin => {
     const model = whole().find(item => item.id === pin.id && item.identity === pin.identity);
     if (!model || samePin(model, pin)) return model;
     const adapters = pin.adapterIdentities.map(identity => model.availableAdapters?.find(adapter => adapter.identity === identity));
@@ -45,19 +57,19 @@ export function createTabInference({ swarm = null, partitions = null, models = [
     return localExecution && (isCached(model) || (local?.ready === true && local.modelIdentity === model.identity));
   };
 
-  /** What a conversation would have stored for this request. `route` is the one asked for, or the one already planned. */
-  async function requestFor({ pin, policy, route }, signal = null) {
+  /** What a conversation would have stored for this request. */
+  async function requestFor({ pin, policy, requirements, route = requirements.route }, signal = null) {
     if (localExecution && (route === 'local' || route === 'auto')) await held?.list();
     if (route === 'split-local-edges') throw unavailable('This tab has no split that keeps the prompt on your own devices.');
     let shape = route;
     if (route === 'auto') {
-      const model = pinned(pin, 'whole');
+      const model = pinnedWhole(pin);
       const remote = model && remoteAvailability(model);
       shape = 'remote';
       if (model && onThisComputer(model)) shape = 'local';
-      else if (!remote && pinned(pin, 'split')) shape = 'split';
+      else if (!remote && pinnedSplit(pin, requirements)) shape = 'split';
     }
-    const model = pinned(pin, shape);
+    const model = shape === 'split' ? pinnedSplit(pin, requirements) : pinnedWhole(pin);
     if (!model) throw unavailable(shape === 'split' ? 'No split of this model is ready.' : 'This tab does not know this model.');
     if (shape === 'local' && !onThisComputer(model)) throw unavailable('This computer does not hold this model.');
     if (shape === 'remote' && typeof swarm?.generate !== 'function') throw unavailable('No connected participant can execute this model.');
@@ -87,13 +99,13 @@ export function createTabInference({ swarm = null, partitions = null, models = [
       return [...rows.values()];
     },
     async resolveRoute(asked, { context, signal } = {}) {
-      const request = context?.request ?? await requestFor({ pin: asked.model, policy: asked.policy, route: asked.execution.route }, signal);
+      const request = context?.request ?? await requestFor({ pin: asked.model, policy: asked.policy, requirements: asked.execution }, signal);
       return execution.resolveRoute(request, asked);
     },
     async execute({ plan, policy, request }, controls, context = {}) {
       const { maxOutputTokens } = request.generation;
       try {
-        const asked = context.request ?? { ...await requestFor({ pin: plan.route.model, policy, route: plan.route.shape }, controls.signal),
+        const asked = context.request ?? { ...await requestFor({ pin: plan.route.model, policy, requirements: plan.execution, route: plan.route.shape }, controls.signal),
           threadId: context.contextId ?? request.attemptId, attemptId: request.attemptId, participantId: 'local',
           ...(maxOutputTokens === null ? {} : { maxOutputTokens }) };
         const expectedRecipient = context.controls?.expectedRecipient;

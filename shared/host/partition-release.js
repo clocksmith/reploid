@@ -35,12 +35,37 @@ function approvesOrderedRoute(approved, partition) {
     && partition.coordinatorId === approved.stages[0];
 }
 
-export const availablePartitionRoute = (model, approvals) => qualifiedPartitionRoute(model, approvals)
+function orderedParticipants(stages, coordinatorId) {
+  if (!Array.isArray(stages) || stages.length < 2 || coordinatorId !== stages[0]?.participantId) return false;
+  const participants = new Set();
+  for (const [index, stage] of stages.entries()) {
+    if (stage?.index !== index || typeof stage.participantId !== 'string' || !stage.participantId
+      || participants.has(stage.participantId)) return false;
+    participants.add(stage.participantId);
+  }
+  return true;
+}
+
+// Only the host's live discovery scope can opt into private ordered routes. Discovery verifies
+// the coordinator and its descriptor. Each attempt still needs its exact disclosure and grants.
+function eligiblePartitionRoute(model, approvals, { privateRoom = false } = {}) {
+  if (privateRoom !== true) return qualifiedPartitionRoute(model, approvals);
+  const selection = model?.partition, route = selection?.route;
+  if (typeof model?.id !== 'string' || !model.id || typeof model.identity !== 'string' || !model.identity
+    || selection?.schema !== 'reploid.partition-selection/v2' || route?.schema !== 'reploid.partition-route/v1'
+    || typeof selection.planId !== 'string' || !selection.planId || selection.planId !== route.planId
+    || route.modelId !== model.id || route.modelIdentity !== model.identity) return false;
+  try { partitionAdapterIdentities(model); }
+  catch { return false; }
+  return orderedParticipants(route.stages, selection.coordinatorId);
+}
+
+export const availablePartitionRoute = (model, approvals, options) => eligiblePartitionRoute(model, approvals, options)
   && ['ready', 'busy'].includes(model.networkAvailability ?? model.availability);
 
 /** Saved selections must still name the currently admitted route. Never substitute. */
-export function currentPartitionRoute(model, models, approvals) {
-  return qualifiedPartitionRoute(model, approvals) && models.some(current => availablePartitionRoute(current, approvals)
+export function currentPartitionRoute(model, models, approvals, options) {
+  return eligiblePartitionRoute(model, approvals, options) && models.some(current => availablePartitionRoute(current, approvals, options)
     && current.id === model.id && current.identity === model.identity
     && canonicalPartitionJson(partitionAdapterIdentities(current)) === canonicalPartitionJson(partitionAdapterIdentities(model))
     && canonicalPartitionJson(current.partition) === canonicalPartitionJson(model.partition));

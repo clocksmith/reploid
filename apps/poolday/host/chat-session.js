@@ -563,7 +563,8 @@ export function createChatSession({
 
   const getCatalogModels = (network = swarm?.getState?.()) => copy((externalInference ? servedCatalog() : projectChatCatalog({
     models: [...models, ...peerModels], peers: otherPeers(network), connections: network?.connections ?? network?.consumer?.connections,
-    releasedPartitionModels: (partitions?.getModels() || []).filter(model => availablePartitionRoute(model))
+    releasedPartitionModels: (partitions?.getModels() || []).filter(model => availablePartitionRoute(model, undefined,
+      { privateRoom: network?.discoveryScope === 'private' }))
   })).map(model => {
     model = { ...model, networkAvailability: model.availability };
     const local = execution.getLocalState();

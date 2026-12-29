@@ -4,10 +4,24 @@ import { describe, it, expect, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
 import { bindExecutionRoute, createExecutionPolicy, plaintextExecutionRoute, createChatScheduler } from '../../packages/reploid/src/chat/index.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
+import { orderedChatModel } from '../fixtures/ordered-chat-model.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 const networkPolicy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 
 describe('Chat host with injected execution, not actual inference', () => {
+  it('withdraws a discovered ordered split from a network-only requester on leaving the private room', async () => {
+    let discoveryScope = 'private';
+    const swarm = { getState: () => ({ discoveryScope }) };
+    const model = orderedChatModel();
+    const partitions = { getModels: () => [model], subscribe: () => () => {} };
+    const session = createChatSession({ service: createChatTestService(), storage: null, models: [], zeroRequesterWeights: true, swarm, partitions });
+    const splits = () => session.getState().models.filter(row => row.partition);
+    expect(splits()).toMatchObject([{ partition: model.partition, networkAvailability: 'ready', localReady: false }]);
+    discoveryScope = 'public';
+    expect(splits()).toEqual([]);
+    await session.close();
+  });
+
   it('restores consumed output tokens from saved attempts without executing or billing again', async () => {
     const saved = memoryStorage(), service = createChatTestService();
     const scheduler = { getState: () => ({}), schedule: vi.fn(async request => ({ content: 'Measured answer',

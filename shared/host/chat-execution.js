@@ -122,6 +122,8 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     return request.longAnswer ? { settings: { schema: GENERATION_SETTINGS_SCHEMA, maxOutputTokens: limits.maxOutputTokens } } : {};
   };
 
+  const currentSplit = model => currentPartitionRoute(model, getModels(), undefined,
+    { privateRoom: swarm?.getState?.()?.discoveryScope === 'private' });
   // Reuse the existing network provider. No simulated production responses.
   const executeInner = async (request, controls) => {
     request = structuredClone(request);
@@ -173,11 +175,11 @@ export function createChatExecution({ localExecution = true, service, swarm, par
 
     if (model.partition) {
       assert(request.privacy.placement !== 'local-only', 'Local-only privacy excludes partition execution');
-      assert(currentPartitionRoute(model, getModels()), 'Selected distributed route is unavailable or not qualified for public use');
+      assert(currentSplit(model), 'Selected distributed route is unavailable or not qualified for public use');
       assert(partitions?.generate, 'Partition execution service is unavailable');
       // A configured earning client runs each partition attempt under an accepted quote and reports its route records.
       const generate = (req, ctl) => {
-        assert(currentPartitionRoute(req.model, getModels()), 'Selected distributed route is unavailable or not qualified for public use');
+        assert(currentSplit(req.model), 'Selected distributed route is unavailable or not qualified for public use');
         return partitions.generate(req, ctl);
       };
       return earning ? earning.run(request, controls, generate) : generate(request, controls);
@@ -271,6 +273,7 @@ export function createChatExecution({ localExecution = true, service, swarm, par
     }
     if (model.partition) {
       if (policy.placement === 'local-only' || location === 'local' || scope === 'local') throw unavailable('This model requires network execution.');
+      if (!currentSplit(model)) throw unavailable('Selected distributed route is unavailable in this room.');
       const partition = model.partition;
       const stages = partition.route?.stages?.map(stage => stage.participantId) ?? [partition.participantA, partition.participantB];
       return { shape: 'split', backend: 'doppler-partition-plaintext/v1', participants: [...new Set(stages)], selection: 'all',

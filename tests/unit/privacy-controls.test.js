@@ -5,6 +5,7 @@ import { createExecutionPolicy, PROTECTIONS } from '../../packages/reploid/src/c
 import { PROTECTION_DISPLAY, ROUTE_DISPLAY, splitReadersLine } from '../../packages/reploid/src/inference/protections.js';
 import releases from '../../shared/config/partition-releases.json' with { type: 'json' };
 import { createInference } from '../../packages/reploid/src/inference/index.js';
+import { orderedChatModel } from '../fixtures/ordered-chat-model.js';
 
 const desktop = { id: 'peer:' + 'd'.repeat(24), label: 'Studio' };
 const open = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
@@ -18,8 +19,8 @@ const [approved] = releases.approvals;
 const staged = { id: approved.modelId, identity: approved.modelIdentity, partition: approved.partition, networkAvailability: 'ready' };
 // "Who can read it?" as the conversation controller stages it (host/decisions/conversation-controller.js); the React
 // dialog renders exactly these rows.
-const dialog = ({ model = null, privacy = open, location } = {}) => {
-  const state = { models: model ? [model] : [], threads: [], runningIds: [], network: {},
+const dialog = ({ model = null, privacy = open, location, discoveryScope } = {}) => {
+  const state = { models: model ? [model] : [], threads: [], runningIds: [], network: { discoveryScope },
     ownerPairing: { paired: true, hostParticipantId: desktop.id, hostLabel: desktop.label } };
   const viewState = { privacy, ...(model ? { chosenModel: model } : {}), ...(location ? { executionLocation: location } : {}) };
   const controller = createConversationController({ getState: () => state, subscribe: () => () => {} }, { viewState, href: () => 'http://localhost/' });
@@ -76,7 +77,24 @@ it('lists four protections with their shared lines, the applicable routes, and k
   expect(fixed.view().error).toContain('read-only');
 });
 
-it('only offers a released split for the exact ready model and names its readers', async () => {
+it('names all private split readers and refuses to apply the stale selection in a public room', async () => {
+  const model = orderedChatModel();
+  const { controller, state, view } = dialog({ model, location: 'network', discoveryScope: 'private' });
+  expect(view().routes).toMatchObject([{ value: 'split', disabled: false }]);
+  expect(view().splitNote).toBe(splitReadersLine(3));
+  state.network.discoveryScope = 'public';
+  controller.applyPrivacy();
+  await vi.waitFor(() => expect(view().error).toMatch(/No split route is ready/));
+  const picker = dialog({ discoveryScope: 'private' });
+  picker.state.models = [model];
+  picker.controller.pickRoute('remote');
+  expect(picker.view().splitModelChoice).toBe(true);
+  picker.state.network.discoveryScope = 'public';
+  picker.controller.pickRoute('auto');
+  expect(picker.view().splitModelChoice).toBe(false);
+});
+
+it('only offers a released public split for the exact ready model and names its readers', async () => {
   const { controller, view, state, viewState } = dialog({ model: staged, location: 'network' });
   expect(view().route).toBe('split');
   expect(view().routes).toMatchObject([{ value: 'split', disabled: false }]);

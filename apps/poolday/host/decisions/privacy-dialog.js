@@ -23,9 +23,10 @@ const routeDescriptions = {
   auto: 'Choose a route within your privacy settings.'
 };
 
+const roomOptions = state => ({ privateRoom: state.network?.discoveryScope === 'private' });
 function availableRoutes(state, model, editable, value) {
   const canRunHere = state.zeroRequesterWeights !== true;
-  const hasSplit = model?.partition && currentPartitionRoute(model, state.models ?? []);
+  const hasSplit = model?.partition && currentPartitionRoute(model, state.models ?? [], undefined, roomOptions(state));
   return routeChoices({ model, canRunHere, editable, value })
     .filter(row => model?.partition ? row.value === 'split' && hasSplit
       : row.value === 'remote' || row.value === 'auto' || row.value === 'local' && canRunHere)
@@ -140,7 +141,8 @@ export function createPrivacyDialog({ session, getState, viewState, notify, requ
         protections: protectionChoices({ editable, value: protection }).map(option),
         routes,
         deviceOnlyOption: deviceOnlyFor(routes, editable),
-        splitModelChoice: !routes.length || !context.model?.partition && (state.models ?? []).some(model => availablePartitionRoute(model)),
+        splitModelChoice: !routes.length || !context.model?.partition && (state.models ?? [])
+          .some(model => availablePartitionRoute(model, undefined, roomOptions(state))),
         ...personalComputerOptions(own, context, state, route, split, editable),
         splitNote: !split || !routes.length ? '' : promptDisclosure({ site: 'split-note', stages: true, edges: route === 'split-local-edges', stageCount: stageCount(context.model) }),
         preset, note: noteFor(preset, { desktop }),

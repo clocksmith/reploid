@@ -5,6 +5,7 @@ import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution
 import { createChatExecution } from '../../shared/host/chat-execution.js';
 import { projectChatCatalog } from '../../apps/poolday/host/chat-view.js';
 import { projectModelRoutes } from '../../apps/poolday/ui/pool-home/model-providers.js';
+import { orderedChatModel } from '../fixtures/ordered-chat-model.js';
 
 const approvals = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals } }));
@@ -95,10 +96,8 @@ it('uses a named catalog plan on the page only when an approval pins that plan f
 });
 
 it('approves an ordered route by plan and stage participants, whatever allocation ids its processes made', () => {
-  const stage = (index, participantId, tag) => ({ index, participantId, transportId: 't-' + tag, residentId: 'stage-' + tag, executionId: 'program-' + tag });
-  const ordered = (tag, ids = ['peer:a', 'peer:b'], planId = 'sha256:plan') => ({ id: 'fixture', identity: 'sha256:model', provider: 'doppler', availability: 'ready', adapters: [],
-    partition: { schema: 'reploid.partition-selection/v2', planId, coordinatorId: ids[0],
-      route: { schema: 'reploid.partition-route/v1', modelId: 'fixture', modelIdentity: 'sha256:model', planId, stages: ids.map((id, index) => stage(index, id, tag + index)) } } });
+  const ordered = (tag, ids = ['peer:a', 'peer:b'], planId = 'sha256:plan') =>
+    orderedChatModel({ id: 'fixture', identity: 'sha256:model', tag, ids, planId });
   const approval = { modelId: 'fixture', modelIdentity: 'sha256:model', adapterIdentities: [], evidence: 'reports/x.json',
     partition: { planId: 'sha256:plan', stages: ['peer:a', 'peer:b'] } };
   expect(qualifiedPartitionRoute(ordered('first'), [approval])).toBe(true);
@@ -114,4 +113,63 @@ it('approves an ordered route by plan and stage participants, whatever allocatio
   // A saved selection is still held to the exact current route: a restart is a different route, never a silent substitute.
   expect(currentPartitionRoute(ordered('first'), [ordered('after-restart')], [approval])).toBe(false);
   expect(currentPartitionRoute(ordered('first'), [ordered('first')], [approval])).toBe(true);
+});
+
+const privateRoom = { privateRoom: true };
+it('requires explicit private scope to use a live unreleased ordered route', () => {
+  const model = orderedChatModel();
+  for (const options of [undefined, {}, { privateRoom: false }, { privateRoom: 'true' }]) {
+    expect(availablePartitionRoute({ ...model, privateRoom: true }, undefined, options)).toBe(false);
+    expect(currentPartitionRoute(model, [model], undefined, options)).toBe(false);
+  }
+  expect(availablePartitionRoute(route, [approval], privateRoom)).toBe(false);
+  expect(availablePartitionRoute(model, [], privateRoom)).toBe(true);
+  expect(currentPartitionRoute(model, [{ ...model, networkAvailability: 'busy' }], [], privateRoom)).toBe(true);
+  const adapter = { identity: 'sha256:' + 'c'.repeat(64), baseModelIdentity: model.identity };
+  for (const current of [orderedChatModel({ tag: 'restarted' }), orderedChatModel({ ids: ['a', 'b', 'c'] }),
+    { ...model, adapters: [adapter] }, { ...model, networkAvailability: 'unavailable' }]) {
+    expect(currentPartitionRoute(model, [current], [], privateRoom)).toBe(false);
+  }
+});
+
+it.each([
+  ['missing identity', model => { model.identity = ''; }],
+  ['wrong model', model => { model.partition.route.modelId = 'another'; }],
+  ['invalid adapter', model => { model.adapters = [{}]; }],
+  ['old selection', model => { model.partition.schema = 'reploid.partition-selection/v1'; }],
+  ['unknown route', model => { model.partition.route.schema = 'invalid'; }],
+  ['empty plan', model => { model.partition.planId = model.partition.route.planId = ''; }],
+  ['changed plan', model => { model.partition.route.planId = 'changed'; }],
+  ['wrong coordinator', model => { model.partition.coordinatorId = 'other'; }],
+  ['single stage', model => { model.partition.route.stages.length = 1; }],
+  ['missing stage', model => { delete model.partition.route.stages[1]; }],
+  ['out of order', model => { model.partition.route.stages.reverse(); }],
+  ['duplicate index', model => { model.partition.route.stages[2].index = 1; }],
+  ['empty participant', model => { model.partition.route.stages[1].participantId = ''; }],
+  ['duplicate participant', model => { model.partition.route.stages[2].participantId = model.partition.coordinatorId; }]
+])('refuses a private split with %s', (_, change) => {
+  const model = orderedChatModel();
+  change(model);
+  expect(availablePartitionRoute(model, [], privateRoom)).toBe(false);
+});
+
+it('refuses a stale private selection when the room changes during accounting or before restoring a plan', async () => {
+  const model = orderedChatModel(), generate = vi.fn(async () => 'answer');
+  let discoveryScope = 'private', leave = false;
+  const swarm = { getState: () => ({ discoveryScope }) };
+  const earning = { async run(request, controls, dispatch) {
+    await Promise.resolve();
+    if (leave) discoveryScope = 'public';
+    return dispatch(request, controls);
+  } };
+  const execution = createChatExecution({ service: {}, models: [model], getModels: () => [model], profile: {},
+    scheduler: {}, swarm, partitions: { generate }, earning });
+  const request = { model, privacy, permissions: { executionLocation: 'network' } };
+  expect(await execution.execute(request, {})).toBe('answer');
+  leave = true;
+  await expect(execution.execute(request, {})).rejects.toThrow('unavailable');
+  await expect(execution.resolveRoute(request, { model: { ...model, adapterIdentities: [] }, policy: privacy }))
+    .rejects.toMatchObject({ code: 'EXECUTION_ROUTE_UNAVAILABLE' });
+  expect(generate).toHaveBeenCalledOnce();
+  await execution.close();
 });
