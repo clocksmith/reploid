@@ -89,9 +89,13 @@ it('rejects incomplete or unknown assignments, invalid residency and malformed r
 it('requires a complete ordered list of boolean token requirements', () => {
   const f = fixture();
   for (const stages of [null, [], f.stages.toReversed(), [f.stages[0], , f.stages[2]],
-    ...[false, undefined, 1, 'true'].map(requiresTokenIds => [f.stages[0], { stageIndex: 1, requiresTokenIds }, f.stages[2]])]) {
+    ...[undefined, 1, 'true'].map(requiresTokenIds => [f.stages[0], { stageIndex: 1, requiresTokenIds }, f.stages[2]])]) {
     expect(() => assignStagePieces({ ...f, resolvePartitionTensorOwnership: () => ({ tensors: f.table, stages }) })).toThrow(invalid);
   }
+  f.stages[1].requiresTokenIds = false;
+  expect(assignStagePieces(f).map(row => row.requiresTokenIds)).toEqual([true, false, true]);
+  f.stages[0].requiresTokenIds = false;
+  expect(() => assignStagePieces(f)).toThrow(invalid);
 });
 
 it('requires both edge stages for a tied embedding', () => {

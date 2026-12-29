@@ -17,11 +17,11 @@ function standardOwner(partitions, name, group) {
 
 const record = value => value && typeof value === 'object' && [Object.prototype, null].includes(Object.getPrototypeOf(value));
 
-function checkStageRequirements(stages, partitions, inference) {
+function checkStageRequirements(stages, partitions) {
   for (const [index, stage] of partitions.entries()) {
     const row = stages[index];
     if (!record(row) || Object.keys(row).length !== 2 || row.stageIndex !== index
-      || row.requiresTokenIds !== Boolean(stage.hasEmbedding || inference?.hyperConnections)) {
+      || typeof row.requiresTokenIds !== 'boolean' || (stage.hasEmbedding && !row.requiresTokenIds)) {
       throw invalid('Invalid token requirement for stage ' + index);
     }
   }
@@ -65,7 +65,7 @@ function resolveOwners(manifest, plan, resolvePartitionTensorOwnership) {
     || !Array.isArray(reply.stages) || reply.stages.length !== plan.partitions.length) {
     throw invalid('Expected complete Doppler tensor and stage ownership');
   }
-  checkStageRequirements(reply.stages, plan.partitions, manifest.inference);
+  checkStageRequirements(reply.stages, plan.partitions);
   checkTensorTable(reply.tensors, manifest, plan.partitions);
   return reply;
 }
