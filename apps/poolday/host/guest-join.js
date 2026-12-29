@@ -8,6 +8,12 @@ const PEER_WAIT_MS = 8000;
 const MAX_TIMER_MS = 2 ** 31 - 1; // A longer timeout fires at once.
 const validLabel = value => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= 128;
 
+function guestRoom(roomId) {
+  if (roomId == null) return null;
+  if (!ownerPairingRoomId(roomId)) throw new Error('Guest room hint is invalid');
+  return roomId;
+}
+
 function loadSaved(storage) {
   try {
     const parsed = JSON.parse(storage?.getItem?.(STORAGE_KEY) || 'null');
@@ -16,7 +22,7 @@ function loadSaved(storage) {
     return {
       hostParticipantId: parsed.hostParticipantId,
       hostLabel: validLabel(parsed.hostLabel) ? parsed.hostLabel.trim() : parsed.hostParticipantId,
-      roomId: ownerPairingRoomId(parsed.roomId) ? parsed.roomId : null,
+      roomId: guestRoom(parsed.roomId),
       expiresAt: Number.isSafeInteger(parsed.expiresAt) ? parsed.expiresAt : null
     };
   } catch { return null; }
@@ -51,7 +57,7 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
   function state() {
     const target = joining || saved;
     if (!target) return Object.freeze({ status: 'none', joined: false, ended: false, hostParticipantId: null, hostLabel: null, roomId: null, error });
-    const live = valid() && !joining ? resolveVerifiedPeer(getChannel(), saved.hostParticipantId) : null;
+    const live = valid() && !joining ? resolveVerifiedPeer(getChannel(), saved.hostParticipantId, saved.roomId) : null;
     return Object.freeze({
       status: joining ? 'joining' : live ? 'online' : 'offline',
       joined: !!saved && !joining,
@@ -70,7 +76,7 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
     if (closed) throw new Error('Guest join is closed');
     if (joining) throw new Error('Already joining');
     if (!ownerParticipantId(hostPeerId) || !circleInviteToken(token)) throw new Error('This invite link is incomplete');
-    const targetRoomId = ownerPairingRoomId(roomId) ? roomId : null;
+    const targetRoomId = guestRoom(roomId);
     const label = validLabel(hostLabel) ? hostLabel.trim() : hostPeerId;
     const controller = new AbortController();
     activeAbort = controller;
@@ -87,11 +93,11 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
       }
       requestSignal.throwIfAborted();
       if (!channel?.transport) throw new Error('Could not connect to the network. Check your connection and retry.');
-      const matched = await findVerifiedHostPeer({ getChannel, channel, hostParticipantId: hostPeerId, targetRoomId,
+      const matched = await findVerifiedHostPeer({ getChannel, hostParticipantId: hostPeerId, targetRoomId,
         signal: requestSignal, waitMs: PEER_WAIT_MS, now, isClosed: () => closed,
         notFound: `${label} is not reachable right now. Ask them to keep Reploid running and retry.` });
       const joined = await requestCircleJoin({ transport: matched.channel.transport, verifyPeer: matched.channel.verifyPeer,
-        currentPeer: matched.channel.currentPeer, hostPeer: matched.hostPeer, hostParticipantId: hostPeerId, token,
+        currentPeer: matched.currentPeer, hostPeer: matched.hostPeer, hostParticipantId: hostPeerId, token,
         signal: AbortSignal.any([requestSignal, AbortSignal.timeout(30000)]) });
       if (closed) throw new Error('Guest join is closed');
       saved = { hostParticipantId: hostPeerId, hostLabel: validLabel(hostLabel) ? label : joined.hostLabel,
@@ -111,7 +117,7 @@ export function createBrowserGuestJoin({ storage = globalThis.localStorage, getC
   }
 
   async function reconnect() {
-    if (closed || !saved || typeof connect !== 'function') return state();
+    if (closed || joining || !valid() || typeof connect !== 'function') return state();
     const channel = getChannel();
     if (!channel || saved.roomId && channel.roomId !== saved.roomId) await connect(saved.roomId ? { roomId: saved.roomId } : {});
     recheck.refresh();

@@ -547,6 +547,14 @@ test('Allow once shares exactly the displayed answer and keeps network answers o
   await composer.fill('Allow this answer only');
   await page.locator('[data-composer-send]').click();
   await expect(allow).toBeVisible();
+  // Activity behind a disclosure must stay out of the text, including on the opening frame.
+  const surface = await page.locator('dialog[data-remote-permission]').evaluate(dialog => {
+    const style = getComputedStyle(dialog);
+    return { background: style.backgroundColor, opacity: style.opacity, animation: style.animationName };
+  });
+  expect(surface.background).toMatch(/^rgb\(/);
+  expect(surface.opacity).toBe('1');
+  expect(surface.animation).toBe('none');
   expect(await page.evaluate(() => window.fixture.asked.length)).toBe(1);
   await allow.click();
   await expect(page.locator('[data-message-role=assistant]').last()).toContainText('Controlled answer');

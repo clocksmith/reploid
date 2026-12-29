@@ -30,7 +30,7 @@ const wholeModelIdentity = LOCAL_DOPPLER_MODELS.find(model => model.id === 'whol
 
 const deferred = () => { let resolve; const promise = new Promise(done => { resolve = done; }); return { promise, resolve }; };
 let values, networkEvents;
-const fixture = (service = {}, partitions = {}, files = {}) => createWorkSwarm({ service,
+const fixture = (service = {}, partitions = {}, files = {}, eventTarget) => createWorkSwarm({ service, eventTarget,
   createPartitions: () => ({ getModels: () => [], stop: async () => {}, close: async () => {}, ...partitions }), storage: {
   getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value)
 }, createModelFiles: () => ({ attach: async () => {}, close: async () => {}, announce() {}, getState: () => ({}),
@@ -547,12 +547,13 @@ it('keeps the signing participant separate from fresh contribution observation s
   await f.swarm.close();
 });
 
-it('starts paused when the stored network choice is off, and connects again only when asked to', async () => {
-  values.set('REPLOID_NETWORK_ENABLED_V2', 'false');
+it.each(['storage', 'URL'])('starts paused when the %s turns the network off, and connects again only when asked to', async source => {
+  if (source === 'storage') values.set('REPLOID_NETWORK_ENABLED_V2', 'false');
+  const location = new URL(source === 'URL' ? 'https://replo.id/?swarm=off' : 'https://replo.id/');
   ports.ensure.mockResolvedValue({ peerId: 'fixture', contribution: {} });
   ports.createTransport.mockReturnValue({ init: vi.fn(async () => true), disconnect: vi.fn(), onMessage: vi.fn(), broadcast: vi.fn(),
     getConnectionState: () => 'connecting', getTransportType: () => 'webrtc' });
-  const swarm = fixture();
+  const swarm = fixture({}, {}, {}, { location });
   // The page reads this as "Network paused." with Reconnect, not as a search that then fails.
   expect(swarm.getState().paused).toBe(true);
   expect(swarm.autoConnectEnabled()).toBe(false);

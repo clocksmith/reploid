@@ -31,6 +31,8 @@ export type DialogProps = {
   readonly footerStatus?: DomChild;
   /** `inline` shows the same shell in the page flow, for a panel or a design-page specimen. */
   readonly presentation?: 'modal' | 'inline';
+  /** Keep an approval readable over changing content from the first frame. */
+  readonly approval?: boolean;
   /** Stable hooks on the heading and the Close button, for tests and routing. */
   readonly headingData?: DataAttributes;
   readonly closeData?: DataAttributes;
@@ -360,7 +362,7 @@ function createModalShell(
   };
 
   const syncContentAndState = (next: DialogProps, prev: DialogProps | undefined) => {
-    dialog.className = shellClass(fixed, false);
+    dialog.className = cx(shellClass(fixed, false), next.approval && 'pool-dialog-approval');
     syncDataAttrs(dialog, prev?.data, next.data);
     if (!next.open) {
       if (!renderedOpen && !dialog.open && opener === null) return;

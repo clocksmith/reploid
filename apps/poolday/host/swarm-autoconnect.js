@@ -1,7 +1,7 @@
 /** One host controller; each live transport owns its reconnect loop. */
 export function startSwarmAutoconnect({ connect, isConnected, enabled, policy,
   eventTarget = globalThis, setTimer = setTimeout, clearTimer = clearTimeout,
-  random = Math.random, onError = () => {} }) {
+  random = Math.random, onError = () => {}, onWake = () => {} }) {
   let paused = false, closed = false, inFlight = null, timer = null, attempt = 0;
   const schedule = delay => {
     if (closed || paused) return;
@@ -22,12 +22,24 @@ export function startSwarmAutoconnect({ connect, isConnected, enabled, policy,
       schedule(failed ? Math.round(delay * (0.8 + 0.4 * random())) : delay);
     }
   };
-  const online = () => { if (!paused && !closed) schedule(0); };
-  eventTarget.addEventListener('online', online);
+  // A tab can sleep through channel changes even when the signaling connection survives.
+  // Recheck the live peers, leaving reconnects to the existing single-flight loop.
+  const wake = () => {
+    if (paused || closed) return;
+    schedule(0);
+    if (enabled()) onWake();
+  };
+  const visible = () => { if (!eventTarget.document.hidden) wake(); };
+  eventTarget.addEventListener('online', wake);
+  eventTarget.document?.addEventListener?.('visibilitychange', visible);
   schedule(0);
   return Object.freeze({
     pause() { paused = true; clearTimer(timer); timer = null; },
-    resume() { if (closed) return; paused = false; schedule(0); },
-    close() { closed = true; paused = true; clearTimer(timer); timer = null; eventTarget.removeEventListener('online', online); }
+    resume() { if (closed) return; paused = false; wake(); },
+    close() {
+      closed = true; paused = true; clearTimer(timer); timer = null;
+      eventTarget.removeEventListener('online', wake);
+      eventTarget.document?.removeEventListener?.('visibilitychange', visible);
+    }
   });
 }

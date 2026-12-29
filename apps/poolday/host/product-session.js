@@ -224,7 +224,7 @@ export function createProductSession({ storage, networkOptions, swarmNetworkOpti
         const state = swarm.getState();
         if (swarm.needsBootstrapRecovery()) return false;
         return state.connecting || ['connected', 'connecting', 'retrying'].includes(state.consumer?.connectionState);
-      }, policy: swarmPolicy, eventTarget,
+      }, policy: swarmPolicy, eventTarget, onWake: networkRefresh.request,
       onError: error => console.warn('[Reploid Swarm] Discovery connection failed', error) });
     const assertOpen = () => { if (closed) throw new Error('Application session is closed'); };
     // Ordered history has one owner tab per profile; the others can ask it to hand over.

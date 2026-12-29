@@ -282,9 +282,15 @@ export function createChatSession({
     onChange: () => notifyAll(),
     now
   });
-  // A phone that paired, or joined an invited computer, returns to that computer's room on load without a tap.
-  if (ownerPairing.state().paired) queueMicrotask(() => { ownerPairing.reconnect().catch(() => {}); });
-  else if (guestJoin.state().joined) queueMicrotask(() => { guestJoin.reconnect().catch(() => {}); });
+  const rememberedHost = () => {
+    if (ownerPairing.state().paired) return ownerPairing;
+    const guest = guestJoin.state();
+    return guest.joined && !guest.ended ? guestJoin : null;
+  };
+  // A saved link picks the room, but does not turn the network back on after an explicit pause.
+  queueMicrotask(() => {
+    if (!closed && !swarm?.getState?.()?.paused) rememberedHost()?.reconnect().catch(() => {});
+  });
   // Conversations use the tab's client API, like any other app: prepare a pinned route, then run it. `execution` is the
   // same host's local model state: loading, unloading and measuring on this computer.
   const { inference: tabInference, execution } = createTabInference({ captureFailure: captureFailedRun, localExecution: !zeroRequesterWeights, service, swarm, partitions, scheduler, models, earning, fleet, resolveLocalSource, isCached,
@@ -1139,7 +1145,8 @@ export function createChatSession({
       assertOpen();
       assert(swarm?.connect, 'Peer connection is unavailable');
       startObservation('pending');
-      try { await swarm.connect(); } finally { notifyAll(); }
+      const host = !swarm.getOwnerPairingChannel?.() && rememberedHost();
+      try { await (host ? host.reconnect() : swarm.connect()); } finally { notifyAll(); }
     },
     async disconnect() {
       assertOpen();

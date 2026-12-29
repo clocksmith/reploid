@@ -7,6 +7,7 @@ import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ROOM = 'reploid-swarm-guest-recheck', HOST = `peer:${'a'.repeat(24)}`, FRIEND = `peer:${'b'.repeat(24)}`;
 const savedGuest = (extra = {}) => memoryStorage({ 'reploid.guest-host:v1': JSON.stringify({ hostParticipantId: HOST, hostLabel: 'Desk', roomId: ROOM, ...extra }) });
+const savedOwner = () => memoryStorage({ 'reploid.owner-paired-desktop:v1': JSON.stringify({ hostParticipantId: HOST, roomId: ROOM }) });
 
 /** A room whose computers prove who they are only when asked, as the mesh leaves the one it had no time for. */
 function room() {
@@ -30,6 +31,47 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 10));
 afterEach(() => vi.useRealTimers());
 
 describe('a returning guest and its host', () => {
+  it.each(['guest', 'owner'])('keeps the remembered %s host offline outside the intended room', async kind => {
+    const network = room(), getChannel = () => network.channel;
+    network.arrive('desk', HOST);
+    const side = kind === 'guest' ? createBrowserGuestJoin({ getChannel, storage: savedGuest() })
+      : createBrowserOwnerPairing({ getChannel, storage: savedOwner() });
+    try {
+      side.refreshConnection();
+      await vi.waitFor(() => expect(side.state().status).toBe('online'));
+      const request = side.circleOwnerRequest?.();
+      for (const roomId of ['reploid-swarm-another', undefined]) {
+        network.channel.roomId = roomId;
+        side.refreshConnection();
+        expect(side.state()).toMatchObject({ status: 'offline', hostParticipantId: HOST });
+        if (request) {
+          await expect(request({ op: 'circle-invites.list' })).rejects.toThrow(/changed/);
+          expect(side.circleOwnerRequest()).toBeNull();
+        }
+      }
+      expect(network.asked).toEqual(['desk']);
+    } finally { side.close(); }
+  });
+
+  it.each(['guest', 'owner'])('withholds the %s link when the channel changes during verification', async kind => {
+    const network = room(), sendToPeer = vi.fn();
+    let channel = network.channel;
+    Object.assign(channel.transport, { sendToPeer, onMessage: vi.fn() });
+    network.arrive('desk', HOST);
+    channel.currentPeer = () => HOST;
+    channel.verifyPeer = async () => { channel = null; return HOST; };
+    const getChannel = () => channel;
+    const side = kind === 'guest' ? createBrowserGuestJoin({ getChannel, storage: memoryStorage() })
+      : createBrowserOwnerPairing({ getChannel, storage: memoryStorage() });
+    try {
+      const link = { roomId: ROOM, signal: AbortSignal.timeout(500) };
+      const attempt = kind === 'guest' ? side.join({ ...link, hostPeerId: HOST, token: 'a'.repeat(43) })
+        : side.pair({ ...link, hostParticipantId: HOST, code: 'a'.repeat(24) });
+      await expect(attempt).rejects.toThrow(/changed/);
+      expect(sendToPeer).not.toHaveBeenCalled();
+    } finally { side.close(); }
+  });
+
   it('publishes invite controls only for a live paired host and invalidates retained controls on disconnect', async () => {
     const network = room();
     const storage = memoryStorage({ 'reploid.owner-paired-desktop:v1': JSON.stringify({ hostParticipantId: HOST, roomId: ROOM }) });

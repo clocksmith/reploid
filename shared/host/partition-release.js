@@ -46,15 +46,19 @@ function orderedParticipants(stages, coordinatorId) {
   return true;
 }
 
+function matchesOrderedSelection(model, selection, route) {
+  return selection?.schema === 'reploid.partition-selection/v2' && route?.schema === 'reploid.partition-route/v1'
+    && typeof selection.planId === 'string' && selection.planId.length > 0 && selection.planId === route.planId
+    && route.modelId === model.id && route.modelIdentity === model.identity;
+}
+
 // Only the host's live discovery scope can opt into private ordered routes. Discovery verifies
 // the coordinator and its descriptor. Each attempt still needs its exact disclosure and grants.
 function eligiblePartitionRoute(model, approvals, { privateRoom = false } = {}) {
   if (privateRoom !== true) return qualifiedPartitionRoute(model, approvals);
   const selection = model?.partition, route = selection?.route;
   if (typeof model?.id !== 'string' || !model.id || typeof model.identity !== 'string' || !model.identity
-    || selection?.schema !== 'reploid.partition-selection/v2' || route?.schema !== 'reploid.partition-route/v1'
-    || typeof selection.planId !== 'string' || !selection.planId || selection.planId !== route.planId
-    || route.modelId !== model.id || route.modelIdentity !== model.identity) return false;
+    || !matchesOrderedSelection(model, selection, route)) return false;
   try { partitionAdapterIdentities(model); }
   catch { return false; }
   return orderedParticipants(route.stages, selection.coordinatorId);

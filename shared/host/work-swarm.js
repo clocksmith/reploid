@@ -15,7 +15,7 @@ import swarmBootstrap from '../config/swarm-bootstrap.json' with { type: 'json' 
 import { resolveConfig } from '../../packages/reploid/src/config/index.js';
 import { createEnrolledRtcConfigProvider } from '../pool/enrolled-rtc-config.js';
 import { createLegacyNetworkOptions } from '../capabilities/communication/library-adapter.js';
-import { resolveSwarmSignalingUrl } from '../capabilities/communication/swarm-join-policy.js';
+import { isSwarmRefused, resolveSwarmSignalingUrl } from '../capabilities/communication/swarm-join-policy.js';
 import { ensureIdentityBundle, saveIdentityBundle, rotateIdentityBundle } from '../identity.js';
 import Utils from '../core/utils.js';
 import EventBus from '../infrastructure/event-bus.js';
@@ -58,6 +58,13 @@ function roomSignalingUrl(signalingUrl, location, join) {
   url.searchParams.set('scope', join.scope);
   url.searchParams.set('roomId', join.roomId);
   return url.href;
+}
+
+// A remembered room must respect both a page opt-out and a saved pause on load.
+function initiallyPaused(storage, eventTarget) {
+  const location = eventTarget?.location;
+  return !readNetworkChoice(storage, NETWORK_CHOICES.publicNetwork)
+    || Boolean(location?.href && isSwarmRefused({ location }));
 }
 
 /** Storage key of this browser's readiness records. Its value is a reploid.capacity-utilization-input/v1
@@ -139,9 +146,7 @@ export function createWorkSwarm({ storage, eventTarget = globalThis.window, open
   // (IndexedDB) carries the approval and held pieces across reconnects and reloads. Joining never builds an offer.
   let weightSupply = null, weightRecords = null;
 
-  // A network the person turned off stays off across a reload, and reads as paused (with Reconnect), not as a
-  // search that never connects. disconnect() and connect() below write this setting.
-  let disconnecting = null, sharingConnection = null, generation = 0, paused = !readNetworkChoice(storage, NETWORK_CHOICES.publicNetwork);
+  let disconnecting = null, sharingConnection = null, generation = 0, paused = initiallyPaused(storage, eventTarget);
   let automaticAllowed = options.autoConnect !== false;
   const requests = new Map(), cleanupDebt = new Set(), contributionDebt = new Set(), closingOwners = new WeakMap(), settledOwners = new WeakSet();
   const closeOwner = owner => {

@@ -7,7 +7,7 @@ import {
   sendConnectionEcho
 } from '../../../packages/reploid/src/transport/index.js';
 import { describeCircleHost } from './circle-invites.js';
-import { createHostRecheck, findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
+import { createHostRecheck, currentHostPeer, findVerifiedHostPeer, resolveVerifiedPeer } from './verified-host-peer.js';
 
 const STORAGE_KEY = 'reploid.owner-paired-desktop:v1';
 const DEFAULT_PEER_WAIT_MS = 6000;
@@ -96,8 +96,8 @@ export function createBrowserOwnerPairing({
     invitePort = null;
   }
 
-  const findAndVerifyHostPeer = (channel, hostParticipantId, targetRoomId, signal, waitMs) => findVerifiedHostPeer({
-    getChannel, channel, hostParticipantId, targetRoomId, signal, waitMs, now, isClosed: () => closed,
+  const findAndVerifyHostPeer = (hostParticipantId, targetRoomId, signal, waitMs) => findVerifiedHostPeer({
+    getChannel, hostParticipantId, targetRoomId, signal, waitMs, now, isClosed: () => closed,
     unavailable: 'Desktop connection unavailable',
     notFound: 'Could not find the verified desktop on this connection. Confirm it is online and retry.'
   });
@@ -135,7 +135,7 @@ export function createBrowserOwnerPairing({
       });
     }
     const disclosure = describeCircleHost(saved.hostLabel, saved.hostParticipantId);
-    const live = resolveVerifiedPeer(getChannel(), saved.hostParticipantId);
+    const live = resolveVerifiedPeer(getChannel(), saved.hostParticipantId, saved.roomId);
     if (live) {
       return Object.freeze({
         status: 'online',
@@ -199,15 +199,15 @@ export function createBrowserOwnerPairing({
       if (!channel?.transport || typeof channel.verifyPeer !== 'function' || typeof channel.currentPeer !== 'function') {
         throw new Error('Connect to the Reploid network before pairing your desktop');
       }
-      if (targetRoomId && channel.roomId && channel.roomId !== targetRoomId) {
+      if (targetRoomId && channel.roomId !== targetRoomId) {
         throw new Error('Could not reach the desktop room specified in the pairing link');
       }
       const waitBudget = Number.isSafeInteger(customWaitMs) && customWaitMs >= 0 ? customWaitMs : peerWaitMs;
-      const matched = await findAndVerifyHostPeer(channel, hostParticipantId, targetRoomId, requestSignal, waitBudget);
+      const matched = await findAndVerifyHostPeer(hostParticipantId, targetRoomId, requestSignal, waitBudget);
       const confirmed = await requestOwnerPairing({
         transport: matched.channel.transport,
         verifyPeer: matched.channel.verifyPeer,
-        currentPeer: matched.channel.currentPeer,
+        currentPeer: matched.currentPeer,
         hostPeer: matched.hostPeer,
         hostParticipantId,
         code,
@@ -240,7 +240,7 @@ export function createBrowserOwnerPairing({
   }
 
   async function reconnect() {
-    if (closed || !saved || typeof connect !== 'function') return state();
+    if (closed || pairing || !saved || typeof connect !== 'function') return state();
     const channel = getChannel();
     const needsRoomSwitch = Boolean(saved.roomId && channel?.roomId !== saved.roomId);
     if (!channel || needsRoomSwitch) {
@@ -257,7 +257,7 @@ export function createBrowserOwnerPairing({
 
   function connectionDetails() {
     const channel = getChannel();
-    const live = saved && resolveVerifiedPeer(channel, saved.hostParticipantId);
+    const live = saved && resolveVerifiedPeer(channel, saved.hostParticipantId, saved.roomId);
     return {
       path: live?.transportPath || null,
       introductions: channel?.getIntroductionState?.() || null
@@ -267,7 +267,7 @@ export function createBrowserOwnerPairing({
   /** A retained control must never send a command to a different paired computer. */
   function circleOwnerRequest() {
     const target = saved, channel = getChannel();
-    const live = !closed && !pairing && target && resolveVerifiedPeer(channel, target.hostParticipantId);
+    const live = !closed && !pairing && target && resolveVerifiedPeer(channel, target.hostParticipantId, target.roomId);
     if (!live) { closeInvitePort(); return null; }
     const { transport } = channel, { hostPeer } = live;
     if (invitePort?.target !== target || invitePort.transport !== transport || invitePort.hostPeer !== hostPeer) {
@@ -275,8 +275,8 @@ export function createBrowserOwnerPairing({
       const controller = new AbortController();
       const request = command => requestCircleOwner({
         transport, hostPeer, hostParticipantId: target.hostParticipantId, command,
-        currentPeer: peer => !closed && !pairing && saved === target && getChannel()?.transport === transport
-          ? channel.currentPeer(peer) : null,
+        currentPeer: peer => !closed && !pairing && saved === target
+          ? currentHostPeer(getChannel(), transport, target.roomId, peer) : null,
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
       });
       invitePort = { target, transport, hostPeer, request, controller };
@@ -288,14 +288,14 @@ export function createBrowserOwnerPairing({
     if (diagnosticAbort) throw Error('A test message is already in progress.');
     const channel = getChannel(), participant = saved?.hostParticipantId;
     if (!participant) throw Error('Pair a computer before sending a test message.');
-    const live = resolveVerifiedPeer(channel, participant);
+    const live = resolveVerifiedPeer(channel, participant, saved.roomId);
     if (closed || !live) throw Error('Open Reploid on the other computer.');
     const controller = new AbortController();
     diagnosticAbort = controller;
     try {
       return await sendConnectionEcho({ transport: channel.transport, peer: live.hostPeer, participant, requestedPath, onProgress,
-        currentPeer: peer => getChannel()?.transport === channel.transport && saved?.hostParticipantId === participant
-          ? channel.currentPeer(peer) : null,
+        currentPeer: peer => saved?.hostParticipantId === participant
+          ? currentHostPeer(getChannel(), channel.transport, saved.roomId, peer) : null,
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(6000)]) });
     } catch (cause) {
       if (cause?.name === 'TimeoutError') throw Error('The paired computer did not finish the echo within 6 seconds. Check its connection and Reploid version.');

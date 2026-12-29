@@ -28,7 +28,7 @@ function heldNote(attempt) {
  */
 export const isDisconnectedAttempt = attempt => /disconnect|peer.*lost|contributor.*lost|no longer ready|Failed to send swarm|connection to this computer changed/i.test(attempt.error || '');
 
-export function failureLabel(attempt, { retryReady = false, hasOutput = false } = {}) {
+export function failureLabel(attempt, { retryReady = false, hasOutput = false, guest = false } = {}) {
   // The paired host's ledger refused before any hold or disclosure (server/fleet/credits.js).
   const error = attempt.error || '';
   const short = error.match(/not enough service credits\. This answer can cost up to (\d+) and (\d+) can be spent now/);
@@ -39,23 +39,28 @@ export function failureLabel(attempt, { retryReady = false, hasOutput = false } 
     ? limitLabels.get(attempt.execution?.stopReason) ?? timeoutLabels.get(attempt.error)
     : null;
   return (detail ? detail + (hasOutput && timeoutLabels.has(attempt.error) ? ' Partial answer unverified.' : '')
-    : failureReason(attempt, retryReady, hasOutput)) + heldNote(attempt);
+    : failureReason(attempt, retryReady, hasOutput, guest)) + heldNote(attempt);
 }
 
 /** Explicit admission failures are not proof that an answer started. */
 export function preAnswerRefusal(attempt, hasOutput = false) {
   if (hasOutput || attempt?.status !== 'failed') return null;
+  if (attempt.error === 'The provider declined this request. The prompt was not sent.') return 'declined';
   if (attempt.error === 'Provider is busy') return 'busy';
   if (attempt.error === 'Selected contributor is no longer ready; retry requires new placement') return 'unavailable';
   return null;
 }
 
 // The Retry button sits beside these lines, so none of them repeats it.
-function earlyFailureReason(attempt, hasOutput) {
+function earlyFailureReason(attempt, hasOutput, guest) {
   if (attempt.status === 'cancelled') {
     return hasOutput ? 'Stopped. Your partial answer is saved.' : 'Stopped before any answer appeared.';
   }
   const refusal = preAnswerRefusal(attempt, hasOutput);
+  // A host can refuse for several reasons. Its admission reply does not establish which one.
+  if (refusal === 'declined') return guest
+    ? 'The host declined this request. Your guest link may have expired, been revoked or reached its limit. Ask the host for a new link.'
+    : 'The computer declined this request.';
   if (refusal === 'busy') return 'The computer is busy.';
   if (refusal === 'unavailable') return 'The computer couldn’t start.';
   return null;
@@ -69,8 +74,8 @@ const interruptedCause = attempt => INTERRUPTED_CAUSES.get(attempt.error) ?? 'Th
 function disconnectedCopy(hasOutput) {
   return hasOutput ? 'Connection lost. Partial answer unverified.' : 'Connection lost.';
 }
-function failureReason(attempt, retryReady, hasOutput) {
-  const early = earlyFailureReason(attempt, hasOutput);
+function failureReason(attempt, retryReady, hasOutput, guest) {
+  const early = earlyFailureReason(attempt, hasOutput, guest);
   if (early) return early;
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;

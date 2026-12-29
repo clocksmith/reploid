@@ -74,7 +74,7 @@ function attemptSignature(attempt) {
     attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, attempt.thinking?.length ?? 0, hasRoomForLongRetry(attempt)]);
 }
 
-const refusalActivityLabel = { busy: 'Computer was busy', unavailable: 'Could not start' };
+const refusalActivityLabel = { busy: 'Computer was busy', unavailable: 'Could not start', declined: 'Request declined' };
 const describeActivityStatus = (view, phaseLabel, refusal) => refusalActivityLabel[refusal] || phaseLabel
   || (view.status === 'executing' ? 'Generating' : view.statusLabel);
 function activityHistory(attempt, refusal) {
@@ -106,6 +106,7 @@ function answeredByLine(view, supplyText, model, state) {
 
 /** The name of the one computer an attempt without an answer was sent to: its approved, verified recipient. */
 export function sentToName(attempt, state) {
+  if (preAnswerRefusal(attempt) === 'declined') return '';
   const identity = attemptRecipient(attempt);
   return identity ? computerName(computerLabel(state, identity)) : '';
 }
@@ -297,6 +298,12 @@ function tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources,
   return nextRows;
 }
 
+const guestHost = state => state.guestAccess?.hostParticipantId;
+function declinedGuestRequest(refusal, state, attempt) {
+  const host = guestHost(state);
+  return refusal === 'declined' && !!host && host === attemptRecipient(attempt);
+}
+
 /** `onProject` is told each time a message record is built, for tests that bound the work per update. */
 export function createTranscript({ onProject = null } = {}) {
   let owner = null, cache = new Map(), last = null;
@@ -308,7 +315,7 @@ export function createTranscript({ onProject = null } = {}) {
      */
     update(thread, { usable, busy, state, getSources = null, recovery = null, retryTarget = null }) {
       // Rows name this computer's own answers, so they are built again when its keys become known.
-      const nextOwner = [thread?.id ?? '', ...ownKeys(state)].join('\u0000');
+      const nextOwner = [thread?.id ?? '', guestHost(state), ...ownKeys(state)].join('\u0000');
       if (nextOwner !== owner) { owner = nextOwner; cache = new Map(); last = null; }
       if (!thread) return [];
       const fastRows = tryStreamingTailUpdate({ last, thread, usable, busy, state, getSources, cache, onProject });
@@ -385,7 +392,8 @@ function projectRow({ thread, message, id, attempt, earlier, retryable, usable, 
     reused: attempt.recovery?.kind === 'synthesis-from-sources' } : null;
   const hasOutput = Boolean(message.content.trim());
   const refusal = preAnswerRefusal(attempt, hasOutput);
-  let systemText = failed ? failureLabel(attempt, { retryReady: retryable && usable, hasOutput }) : '';
+  let systemText = failed ? failureLabel(attempt, { retryReady: retryable && usable, hasOutput,
+    guest: declinedGuestRequest(refusal, state, attempt) }) : '';
   if (!failed && retrieval?.partial) systemText = `Using ${retrieval.sources.length} retrieved source${retrieval.sources.length === 1 ? '' : 's'}. Some pages were unavailable.`;
   const projected = user ? null : projectActivity({ ...state, activeThread: { ...thread, attempts: attempt ? [attempt] : [] } }, refusal);
   const measurements = user || !message.content ? null : projectMeasurements(thread, attempt, state);

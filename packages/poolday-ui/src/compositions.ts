@@ -219,6 +219,7 @@ function toApprovalDialogProps(
     title: props.title,
     open: props.open,
     onClose: () => getCurrent().onCancel(),
+    approval: true,
     closeLabel: props.closeLabel,
     presentation: props.presentation,
     headingData: props.headingData,

@@ -25,9 +25,12 @@ const candidatePeers = channel => {
   return { peers, ids: [...new Set([...peers.map(peer => peer.peerId), ...connected])] };
 };
 
+// Older links may omit the room. A supplied room must match, including on reconnect.
+const inRoom = (channel, roomId) => !!channel?.transport && (!roomId || channel.roomId === roomId);
+
 /** An already verified connection to the host on this channel, with its path and ready model, or null. */
-export function resolveVerifiedPeer(channel, hostParticipantId) {
-  if (!channel?.transport) return null;
+export function resolveVerifiedPeer(channel, hostParticipantId, roomId) {
+  if (!inRoom(channel, roomId)) return null;
   const { peers, ids } = candidatePeers(channel);
   const states = typeof channel.getPeerStates === 'function' ? channel.getPeerStates() : [];
   for (const peerId of ids) {
@@ -44,23 +47,32 @@ export function resolveVerifiedPeer(channel, hostParticipantId) {
   return null;
 }
 
+// Identity can finish resolving after a room switch. Check the live channel again both
+// before sending a code or command and while accepting the host's reply.
+export function currentHostPeer(active, transport, roomId, peer) {
+  if (!inRoom(active, roomId) || active.transport !== transport) return null;
+  return active.currentPeer(peer);
+}
+
 /**
  * Wait up to waitMs for a connection whose verified identity is the host, checking each new binding once.
  * Nothing secret is sent while searching; callers send their code or token only to the returned peer.
  */
-export async function findVerifiedHostPeer({ getChannel, channel, hostParticipantId, targetRoomId = null, signal, waitMs,
+export async function findVerifiedHostPeer({ getChannel, hostParticipantId, targetRoomId = null, signal, waitMs,
   now = Date.now, isClosed = () => false, unavailable = 'Connection unavailable', notFound = 'Could not find the verified computer on this connection. Confirm it is online and retry.' }) {
   const deadline = now() + Math.max(0, waitMs);
   const checkedBindings = new Map();
   while (!isClosed()) {
     signal.throwIfAborted();
-    const active = getChannel() || channel;
+    const active = getChannel();
     if (!active?.transport) throw new Error(unavailable);
-    if (targetRoomId && active.roomId && active.roomId !== targetRoomId) {
+    if (targetRoomId && active.roomId !== targetRoomId) {
       throw new Error('Swarm connection moved away from the requested room');
     }
+    const roomId = targetRoomId || active.roomId, transport = active.transport;
+    const currentPeer = peer => currentHostPeer(getChannel(), transport, roomId, peer);
     const existing = resolveVerifiedPeer(active, hostParticipantId);
-    if (existing) return { channel: active, hostPeer: existing.hostPeer };
+    if (existing) return { channel: active, hostPeer: existing.hostPeer, currentPeer };
     for (const peerId of candidatePeers(active).ids) {
       signal.throwIfAborted();
       const binding = active.transport?.getPeerBinding?.(peerId);
@@ -69,7 +81,7 @@ export async function findVerifiedHostPeer({ getChannel, channel, hostParticipan
       if (checkedBindings.get(peerId) === bindingKey) continue;
       checkedBindings.set(peerId, bindingKey);
       try {
-        if (await active.verifyPeer(peerId, signal) === hostParticipantId) return { channel: active, hostPeer: peerId };
+        if (await active.verifyPeer(peerId, signal) === hostParticipantId) return { channel: active, hostPeer: peerId, currentPeer };
       } catch { /* Keep checking other connected peers without disclosing anything. */ }
     }
     if (now() >= deadline) break;
@@ -106,15 +118,18 @@ export function createHostRecheck({ getChannel, target, onVerified }) {
   }
 
   /** Whether the running proof still concerns the remembered host, this room's transport and that same connection. */
-  const isCurrent = running => probe === running && target() === running.wanted
-    && getChannel()?.transport === running.transport
-    && openConnections(getChannel()).some(peer => peer.id === running.next.id && peer.attemptId === running.next.attemptId);
+  const isCurrent = running => {
+    const channel = getChannel();
+    return probe === running && target() === running.wanted && inRoom(channel, running.wanted.roomId)
+      && channel.transport === running.transport
+      && openConnections(channel).some(peer => peer.id === running.next.id && peer.attemptId === running.next.attemptId);
+  };
 
   function refresh() {
     if (probe && !isCurrent(probe)) cancel();
     clearTimeout(retry);
     const channel = getChannel(), wanted = target();
-    if (probe || !wanted || !channel?.transport || (wanted.roomId && channel.roomId !== wanted.roomId)
+    if (probe || !wanted || !inRoom(channel, wanted.roomId)
       || resolveVerifiedPeer(channel, wanted.hostParticipantId)) return;
     const transport = channel.transport, connections = openConnections(channel);
     // What a connection answered while another host was sought says nothing about how long to wait for this one.

@@ -10,6 +10,7 @@ import { WebSocket } from 'ws';
 import { describe, expect, it, vi } from 'vitest';
 import { CANONICAL_CHAT_MODELS, createChatSession } from '../../apps/poolday/host/chat-session.js';
 import { parseCircleInviteUrl } from '../../apps/poolday/host/circle-invites.js';
+import { createTranscript } from '../../apps/poolday/host/decisions/transcript.js';
 import { createCoalescedRefresh } from '../../apps/poolday/host/coalesced-refresh.js';
 import { createWorkSwarm } from '../../shared/host/work-swarm.js';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
@@ -223,6 +224,17 @@ describe('guest invites over the mesh (#185)', () => {
       expect(hostPrompts).toHaveLength(4);
       expect(decoyPrompts).toEqual([]);
       expect(invites.list()[0]).toMatchObject({ status: 'revoked', usedRequests: 2 });
+      const state = guest.session.getState();
+      const declined = state.activeThread.attempts.at(-1);
+      expect(declined.error).toBe('The provider declined this request. The prompt was not sent.');
+      const transcript = createTranscript();
+      const lastRow = snapshot => transcript.update(state.activeThread, { usable: true, busy: false, state: snapshot }).at(-1);
+      const last = lastRow(state);
+      expect(last.systemText).toContain('declined');
+      expect(last.systemText).toMatch(/guest link.*revoked/i);
+      expect(last.activity.readable).not.toContain('Sent to');
+      expect(lastRow({ ...state, guestAccess: { hostParticipantId: decoyIdentity.peerId } }).systemText)
+        .toBe('The computer declined this request.');
 
       // Two guests at once: one reloads while the other stays, finds the host again, and its next message arrives there.
       const joinAs = async tab => {

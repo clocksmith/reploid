@@ -30,6 +30,7 @@
 
    Dialog shell
    pool-dialog         a dialog: fixed header, scrolling body, pinned footer
+   pool-dialog-approval  an opaque approval dialog with no opening fade
    pool-dialog-fixed   a dialog whose body is live data: its height is fixed at first paint
    pool-dialog-header, pool-dialog-body, pool-dialog-footer */
 
@@ -192,6 +193,11 @@
 .pool-home .pool-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 .pool-home .pool-dialog.pool-dialog-fixed { block-size: min(var(--pool-param-dialog-height, var(--pool-size-640)), calc(100dvh - var(--pool-space-page-gap) * 2)); }
 .pool-home .pool-dialog.pool-dialog-fixed[open] { animation-name: pool-dialog-fade; }
+/* Underlying activity must not show through a disclosure, even while it opens. */
+.pool-home dialog.pool-dialog-approval[open] {
+  background: var(--pool-color-inset);
+  animation: none;
+}
 .pool-home .pool-dialog-header {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
