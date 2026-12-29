@@ -4,6 +4,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { sha256Hex } from '../../server/hashing.js';
+import { normalizeSourceLink } from '../../server/native-runtime-files.js';
 import { inspectNativeRuntimeSource, openNativeRuntimeSource, assertNativeRuntimeSourceMode } from '../../server/native-runtime-source.js';
 import { createNativeParticipant } from '../../server/native-participant-runtime.js';
 import { openNativePartition } from '../../server/native-partition.js';
@@ -37,6 +39,20 @@ async function fixture() {
   await write(config);
   return { root, directory, receipt, file, config, write };
 }
+
+it('pins the same relative source link on Windows and Linux while preserving POSIX bytes', () => {
+  const windows = normalizeSourceLink('..\\config', 'win32');
+  expect(windows).toBe('../config');
+  expect(sha256Hex(windows)).toBe(sha256Hex(normalizeSourceLink('../config', 'linux')));
+  expect(normalizeSourceLink('..\\config', 'linux')).toBe('..\\config');
+  expect(normalizeSourceLink('./a\\..\\config', 'win32')).toBe('./a/../config');
+});
+
+it('refuses rooted, drive-relative, UNC and device source links on Windows', () => {
+  for (const target of ['/config', '\\config', 'C:\\config', 'C:config', '\\\\host\\share\\config', '\\\\?\\C:\\config']) {
+    expect(() => normalizeSourceLink(target, 'win32')).toThrow('relative and drive-free');
+  }
+});
 
 it('binds source preparation and tooling to the same state and snapshots its policy', async () => {
   const { directory, file, config, write, receipt } = await fixture();

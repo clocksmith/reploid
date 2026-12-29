@@ -13,6 +13,14 @@ export function validateRelativePath(value) {
     `Unsafe package path: ${value}`);
 }
 
+// Git records '/' in relative links. A backslash is a literal byte on POSIX.
+export function normalizeSourceLink(raw, platform = process.platform) {
+  if (platform !== 'win32') return raw;
+  // A drive-relative link (C:dir) has a root even though it is not absolute.
+  assert(!path.win32.parse(raw).root, 'Windows source link must be relative and drive-free');
+  return raw.replaceAll('\\', '/');
+}
+
 export async function inventory(directory, { installed = false, source = false } = {}) {
   const files = [];
   const root = source ? await fs.realpath(directory) : null;
@@ -25,7 +33,7 @@ export async function inventory(directory, { installed = false, source = false }
       assert(targetPath && !targetPath.startsWith('..' + path.sep) && targetPath !== '..' && !path.isAbsolute(targetPath),
         `Source link escapes checkout: ${relative}`);
       assert(!['.git', 'node_modules'].includes(targetPath.split(path.sep)[0]), `Source link targets excluded bytes: ${relative}`);
-      const link = await fs.readlink(absolute);
+      const link = normalizeSourceLink(await fs.readlink(absolute));
       files.push({ path: relative, sizeBytes: 0, sha256: sha(link), link });
       return;
     }
