@@ -78,7 +78,7 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
           'Partition peer identity or certificate changed');
         await ready;
         entry.controller.signal.throwIfAborted();
-        entry.endpoint = createEndpoint({ channel, remoteParticipantId: verifiedId });
+        entry.endpoint = createEndpoint({ channel, remoteParticipantId: verifiedId, remoteTransportId: peerId });
         if (incoming) channel.send(READY);
         onPeer(peerId, entry.endpoint);
         entry.early?.deliver();

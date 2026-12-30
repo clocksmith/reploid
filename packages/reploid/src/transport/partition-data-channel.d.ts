@@ -1,3 +1,4 @@
+import type { SendFollowUpOptions } from './send-follow-ups.js';
 export type PartitionMetadata = Record<string, unknown>;
 export interface PartitionRequestTiming {
   /** readyWaitMs: waiting for the receiver's credit before the header and payload leave together (v2 has no ready reply). */
@@ -49,6 +50,8 @@ export function createPartitionDataChannel(options: {
   limits: PartitionChannelLimits;
   /** Optional local diagnostics. Observer exceptions do not alter transport outcomes. */
   onReceiveTiming?: PartitionReceiveTimingObserver;
+  /** Experimental, off when absent: tiny messages on another channel after each send. Frames here are unchanged. */
+  followUps?: SendFollowUpOptions | null;
   /** Verify current grants, endpoints, purpose and allocation budgets. No default allow. */
   authorize(request: {
     action: 'send' | 'receive' | 'respond' | 'accept';

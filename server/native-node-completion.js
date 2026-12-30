@@ -5,7 +5,7 @@ const PATH_FLAGS = ['--weights', '--model-directory', '--identity-file', '--jour
   '--model-config', '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log', '--step-timing-log',
   '--shader-cache-root', '--browser-search-profile', '--runtime-source-config', '--upgrade-socket', '--introductions', '--archive', '--root', '--input', '--suites'];
 const BOOLEAN_FLAGS = ['--help', '--contribute', '--share-files', '--no-share-files', '--no-relay', '--connect-only',
-  '--canonical', '--gpu-keep-awake', '--web-search', '--no-browser-search', '--owner-pairing', '--json', '--served', '--show-thinking', '--stage-only', '--public-input', '--wait'];
+  '--canonical', '--gpu-keep-awake', '--send-follow-ups', '--web-search', '--no-browser-search', '--owner-pairing', '--json', '--served', '--show-thinking', '--stage-only', '--public-input', '--wait'];
 
 export function shellCompletion(shell, { commands, models, splitModels, plans = {}, flags, askFlags = [], doctorFlags = [], peersFlags = [], historyFlags = [], jobsCommands = [], jobsFlags = [], checksCommands = [], checksFlags = [] }) {
   const words = items => {

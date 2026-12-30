@@ -112,7 +112,7 @@ it chose. One machine then holds the whole model and serves requests alone. Any
 participant option may follow and replaces the chosen value:
 `--execution-mode partition` (or a partition-only option such as
 `--partition-index`, `--ordered-config`, `--canonical`, `--readiness-log`,
-`--step-timing-log` or `--gpu-keep-awake`) keeps partition execution, which needs another contributor
+`--step-timing-log`, `--gpu-keep-awake` or `--send-follow-ups`) keeps partition execution, which needs another contributor
 for the same model; `--connect-only` or `--share-files` choose another mode.
 
 Whole-model contribution with an incomplete model directory first fills it
@@ -914,6 +914,24 @@ with the flag on the one AMD GPU. The first step of an answer and the slowest st
 improve. In tests of one stage alone it did not fix the slow steps on one Intel GPU.
 Its effect on power use has not been measured. See the
 [test](evidence/node-server-runs/README.md#keeping-the-amd-gpu-awake-made-the-three-server-split-about-20-quicker-per-token-2026-12-30).
+
+## Noticing lost packets sooner (experimental)
+
+`--send-follow-ups` (with `--contribute`, partition mode only) is an experiment and
+is off by default. When one of the last packets of a send is lost, WebRTC waits about
+400 ms or more before it sends that packet again. With this flag the server sends three
+1-byte messages, about 10 ms apart, after each send to another computer of a split.
+They let WebRTC notice the loss earlier.
+
+A new send restarts them and any message from the other computer ends them, so an idle
+connection carries none. They use a separate channel of the same connection and do not
+change the split's own messages, results, permissions or routing. The flag helps what
+this computer sends. The other computer needs neither the flag nor this release, and it
+can use the flag for its own sends. If the channel cannot be opened, the split runs
+without it. Status lines (`send-follow-ups`) report `ready`, `unavailable` or, at
+shutdown, `stopped` with the number of messages sent.
+
+It has not been tested in a full split run.
 
 ## Opt-in text HTTP APIs
 

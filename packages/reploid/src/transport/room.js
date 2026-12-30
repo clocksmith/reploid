@@ -479,6 +479,10 @@ const SwarmTransport = {
         if (!_webrtcSwarm) throw new Error('WebRTC transport is not initialized');
         return _webrtcSwarm.openDataChannel(peerId, label);
       },
+      openFollowUpChannel: peerId => {
+        if (_transport !== 'webrtc' || !_webrtcSwarm?.openFollowUpChannel) throw new Error('Follow-ups need a WebRTC connection');
+        return _webrtcSwarm.openFollowUpChannel(peerId);
+      },
       ensurePeer: (peerId, options) => _webrtcSwarm?.ensurePeer?.(peerId, options) ?? Promise.resolve(false),
       getIntroductions: () => _webrtcSwarm?.getIntroductions?.() || null,
       getPeerBinding: peerId => _webrtcSwarm?.getPeerBinding?.(peerId) || null,

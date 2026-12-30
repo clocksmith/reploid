@@ -21,6 +21,9 @@ export const SWARM_AUXILIARY_CHANNELS = AUXILIARY_CHANNELS;
 // sent on one is not held behind data queued on another. Numbered per connection and bounded.
 const PATH_LABEL = /^reploid-path-([1-8])$/, MAX_PATHS = 8;
 const pathLabel = path => `reploid-path-${path}`;
+// Tiny messages after a send (send-follow-ups.js). A fixed stream number means nothing announces this channel: a peer
+// that does not open it too still acknowledges its packets and drops the content.
+const FOLLOW_UP_LABEL = 'reploid-follow-ups', FOLLOW_UP_STREAM = 1000;
 // Marks an offer that renegotiates an open connection (an ICE restart). Discovery forwards the offer
 // object unchanged; an older peer ignores any offer for a connection whose channel is open.
 const RENEGOTIATION_MARKER = 'reploidRenegotiation';
@@ -162,7 +165,7 @@ const WebRTCSwarm = {
     // Peers whose channel opened while direct negotiations were still opening, waiting for this page's contact.
     const _unannounced = new Set();
     let _joiningRoom = false;
-    const auxiliaryHandlers = new Map(), auxiliaryChannels = new WeakMap();
+    const auxiliaryHandlers = new Map(), auxiliaryChannels = new WeakMap(), followUpChannels = new WeakMap();
     const retainAuxiliary = (peer, channel) => {
       let channels = auxiliaryChannels.get(peer);
       if (!channels) { channels = new Set(); auxiliaryChannels.set(peer, channels); }
@@ -1749,6 +1752,17 @@ const WebRTCSwarm = {
           throw new Error('Connected WebRTC peer required for auxiliary transfer');
         }
         return retainAuxiliary(peer, peer.connection.createDataChannel(label, { ordered: true }));
+      },
+      /** One unreliable, unannounced channel per connection, which ends with it. */
+      openFollowUpChannel(remotePeerId) {
+        const peer = _peers.get(remotePeerId);
+        if (_manualStop || peer?.dataChannel?.readyState !== 'open' || !peer.connection) throw new Error('Connected WebRTC peer required for follow-ups');
+        let channel = followUpChannels.get(peer.connection);
+        if (!channel) {
+          channel = peer.connection.createDataChannel(FOLLOW_UP_LABEL, { negotiated: true, id: FOLLOW_UP_STREAM, ordered: false, maxRetransmits: 0 });
+          followUpChannels.set(peer.connection, channel);
+        }
+        return channel;
       },
       /** True: this transport opens and accepts fresh paths and renegotiates an open connection. */
       supportsFreshPaths: () => true,

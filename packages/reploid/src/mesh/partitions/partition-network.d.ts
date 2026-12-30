@@ -8,7 +8,7 @@ export function createPartitionNetwork<T extends { close(): void | Promise<void>
   transport: SwarmTransport;
   /** Existing mesh challenge verifier authenticating signatures against current RTC certificates. */
   verifyPeer(peerId: string, signal: AbortSignal): Promise<string | null>;
-  createEndpoint(options: { channel: RTCDataChannel; remoteParticipantId: string }): T;
+  createEndpoint(options: { channel: RTCDataChannel; remoteParticipantId: string; remoteTransportId: string }): T;
   maxPeers: number; timeoutMs: number; onPeer?(peerId: string, endpoint: T): void;
   label?: string;
 }): PartitionNetwork<T>;

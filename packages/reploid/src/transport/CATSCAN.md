@@ -25,12 +25,13 @@ Partitions pipeline authorized requests/bounded replies under receiver credit; r
 - WebRTC-only callers never silently fall back to BroadcastChannel.
 - Reconnection honors trusted host retry deadlines; disconnect cancels that wait.
 - Custody/partitions/training use separate reliable ordered channels; framing grants no execution. Reject unknown/post-disconnect channels.
+- Send follow-ups (experimental, off by default) use one unreliable, unannounced channel per connection. They carry no information and change no other channel; the peer need not know them.
 - Shards, jobs, tensors/continuations and subtasks retain distinct contracts. Transfers authorize no execution/compatibility.
 - Candidate transfers bind endpoints, room, contract, bytes and expiry. Retried delivery is bounded at-least-once, any path, same connection; acknowledgements establish retained preview only.
 
 ## Acceptance
 Evidence: [contract tests](../../../../tests/unit/p2p-transport-lifecycle.test.js).
-Run tests/e2e/cuj-05-multi-peer-and-split.spec.js and tests/unit/partition-data-channel.test.js.
+Run tests/e2e/cuj-05-multi-peer-and-split.spec.js, tests/unit/partition-data-channel.test.js, tests/unit/send-follow-ups.test.js and tests/integration/send-follow-ups-webrtc.test.js.
 Account for bytes, retries, cancellation and peer loss.
 
 ## Non-goals

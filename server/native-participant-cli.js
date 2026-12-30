@@ -20,6 +20,7 @@ import { createSigningIdentity } from '../packages/reploid/src/artifacts/index.j
 import { openNativeReadinessLog } from './native-readiness-log.js';
 import { openNativeStepTimingLog } from './native-step-timing-log.js';
 import { createGpuKeepAwake } from './native-gpu-keep-awake.js';
+import { createSendFollowUpOption } from './native-send-follow-ups.js';
 import { createReadinessRecorder } from '../packages/reploid/src/measurement/index.js';
 import { createChangeOnlyLog } from './native-change-log.js';
 import { createPublicWebWorker } from './public-web-worker.js';
@@ -85,6 +86,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   requireValue(values['step-timing-log'] === undefined || values.contribute && path.isAbsolute(values['step-timing-log']),
     '--step-timing-log requires --contribute and an absolute file path');
   requireValue(!values['gpu-keep-awake'] || values.contribute, '--gpu-keep-awake requires --contribute');
+  requireValue(!values['send-follow-ups'] || values.contribute, '--send-follow-ups requires --contribute');
   const supplyTo = values['supply-to'];
   if (supplyTo !== undefined) requireValue(supplyMode !== 'off', '--supply-to requires file sharing');
   let maxSupplyBytes;
@@ -107,7 +109,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   let refreshUpgradeAdvertisement = () => {};
   const upgradeGate = upgradeSocket ? createUpgradeGate(() => refreshUpgradeAdvertisement()) : null;
   requireValue(values['execution-mode'] !== 'whole-model' || !values.canonical && !values['ordered-config'] && !values['readiness-log']
-    && !values['step-timing-log'] && !values['gpu-keep-awake'], 'Whole-model execution cannot inherit ordered, canonical, stage-readiness, step-timing or GPU keep-awake configuration');
+    && !values['step-timing-log'] && !values['gpu-keep-awake'] && !values['send-follow-ups'], 'Whole-model execution cannot inherit ordered, canonical, stage-readiness, step-timing, GPU keep-awake or send follow-up configuration');
   if (values['owner-pairing']) requireValue(!runOnce && process.stdin.isTTY && process.stderr.isTTY
     && values.contribute && values['execution-mode'] === 'whole-model' && values.room && values.room !== bootstrap.publicRoomId,
   'Owner pairing requires an interactive terminal and a private whole-model host');
@@ -286,6 +288,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     nativeGpu: request => gpuHost.open(request), owner, shaderCache, earning, readiness, upgradeGate, reploidVersion,
     onPartitionReceiveTiming: stepTiming?.onReceiveTiming, onPartitionStepTiming: stepTiming?.onStepTiming,
     gpuKeepAwake: values['gpu-keep-awake'] ? createGpuKeepAwake({ onEvent: event => { if (!runOnce || event.state === 'disabled') console.error(JSON.stringify(event)); } }) : null,
+    sendFollowUps: values['send-follow-ups'] ? createSendFollowUpOption({ onEvent: event => { if (!runOnce || event.state === 'unavailable') console.error(JSON.stringify(event)); } }) : null,
     onCustodyCertificate: certificate => { if (!runOnce) console.log(JSON.stringify({ event: 'custody-certificate', certificate })); },
     onChange: state => {
       statusLog('partition-state', { ...summarizeNativePartitionState(state), owner: nativeOwnerStatus(owner) });

@@ -17,10 +17,10 @@ import { createPartitionGrantAuthority } from './partition-grants.js';
 /** Automatic placement over authenticated discovery. Only the supplied host
  * loader may open Doppler, and only after local contribution approval. */
 export function createAutomaticPartitions({ identity, meshId, models, policy, peers, createNetwork,
-  loadProgram, canonical = null, ordered = null, onReceiveTiming, onStepTiming, onChange = () => {} }) {
+  loadProgram, canonical = null, ordered = null, onReceiveTiming, onStepTiming, openFollowUps, onChange = () => {} }) {
   if (ordered !== null) {
     assert(canonical === null, 'Ordered automatic participation is distinct from canonical publication');
-    return createAutomaticOrderedPartitions({ identity, meshId, models, policy, peers, createNetwork, loadProgram, ordered, onReceiveTiming, onStepTiming, onChange });
+    return createAutomaticOrderedPartitions({ identity, meshId, models, policy, peers, createNetwork, loadProgram, ordered, onReceiveTiming, onStepTiming, openFollowUps, onChange });
   }
   const config = structuredClone(policy), catalog = structuredClone(models);
   for (const model of catalog) assert(model.partitionContributionIndexes === undefined
@@ -151,11 +151,11 @@ export function createAutomaticPartitions({ identity, meshId, models, policy, pe
         if (closed || offer !== selectedOffer) return;
         execution = createNetwork({ label: 'reploid-partitions', maxPeers: config.maxPeers,
           timeoutMs: config.connectTimeoutMs,
-          createEndpoint: ({ channel, remoteParticipantId }) => createPartitionPeer({ channel,
+          createEndpoint: ({ channel, remoteParticipantId, remoteTransportId }) => createPartitionPeer({ channel,
             localParticipantId: identity.peerId, remoteParticipantId, runtime: program.runtime,
             modelIdentity: program.model.identity, plan: program.plan, planId: program.planId, authority,
             canonical: !!canonical, contributor: program.resident.index === 1 ? program.resident : null, limits: config.executionChannel,
-            onReceiveTiming, receiverLimits: config.receiver, descriptorTtlMs: config.inputLimits.descriptorTtlMs }) });
+            onReceiveTiming, followUps: openFollowUps?.(remoteTransportId) ?? null, receiverLimits: config.receiver, descriptorTtlMs: config.inputLimits.descriptorTtlMs }) });
         phase = 'ready'; progress = null; notify();
       } catch (cause) {
         for (const owner of preparationOwners) unsettledOwners.add(owner);

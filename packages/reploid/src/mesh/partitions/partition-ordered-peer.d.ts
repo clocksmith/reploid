@@ -26,6 +26,7 @@ export interface OrderedPartitionPeerOptions {
   runtime: OrderedExecutionRuntime; plan: OrderedExecutionPlan; planId: string; modelIdentity: string;
   authority: PartitionGrantAuthority; contributor?: OrderedResidentPartition | null;
   onReceiveTiming?: PartitionReceiveTimingObserver;
+  followUps?: import('../../transport/send-follow-ups.js').SendFollowUpOptions | null;
   limits: PartitionChannelLimits; receiverLimits: { maxAttempts: number; maxSteps: number };
   ordered: { route: PartitionRoute; partitionIndex: number; requiresTokenIds?: boolean }; canonical?: false;
 }

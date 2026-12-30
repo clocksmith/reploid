@@ -40,13 +40,15 @@ export interface AutomaticPartitionOptions {
   onReceiveTiming?: import('../../transport/partition-data-channel.js').PartitionReceiveTimingObserver;
   /** Optional coordinator-local step diagnostics of ordered routes; not published either. */
   onStepTiming?: import('./partition-route-execution.js').OrderedStepTimingObserver;
+  /** Experimental, off when absent: a second channel to this transport peer for tiny messages after each send, or null. */
+  openFollowUps?(transportId: string): import('../../transport/send-follow-ups.js').SendFollowUpOptions | null;
   ordered?: never;
   canonical?:{runtime:PartitionRuntime & CanonicalRunnerRuntime;coordinatorEpoch:string;participantEpoch:string}|null;
   identity: SigningIdentity; meshId: string; models: ChatModel[]; policy: AutomaticPartitionPolicy;
   peers(): Array<{ id: string; localTransportId: string }>;
   createNetwork<T extends { close(): void | Promise<void> }>(options: {
     label: string; maxPeers: number; timeoutMs: number;
-    createEndpoint(options: { channel: RTCDataChannel; remoteParticipantId: string }): T;
+    createEndpoint(options: { channel: RTCDataChannel; remoteParticipantId: string; remoteTransportId: string }): T;
     onPeer?(transportId: string, endpoint: T): void;
   }): PartitionNetwork<T>;
   loadProgram(model: ChatModel, index: 0 | 1, controls: { signal: AbortSignal; participantId: string;
@@ -74,7 +76,7 @@ export interface OrderedAutomaticPartitionOptions extends Omit<AutomaticPartitio
     <T extends { close(): void | Promise<void> }>(options: Omit<import('./partition-route-network.js').RoutePartitionNetworkOptions<T>,
       'transport' | 'verifyPeer'>): import('./partition-route-network.js').RoutePartitionNetwork<T>;
     <T extends { close(): void | Promise<void> }>(options: { label: string; maxPeers: number; timeoutMs: number;
-      createEndpoint(options: { channel: RTCDataChannel; remoteParticipantId: string }): T;
+      createEndpoint(options: { channel: RTCDataChannel; remoteParticipantId: string; remoteTransportId: string }): T;
       onPeer?(transportId: string, endpoint: T): void }): PartitionNetwork<T>;
   };
   loadProgram(model: ChatModel, index: number, controls: { signal: AbortSignal; participantId: string;

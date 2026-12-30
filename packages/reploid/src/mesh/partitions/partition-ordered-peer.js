@@ -36,7 +36,7 @@ function validTokenIds({ inputTokenIds, inputTokenCount }, disclosed, vocabSize)
  * on the reply to the step that produced them. A step names a signed grant already delivered for its
  * attempt by digest; the stage resolves it only from grants it verified for that attempt. */
 export function createOrderedPartitionPeer({ channel, localParticipantId, remoteParticipantId, runtime, plan,
-  planId, modelIdentity, authority, contributor, limits, receiverLimits, ordered, canonical, onReceiveTiming }) {
+  planId, modelIdentity, authority, contributor, limits, receiverLimits, ordered, canonical, onReceiveTiming, followUps = null }) {
   assert(!canonical, 'Ordered canonical peer is unsupported');
   plan = structuredClone(plan); ordered = structuredClone(ordered); receiverLimits = structuredClone(receiverLimits); limits = structuredClone(limits);
   const { route, partitionIndex: index } = ordered, stage = route?.stages?.[index], coordinatorId = route?.stages?.[0]?.participantId;
@@ -195,7 +195,7 @@ export function createOrderedPartitionPeer({ channel, localParticipantId, remote
     })().catch(error => { settlements.delete(identity.attemptId); throw error; });
     return record.promise;
   };
-  const endpoint = createPartitionDataChannel({ channel, localParticipantId, remoteParticipantId, limits, onReceiveTiming,
+  const endpoint = createPartitionDataChannel({ channel, localParticipantId, remoteParticipantId, limits, onReceiveTiming, followUps,
     async authorize({ action, metadata, byteLength }) {
       await ready;
       if (closed || retiring && !['settle', 'settle-accepted', 'retired'].includes(metadata.operation)) {

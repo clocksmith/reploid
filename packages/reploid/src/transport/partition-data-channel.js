@@ -1,5 +1,6 @@
 import { createBoundedChannelWriter } from './bounded-channel-writer.js';
 import { takeHeldMessages } from './held-channel-messages.js';
+import { createSendFollowUps } from './send-follow-ups.js';
 import failureMessages from './partition-errors.json' with { type: 'json' };
 
 const SCHEMA = 'reploid.partition-channel/v2';
@@ -27,7 +28,7 @@ export function partitionBinaryResult(result, bytes) {
  * declared window grants and its terminal reply (result, error or released) returns.
  * Host ports bind grants to authenticated peers. Receipt/abort is not GPU settlement.
  */
-export function createPartitionDataChannel({ channel, localParticipantId, remoteParticipantId, authorize, serve, limits, onReceiveTiming }) {
+export function createPartitionDataChannel({ channel, localParticipantId, remoteParticipantId, authorize, serve, limits, onReceiveTiming, followUps = null }) {
   assert(channel?.ordered === true && channel.maxRetransmits == null && channel.maxPacketLifeTime == null,
     'reliable ordered channel required');
   assert(typeof authorize === 'function' && typeof serve === 'function', 'authorization and serving ports required');
@@ -104,10 +105,12 @@ export function createPartitionDataChannel({ channel, localParticipantId, remote
       message: String(error?.message || error).slice(0, policy.maxControlBytes),
       failedAt: Date.now(), settledAt: null };
   };
+  // Off unless the host passes a second channel for them; nothing on this channel changes either way.
+  const following = followUps ? createSendFollowUps(followUps) : null;
   channel.binaryType = 'arraybuffer';
   channel.bufferedAmountLowThreshold = 0;
   const send = createBoundedChannelWriter({ channel, limits: policy, signal: lifecycle.signal,
-    account: size => { counters.sentFrameBytes += size; counters.sentFrames++; } });
+    account: size => { counters.sentFrameBytes += size; counters.sentFrames++; following?.sent(); } });
 
   function encodeControl(frame) {
     const text = JSON.stringify({ schema: SCHEMA, ...frame });
@@ -272,6 +275,7 @@ export function createPartitionDataChannel({ channel, localParticipantId, remote
     const error = Object.assign(new Error(failureMessages.CONNECTION_LOST),
       { code: 'CONNECTION_LOST', cause: new Error(`Partition channel: ${reason}`) });
     lifecycle.abort(error);
+    following?.close();
     for (const entry of outgoing.values()) finish(entry, error);
     for (const entry of incoming.values()) cancelIncoming(entry);
     channel.removeEventListener('message', onMessage);
@@ -494,6 +498,7 @@ export function createPartitionDataChannel({ channel, localParticipantId, remote
   }
   function onMessage({ data }) {
     if (closed) return;
+    following?.heard();
     try {
       const text = typeof data === 'string';
       assert(text || data instanceof ArrayBuffer, 'unsupported frame');

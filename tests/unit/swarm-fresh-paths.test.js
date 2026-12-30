@@ -25,7 +25,7 @@ function fixture({ peerId = 'local', remotePeerId = 'remote' } = {}) {
     constructor() { super(); connections.push(this); }
     close = vi.fn();
     restartIce = vi.fn();
-    createDataChannel(label) { if (label === 'reploid') return this.channel; const made = channel(label); this.created.push(made); return made; }
+    createDataChannel(label, options) { if (label === 'reploid') return this.channel; const made = Object.assign(channel(label), { options }); this.created.push(made); return made; }
     async createOffer(options) { this.lastOfferOptions = options; return { type: 'offer', sdp: 'offer-sdp' + CERT }; }
     async createAnswer() { return { type: 'answer', sdp: 'answer-sdp' + CERT }; }
     async setLocalDescription(description) {
@@ -169,4 +169,18 @@ it('retires a failed connection whose ICE restart does not reconnect within its 
     await vi.advanceTimersByTimeAsync(2000);
     expect(connection.close).toHaveBeenCalledOnce();
   } finally { f.swarm.disconnect(); }
+});
+
+it('opens one unreliable, unannounced follow-up channel per connection', async () => {
+  const f = fixture();
+  try {
+    expect(() => f.swarm.openFollowUpChannel('remote')).toThrow('Connected WebRTC peer required');
+    await f.open();
+    const channel = f.swarm.openFollowUpChannel('remote');
+    expect(f.swarm.openFollowUpChannel('remote')).toBe(channel);
+    expect(f.connections[0].created).toEqual([channel]);
+    expect(channel).toMatchObject({ label: 'reploid-follow-ups', options: { negotiated: true, id: 1000, ordered: false, maxRetransmits: 0 } });
+    expect(() => f.swarm.openFollowUpChannel('stranger')).toThrow('Connected WebRTC peer required');
+  } finally { f.swarm.disconnect(); }
+  expect(() => f.swarm.openFollowUpChannel('remote')).toThrow('Connected WebRTC peer required');
 });

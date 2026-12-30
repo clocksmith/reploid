@@ -35,6 +35,7 @@ export function createPartitionPeer(options: {
   canonical?: boolean;
   authority: PartitionGrantAuthority; contributor?: ResidentPartition | null;
   onReceiveTiming?: PartitionReceiveTimingObserver;
+  followUps?: import('../../transport/send-follow-ups.js').SendFollowUpOptions | null;
   limits: PartitionChannelLimits; receiverLimits: { maxAttempts: number; maxSteps: number };
 }): PartitionPeer;
 

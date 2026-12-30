@@ -29,6 +29,8 @@ export interface SwarmTransport {
   observePeerPath?(peerId: string): Promise<'direct' | 'relayed' | null>;
   onDataChannel(label: SwarmDataChannelLabel, handler: (peerId: string, channel: RTCDataChannel) => void): () => void;
   openDataChannel(peerId: string, label: SwarmDataChannelLabel): RTCDataChannel;
+  /** The connection's one unreliable channel for send follow-ups. The peer is not told of it. Throws without a direct connection. */
+  openFollowUpChannel?(peerId: string): RTCDataChannel;
 }
 export interface SwarmOptions {
   config: ResolvedConfig; Utils: { logger: Record<'info'|'debug'|'warn'|'error', (...args: unknown[]) => void>; generateId(prefix: string): string };
