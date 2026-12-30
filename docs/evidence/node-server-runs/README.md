@@ -4,6 +4,89 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three servers answered five 128-token turns at 1.24 decode tok/s, 2026-12-29
+
+**The split ran for 640 tokens without a failure, and it is still slower than
+one CPU.** Pack 20 decoded five consecutive 128-token turns at 1.238 tok/s
+overall. Pack 16's solo CPU process decoded a 21-token answer at 4.3 tok/s,
+3.5 times as fast. The split has yet to [beat solo CPU offload](../../../GOALS.md).
+
+This entry covers two runs on the same three Node servers and browser as
+Pack 18 below. Pack 19 moved the layer cuts. Pack 20 returned to Pack 18's
+cuts with a newer Doppler, and also traced GPU time on Pack 19's cuts.
+
+| Warm prompt (p2), profiler off | Layer cuts | Doppler | Time to first token | Total time | Decode tok/s |
+| --- | --- | --- | ---: | ---: | ---: |
+| Pack 18 | 14, 29 | `08644cbeb` | 4.53 s | 18.56 s | 1.425 |
+| Pack 19 | 22, 32 | `08644cbeb` | 5.13 s | 20.05 s | 1.341 |
+| Pack 20 | 14, 29 | `8e9db2d22` | 6.40 s | 22.18 s | 1.268 |
+
+Each row is one warm turn, so the table cannot separate a change from
+ordinary variation. Pack 20 also raised the output limit from 64 to 128
+tokens. Its difference from Pack 18 is therefore not a measurement of the
+newer Doppler alone. All p1 and p2 answers matched the reference text verbatim.
+
+**Moving layers off Windows did not remove the waits (Pack 19).** Peak GPU
+buffers fell from 6.78 to 4.54 GiB on the Windows Intel server and from 5.32
+to 3.98 GiB on the Windows AMD server. Their mean submission waits were 233.50
+and 166.56 ms, against 222.00 and 180.91 ms in Pack 18. The Linux server took
+on eight more layers and its mean decode step rose from 100.89 to 154.36 ms.
+
+**Sustained decode (Pack 20, profiler off).** Every turn stopped at its
+128-token limit. No stage rejected a GPU allocation.
+
+| Turn | Time to first token | Total time | Decode tok/s | Mean logits readback (range) |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 6.87 s | 109.23 s | 1.241 | 22.57 ms (0.58-496.49) |
+| 2 | 7.12 s | 116.68 s | 1.159 | 27.08 ms (0.58-482.60) |
+| 3 | 5.91 s | 108.45 s | 1.239 | 28.68 ms (0.57-486.54) |
+| 4 | 7.93 s | 111.96 s | 1.221 | 1.55 ms (0.60-77.62) |
+| 5 | 7.58 s | 102.10 s | 1.344 | 1.19 ms (0.59-44.99) |
+
+On p2 the readback averaged 0.68 ms, against 20.58 ms in Pack 18. The longer
+turns show that this is not a settled improvement: occasional steps near
+500 ms brought the mean back to 22-29 ms in three of the five.
+
+**Where the time goes.** A separate Pack 20 phase used cuts 22, 32 with
+Doppler's profiler on. Its wall times are not comparable with the runs above.
+GPU timestamps on the warm turn averaged 120.63 ms per token on Linux, 32.93 ms
+on Windows Intel and 32.08 ms on Windows AMD. The sum, 185.64 ms, would be
+5.39 tok/s if nothing but kernels took time. It is a bound on kernel work for
+that split, not a speed that was reached. GPU memory counters on both Windows
+servers stayed within 15 MiB during that turn, so the trace shows no sign of paging.
+
+With the profiler off, mean submission waits on the two Windows servers were
+184-259 ms per token in every turn, with single steps up to 1,135 ms. **The
+cause is still open.** What the evidence does and does not show:
+
+- In the profiled phase, the Node main thread on both Windows servers was
+  blocked for more than 200 ms at a time. The gather worker thread in the same
+  process was not. Event-loop delay was not measured with the profiler off.
+- The profiled phase also shows 160-183 ms per token of execution time outside
+  the named counters on Windows. That gap is 1 ms or less in every unprofiled
+  turn. The likely source is the profiler, which reads its timestamps back
+  from the GPU after the submission wait has been recorded.
+- With the profiler off, warm and sustained turns also spent 46-132 ms per
+  token on the Windows stages outside execution, against 3-4 ms on Linux. These
+  are not like for like: the Linux server starts the route, so only the
+  Windows figures include a network request and its reply.
+- The main thread held about 1.1 GiB of array buffers throughout. The size and
+  timing match a 1 GiB segment that Doppler's loader reserves and does not use,
+  plus one 64 MiB read buffer. The reservation was reproduced on Linux without
+  a GPU. Nothing links it to the waits: it was present in calm periods too.
+
+Reploid did not yet ask the final stage to skip its logits, so these runs did
+not exercise Doppler's 4-byte token readback. Testing two physical phones over
+cellular networks remains open.
+
+**Reproduction pins and private evidence digests (Packs 19 and 20)**
+
+- Both runs used Reploid `8522ce8ef4c18665a737f9983073155c650b395c` and model manifest SHA-256 `ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2`.
+- Pack 19: Doppler `08644cbebef4656ff17fc36610e132f5d10966c0`, configuration SHA-256 `f376ad4dce43c1a2786fec79723e6f2b5203bda6f105ece31c19d5dc7a316b40`, ordered plan SHA-256 `452431cb7ab3811d302a7025484a7f7ca4993ebb54c3a0d2eb79ad864b191dde`.
+- Pack 19: report SHA-256 `93e7d0f355dae83880de978f5d8f8ffded825a8046b5d2bf4468df48426be338`, partition summary SHA-256 `fadb2a482a3392da0c8da45e2cd30aa1fa17a002cc3578d020e3456eee630df4`, 19-file manifest SHA-256 `0e29c62628306742e2918576fde0fb37af872cab4fdc45b537743acddaf18f58`.
+- Pack 20: Doppler `8e9db2d22454a277728693f9dfb14dafe11bc906`. The unprofiled configuration SHA-256 is `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0` with ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`. The profiled configuration SHA-256 is `7fb072bc6f8d0ea951f29b87279a21545957c5ca0b2d624c8840cd4e0431c73a` with Pack 19's plan.
+- Pack 20: report SHA-256 `f65d4dc6eaf6c657cedc53de79122dadf3b4bdf9f7eeb0d9bb0b5544958dd584`, profiled partition summary SHA-256 `9cb32b4e4e86983a6937b4099fff54c19556a51d9c2c04f3ec0e5db9a1ea8916`, unprofiled partition summary SHA-256 `9245d59017d3673ea8ed08cee9ed208dc361308f3f85dcf9474b4bf6c5f48c73`, 44-file manifest SHA-256 `1689647bcb595aa9cc4a08f68cc508f63ca3a3cd5686d351633afd8e6b4ea848`.
+
 ## The three-server Qwen 3.6 35B split finished one warm turn in 18.56 s, 2026-12-29
 
 **On the warm prompt, the browser finished 311 ms ahead of the solo CPU
