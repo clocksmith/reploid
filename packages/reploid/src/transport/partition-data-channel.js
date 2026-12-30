@@ -1,4 +1,5 @@
 import { createBoundedChannelWriter } from './bounded-channel-writer.js';
+import { takeHeldMessages } from './held-channel-messages.js';
 import failureMessages from './partition-errors.json' with { type: 'json' };
 
 const SCHEMA = 'reploid.partition-channel/v2';
@@ -492,6 +493,7 @@ export function createPartitionDataChannel({ channel, localParticipantId, remote
     if (entry.offset === entry.size && entry.permitted && !entry.busy) execute(entry);
   }
   function onMessage({ data }) {
+    if (closed) return;
     try {
       const text = typeof data === 'string';
       assert(text || data instanceof ArrayBuffer, 'unsupported frame');
@@ -505,6 +507,7 @@ export function createPartitionDataChannel({ channel, localParticipantId, remote
   }
   const onClose = () => close('peer disconnected');
   channel.addEventListener('message', onMessage);
+  takeHeldMessages(channel, onMessage);
   channel.addEventListener('close', onClose);
   channel.addEventListener('error', onClose);
 

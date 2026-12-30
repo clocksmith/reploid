@@ -1,9 +1,12 @@
 import { createRoutePartitionNetwork } from './partition-route-network.js';
 import { assertPartition as assert } from './partition-contract.js';
 import { isParticipantId } from '../../contracts/identifiers.js';
+import { holdChannelMessages } from '../../transport/held-channel-messages.js';
 
 const LABEL = 'reploid-partitions';
 const READY = 'reploid.partition-channel-ready/v1';
+// What an accepting peer may send before this side has verified it and listens. A first request is one small message.
+const EARLY_MESSAGES = 16, EARLY_BYTES = 262144;
 
 /** Uses the existing mesh certificate/signature verifier; never trusts an advertised peer ID. */
 export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, maxPeers, timeoutMs, onPeer = () => {}, label = LABEL, ordered = null }) {
@@ -33,7 +36,15 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
       error ? reject(error) : resolve();
     };
     const opened = () => { if (!handshake) finish(); };
-    const message = event => finish(event.data === READY ? null : new Error('Invalid partition channel handshake'));
+    const message = event => {
+      if (event.data !== READY) { finish(new Error('Invalid partition channel handshake')); return; }
+      entry.early = holdChannelMessages({ channel: entry.channel, handshake: event, maxMessages: EARLY_MESSAGES, maxBytes: EARLY_BYTES,
+        onOverflow() {
+          entry.controller.abort(new Error('Partition peer sent too much before the channel was ready'));
+          entry.channel.close();
+        } });
+      finish();
+    };
     const lost = () => finish(new Error('Partition channel closed during authentication'));
     const timer = setTimeout(() => finish(new Error('Partition channel authentication timed out')), timeoutMs);
     entry.channel.addEventListener('open', opened);
@@ -45,10 +56,10 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
   });
   const attach = (peerId, channel, incoming) => {
     assert(!closed && !entries.has(peerId) && entries.size < maxPeers, 'Partition peer limit or duplicate connection');
-    const entry = { channel, controller: new AbortController(), endpoint: null, promise: null };
+    const entry = { channel, controller: new AbortController(), endpoint: null, promise: null, early: null };
     entries.set(peerId, entry);
     channel.addEventListener('close', () => {
-      entry.controller.abort();
+      entry.controller.abort(); entry.early?.discard();
       if (entries.get(peerId) === entry) entries.delete(peerId);
       settleEntry(entry);
     }, { once: true });
@@ -70,9 +81,10 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
         entry.endpoint = createEndpoint({ channel, remoteParticipantId: verifiedId });
         if (incoming) channel.send(READY);
         onPeer(peerId, entry.endpoint);
+        entry.early?.deliver();
         return entry.endpoint;
       } catch (error) {
-        entry.controller.abort(); channel.close();
+        entry.early?.discard(); entry.controller.abort(); channel.close();
         if (entries.get(peerId) === entry) entries.delete(peerId);
         await settleEntry(entry).catch(() => {});
         throw error;
