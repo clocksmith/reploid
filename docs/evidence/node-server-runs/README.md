@@ -4,6 +4,85 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Idle gaps slowed decode steps on two Windows GPUs, 2026-12-30
+
+**A pause before a decode step often made the step wait hundreds of
+milliseconds for the GPU.** It happened on an AMD and an Intel integrated GPU,
+with both D3D12 and Vulkan. Back-to-back decoding showed almost none of it.
+The cause is not known.
+
+Pack 20 below left slow submission waits on both Windows servers unexplained.
+Packs 21-24 ran one stage of the same Qwen 3.6 35B split alone in a Node test
+script, with synthetic inputs, no WebRTC and no other computer. The waits
+still appeared, so neither the network nor WebRTC is needed to cause them.
+
+**Steps that waited over 100 ms (Packs 22-24).** After a gap, the median slow
+step waited 267-458 ms, depending on the run. The median for the other steps was
+24-41 ms. Both ranges cover the plain and CPU-timer runs.
+
+| GPU and setup | No gap | 100 ms gap | 350 ms gap | 700 ms gap | 1500 ms gap |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| AMD RDNA 3, D3D12 | 18 of 1,071 | 2 of 50 | 31 of 60 | 30 of 49 | 1 of 20 |
+| AMD RDNA 3, Vulkan | 10 of 595 | 0 of 50 | 15 of 30 | 19 of 24 | 1 of 20 |
+| AMD, D3D12, CPU timer only | - | - | 8 of 15 | 12 of 15 | - |
+| AMD, D3D12, keep-alive every 50 ms | 11 of 707 | 1 of 50 | 0 of 45 | 0 of 39 | 0 of 20 |
+| Intel Xe2, D3D12 | 22 of 943 | 8 of 50 | 22 of 45 | 34 of 34 | 20 of 20 |
+| Intel Xe2, Vulkan | 27 of 595 | 12 of 50 | 15 of 30 | 24 of 24 | 20 of 20 |
+| Intel, D3D12, CPU timer only | 25 of 595 | 12 of 50 | 14 of 30 | 24 of 24 | 20 of 20 |
+| Intel, D3D12, keep-alive every 50 ms | 7 of 595 | 10 of 50 | 13 of 30 | 10 of 24 | 11 of 20 |
+
+With no gap, all but one of these slow steps also had a main-thread freeze of
+100 ms or more, described below. The one exception was on AMD with Vulkan.
+
+- **CPU timer only** woke the process every 50 ms during the gap without using
+  the GPU. It did not help on either GPU.
+- **Keep-alive** sent a 4-byte write and an empty submission during the gap.
+  On AMD no step after a gap of 350 ms or more was slow, 0 of 104 over two
+  runs. Sending it every 100 or 200 ms gave 0 and 1 slow steps of 30, too
+  close to rank the three intervals.
+- **Keep-alive did not fix Intel.** Many steps stayed slow, and the main
+  thread was also blocked for 126-162 ms during some of the gaps.
+- In Pack 24 all five setups chose the same 43 tokens. Logits were not compared.
+
+Keep-alive was an experiment and is not enabled in Reploid.
+
+**Long freezes are a second, separate problem.** On both GPUs the main thread
+sometimes stopped for 100 ms or more around a long garbage collection, with or
+without gaps. The longest freeze in a measured step was 0.74 s on AMD and
+1.58 s on Intel; the longest single collection was 0.31 and 0.83 s. The likely
+source is `webgpu` 0.6.2. While a GPU wait is pending, its Dawn binding polls
+by calling `setImmediate` again and again, and each call leaves garbage. In
+Pack 21's CPU profile, `processImmediate` alone took 5.1 s of a 66.6 s run
+that included model loading.
+
+Pack 22 also tried polling less often on AMD with D3D12, which is not in the
+table. Slow steps with no gap went from 12 of 695 to 5 of 590, but after a
+700 ms gap all 24 steps were slow, against 12 of 24. It is not a fix.
+
+**Limits**
+
+- JavaScript timing covers the whole wait. It cannot separate the delay before
+  the GPU starts, the GPU's own work, and the delay before JavaScript hears
+  that it finished.
+- One computer of each GPU type was tested. Setups ran one after another in a
+  fixed order. Packs 22 and 23 repeated the plain D3D12 setup at the end and it
+  was still slow; Pack 24 did not repeat it.
+- Pack 21 ran with garbage-collection tracing and a CPU profiler, so it is not
+  in the table. It showed the same pattern on AMD with D3D12: 0 of 20 slow
+  steps with no gap, 10 of 20 at 350 ms and 6 of 10 at 700 ms.
+- These runs measure single steps of one stage. They say nothing about the
+  speed of the whole split, which is still slower than one CPU.
+
+**Reproduction pins and private evidence digests (Packs 21-24)**
+
+- All four used Doppler `8e9db2d22454a277728693f9dfb14dafe11bc906`, `webgpu` 0.6.2 and ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`. Packs 22-24 used Node 26.15.1.
+- The scripts load the unprofiled configuration by the same file name as Pack 20, whose SHA-256 is `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0`. The runs did not record the digest themselves.
+- Pack 21 (AMD): report SHA-256 `66aeea8c8881c644028bab1ee16a4e4328e9f37aaf3e80b062045a20df0aa45b`, 9-file manifest SHA-256 `5dc2279da30147ba49a768bc91e57c261263415528a3f7389dbb2af111f75e44`.
+- Pack 22 (AMD): report SHA-256 `d1b2c5e02fe00b5e824087db96f7f09135b18a969bf31827185817afbd191c2b`, 21-file manifest SHA-256 `ab1966cfa73252a5106554a7bb5ad1a836b9f7ff4422edd6344a284be5bafe28`.
+- Pack 23 (Intel): report SHA-256 `3b5c9eb150c37a171ecf3ccebf855d0a838b24203bdb498415afbcc6d775c574`, 21-file manifest SHA-256 `16d322cc79f808d4190026583c25b98af5477948fdb6520a69aeb40c0629fe07`.
+- Pack 24 (AMD): report SHA-256 `3399a86b0bb0f03215456955675f7dd002af89a48fb479316aba28025c11f200`, 21-file manifest SHA-256 `1abb12ee45096ff09219ea3a42a11fb8238851b35c5682ea99df480908f51b68`.
+- The counts above were recomputed from the raw rows. Where a report's wording differs, this entry applies.
+
 ## Three servers answered five 128-token turns at 1.24 decode tok/s, 2026-12-29
 
 **The split ran for 640 tokens without a failure, and it is still slower than
