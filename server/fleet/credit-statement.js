@@ -20,7 +20,7 @@ import { parseArgs } from 'node:util';
 import { canonicalize, verifyParticipantSignature } from '../../packages/reploid/src/artifacts/index.js';
 import { canonicalRouteAttemptBinding } from '../../packages/reploid/src/execution/index.js';
 import { checkPaidPublication, checkFeeCommitment, publicFee, verifyFeeConsent } from './adapter-fee.js';
-import { assert, fleetCreditQuote, creditPolicy, digest, enrollComputers, FLEET_SERVICE_REQUEST_SCHEMA, integer, same, text } from './contract.js';
+import { assert, fleetCreditQuote, creditPolicy, digest, enrollComputers, FLEET_SERVICE_REQUEST_SCHEMA, integer, same, text, withoutKeyNames } from './contract.js';
 import { forfeitRules, releaseWindowPassed, verifyClaimedFault, verifyCreditEvidence, verifyPartitionComponents } from './credit-evidence.js';
 import { accountSettlement, creditSettlementDeltas, settledCreditUnits, UNFINISHED_ANSWER_TERMS, UNFINISHED_TERMS_OF_RULES } from './credit-shares.js';
 import { MAX_UNACKNOWLEDGED_OUTPUTS } from '../../packages/reploid/src/settlement/index.js';
@@ -172,7 +172,8 @@ export async function verifyCreditStatement(statement, { computers, participantI
   assert(enrolledSource, 'Computer enrollment required to verify credit statement');
   const enrollment = await enrollComputers(enrolledSource);
   if (computers !== undefined && statement.computers !== undefined) {
-    assert(same(computers, statement.computers), 'Statement enrollment differs from trusted computer enrollment');
+    assert(Array.isArray(statement.computers) && same(computers.map(withoutKeyNames), statement.computers.map(withoutKeyNames)),
+      'Statement enrollment differs from trusted computer enrollment');
   }
   const owned = perAccount ? [...enrollment.byId.values()].filter(computer => computer.ownerId === holder)
     : [enrollment.byId.get(holder)].filter(Boolean);

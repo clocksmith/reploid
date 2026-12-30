@@ -453,6 +453,23 @@ describe('enrolled fleet service credits', () => {
     expect((await verifyCreditStatement(moved)).unchecked[0].reason).toContain('attribution');
     expect((await verifyCreditStatement(ledger.statement('them'))).ok).toBe(true);
   });
+  it('leaves the key names of other accounts out of a statement, which still checks against a named enrollment file', async () => {
+    ledger.close();
+    const named = computers.map((row, index) => ({ ...row, providers: row.providers.map(key => ({ ...key, name: `host-name-${index}` })) }));
+    ledger = await openFleetCredits({ ...options, file: path.join(directory, 'named.sqlite'), computers: named });
+    const input = request('named'); dispatch(input);
+    await ledger.settle(input.id, await evidence(input));
+    const statement = ledger.statement('computer-0');
+    expect(statement.computers.map(row => row.name)).toEqual(named.map(row => row.name));
+    expect(statement.computers.map(row => row.providers[0].name)).toEqual(['host-name-0', undefined, undefined]);
+    expect(await verifyCreditStatement(statement, { computers: named })).toMatchObject({ ok: true, uncheckedCount: 0 });
+    // Only the names are ignored: a statement with another account's key replaced still differs from the file.
+    const swapped = structuredClone(statement); swapped.computers[1].providers[0] = structuredClone(named[2].providers[0]);
+    // A malformed list is refused with the same message, not a TypeError.
+    for (const listed of [swapped.computers, null, {}, 'x', [], [null], [{ providers: null }], [{ ...named[0], providers: [null] }, named[1], named[2]]]) {
+      await expect(verifyCreditStatement({ ...statement, computers: listed }, { computers: named })).rejects.toThrow('differs from trusted computer enrollment');
+    }
+  });
   it('migrates an open self-serve ledger written before owner accounts', async () => {
     ledger.close();
     const file = path.join(directory, 'open-legacy.sqlite');

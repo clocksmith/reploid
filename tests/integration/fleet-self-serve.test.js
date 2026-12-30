@@ -82,6 +82,19 @@ it('a new account pairs a computer by code, earns by serving, spends what it ear
   expect(statement.enrollment).toEqual([expect.objectContaining({ kind: 'computer', entry: expect.objectContaining({ id: bob.joined.computerId }) })]);
   expect(await verifyCreditStatement(statement, { participantIds: [bob.identity.peerId] }))
     .toMatchObject({ ok: true, statedBalance: 7, recomputedBalance: 7, uncheckedCount: 0 });
+  // A computer's name is its host name by default: each person's statement names their own computers, never the other's.
+  const aliceStatement = await alice.api('GET', '/v1/fleet/statement');
+  expect(await verifyCreditStatement(aliceStatement, { participantIds: [alice.identity.peerId] })).toMatchObject({ ok: true, uncheckedCount: 0 });
+  for (const [own, ownName, other, otherName] of [[bob, 'bob-desktop', alice, 'alice-laptop'], [alice, 'alice-laptop', bob, 'bob-desktop']]) {
+    // Both ways to read a statement: the signed-in browser and the computer's own signed call.
+    for (const read of [await own.api('GET', '/v1/fleet/statement'),
+      await createFleetClient({ url: hosted.fleetUrl, identity: own.identity }).call('statementMine', {})]) {
+      const row = id => read.computers.find(computer => computer.id === id);
+      expect(row(own.joined.computerId).providers.map(key => key.name)).toEqual([ownName]);
+      expect(row(other.joined.computerId)).toMatchObject({ name: expect.stringMatching(/^Reploid account /), providers: [{ participantId: other.identity.peerId }] });
+      expect(JSON.stringify(read)).not.toContain(otherName);
+    }
+  }
 
   // The signed directory shows one account its own balance, never everyone's.
   const snapshot = await createFleetClient({ url: hosted.fleetUrl, identity: bob.identity }).call('snapshot', {});

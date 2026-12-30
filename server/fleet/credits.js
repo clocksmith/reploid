@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { canonicalize } from '../../packages/reploid/src/artifacts/index.js';
 import { canonicalRouteAttemptBinding, MESH_OPERATIONS } from '../../packages/reploid/src/execution/index.js';
 import { assert, creditPolicy, creditRefusal, digest, enrollComputer, enrollComputers, enrollmentKey, fleetCreditQuote, integer, same, text,
-  withCreditPolicyDefaults } from './contract.js';
+  withCreditPolicyDefaults, withoutKeyNames } from './contract.js';
 import { checkPaidPublication, checkFeeCommitment, publicFee, feeForModel, verifyFeeConsent } from './adapter-fee.js';
 import { createCreditRecovery } from './credit-recovery.js';
 import { forfeitRules, verifyCreditEvidence } from './credit-evidence.js';
@@ -432,8 +432,9 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
           for (const computer of owners.get(owner)) involved.add(computer.id);
         }
       }
-      const stated = openEnrollment === true ? [...enrollment.byId.values()].filter(computer => involved.has(computer.id)).map(row => structuredClone(row))
-        : structuredClone(computers);
+      const listed = openEnrollment === true ? [...enrollment.byId.values()].filter(computer => involved.has(computer.id)) : computers;
+      // Another account's computers keep their public label and keys; the names their owner gave the keys stay out.
+      const stated = listed.map(computer => structuredClone(computer.ownerId === accountId ? computer : withoutKeyNames(computer)));
       return { schema: FLEET_CREDIT_STATEMENT_V2_SCHEMA, accountId, computerIds: owned.map(computer => computer.id),
         unit: policy.unit, policy: structuredClone(policy), computers: stated, balance: account.balance,
         held: account.held, issuedAt: now(), entries, expired,

@@ -301,8 +301,10 @@ existing `statement` command return one statement
 [fleet service](fleet-service.md#one-balance-per-owner-account)). It has every journal entry with its
 accepted terms, outcome and complete signed evidence, the expired holds, the
 policy, the account's debt limit and its enrollment journal. `computers` holds
-only the accounts this one dealt with, not the whole enrollment. Check it
-offline, without trusting the operator:
+only the accounts this one dealt with, not the whole enrollment. Another
+account appears by its public label and keys, without the names its owner gave
+its computers. A statement saved from an older service can still contain those
+names. Check it offline, without trusting the operator:
 
 ```sh
 node server/fleet/credit-statement.js /absolute/reploid-account-statement.json

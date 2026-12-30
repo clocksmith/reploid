@@ -43,6 +43,18 @@ export async function enrollComputer({ byId, byPeer }, source) {
   return computer;
 }
 
+/** A computer record without its keys' names. A name is display text its owner chose (by default the machine's host
+ * name), never proof, so another account's statement leaves it out and the statement check ignores it. A statement is
+ * untrusted: a malformed record comes back unchanged, for the caller's comparison to refuse. */
+export function withoutKeyNames(computer) {
+  if (!Array.isArray(computer?.providers)) return computer;
+  return { ...computer, providers: computer.providers.map(provider => {
+    if (!provider || typeof provider !== 'object') return provider;
+    const { name: _name, ...key } = provider;
+    return key;
+  }) };
+}
+
 /** Validate one provider key: public only, its participant ID derived from it, enrolled to no other computer. */
 export async function enrollmentKey(provider, byPeer, pending = []) {
   const publicJwk = normalizeParticipantPublicKey(provider?.publicJwk);
