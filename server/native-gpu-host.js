@@ -8,6 +8,11 @@ import { engine } from './engine/index.js';
 
 const BACKENDS = ['metal', 'vulkan', 'd3d12'];
 
+// Every `create()` instance a host has installed, kept until the process exits. In webgpu 0.6.2, Node can crash
+// (SIGSEGV) when the instance is garbage collected while Dawn is still polling for its device, even just after
+// `device.lost` resolves. Dawn fixed the instance's lifetime on 2026-11-25; remove this once the pinned webgpu has it.
+const installedInstances = new Set();
+
 /** The backends Dawn is asked for, in order. Windows tries Direct3D 12 first (always present), then Vulkan: some
  * Windows drivers expose shader-f16 only through Vulkan (Bee's AMD RDNA 2 integrated GPU reports it on Vulkan, not on
  * Direct3D 12). REPLOID_GPU_BACKEND names exactly one backend and turns the search off. */
@@ -230,6 +235,7 @@ export function createNativeGpuHost(loadProvider, { backend = null, backends = n
         restore = () => { for (const [key, descriptor] of saved) {
           if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
         } };
+        installedInstances.add(selection.probed.gpu);
         try {
           Object.assign(globalThis, provider.globals);
           Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { gpu: watchProvider(selection.probed.gpu) } });
@@ -248,8 +254,8 @@ export function createNativeGpuHost(loadProvider, { backend = null, backends = n
       const deadline = new Promise((_, reject) => {
         timer = setTimeout(() => reject(new Error('Native GPU ownership settlement exceeded 10000ms; provider retained')), 10000);
       });
-      // No forced GC or sleep: navigator.gpu keeps the Dawn instance reachable
-      // through queue completion, pool/device destruction and the exact lost promise.
+      // No forced GC or sleep: navigator.gpu keeps the Dawn instance reachable through queue completion, pool/device
+      // destruction and the exact lost promise, and installedInstances keeps it after that.
       closing = Promise.race([retire(), deadline]).then(() => {
         restore?.(); restore = null;
       }).catch(error => { closing = null; throw error; }).finally(() => clearTimeout(timer));

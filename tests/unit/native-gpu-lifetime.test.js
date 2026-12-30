@@ -1,4 +1,6 @@
 // @vitest-environment node
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { afterEach, expect, it, vi } from 'vitest';
 const state = vi.hoisted(() => ({ device: null, destroyPool: vi.fn() }));
 vi.mock('dopplerx/tooling', () => ({ getDevice: () => state.device, destroyBufferPool: state.destroyPool }));
@@ -27,6 +29,24 @@ it('keeps the provider reachable until the exact owned device lost event settles
   expect(completed).toBe(false); expect(navigator.gpu).toBe(f.provider);
   f.lost.resolve({reason:'destroyed'}); await first;
   expect(navigator.hostMarker).toBe(true); expect(navigator.gpu).toBeUndefined();
+});
+it('retains the created instance after close when the caller keeps neither the host nor the instance', async () => {
+  setFlagsFromString('--expose-gc');
+  const collectGarbage = runInNewContext('gc');
+  const openAndClose = async () => {
+    const instance = { requestAdapter: async () => ({ features: new Set() }) };
+    state.device = {queue:{onSubmittedWorkDone:async()=>{}},lost:Promise.resolve({reason:'destroyed'}),destroy() {}};
+    const host = createNativeGpuHost(async()=>({globals:{},create:()=>instance}), {backend:'vulkan'});
+    await host.open(); await host.close();
+    state.device = null; state.destroyPool.mockReset(); // Both would keep the instance alive through the device.
+    return { instance: new WeakRef(instance), host: new WeakRef(host) };
+  };
+  const refs = await openAndClose();
+  // The host is the control: once it is collected, nothing it referenced keeps the instance alive. Compare booleans,
+  // since a failed assertion would itself hold the object.
+  await vi.waitFor(() => { collectGarbage(); expect(refs.host.deref() === undefined).toBe(true); });
+  for (let i = 0; i < 5; i++) { await new Promise(done => setImmediate(done)); collectGarbage(); }
+  expect(refs.instance.deref() !== undefined).toBe(true);
 });
 it('times out without removing provider reachability and explicitly retries after later settlement', async () => {
   vi.useFakeTimers(); const f = await fixture();
