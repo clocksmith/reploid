@@ -4,6 +4,92 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Doe used less CPU than Dawn, and merged GPU waits gave no speed gain, 2026-12-30
+
+**Doe, an alternative WebGPU provider, used about half of Dawn's CPU time or less
+per decode step on two Windows GPUs.** It did not remove the slow steps after a
+pause, it started more slowly on Intel, and its decode output on Intel varied
+slightly between runs. A Doppler change that merges GPU waits gave the same
+output wherever that could be checked, and was not measurably faster.
+
+Packs 25, 26 and 26b ran one stage of the Qwen 3.6 35B split alone in a Node
+test script, as in the entry below: synthetic inputs, no WebRTC, no other
+computer. Reploid still uses Dawn by default.
+
+**Doe against Dawn (Pack 26, f32 activations).** Each column covers ten runs,
+five with each Doppler version. Values are medians of the runs, with the range
+in brackets, unless the row says otherwise.
+
+| | AMD RDNA 3, Dawn | AMD RDNA 3, Doe | Intel Xe2, Dawn | Intel Xe2, Doe |
+| --- | ---: | ---: | ---: | ---: |
+| CPU time per decode step | 100 ms (96-123) | 41 ms (34-48) | 74 ms (57-92) | 34 ms (28-39) |
+| Decode step, no gap | 36.4 ms (35.8-46.1) | 32.4 ms (32.3-32.5) | 55.9 ms (53.7-65.7) | 49.1 ms (43.8-51.0) |
+| Long garbage collection, total in 250 decode steps | 936 ms | 0 ms | 373 ms | 23 ms |
+| Start to first measured step | 44 s (40-48) | 38 s (37-42) | 106 s (102-126) | 114 s (110-146) |
+| Steps over 100 ms after a 350 ms gap | 24 of 60 | 17 of 60 | 29 of 60 | 30 of 60 |
+| Steps over 100 ms after a 700 ms gap | 39 of 60 | 45 of 60 | 60 of 60 | 60 of 60 |
+
+- **CPU time** is for the whole process, so it can exceed the length of a step.
+  Pack 25 compared the providers once per GPU, with an older Doppler, and found
+  the same direction: 83 against 45 ms on AMD, 67 against 45 ms on Intel.
+- **Step speed is not a fair race here.** On each GPU all the Dawn runs came
+  before the Doe runs, so a drift in the machine could explain part of the gap.
+- **Slow encoding.** Doe took over 100 ms to encode 7 of 370 decode steps on AMD
+  and 15 of 370 on Intel. Dawn never did.
+
+**Doe's decode output on Intel changed from run to run.** With identical inputs
+and the same Doppler version, no two runs matched exactly on any decode step.
+Prompt processing matched exactly, and so did every Dawn run. The one f32 pair
+compared in full, one run of each Doppler version, had a relative error of
+6.3e-7. The likely cause is that Doe numbers a shader's subgroups in arrival
+order, and at least one Doppler decode shader adds its partial sums in that
+order. A fix had not been tested on the model when this was written. On AMD only
+the chosen tokens were compared, and those matched, so smaller differences there
+would not have shown.
+
+**Merging GPU waits did not make a step faster.** The Doppler change replaces a
+wait for the GPU followed by a readback with one combined wait. Packs 26 and 26b
+alternated the versions with and without it, five pairs at a time.
+
+- **Output:** on Intel with Dawn, every checked activation was byte-identical,
+  with f32 and f16 transfer. On AMD every token was identical with both
+  providers. On Intel with Doe, prompt processing was byte-identical, but decode
+  could not be judged that way because Doe already differed from itself.
+- **Speed:** Pack 26 made 18 comparisons under a rule fixed beforehand. None was
+  faster, 17 showed no clear difference and one was slower: 64-token prompts on
+  Intel with Dawn and f16 transfer, by 2.6%.
+- **Repeat:** Pack 26b repeated that case and measured 0.8% slower, within the 2%
+  limit, so it was cleared. Over both packs the new version was slower in 8 of 10
+  pairs, by a median of 1.9%. A slowdown of that size is neither shown nor ruled
+  out.
+
+**Waiting before asking for a result cut CPU time, at a cost on Intel.** A
+diagnostic delayed each readback request by 15 ms, with Dawn. Over 20 steps
+without gaps, CPU time fell from 2.73 to 1.47 s on AMD and from 1.63 to 0.89 s on
+Intel. The median step stayed near 42 ms on AMD and rose from 55 to 67 ms on
+Intel. Slow steps after gaps remained. This was one run per setting, and it is
+not enabled in Reploid.
+
+**Limits**
+
+- One computer of each GPU type was tested, on one stage each. No run used the
+  whole split, so none of this shows a faster answer.
+- "Slow" here means the whole step took over 100 ms. The entry below counts the
+  submission wait instead, so the two sets of counts are not directly comparable.
+- Converting activations to f16 was tested on Intel only. Running the model
+  itself in f16 was not tested.
+
+**Reproduction pins and private evidence digests (Packs 25-26b)**
+
+- Pack 25 used Doppler `8e9db2d22454a277728693f9dfb14dafe11bc906`. Packs 26 and 26b compared `90420bca0a8d09e4d49c156403e91fbef0046158` with `111e198c6652c3ade33293a6fa4e4ef2080c0f4e`.
+- All used Node 26.15.1. Dawn was `webgpu` 0.6.2. Doe was the JavaScript D3D12 provider at Fawn commit `3ef8474dbcd5326b8d0e4a3781f78e112d842cfa`. All runs used D3D12.
+- Configuration SHA-256: `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0` for f32 transfer and `9b283fef9878a5e1c30340657b0b4926e90c934adc49053b128750fe61ed263d` for f16. Pack 25's AMD runs did not record it.
+- Ordered plan SHA-256: `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6` for f32 transfer and `adc9c28faa8c235d69ecf64746e2f99078e5227b49bcd540b9dc44d834924b0f` for f16.
+- Pack 25: report SHA-256 `7ce41d7f06e5dbe35f18cceec89197deead623cd7b33f1c1b78b30e83a5d86d3`, 27-file manifest SHA-256 `4f23a47357d7f709ccab39304a44c1fcbcce87040c1c4dbeb0c40376910935ef`.
+- Pack 26: report SHA-256 `1798bb2a9b1e486d498d03acb94ae5e9ca77db212901041eb47ac3586c290c3a`, 204-file manifest SHA-256 `e0e2f00c8fa71a316ba05e7d11a6d5f1dc0fcf477e850b13a90726ee20b6c8b5`.
+- Pack 26b: report SHA-256 `56c1860478f5ead52c3c9c16d3f0da24d421d9804007e23ba7827df282e92080`, 42-file manifest SHA-256 `25ea27fe7d4133f3bc573b33de046e8ee5008a88d4a89cb85d047448b992da8c`.
+- The figures above were recomputed from the raw rows. Where a report's wording differs, this entry applies.
+
 ## Idle gaps slowed decode steps on two Windows GPUs, 2026-12-30
 
 **A pause before a decode step often made the step wait hundreds of
