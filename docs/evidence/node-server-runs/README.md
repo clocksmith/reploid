@@ -4,6 +4,67 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## A fix made Doe's decode output repeatable and equal to Dawn's, 2026-12-30
+
+**With a fix to how Doe numbers subgroups, every decode step was byte-identical
+between runs and matched Dawn exactly, on an AMD and an Intel GPU.** No speed
+cost was found. The entry below reported that Doe's decode output changed from
+run to run on Intel. These runs confirm the cause suspected there.
+
+Doe numbered the subgroups of a shader in the order they arrived, which can
+change between runs. At least one Doppler decode shader adds partial sums in that
+order, so the rounding changed too. The fix numbers each subgroup by its lowest
+invocation instead. It had not been merged into Fawn when this was written.
+
+Each row compares five runs of old Doe with five of fixed Doe, in alternating
+order. The setup was the same single-stage test as in the entry below, with f32
+activations.
+
+| Decode output | Compared | Old Doe, steps identical in all runs | Fixed Doe, steps identical in all runs | Fixed Doe against Dawn |
+| --- | --- | ---: | ---: | --- |
+| Intel Xe2, Pack 27b | Activations | 0 of 25 | 25 of 25 | Identical |
+| Intel Xe2, Pack 27c | Activations | 0 of 25 | 25 of 25 | Identical |
+| Intel Xe2, Pack 27e | Activations | 0 of 25 | 25 of 25 | Identical |
+| AMD RDNA 3, Pack 27c | Full logits | 0 of 10 | 10 of 10 | Identical |
+
+- **The AMD variation had been hidden.** Pack 26 compared only the chosen tokens
+  there, and those never changed. The logits of old Doe did, with a relative
+  error against Dawn of 1.7e-7 and 2.7e-7 in the two steps compared in full.
+- **Prompt processing** was already identical in every run, with both versions.
+
+**Speed.** A rule fixed beforehand called a change slower if the median pair was
+more than 2% slower and at least four of five pairs were slower.
+
+| Intel Xe2, fixed against old Doe | Pack 27c | Pack 27e, repeat |
+| --- | ---: | ---: |
+| 64-token prompt | 4.6% slower, 4 of 5 pairs slower | 8.5% faster, 1 of 5 pairs slower |
+| 16-token prompt | 4.3% faster, 2 of 5 pairs slower | 5.0% faster, 0 of 5 pairs slower |
+| Decode step | 2.8% slower, 3 of 5 pairs slower | 4.2% faster, 0 of 5 pairs slower |
+
+Pack 27c marked the 64-token prompt as slower, so Pack 27e repeated the test, and
+only that case could decide it. The repeat cleared it. Over both packs 5 of 10
+pairs were slower, with a median of 0.3% faster. Results that move this much
+between packs do not show that the fix makes anything faster either. On AMD,
+neither decode nor a 16-token prompt was measurably slower.
+
+**Limits**
+
+- One computer of each GPU type was tested, on one stage each, with the shaders
+  this model uses. Other models, workgroup sizes and subgroup sizes were not.
+- The comparison with Dawn used one Dawn run per GPU. In Pack 26, ten Dawn runs
+  on the Intel GPU were identical to each other.
+- Reploid still uses Dawn by default.
+
+**Reproduction pins and private evidence digests (Packs 27b, 27c and 27e)**
+
+- All used Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, Node 26.15.1, D3D12, and the f32 configuration and ordered plan pinned in the entry below. Dawn was `webgpu` 0.6.2.
+- Old Doe was Fawn commit `3ef8474dbcd5326b8d0e4a3781f78e112d842cfa`. Fixed Doe changed only `runtime/js/wgsl-hlsl.js`, from SHA-256 `2c96e0c5de0380ef33bc5020ad6922d2b10a942cefd283652596ab29c447a02a` to `fdc8efd7b0d9b42bad3b7966e40a82bc53535bc298a526c76cc696eff8398eb0`.
+- Pack 27b (Intel): report SHA-256 `0c3dd4eb46144fdca301bfe301ac98154f2ef700635ac6097ae1eebf71e5f51a`, 51-file manifest SHA-256 `7e4e12d720cf20419c555589151d6d96a69f30081cc0f954b9d11856ef905319`.
+- Pack 27c (AMD): report SHA-256 `c60ce19d27d6f3cbfe43ba95f726c53c62170a317974e3533848c3244c2628f5`, 49-file manifest SHA-256 `8263248b239abe069013989889e7dbea07adfb25e96a49d302ff970f042d3e7a`.
+- Pack 27c (Intel): report SHA-256 `09daabfd93f61ad777d3237f12d0d455b9def576f0b380063247bd0306eac86b`, 43-file manifest SHA-256 `2a55291b84a4b16683f05329efb965a10e300ff46f56d04966601dc5b68d9233`.
+- Pack 27e (Intel): report SHA-256 `1045718973524487b893e2ee7c724219581536730f42d78af84e9fa63587af3e`, 43-file manifest SHA-256 `2832f8e487327e55dfee491f772715beb37e612feb3894f82f64269e2f00e2d4`.
+- The figures above were recomputed from the raw rows. Where a report's wording differs, this entry applies.
+
 ## Doe used less CPU than Dawn, and merged GPU waits gave no speed gain, 2026-12-30
 
 **Doe, an alternative WebGPU provider, used about half of Dawn's CPU time or less
