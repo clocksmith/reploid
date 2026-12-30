@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
+import { installedImportMap } from './helpers/installed-import-map.js';
 import { readServedHarnessFile, readServedText } from './helpers/served-browser-files.js';
 import { portablePath, redactHomeText } from '../scripts/evidence-paths.js';
 
@@ -18,20 +19,8 @@ const consumer = path.resolve(process.env.DOPPLER_TEST_CONSUMER);
 const evidence = path.join(root, 'artifacts/agent-peer-local', new Date().toISOString().replace(/[:.]/g, '-'));
 await mkdir(evidence, { recursive: true });
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
-const resolveEntry = name => fileURLToPath(execFileSync(process.execPath, ['--input-type=module', '-e',
-  `process.stdout.write(import.meta.resolve(${JSON.stringify(name)}))`], { cwd: consumer, encoding: 'utf8' }).trim());
-// Map exactly the bare specifiers the browser fixture imports, so the page can
-// never import a public entry the map leaves out.
-const fixtureSource = await readFile(path.join(root, 'tests/fixtures/agent-peer-browser.js'), 'utf8');
-const fixtureSpecifiers = [...new Set([...fixtureSource.matchAll(/^\s*import\s[^'"]*['"]([^'"./][^'"]*)['"]/gm)]
-  .map(match => match[1]))].sort();
-assert(fixtureSpecifiers.includes('@reploid/core/webrtc') && fixtureSpecifiers.includes('dopplerx'),
-  `Unexpected browser fixture imports: ${fixtureSpecifiers.join(', ')}`);
-const imports = Object.fromEntries(fixtureSpecifiers.map(name => {
-  const entry = resolveEntry(name);
-  assert(entry.startsWith(path.join(consumer, 'node_modules') + path.sep), 'Public imports must resolve to installed files');
-  return [name, '/installed/' + path.relative(consumer, entry)];
-}));
+const imports = await installedImportMap({ consumer, fixture: path.join(root, 'tests/fixtures/agent-peer-browser.js') });
+assert(imports['@reploid/core/webrtc'] && imports.dopplerx, `Unexpected browser fixture imports: ${Object.keys(imports).join(', ')}`);
 const report = { schema: 'reploid.agent-peer-local-acceptance/v1', passed: false,
   executionClass: 'installed-public-runtime-injected-programs', physicalComputers: 1, localBrowserProcesses: 2,
   exclusions: ['Physical model execution', 'Independent peer hardware', 'Publication', 'Deployment', 'Agent quality'],
@@ -50,7 +39,7 @@ for (const name of ['@reploid/core', '@reploid/engine-doppler', 'dopplerx']) {
 }
 for (const name of ['shared/pool/peer-room.js', 'apps/poolday/pool/peer-pack-requester.js', 'apps/poolday/pool/provider-client.js', 'shared/pool/config-contract.js',
   'shared/pool/pool-config.json', 'packages/reploid/src/artifacts/job-journal.js', 'tests/agent-peer-acceptance.js',
-  'tests/fixtures/agent-peer-browser.js']) report.sourceFiles[name] = hash(await readFile(path.join(root, name)));
+  'tests/helpers/installed-import-map.js', 'tests/fixtures/agent-peer-browser.js']) report.sourceFiles[name] = hash(await readFile(path.join(root, name)));
 const profile = await mkdtemp(path.join(tmpdir(), 'agent-peer-provider-'));
 let server, requesterBrowser, requesterContext, providerContext, requester, provider;
 const pageErrors = [];
