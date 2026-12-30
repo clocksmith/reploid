@@ -4,6 +4,79 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three tiny messages after each send removed most lost-packet waits between the servers, 2026-12-30
+
+**Over the real network, long waits for an 8 KB payload fell from 80 to 11 of 840
+when three 1-byte messages followed each send.** There were fewer in all 12 pairs of
+blocks. This was a network test with no model and no GPU work, so it does not show a
+faster split. The method is now the option
+[`--send-follow-ups`](../../native-participant.md#noticing-lost-packets-sooner-experimental),
+off by default. It has not been run in a full split.
+
+**Why it was tested.** In the Pack 29 split below, 267 of 4,064 payloads
+took 100 ms or more to arrive at the Windows servers, and about half of those took
+400-450 ms. When one of the last packets of a send is lost, WebRTC's data channel
+waits for a timer of about that length before it sends the packet again. Later
+messages make the loss visible sooner.
+
+**The test (Pack 30).** One Linux computer exchanged payloads with a Windows
+Intel and a Windows AMD computer over Reploid's partition channel, at the split's pace.
+Waits stood in for the model. There were 420 steps with the messages off and 420 with them on,
+in 24 alternating blocks. A stall is a payload that took 100 ms or more to arrive.
+
+| | Messages off | Messages on |
+| --- | ---: | ---: |
+| Stalls, Windows Intel | 31 of 420 | 5 of 420 |
+| Stalls, Windows AMD | 49 of 420 | 6 of 420 |
+| Mean step | 521 ms | 429 ms |
+| Median step | 417 ms | 408 ms |
+| 95th-percentile step | 939 ms | 454 ms |
+| Bytes sent | 13.75 MB | 14.30 MB (+4.0%) |
+
+**The rule fixed beforehand.** The messages count as working if stalls are at most half
+as many and fewer in at least 8 of the 12 pairs. Both held, so the result is that they work.
+
+**Packets were lost in one direction only.** The messages do not prevent loss. They
+shorten the wait after it.
+
+| Direction, Pack 30 | Packets lost |
+| --- | ---: |
+| Linux to Windows Intel | 727 of 14,496 (5.0%) |
+| Linux to Windows AMD | 790 of 11,630 (6.8%) |
+| Both Windows computers to Linux | 0 of 22,095 |
+
+**Where the packets go missing.** All three computers were on Wi-Fi. Three short
+read-only checks followed (Packs 30b, 30c and 30d):
+
+- **It is not specific to WebRTC or to IPv6.** Plain numbered UDP messages from the
+  Linux computer were lost at similar rates: 23 of 280 on IPv4 and 21 of 280 on IPv6 to
+  Intel, 16 and 18 of 280 to AMD.
+- **Neither end counted these losses.** The Linux computer's send-drop and
+  failed-transmission counters did not rise. The Windows network-card,
+  IPv6 and UDP error counters we read did not account for them.
+- **One misleading sign was ruled out.** Windows IPv6 header errors rose during the
+  WebRTC tests. They rose at least as much with a connection open and no payload, and not at
+  all in the plain UDP test, so they are not the lost payload packets.
+
+This points to the stretch after the Linux computer's Wi-Fi sends a packet and before Windows
+counts it: the router, its Wi-Fi link to the Windows computers, or their
+Wi-Fi receivers. Which of these is not known.
+
+**Limits**
+
+- One Linux sender, two Windows receivers and one Wi-Fi network were tested. Other networks may lose
+  fewer packets, and then the messages have little to do.
+- The counters are what each system reports. Nobody captured the radio traffic.
+- Plain UDP was tested only from Linux to Windows.
+- Pack 30 used a test script with the same message count and spacing as the option,
+  written before the option existed.
+
+**Reproduction pins and private evidence digests (Packs 30, 30b, 30c and 30d)**
+
+- Reploid `83540f02bc80214b8d8c85b6d30be5873d701db7`, `@roamhq/wrtc` 0.10.0, Node 22.23.2 on Linux and 26.15.1 on Windows.
+- Manifest SHA-256: Pack 30 `08fd1ba1bd5639dae8eff4e5237b00a3a81aa151e7ecba9fac305118320f8059`, 30b `b75e10875e84887901d3abc4d0a5a97bb2871f943ab8e2e6dc9c555d9f291d36`, 30c `bc8d4f9ea08739c3a8e7787acbd8ab2831752792f184cc842c161b82e164b749`, 30d `b245c90b936572ed14325541570be34fcbd35debcfc92e9dc49a9ee137d8549a`.
+- The Pack 30 figures were recomputed from the raw rows. The figures for 30b, 30c and 30d were checked against their counter files or results file.
+
 ## Keeping the AMD GPU awake made the three-server split about 20% quicker per token, 2026-12-30
 
 **With `--gpu-keep-awake` on the Windows AMD server only, mean decode time per
