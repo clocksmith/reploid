@@ -915,9 +915,10 @@ with the flag on the one AMD GPU. The first step of an answer and the slowest st
 improve. See the
 [test](evidence/node-server-runs/README.md#keeping-the-amd-gpu-awake-made-the-three-server-split-about-20-quicker-per-token-2026-12-30).
 
-On one Intel GPU, a signal every 50 ms did not fix the slow steps, and one every 16 ms prevented most of
-them. That was a [test](evidence/node-server-runs/README.md#an-empty-signal-every-16-ms-prevented-most-intel-slow-steps-and-compute-every-50-ms-did-not-2026-12-30)
-of one stage alone with a separate script. The 16 ms setting has not been tested in a full split yet,
+On one Intel GPU, `--gpu-keep-awake-ms 16` cut the mean time per token of the same split by about 25% and
+prevented most of that GPU's slow steps. See the
+[test](evidence/node-server-runs/README.md#a-signal-every-16-ms-on-the-intel-gpu-made-the-three-server-split-about-25-quicker-per-token-2026-12-30).
+The usual 50 ms gave no clear change there in a test of one stage alone. Other Intel GPUs have not been tested,
 and power use at the wall has not been measured.
 
 ## Noticing lost packets sooner (experimental)

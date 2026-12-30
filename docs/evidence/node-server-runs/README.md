@@ -4,11 +4,69 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## A signal every 16 ms on the Intel GPU made the three-server split about 25% quicker per token, 2026-12-30
+
+**With `--gpu-keep-awake --gpu-keep-awake-ms 16` on the Windows Intel server, the mean time per token of the Qwen 3.6 35B
+split fell from 652 to 488 ms.** It was quicker in all four pairs of runs, by 22 to 27%. Steps with an Intel freeze fell from
+559 to 60 of 1,016. **The split is still slower than one CPU:** in the
+[solo test](#one-cpu-answered-the-same-prompts-about-twice-as-fast-as-the-three-server-split-2026-12-30) with these prompts,
+the CPU took 258 ms per token.
+
+Pack 35 ran the full split over Wi-Fi: Linux with layers 0 to 13, Windows Intel with 14 to 28 and Windows AMD with 29 to 39.
+A browser asked the questions. In both settings all three servers sent
+[follow-ups](../../native-participant.md#noticing-lost-packets-sooner-experimental) and the AMD server kept its GPU awake every 50 ms.
+Only the Intel signal changed. Every run used fresh servers, one warm-up and two answers of 128 tokens.
+
+| Pair | Ran first | Without | With | Change | Intel freezes, without / with |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | without | 651 ms | 480 ms | -26.2% | 142 / 18 |
+| 2 | with | 728 ms | 532 ms | -26.9% | 149 / 11 |
+| 3 | without | 622 ms | 483 ms | -22.3% | 136 / 18 |
+| 4 | with | 607 ms | 456 ms | -24.8% | 132 / 13 |
+
+A freeze is the main thread stopping for 120 ms or more, in a step or in the wait before it. The browser saw the same gain:
+657 against 491 ms per token, median pair -25.6%. All 8 runs gave the same text, which is also the text of the earlier split runs.
+
+**The rule fixed beforehand** called it faster if all four pairs were quicker and the median pair by at least 5%. It called the
+freezes prevented if at most a quarter were left, with fewer in all four pairs. Both held, and no pair had to be repeated.
+
+**Where the time goes now**
+
+| Mean per token | Without | With |
+| --- | ---: | ---: |
+| Linux GPU running its layers | 98 ms | 100 ms |
+| Intel GPU running its layers | 250 ms | 113 ms |
+| AMD GPU running its layers | 55 ms | 55 ms |
+| Everything else: network, checks and copies | 248 ms | 221 ms |
+
+The three GPUs together now take 267 ms. Even with a perfect network the split would only about match that one CPU on this model.
+
+The figures below had no rule set beforehand:
+
+- **Energy per token on the Intel server was lower in all four pairs,** by 7 to 29%. This is the processor package's own
+  counter, not power at the wall. In both settings it fell by about 40% after the second pair, for a reason that is not known.
+- **CPU time per run fell** on the Intel server from 203 to 189 s.
+- **The first step of an answer** took 7.7 s without and 7.1 s with the signal.
+- **Late payloads were more common than in Pack 31:** 250 took 100 ms or more to arrive in 2,032 steps, against 52 in
+  1,524 there with the same follow-ups. They came in both settings, 137 without and 113 with.
+
+**Limits**
+
+- One network, one set of three computers, one Intel GPU and driver, one model and two prompts.
+- It is an experiment that is off by default. Other Intel GPUs were not tested.
+- The cause of the freezes is still unknown. The signal avoids most of them and does not explain them.
+
+**Reproduction pins and private evidence digests (Pack 35)**
+
+- Reploid `d7d7f23c45f72eb1e551648210d1b017f7205d6a`, Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, `webgpu` 0.6.2 with Dawn (Vulkan on Linux, D3D12 on Windows). Ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`.
+- 109-file manifest SHA-256 `61d2ee8719d6e4f0f1711b079c1ffd07df92320028d35faf776e9abaded66f70`, rule SHA-256 `829d592e1c730ccc5e4d5078745b37656ab41ee2c210c2c2e28d23db040f1e72`, runner SHA-256 `4dd5ce072a5d03e734f086d4c04eafbaa11b8b60aaff409c6b725483987583d8`, analyzer SHA-256 `ffd0d6064356dfdd49157a991e3a89e5a42fa9e1132c56caf5fdda4b59256308`.
+- The figures above were recomputed from the raw step logs by a second script.
+
 ## An empty signal every 16 ms prevented most Intel slow steps, and compute every 50 ms did not, 2026-12-30
 
 **On the Windows Intel stage alone, an empty signal about every 20 ms during a 220 ms wait cut the mean step from 358
 to 99 ms and steps with a freeze from 118 to 11 of 240.** Real compute jobs sent less often did not prevent the
-freezes. In this test it mattered how often work was sent, and not how much. It does not show that the split gets faster.
+freezes. In this test it mattered how often work was sent, and not how much. The entry above tests the signal in the full split.
 
 The entry below found that compute jobs of 4 to 5 ms prevent the freezes. Pack 34 looked for the least work that still
 does. The setup was the same: layers 14 to 28 of the Qwen 3.6 35B split, synthetic inputs, one computer. Two fresh
