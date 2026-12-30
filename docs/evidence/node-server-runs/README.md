@@ -4,6 +4,76 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Keeping the AMD GPU awake made the three-server split about 20% quicker per token, 2026-12-30
+
+**With `--gpu-keep-awake` on the Windows AMD server only, mean decode time per
+token fell from 799 to 649 ms (1.25 to 1.54 tok/s).** It was quicker in all four
+pairs of runs. The split is still slower than one CPU: Pack 16's solo CPU
+process decoded a shorter answer at 4.3 tok/s, 2.8 times as fast.
+
+Pack 29 is the first full split run with this option. The entry below had tested the
+idea on one stage alone. The three Node servers, layer cuts (14, 29) and browser
+requester were those of Pack 20, with a newer Reploid and Doppler.
+
+There were eight sessions, each with freshly started servers. Four had the option
+off and four had it on, in the order off, on, on, off, off, on, on, off.
+Neighbors form a pair. Each session ran one uncounted warm-up turn, then two turns of 128
+tokens, which gives 254 decode steps. All servers wrote the step timing log in every session.
+
+| Pair | Option off | Option on | Change |
+| --- | ---: | ---: | ---: |
+| 1 | 801 ms | 622 ms | -22.3% |
+| 2 | 814 ms | 649 ms | -20.2% |
+| 3 | 785 ms | 680 ms | -13.3% |
+| 4 | 795 ms | 645 ms | -18.9% |
+
+**The rule fixed beforehand.** The option counts as faster if it is quicker in all
+four pairs and the median pair is at least 10% quicker. The median pair was
+19.6% quicker, so the result is faster. Times measured in the browser agree, with a
+median of 19.0%.
+
+**Where the time went.** Each figure is the mean time per token for that server's
+stage, seen from the server that starts the route. The Windows figures include the network.
+
+| Server | Option off | Option on |
+| --- | ---: | ---: |
+| Linux | 101 ms | 100 ms |
+| Windows Intel | 385 ms | 404 ms |
+| Windows AMD | 299 ms | 131 ms |
+| AMD submission wait alone | 200 ms | 43 ms |
+
+The AMD submission wait was lower in all four pairs. The checks below had no rule set beforehand:
+
+- **A typical step gained less than the mean.** The median step was 10-15% quicker,
+  with a median pair of 11.0%.
+- **The slowest steps did not improve.** The 95th-percentile step changed by -14.9,
+  +7.8, +3.9 and +2.2% in the four pairs.
+- **The first step of an answer did not improve.** It averaged 6.4 s off and 6.6 s on.
+- **The Intel stage was slower in three of the four pairs**, by 6.7% in the median
+  pair. The cause is not known. Intel is now the largest part of each step.
+- **The AMD server used less CPU time**, 106 s a session against 162 s, start-up included.
+
+**Output did not change.** All eight sessions gave the same text and token counts.
+No pair had to be repeated. A first launch stopped during setup, before
+any server started, and is not counted.
+
+The option stays off by default.
+
+**Limits**
+
+- One AMD GPU, one set of layer cuts and two prompts were tested.
+- Power use was not measured.
+- The solo CPU figure comes from another run with a different prompt, so it is a
+  rough comparison.
+- The Linux server was also sharing three other models' weights throughout.
+- Pack 20 used an older Doppler, so its times are background and not a baseline.
+
+**Reproduction pins and private evidence digests (Pack 29)**
+
+- Reploid `6e07339dd630fe8b8ff7dfbfeb570afd0ac62120`, Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, `webgpu` 0.6.2, Node 22.23.2 on Linux and 26.15.1 on Windows. The configuration SHA-256 is `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0` with ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`.
+- Report SHA-256 `c8ba910e37121426bfb8b9d2c1fd66148e02c78f666037f870899c49b2be9514`, 111-file manifest SHA-256 `a75545edebca4b062025c0b8c112a04812067ef96cc1044c0735aca691c3adaf`, runner SHA-256 `108fedfc4c2fd1b9fb87bbaed06ccba0e8a0d76902fb2acadb22426a575d3ea8`.
+- The figures above were recomputed from the raw step logs.
+
 ## Keep-alive nearly ended the slow steps after a pause on AMD, not on Intel, 2026-12-30
 
 **Sending an AMD GPU a tiny piece of work about every 60 ms during a pause cut

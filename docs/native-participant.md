@@ -909,9 +909,11 @@ results, permissions or routing. If it fails, it turns itself off, says so once 
 the answer continues. Status lines (`gpu-keep-awake`) report `ready`, `disabled` or,
 when the last stage closes, `stopped` with the number of signals sent.
 
-In tests of one stage alone it removed nearly all slow steps on one AMD GPU, and it
-did not fix them on one Intel GPU. It has not been tested in a full split run, and
-its effect on power use has not been measured.
+In a full split across three computers it cut the mean time per token by about 20%
+with the flag on the one AMD GPU. The first step of an answer and the slowest steps did not
+improve. In tests of one stage alone it did not fix the slow steps on one Intel GPU.
+Its effect on power use has not been measured. See the
+[test](evidence/node-server-runs/README.md#keeping-the-amd-gpu-awake-made-the-three-server-split-about-20-quicker-per-token-2026-12-30).
 
 ## Opt-in text HTTP APIs
 
