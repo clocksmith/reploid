@@ -19,7 +19,7 @@ import policy from '../shared/config/partition-policy.json' with { type: 'json' 
 import { createSigningIdentity } from '../packages/reploid/src/artifacts/index.js';
 import { openNativeReadinessLog } from './native-readiness-log.js';
 import { openNativeStepTimingLog } from './native-step-timing-log.js';
-import { createGpuKeepAwake } from './native-gpu-keep-awake.js';
+import { createGpuKeepAwake, KEEP_AWAKE_MS } from './native-gpu-keep-awake.js';
 import { createSendFollowUpOption } from './native-send-follow-ups.js';
 import { createReadinessRecorder } from '../packages/reploid/src/measurement/index.js';
 import { createChangeOnlyLog } from './native-change-log.js';
@@ -86,6 +86,10 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   requireValue(values['step-timing-log'] === undefined || values.contribute && path.isAbsolute(values['step-timing-log']),
     '--step-timing-log requires --contribute and an absolute file path');
   requireValue(!values['gpu-keep-awake'] || values.contribute, '--gpu-keep-awake requires --contribute');
+  const keepAwakeMs = values['gpu-keep-awake-ms'] ?? String(KEEP_AWAKE_MS.usual);
+  requireValue(values['gpu-keep-awake-ms'] === undefined || values['gpu-keep-awake'], '--gpu-keep-awake-ms requires --gpu-keep-awake');
+  requireValue(/^[1-9][0-9]*$/.test(keepAwakeMs) && Number(keepAwakeMs) >= KEEP_AWAKE_MS.least && Number(keepAwakeMs) <= KEEP_AWAKE_MS.most,
+    `--gpu-keep-awake-ms must be a whole number from ${KEEP_AWAKE_MS.least} to ${KEEP_AWAKE_MS.most}`);
   requireValue(!values['send-follow-ups'] || values.contribute, '--send-follow-ups requires --contribute');
   const supplyTo = values['supply-to'];
   if (supplyTo !== undefined) requireValue(supplyMode !== 'off', '--supply-to requires file sharing');
@@ -287,7 +291,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
       sha256Hex(values.room || bootstrap.publicRoomId)) } : null,
     nativeGpu: request => gpuHost.open(request), owner, shaderCache, earning, readiness, upgradeGate, reploidVersion,
     onPartitionReceiveTiming: stepTiming?.onReceiveTiming, onPartitionStepTiming: stepTiming?.onStepTiming,
-    gpuKeepAwake: values['gpu-keep-awake'] ? createGpuKeepAwake({ onEvent: event => { if (!runOnce || event.state === 'disabled') console.error(JSON.stringify(event)); } }) : null,
+    gpuKeepAwake: values['gpu-keep-awake'] ? createGpuKeepAwake({ intervalMs: Number(keepAwakeMs), onEvent: event => { if (!runOnce || event.state === 'disabled') console.error(JSON.stringify(event)); } }) : null,
     sendFollowUps: values['send-follow-ups'] ? createSendFollowUpOption({ onEvent: event => { if (!runOnce || event.state === 'unavailable') console.error(JSON.stringify(event)); } }) : null,
     onCustodyCertificate: certificate => { if (!runOnce) console.log(JSON.stringify({ event: 'custody-certificate', certificate })); },
     onChange: state => {

@@ -6,6 +6,7 @@ export const participantOptions = Object.fromEntries(['model', 'model-directory'
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
 participantOptions['no-relay'] = { type: 'boolean', default: false };
 participantOptions['gpu-keep-awake'] = { type: 'boolean', default: false };
+participantOptions['gpu-keep-awake-ms'] = { type: 'string' };
 participantOptions['send-follow-ups'] = { type: 'boolean', default: false };
 participantOptions['upgrade-socket'] = { type: 'string' };
 participantOptions['introductions'] = { type: 'string' };
@@ -15,7 +16,7 @@ participantOptions['prefill-token-chunk-size'] = { type: 'string' };
 participantOptions['max-gpu-buffer-bytes'] = { type: 'string' };
 
 export const partitionOnlyFlags = Object.freeze(['--partition-index', '--plan', '--ordered-config', '--canonical',
-  '--readiness-log', '--step-timing-log', '--gpu-keep-awake', '--send-follow-ups', '--prefill-token-chunk-size', '--max-gpu-buffer-bytes']);
+  '--readiness-log', '--step-timing-log', '--gpu-keep-awake', '--gpu-keep-awake-ms', '--send-follow-ups', '--prefill-token-chunk-size', '--max-gpu-buffer-bytes']);
 
 export function isPartitionIndex(value) {
   return value === 'auto' || /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(Number(value));
@@ -65,6 +66,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--readiness-log <absolute JSONL path>] (appends readiness spans and stage admissions for scripts/capacity-utilization.js; needs --contribute)
   [--step-timing-log <absolute JSONL path>] (diagnostic: appends how long each step of a split model took on this computer; needs --contribute)
   [--gpu-keep-awake] (experimental: keeps this computer's GPU busy between the steps of a split model; may use more power; needs --contribute)
+  [--gpu-keep-awake-ms N] (experimental: milliseconds between the signals of --gpu-keep-awake, 10 to 1000; default 50)
   [--send-follow-ups] (experimental: sends three tiny messages after each send of a split model, so a lost packet is resent sooner; needs --contribute)
 
 On POSIX, --room-token-file reads the private room token at startup from a regular

@@ -112,7 +112,7 @@ it chose. One machine then holds the whole model and serves requests alone. Any
 participant option may follow and replaces the chosen value:
 `--execution-mode partition` (or a partition-only option such as
 `--partition-index`, `--ordered-config`, `--canonical`, `--readiness-log`,
-`--step-timing-log`, `--gpu-keep-awake` or `--send-follow-ups`) keeps partition execution, which needs another contributor
+`--step-timing-log`, `--gpu-keep-awake`, `--gpu-keep-awake-ms` or `--send-follow-ups`) keeps partition execution, which needs another contributor
 for the same model; `--connect-only` or `--share-files` choose another mode.
 
 Whole-model contribution with an incomplete model directory first fills it
@@ -901,7 +901,8 @@ the disk falls far behind, rows are dropped and the next row says how many.
 is off by default. Between two steps of a split answer, a computer waits for the
 others, and on some GPUs the first work after such a wait is slow. With this flag
 the server sends its GPU a 4-byte write and an empty submission about every 50 ms
-during those waits.
+during those waits. It sends none while the GPU has not finished the one before.
+`--gpu-keep-awake-ms N` sets the time between them, from 10 to 1000 ms.
 
 It never runs during a step. It stops when the answer ends, fails or is cancelled,
 when the server shuts down, and after 3 seconds without a step. It does not change
@@ -911,9 +912,13 @@ when the last stage closes, `stopped` with the number of signals sent.
 
 In a full split across three computers it cut the mean time per token by about 20%
 with the flag on the one AMD GPU. The first step of an answer and the slowest steps did not
-improve. In tests of one stage alone it did not fix the slow steps on one Intel GPU.
-Its effect on power use has not been measured. See the
+improve. See the
 [test](evidence/node-server-runs/README.md#keeping-the-amd-gpu-awake-made-the-three-server-split-about-20-quicker-per-token-2026-12-30).
+
+On one Intel GPU, a signal every 50 ms did not fix the slow steps, and one every 16 ms prevented most of
+them. That was a [test](evidence/node-server-runs/README.md#an-empty-signal-every-16-ms-prevented-most-intel-slow-steps-and-compute-every-50-ms-did-not-2026-12-30)
+of one stage alone with a separate script. The 16 ms setting has not been tested in a full split yet,
+and power use at the wall has not been measured.
 
 ## Noticing lost packets sooner (experimental)
 

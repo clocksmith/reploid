@@ -4,6 +4,63 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## An empty signal every 16 ms prevented most Intel slow steps, and compute every 50 ms did not, 2026-12-30
+
+**On the Windows Intel stage alone, an empty signal about every 20 ms during a 220 ms wait cut the mean step from 358
+to 99 ms and steps with a freeze from 118 to 11 of 240.** Real compute jobs sent less often did not prevent the
+freezes. In this test it mattered how often work was sent, and not how much. It does not show that the split gets faster.
+
+The entry below found that compute jobs of 4 to 5 ms prevent the freezes. Pack 34 looked for the least work that still
+does. The setup was the same: layers 14 to 28 of the Qwen 3.6 35B split, synthetic inputs, one computer. Two fresh
+processes each went through six settings in six rounds, in a balanced order. That gives 12 rounds and 240 steps for each
+setting.
+
+| Sent during the wait | Timer | Mean step | 95th percentile | Steps with a freeze, of 240 | Package energy per step |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nothing | | 358 ms | 1,540 ms | 118 | 1.87 J |
+| **Empty signal** | 16 ms | **99 ms** | 109 ms | **11** | 1.07 J |
+| Tiny job, one shader invocation | 16 ms | 88 ms | 103 ms | 6 | 1.05 J |
+| Compute job of 4 to 5 ms | 100 ms | 210 ms | 573 ms | 53 | 1.44 J |
+| The same job | 50 ms | 282 ms | 579 ms | 91 | 1.60 J |
+| The same job | 16 ms | 103 ms | 97 ms | 14 | 1.14 J |
+
+Windows timers run late: 16 ms was about 20 ms in practice, and 50 ms about 56 ms. The first signal or job went out as the wait
+began, and none was sent while the GPU had not finished the one before. A freeze is the main thread stopping for
+120 ms or more, in the step or in the wait before it.
+
+**The rule fixed beforehand.** A setting prevents the freezes if it has at most a quarter as many as sending nothing and
+fewer in at least 10 of 12 rounds. The pick is the first that does, in the order empty signal, tiny job, then the compute
+job every 100, 50 and 16 ms, if its mean step is at most 25% longer than that of the job every 16 ms. All three 16 ms
+settings had fewer in 12 of 12 rounds, so the pick is the empty signal.
+
+**Output did not change.** All 1,440 steps gave the expected bytes. The GPU's own counts of tiny jobs and compute jobs
+matched the numbers sent.
+
+The checks below had no rule set beforehand:
+
+- **Energy per step was lower than with nothing sent in 12 of 12 rounds** for each 16 ms setting, mostly because the steps
+  ended sooner. Average power was similar, 2.6 to 2.9 W. This is the processor package's own counter, not power at the wall.
+- **CPU time per step fell** from 309 to 127 ms with the empty signal.
+- **The job every 100 ms moved freezes instead of preventing them:** 13 fell in steps and 40 in the wait.
+
+**Limits**
+
+- The empty signal in the entry below, which gave no clear change, differed in three ways: it was sent every 50 ms, first
+  went out 50 ms into the wait, and did not wait for the GPU to finish the one before. This run does not separate those.
+- The empty signal and the tiny job are too close to rank.
+- The cause of the freezes is still unknown.
+- One computer, one GPU driver and one part of one model were tested.
+
+Reploid's experimental [`--gpu-keep-awake`](../../native-participant.md#keeping-the-gpu-awake-between-steps-experimental)
+sends the same empty signal every 50 ms. The new `--gpu-keep-awake-ms` option sets that time. It was not part of this test,
+which used a separate script.
+
+**Reproduction pins and private evidence digests (Pack 34)**
+
+- Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, `webgpu` 0.6.2 with Dawn on D3D12, Node 26.15.1. The configuration SHA-256 is `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0`.
+- 15-file manifest SHA-256 `ffe6028ead85c555e21b5059a511c306fd2e105a29bf3adc518c38ab466a05fb`, rule SHA-256 `0645cd523e19789b59844f7498dfa82c8c90c02aab7f156f03bbca8274116ed5`, runner SHA-256 `add0166b3623378bad64f7fb80372c5e438168aebc98b05bd9ff49d524cdbc90`, analyzer SHA-256 `8f1e3cfdd1bda4a3cc937d3d69a89a9e3691fd9971095ed54c11d328d12e90ef`.
+- The figures above were recomputed from the raw step records by a second script.
+
 ## Giving the Intel GPU work while it waited prevented most of its slow steps, 2026-12-30
 
 **With small private compute jobs sent during a 220 ms wait, the Windows Intel stage's mean

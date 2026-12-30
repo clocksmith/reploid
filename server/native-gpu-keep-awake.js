@@ -1,18 +1,21 @@
 /** Experimental (`--gpu-keep-awake`), off unless the operator asks for it. While this computer waits between two steps of
- * a split model's answer, a 4-byte write and an empty submission every `intervalMs` keep its GPU from going idle.
+ * a split model's answer, a 4-byte write and an empty submission every `intervalMs` keep its GPU from going idle. None is
+ * sent while the GPU has not finished the one before.
  * It never runs during a step, and stops when the answer ends, fails, is cancelled or has had no step for `quietMs`.
  * It uses the device Reploid already owns and one private buffer; results, permissions and routing do not depend on it.
  * One owner serves every stage in the process. A failure turns it off and is reported once; no step sees it. */
 const STEPS = ['executeStage', 'executeGroup0', 'executeGroup1', 'executeCanonicalGroup0', 'executeCanonicalGroup1'];
 
-export function createGpuKeepAwake({ intervalMs = 50, quietMs = 3000, now = () => performance.now(), onEvent = () => {} } = {}) {
+export const KEEP_AWAKE_MS = Object.freeze({ least: 10, most: 1000, usual: 50 });
+
+export function createGpuKeepAwake({ intervalMs = KEEP_AWAKE_MS.usual, quietMs = 3000, now = () => performance.now(), onEvent = () => {} } = {}) {
   const sessions = new Set(), value = new Uint32Array(1);
-  let device = null, buffer = null, timer = null, running = 0, disabled = false, ticks = 0, waits = 0;
+  let device = null, buffer = null, timer = null, running = 0, disabled = false, pending = false, ticks = 0, waits = 0;
   const report = event => { try { onEvent({ event: 'gpu-keep-awake', ...event }); } catch { /* A status line never fails a step. */ } };
   const stop = () => { if (timer !== null) { clearInterval(timer); timer = null; } };
   const release = () => {
     stop();
-    const owned = buffer; buffer = null; device = null;
+    const owned = buffer; buffer = null; device = null; pending = false;
     try { owned?.destroy(); } catch { /* The device's own teardown frees it. */ }
   };
   const disable = error => {
@@ -23,6 +26,10 @@ export function createGpuKeepAwake({ intervalMs = 50, quietMs = 3000, now = () =
     value[0] = (value[0] + 1) >>> 0;
     device.queue.writeBuffer(buffer, 0, value);
     device.queue.submit([device.createCommandEncoder().finish()]);
+    const owned = buffer;
+    pending = true;
+    // Once the buffer is released, a late answer changes nothing.
+    device.queue.onSubmittedWorkDone().then(() => { if (buffer === owned) pending = false; }, error => { if (buffer === owned) disable(error); });
   };
   const waiting = () => {
     const time = now();
@@ -34,6 +41,7 @@ export function createGpuKeepAwake({ intervalMs = 50, quietMs = 3000, now = () =
   };
   const tick = () => {
     if (!waiting()) { stop(); return; }
+    if (pending) return;
     try { send(); ticks++; } catch (error) { disable(error); }
   };
   const update = () => {

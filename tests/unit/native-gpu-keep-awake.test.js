@@ -12,7 +12,7 @@ function gpu() {
   const order = [], lost = Promise.withResolvers();
   const buffer = { destroy: vi.fn(() => order.push('buffer')) };
   const device = { lost: lost.promise, createBuffer: vi.fn(() => buffer), createCommandEncoder: () => ({ finish: () => 'empty' }),
-    pushErrorScope: vi.fn(), popErrorScope: vi.fn(async () => null), queue: { writeBuffer: vi.fn(), submit: vi.fn() } };
+    pushErrorScope: vi.fn(), popErrorScope: vi.fn(async () => null), queue: { writeBuffer: vi.fn(), submit: vi.fn(), onSubmittedWorkDone: vi.fn(async () => {}) } };
   return { device, buffer, lost, order, sent: () => device.queue.submit.mock.calls.length };
 }
 
@@ -66,6 +66,23 @@ describe('GPU keep-awake between split-model steps', () => {
     expect(await during(f, 100)).toBe(2);
     await resident.close();
     expect(events.at(-1)).toEqual({ event: 'gpu-keep-awake', state: 'stopped', ticks: 11, waits: 2 });
+  });
+
+  it('sends nothing more until the GPU has finished the signal before', async () => {
+    const { f, step } = await open(), stuck = Promise.withResolvers();
+    await step(0); expect(await during(f, 100)).toBe(2);
+    f.device.queue.onSubmittedWorkDone.mockImplementationOnce(() => stuck.promise);
+    expect(await during(f, 1000)).toBe(1);
+    // A step still takes its turn, and the wait after it holds back too.
+    expect(await step(1)).toMatchObject({ step: 1 }); expect(await during(f, 500)).toBe(0);
+    stuck.resolve(); await vi.advanceTimersByTimeAsync(0);
+    expect(await during(f, 100)).toBe(2);
+  });
+
+  it('sends at the interval it is given', async () => {
+    const { f, step, events } = await open({ intervalMs: 16 });
+    expect(events[0]).toMatchObject({ state: 'ready', intervalMs: 16 });
+    await step(0); expect(await during(f, 15)).toBe(0); expect(await during(f, 145)).toBe(10);
   });
 
   it('leaves results unchanged', async () => {
@@ -125,10 +142,11 @@ describe('GPU keep-awake between split-model steps', () => {
     expect(f.order).toEqual(['session', 'buffer', 'session']);
   });
 
-  it.each(['write', 'lost'])('turns itself off once after a %s failure and leaves the answer alone', async failure => {
+  it.each(['write', 'finish', 'lost'])('turns itself off once after a %s failure and leaves the answer alone', async failure => {
     const { f, step, events } = await open();
     await step(0);
     if (failure === 'write') f.device.queue.writeBuffer.mockImplementation(() => { throw new Error('write refused'); });
+    else if (failure === 'finish') f.device.queue.onSubmittedWorkDone.mockRejectedValue(new Error('queue failed'));
     else f.lost.resolve({ reason: 'unknown' });
     await vi.advanceTimersByTimeAsync(200);
     expect(await step(1)).toMatchObject({ step: 1 });
@@ -144,6 +162,11 @@ describe('GPU keep-awake between split-model steps', () => {
     expect(await step(0)).toMatchObject({ step: 0 });
     expect(vi.getTimerCount()).toBe(0);
     expect(events.map(event => event.state)).toEqual(['disabled']);
+  });
+
+  it.each([[['--gpu-keep-awake-ms', '16'], '--gpu-keep-awake-ms requires --gpu-keep-awake'],
+    ...['9', '1001', '16.5', '0x10', '-16', ''].map(value => [['--gpu-keep-awake', '--gpu-keep-awake-ms=' + value], 'must be a whole number from 10 to 1000'])])('refuses %j', async (extra, reason) => {
+    await expect(main({ argv: ['--contribute', '--gpu-module', 'webgpu', '--model', 'm', ...extra] })).rejects.toThrow(reason);
   });
 
   it('needs --contribute and partition mode', async () => {
