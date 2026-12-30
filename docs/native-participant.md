@@ -931,10 +931,13 @@ can use the flag for its own sends. If the channel cannot be opened, the split r
 without it. Status lines (`send-follow-ups`) report `ready`, `unavailable` or, at
 shutdown, `stopped` with the number of messages sent.
 
-In a network test between three computers on Wi-Fi, with no model running, the same
-messages cut long waits for a payload from 80 to 11 of 840 and added about 4% to the
-bytes sent. The flag has not been tested in a full split run. See the
-[test](evidence/node-server-runs/README.md#three-tiny-messages-after-each-send-removed-most-lost-packet-waits-between-the-servers-2026-12-30).
+In a full split across three computers on Wi-Fi that loses many packets, it cut the mean
+time per token by about 6% with the flag on all three. Long waits for a payload fell from 188
+to 52 of 3,048. The first step of an answer did not improve. On a network that loses few packets it has
+little to do. See the
+[full split test](evidence/node-server-runs/README.md#follow-up-messages-made-the-three-server-split-about-6-quicker-per-token-2026-12-30).
+In an earlier [network test](evidence/node-server-runs/README.md#three-tiny-messages-after-each-send-removed-most-lost-packet-waits-between-the-servers-2026-12-30)
+the messages added about 4% to the bytes sent.
 
 ## Opt-in text HTTP APIs
 

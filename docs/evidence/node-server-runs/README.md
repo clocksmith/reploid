@@ -4,6 +4,80 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Follow-up messages made the three-server split about 6% quicker per token, 2026-12-30
+
+**With `--send-follow-ups` on all three servers, mean decode time per token fell from
+650 to 608 ms (1.54 to 1.65 tok/s).** It was quicker in all six pairs of runs. Long waits
+for a payload fell from 188 to 52 of 3,048. The split is still slower than one CPU: Pack 16's
+solo CPU process decoded a shorter answer at 4.3 tok/s, 2.6 times as fast.
+
+Pack 31 is the first full split run with this option. The entry below had tested the
+messages on the network alone. The model, three Node servers, layer cuts (14, 29), prompts and browser
+requester were those of Pack 29, with a newer Reploid.
+
+There were twelve sessions, each with freshly started servers: six with the option off and six
+with it on, in the order off, on, on, off, off, on, on, off, off, on, on, off.
+Neighbors form a pair. Each session ran one uncounted warm-up turn, then two turns of 128
+tokens, which gives 254 decode steps. `--gpu-keep-awake` was on for the AMD server and all
+servers wrote the step timing log in every session. A stall is a payload that took 100 ms or
+more to arrive at a Windows server.
+
+| Pair | Option off | Option on | Change | Stalls off | Stalls on |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1 | 629 ms | 594 ms | -5.6% | 34 | 10 |
+| 2 | 638 ms | 604 ms | -5.4% | 25 | 12 |
+| 3 | 642 ms | 613 ms | -4.5% | 26 | 11 |
+| 4 | 683 ms | 609 ms | -10.9% | 45 | 12 |
+| 5 | 659 ms | 620 ms | -5.9% | 32 | 3 |
+| 6 | 649 ms | 606 ms | -6.6% | 26 | 4 |
+
+**The rules fixed beforehand.** The option counts as faster if it is quicker in at least
+five of the six pairs and the median pair is at least 3% quicker. The median pair was
+5.7% quicker, so the result is faster. Times measured in the browser agree, with a median of
+5.8%. Separately, stalls count as reduced if they are at most half as many and fewer in at
+least five pairs. Both held. Before the run, a simulation put the chance of finding a gain of about 6 to 8% at 77-100%,
+assuming times vary as they did in Pack 29.
+
+**Where the time went.** Each figure is the mean of the six sessions. The Windows figures include the network.
+
+| | Option off | Option on |
+| --- | ---: | ---: |
+| Linux stage | 102 ms | 100 ms |
+| Windows Intel stage | 404 ms | 387 ms |
+| Windows AMD stage | 131 ms | 107 ms |
+| Time lost to stalls, per step | 52 ms | 13 ms |
+| Median step | 656 ms | 583 ms |
+| 95th-percentile step | 1,452 ms | 1,227 ms |
+
+The checks below had no rule set beforehand:
+
+- **The gain comes from the stalls.** Steps without one took 588 ms off and 592 ms on.
+- **The slowest steps improved.** The 95th-percentile step was quicker in all six pairs,
+  by 3.6 to 22.9%.
+- **The first step of an answer did not improve.** It averaged 6.1 s off and 6.2 s on.
+- **CPU time hardly changed**, by less than 1% on each server.
+
+**Output did not change.** All twelve sessions gave the same text and token counts,
+and the same text as Pack 29. No pair had to be repeated.
+
+The option stays off by default.
+
+**Limits**
+
+- One Wi-Fi network was tested. It loses many packets from the Linux computer to the Windows
+  computers, as the entry below shows. On a network that loses few, the option has little to do.
+- One set of three computers, one set of layer cuts and two prompts were tested.
+- Power use was not measured.
+- The solo CPU figure comes from another run with a different prompt, so it is a
+  rough comparison.
+- The Linux server was also sharing three other models' weights throughout.
+
+**Reproduction pins and private evidence digests (Pack 31)**
+
+- Reploid `2d88e573d0c3cb5cd1d6a65132e566e312f6ef6b`, Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, `webgpu` 0.6.2, Node 22.23.2 on Linux and 26.15.1 on Windows. The configuration SHA-256 is `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0` with ordered plan SHA-256 `3933549e5129522f459b5d93d2aa297717f2b000dba13183271c9775b22a7ef6`.
+- 156-file manifest SHA-256 `5abbb94de45ca6f4505d96f1129f163b577a06e326007f38784d094f576209aa`, rule SHA-256 `8c5cd6b51ca13690f64cd86ceb6183274c6e617703b80d78df3418e7d02e3c13`, runner SHA-256 `889cce514c349a49006e5663692d25c7b30eaebb7edea85bcd1ef53cdb74787e`, analyzer SHA-256 `a717268f856fc1f2543c0858ea4f5aad7a1ba365a46e7d7091222c02d5aa1844`.
+- The figures above were recomputed from the raw step logs.
+
 ## Three tiny messages after each send removed most lost-packet waits between the servers, 2026-12-30
 
 **Over the real network, long waits for an 8 KB payload fell from 80 to 11 of 840
