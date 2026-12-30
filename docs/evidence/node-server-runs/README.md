@@ -4,6 +4,123 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Giving the Intel GPU work while it waited prevented most of its slow steps, 2026-12-30
+
+**With small private compute jobs sent during a 220 ms wait, the Windows Intel stage's mean
+step fell from 351 to 95 ms.** It was quicker in all 24 rounds. The empty signal that
+`--gpu-keep-awake` sends gave no clear change. This is a test of one stage alone. It does not show that
+the split gets faster, and power use was not measured.
+
+In the split, about half of the Intel stage's steps are slow: the server's main thread freezes for
+120 ms or more and the GPU answers late. In Pack 31 this happened slightly less than once a
+second. It appears when the GPU has idle time between steps and hardly ever when it decodes
+without a break, with Dawn and with Doe.
+
+Pack 33 ran only the Intel stage of the Qwen 3.6 35B split, layers 14 to 28, with synthetic
+inputs. Each of four fresh processes went through six settings in six rounds, in a balanced
+order. That gives 24 blocks of 20 decode steps for each setting.
+
+| Setting | Wait before each step | Mean step | Median | 95th percentile | Steps with a freeze, of 480 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Nothing sent | 220 ms | 351 ms | 96 ms | 1,548 ms | 235 |
+| Empty signal every 50 ms | 220 ms | 308 ms | 78 ms | 634 ms | 187 |
+| Light work | 220 ms | 95 ms | 69 ms | 104 ms | 23 |
+| Constant work | 220 ms | 77 ms | 54 ms | 96 ms | 35 |
+| Nothing sent | 350 ms | 203 ms | 189 ms | 334 ms | 240 |
+| Nothing sent | 450 ms | 121 ms | 86 ms | 365 ms | 42 |
+
+Light work is a compute job of about 4 to 5 ms, sent about every 21 ms. Constant work is the
+same job, sent again as soon as the last one ends. A freeze counts if it falls in the step or in the
+wait before it.
+
+**The rule fixed beforehand.** A setting helps if it is quicker than sending nothing in at least 18
+of 24 rounds and its mean step is at least 15% shorter.
+
+| Setting | Quicker rounds | Mean step | Result |
+| --- | ---: | ---: | --- |
+| Empty signal | 18 of 24 | -12.4% | No clear change |
+| Light work | 24 of 24 | -73.1% | Helps |
+| Constant work | 24 of 24 | -78.1% | Helps |
+
+**Output did not change.** All 2,880 steps gave the expected bytes, and the GPU's own count
+of jobs matched the number sent in every process.
+
+The checks below had no rule set beforehand:
+
+- **The freezes were mostly prevented, not moved into the wait.** The counts above include both.
+  With constant work, though, long garbage collections did move: 7 fell in steps and 26 in
+  the wait, against 28 and 7 with nothing sent.
+- **Light work has a small cost.** Steps without a freeze took 77 ms with it and 61 ms without,
+  probably because a step sometimes waits for a job to finish.
+- **A larger young-generation heap made no visible difference.** Two processes used Node's
+  `--max-semi-space-size=64` and had 76 collections of 100 ms or more, against 79 in the
+  two that did not.
+
+**Limits**
+
+- The cause of the freezes is still unknown. Light work and the empty signal differ in two ways,
+  real compute and a shorter interval, so this run does not show which of them matters.
+- The few freezes after 450 ms are unexplained. They do not show that a longer wait avoids
+  them: in Pack 31 every Intel step that followed a wait of 450 ms or more had one.
+- One computer, one GPU driver and one part of one model were tested.
+- Reploid has no option that sends such work.
+
+**Reproduction pins and private evidence digests (Pack 33)**
+
+- Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, `webgpu` 0.6.2 with Dawn on D3D12, Node 26.15.1. The configuration SHA-256 is `50dc553309ce187e251db2ec9ea4a2bdcee01e5a3a6092b50fd54b43f68994f0`.
+- 20-file manifest SHA-256 `3e253b641b8bfd6f647eda3e9522010e87382d6a492ee9da167484af99b4444a`, rule SHA-256 `5d7c409b21ce4b736fb26568b9ebf3e02fef575cce898d6cc9dcd9f74a44358c`, runner SHA-256 `c43dbaa966153e1f641386d3e4b0a3638623da3e7d25d540d20570e5f9175480`, analyzer SHA-256 `5871fb29c10407ecc027eb852a9c72411c791e8e21045a976c027bae39e30059`.
+- The figures above were recomputed from the raw step records by a second script.
+
+## One CPU answered the same prompts about twice as fast as the three-server split, 2026-12-30
+
+**On the same two prompts and the same 128-token limit, one computer's CPU decoded at
+3.9 tok/s and the split at 1.64 tok/s.** A whole answer took 39.7 s against 84.0 s. The
+slowest CPU turn beat the fastest split turn on both. The split still misses the
+[goal of beating the best single-host CPU offload baseline](../../../GOALS.md).
+
+Earlier entries compared the split with Pack 16, which had other prompts and shorter
+answers. Pack 32 replaces that rough comparison. It ran the split's Linux computer alone,
+with a Q4_0 GGUF of the same model in `llama-server` b13358, on the CPU only, with greedy
+decoding and no prompt cache. Pack 16 had shown that the model does not fit on either Windows
+computer and that this one could not offload it to its GPU. The server stayed loaded
+between turns, as the split's servers do.
+
+| Mean (range) | One CPU, 6 turns | Split, 12 turns of Pack 31 with the option on |
+| --- | ---: | ---: |
+| Decode time per token | 258 ms (170-425) | 610 ms (592-627) |
+| Decode speed, from the mean time | 3.9 tok/s | 1.64 tok/s |
+| Whole answer | 39.7 s (26.8-60.1) | 84.0 s (80.8-86.9) |
+| Time to first token | 7.0 s (4.2-11.5) | 6.6 s (5.5-8.0) |
+
+**The rule fixed beforehand.** One side counts as faster only if every one of its turns
+beats every turn of the other. The CPU did, for decoding and for the whole answer. The
+times to first token overlap, so they show no difference.
+
+A check on a third prompt chose three threads: 5.3 tok/s, against 4.1 with four and 4.4
+with two. The two measured prompts played no part in that choice.
+
+- **The last two CPU turns were slower**, at 425 and 383 ms per token against 170-196 ms
+  for the first four. The slowdown began in the middle of a turn, and the server then got less
+  processor time. Another program was probably competing for the two cores, but the
+  run did not record other processes. No turn was dropped or repeated.
+- **The answers differ in wording.** The CPU's two answers part from the split's after 26
+  and 3 characters. The two use different engines. Each gave the same text every time it repeated a prompt.
+
+**Limits**
+
+- One computer with two cores and 31 GiB of memory was tested. The model file is 20.8 GB and about
+  13 GiB was free, so parts of it were read from disk again during the turns, 1.1 to 6.0 GB each.
+- That computer was also sharing three other models' weights, as in the split's runs.
+- The split's times start when the browser approves the request. The CPU's start when a
+  client on the same computer sends it.
+- This says nothing about a model that fits on no single computer.
+
+**Reproduction pins and private evidence digests (Pack 32)**
+
+- `llama-server` SHA-256 `742960b859e995b141a47d3f6e41112aaad3077f3ed9f7708a99741e16e56f0f`, GGUF SHA-256 `52312daa5b2190c1f5723d33c3315c01c55af4206f6c6e6eb63f3d8dd52bb85e`, options `--device none -ngl 0 --no-repack --fit off --cache-ram 0`, Node 22.23.2.
+- 12-file manifest SHA-256 `323e6b290fca4f90ed4524f0b96970448052da7ca8fc7c6e4abfcd07453a692e`, rule SHA-256 `890955c8332798d4c503c646e974d0c7c33aa646898ea4f7a4024c38b4ea8611`, runner SHA-256 `85bffca4c678c2d75069d30cf6ce1981b0714bd3b1b77859cea13fb31506cc71`, analyzer SHA-256 `de36ea774235eb82737f0fee01b73e54c0ac83b47e13e81d88a287f1872d3028`.
+- The decode times were recomputed from the time of each token.
+
 ## Follow-up messages made the three-server split about 6% quicker per token, 2026-12-30
 
 **With `--send-follow-ups` on all three servers, mean decode time per token fell from
