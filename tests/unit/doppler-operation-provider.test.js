@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { createDopplerOperationProvider, createDopplerProvider } from '../../packages/engine-doppler/src/index.js';
-import { resolveConfig } from '../../packages/reploid/src/config/index.js';
+// The adapter accepts only configurations resolved by the same copy of the core package that it imports.
+import { resolveConfig } from '@reploid/core/config';
 import { hashDopplerEvidence } from '../../shared/pool/executable-pack.js';
 
 const contract = { modelId: 'model', capsuleId: 'capsule', semanticRoot: `sha256:${'1'.repeat(64)}`,
