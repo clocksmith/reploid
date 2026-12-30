@@ -56,6 +56,39 @@ describe('ordered authenticated peer (in-process channels, injected computation)
   });
 });
 
+it('asks only the final remote stage to skip logits, and its reply does not depend on them', async () => {
+  const replies = [];
+  // A runtime that ignores the option returns every logit; one that honors it returns none.
+  for (const logits of [new Float32Array(128).fill(0.5), new Float32Array(0)]) {
+    const f = await fixture();
+    try {
+      const receipts = [], final = f.f.stages[2], compute = final.executeStage.getMockImplementation();
+      final.executeStage.mockImplementation(async args => ({ ...await compute(args), logits,
+        receipt: { schema: 'test-receipt', step: args.step } }));
+      const execute = f.peers[1].client.executeStage, returned = [];
+      const runner = createLayerPartitionRunner({ ...f.f, stages: [f.f.stages[0], f.peers[0].client,
+        { ...f.peers[1].client, async executeStage(request) {
+          expect(request).not.toHaveProperty('returnLogits');
+          const { transportTiming: _timing, ...reply } = await execute(request);
+          receipts.push(reply.receipt); returned.push(reply); return reply;
+        } }], authorize: request => f.authorities[0].verify(request.grant, request) });
+      const result = await runner.execute(f.request);
+      expect(final.executeStage.mock.calls.map(([args]) => args.returnLogits)).toEqual([false, false, false]);
+      for (const stage of f.f.stages.slice(0, 2)) {
+        expect(stage.executeStage).toHaveBeenCalledTimes(3);
+        for (const [args] of stage.executeStage.mock.calls) expect(args).not.toHaveProperty('returnLogits');
+      }
+      expect(returned.every(reply => !('logits' in reply))).toBe(true);
+      expect(receipts).toEqual([0, 1, 2].map(step => ({ schema: 'test-receipt', step })));
+      expect(result.logits).toBeNull();
+      replies.push({ returned: returned.map(({ identity: _identity, ...reply }) => reply), content: result.content, tokenIds: result.tokenIds });
+      await runner.close();
+    } finally { await f.close(); }
+  }
+  expect(replies[0].content).toBe('012');
+  expect(replies[1]).toEqual(replies[0]);
+});
+
 async function directStep(f, signal) {
   const runtime = f.f.runtime, generationDigest = await runtime.hashPartitionGeneration(f.request.generation);
   const request = { identity: f.request.identity, partitionIndex: 1, generation: f.request.generation, generationDigest,

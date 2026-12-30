@@ -159,8 +159,11 @@ export function createOrderedPartitionPeer({ channel, localParticipantId, remote
       const decoded = runtime.validateActivationFrameForPlan(frame, plan);
       // A withheld stage still needs the step length. Authorization excludes stages that require real IDs.
       const tokens = tokenStage(request) ? {} : { inputTokenIds: new Array(request.inputTokenCount).fill(0), tokenContext: 'withheld' };
-      const result = await contributor.executeStage({ ...request, ...tokens, activation: decoded, signal });
-      if (index === route.stages.length - 1) {
+      const finalStage = index === route.stages.length - 1;
+      // This peer returns the selected token, never logits, so the runtime may skip reading them back.
+      const result = await contributor.executeStage({ ...request, ...tokens, activation: decoded,
+        ...(finalStage ? { returnLogits: false } : {}), signal });
+      if (finalStage) {
         assert(typeof result.delta === 'string', 'Ordered final delta required');
         const total = (outputCharacters.get(request.identity.attemptId) || 0) + result.delta.length;
         assert(total <= request.executionGrant.claim.limits.maxOutputCharacters, 'Ordered output budget exhausted');

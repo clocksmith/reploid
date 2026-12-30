@@ -32,7 +32,9 @@ export interface OrderedStageDevice {
   executeStage(options: OrderedStageBinding & OrderedStep & { inputTokenIds: number[];
     generation: Record<string, unknown> & { maxTokens: number }; continuation: unknown; activation?: unknown;
     executionGrant: object; tokenContextGrant: object; incomingActivationGrant?: object; outgoingActivationGrant?: object; outputGrant?: object;
-    acknowledged?: AcknowledgedOutput; signal: AbortSignal }): Promise<OrderedStageResult>;
+    acknowledged?: AcknowledgedOutput;
+    /** False lets a final stage select its token without returning logits. A runtime may ignore it. */
+    returnLogits?: boolean; signal: AbortSignal }): Promise<OrderedStageResult>;
   closeAttempt(options: OrderedStageBinding & { acknowledged?: AcknowledgedOutput }): Promise<void | { receipt: StageReceipt }>;
 }
 export interface OrderedRouteLimits {
