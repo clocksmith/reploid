@@ -4,6 +4,81 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Keep-alive nearly ended the slow steps after a pause on AMD, not on Intel, 2026-12-30
+
+**Sending an AMD GPU a tiny piece of work about every 60 ms during a pause cut
+slow decode steps from 104 of 120 to 1 of 120.** On an Intel GPU many steps
+stayed slow, and its two runs gave no verdict under the rule fixed beforehand.
+This was one stage alone, so it does not show a faster split.
+
+The entry on idle gaps below found the slow steps and tried the same simple
+keep-alive, with the setups always in one fixed order. Packs 28a-28c tested it
+again with the order varied, and added a version that also runs a shader.
+
+Every decode step came after a 450 ms pause. That is close to the wait each
+Windows server has between its steps in the split, judging by Pack 20's times. During the pause the process did one of:
+
+- **Nothing.**
+- **Simple keep-alive:** a 4-byte write and an empty submission.
+- **Keep-alive with a shader:** the same write, and a shader that adds one to a
+  private counter. The counter matched the number of submissions in all six
+  processes, so the shader did run.
+
+Each run had 12 blocks, six in each of two fresh processes. A block ran the three
+setups one after another, ten steps each, and the six blocks of a process covered
+all six orders. That is 120 steps per setup. A step is slow if it took over 100 ms.
+
+| | Nothing | Simple keep-alive | Keep-alive with a shader |
+| --- | ---: | ---: | ---: |
+| **AMD RDNA 3 (Pack 28b)**: slow steps | 104 of 120 | 1 of 120 | 1 of 120 |
+| Median and mean step | 374, 438 ms | 54, 60 ms | 55, 59 ms |
+| CPU time, pauses included | 65.5 s | 11.5 s | 12.0 s |
+| **Intel Xe2 (Pack 28a)**: slow steps | 35 of 120 | 33 of 120 | 31 of 120 |
+| Median and mean step | 88, 152 ms | 91, 138 ms | 89, 138 ms |
+| CPU time, pauses included | 18.5 s | 17.4 s | 19.4 s |
+| **Intel Xe2 (Pack 28c, repeat)**: slow steps | 31 of 120 | 23 of 120 | 27 of 120 |
+| Median and mean step | 85, 167 ms | 89, 123 ms | 89, 149 ms |
+| CPU time, pauses included | 18.9 s | 15.8 s | 19.7 s |
+
+**The rule fixed beforehand.** A run counts only if at least 36 of the 120 steps
+with nothing sent were slow. A keep-alive then works if at most 12 of its steps
+were slow and it had fewer than "nothing" in at least 10 of the 12 blocks.
+
+- **AMD:** both versions work, with fewer slow steps in 12 of 12 blocks. The
+  shader added nothing over the simple version.
+- **Intel:** no verdict. "Nothing" gave 35 and 31 slow steps, both under 36, and
+  only one repeat was allowed. Neither version came near 12 slow steps in either
+  run, which agrees with the earlier result that keep-alive did not fix Intel.
+- **A hint on Intel, not a finding:** steps over 200 ms fell from 20 to 14 and 11
+  in Pack 28a, and from 22 to 13 and 14 in Pack 28c. The first run suggested that
+  limit, and no rule was set for it.
+
+**Output did not change.** At each position every setup gave byte-identical
+output: activations on Intel, in both runs, and full logits on AMD.
+
+Reploid's Node server now has the simple version as an experimental option,
+[`--gpu-keep-awake`](../../native-participant.md#keeping-the-gpu-awake-between-steps-experimental).
+It is off by default and did not run in these tests, which used a separate script.
+
+**Limits**
+
+- One computer of each GPU type was tested, on one stage each, at one pause
+  length. No run used the whole split.
+- Power use was not measured.
+- The AMD stage returned full logits for the comparison. Reploid does not ask
+  for them, so these are not its production step times.
+- The timer was set to 50 ms, but Windows fired it about every 63-64 ms.
+- A 1 ms timer that detects freezes ran in every setup, so even "nothing" was
+  not a fully idle process.
+
+**Reproduction pins and private evidence digests (Packs 28a-28c)**
+
+- All used Doppler `90420bca0a8d09e4d49c156403e91fbef0046158`, Node 26.15.1, `webgpu` 0.6.2, D3D12, and the f32 configuration and ordered plan pinned in the entry on Doe and Dawn below. All ran the same script, SHA-256 `79b858d2258a3d5f9e21ea548d92b807de113eb0af4518a8867b845851a63e93`.
+- Pack 28a (Intel): report SHA-256 `093fa4c33699314bbbec73591a74802abb47a6184d9c93a42cbd48b6e07e34ce`, 19-file manifest SHA-256 `5440a1174b8e63e778eb408b0f4caeb7504c8ffbcf8ff1e686d3737562bb8851`.
+- Pack 28b (AMD): report SHA-256 `b2d4604b519ff62a7a40657b0bebe22aa65ff8aa6f2d8b68b740a974a2879078`, 19-file manifest SHA-256 `e8d98c28d8bf60288e942bbd7e972710e610e0ab23daf4216f9e9cdf51fd6424`.
+- Pack 28c (Intel): report SHA-256 `bcbfdc34f59a9462ee8706a04c9ee94a4307480c8c855ecb3c78fcb6d119abd3`, 19-file manifest SHA-256 `f341edf3bd2f98f86873035eb7a45210149dcc620bf02c30a5f72283b5bb4340`.
+- The figures above were recomputed from the raw rows. Where a report's wording differs, this entry applies.
+
 ## A fix made Doe's decode output repeatable and equal to Dawn's, 2026-12-30
 
 **With a fix to how Doe numbers subgroups, every decode step was byte-identical
