@@ -139,3 +139,8 @@ it('latches the first refusal on a device with every line and the bytes then all
   expect(failure).toMatchObject({ failedBufferBytes: 4096, allocatedBeforeFailureBytes: 2048 });
   expect(host.outOfMemory().message.length).toBeLessThanOrEqual(500);
 });
+it('gives access to the runtime\'s own device', async () => {
+  const f = await fixture(), access = await f.host.open();
+  expect(await access.getDevice()).toBe(f.device);
+  f.lost.resolve({reason:'destroyed'}); await f.host.close();
+});

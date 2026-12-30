@@ -104,6 +104,16 @@ it('prepares the assigned middle stage and awaits actual readiness', async () =>
   ready.resolve(); expect((await opening).resident).toBe(resident);
 });
 
+it.runIf(host === 'native')('opens the runtime factory as it is unless GPU keep-awake is asked for', async () => {
+  const factory = {}, wrapped = {}, getDevice = vi.fn(), gpuKeepAwake = { wrapFactory: vi.fn(() => wrapped) };
+  ports.factory.mockReturnValue(factory); nativeGpu.mockResolvedValue({ getDevice });
+  await loadWorkPartition(files, selected, 1, controls);
+  expect(ports.resident.mock.calls[0][0].runtime).toBe(factory); expect(getDevice).not.toHaveBeenCalled();
+  await loadWorkPartition(files, selected, 1, { ...controls, gpuKeepAwake });
+  expect(gpuKeepAwake.wrapFactory).toHaveBeenCalledWith(factory, getDevice);
+  expect(ports.resident.mock.calls[1][0].runtime).toBe(wrapped);
+});
+
 it('snapshots ordered host identities before acquisition can mutate them', async () => {
   const stage = orderedStage();
   ports.activationContract.mockReturnValue({ dtype: 'f32', precision: 'two-f32', components: 2, elementStrideBytes: 8 });

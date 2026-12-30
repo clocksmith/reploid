@@ -179,6 +179,8 @@ export function createNativeGpuHost(loadProvider, { backend = null, backends = n
   };
   const access = Object.freeze({
     outOfMemory: () => ({ ...memory }),
+    /** The runtime's current device, for work this process adds beside the model's own (native-gpu-keep-awake.js). */
+    getDevice: async () => (await loadTooling()).getDevice(),
     // Errors for submitted work are delivered by the time the queue reports that work done.
     async settle() { for (const device of watched) await device.queue?.onSubmittedWorkDone?.().catch(() => {}); }
   });

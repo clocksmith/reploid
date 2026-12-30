@@ -111,8 +111,8 @@ catalog model with state under `~/.reploid` (`weights/<model id>/` and
 it chose. One machine then holds the whole model and serves requests alone. Any
 participant option may follow and replaces the chosen value:
 `--execution-mode partition` (or a partition-only option such as
-`--partition-index`, `--ordered-config`, `--canonical`, `--readiness-log` or
-`--step-timing-log`) keeps partition execution, which needs another contributor
+`--partition-index`, `--ordered-config`, `--canonical`, `--readiness-log`,
+`--step-timing-log` or `--gpu-keep-awake`) keeps partition execution, which needs another contributor
 for the same model; `--connect-only` or `--share-files` choose another mode.
 
 Whole-model contribution with an incomplete model directory first fills it
@@ -894,6 +894,24 @@ the log on or both have it off.
 no text, token IDs, prompt sizes, permissions, or thread, attempt, peer or
 address identities. A write failure is reported once and never stops a step. If
 the disk falls far behind, rows are dropped and the next row says how many.
+
+## Keeping the GPU awake between steps (experimental)
+
+`--gpu-keep-awake` (with `--contribute`, partition mode only) is an experiment and
+is off by default. Between two steps of a split answer, a computer waits for the
+others, and on some GPUs the first work after such a wait is slow. With this flag
+the server sends its GPU a 4-byte write and an empty submission about every 50 ms
+during those waits.
+
+It never runs during a step. It stops when the answer ends, fails or is cancelled,
+when the server shuts down, and after 3 seconds without a step. It does not change
+results, permissions or routing. If it fails, it turns itself off, says so once and
+the answer continues. Status lines (`gpu-keep-awake`) report `ready`, `disabled` or,
+when the last stage closes, `stopped` with the number of signals sent.
+
+In tests of one stage alone it removed nearly all slow steps on one AMD GPU, and it
+did not fix them on one Intel GPU. It has not been tested in a full split run, and
+its effect on power use has not been measured.
 
 ## Opt-in text HTTP APIs
 

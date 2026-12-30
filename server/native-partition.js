@@ -26,7 +26,7 @@ function resolveStagePlan(runtime, manifest, selected, index, source) {
 
 export async function openNativePartition({ model: selected, modelDirectory, nativeGpu, index, signal, participantId,
   files, releaseDirectory, registerCleanup, canonical = null, ordered = null, device = null, attemptBytes, onProgress = () => {},
-  gpuBufferBytes, onStageFill = null, evidenceSigner = null, onEvidence = null, shaderCache = null, resolveSource = null, sourceRuntime = null }) {
+  gpuBufferBytes, onStageFill = null, evidenceSigner = null, onEvidence = null, shaderCache = null, resolveSource = null, sourceRuntime = null, gpuKeepAwake = null }) {
   selected = snapshotWorkPartitionSelection(selected);
   const stageBinding = snapshotWorkPartitionStage(selected, index, participantId, ordered, canonical);
   if (selected.capsule !== undefined) requireValue(files && selected.packOpenOptions && selected.executablePack && releaseDirectory,
@@ -106,6 +106,7 @@ export async function openNativePartition({ model: selected, modelDirectory, nat
     } else factory = runtime.createManifestResidentPartitionFactory({ resolveAdapter: createModelAdapterResolver({ models: [selected], acquire: files?.acquireAdapter }), manifest, manifestIdentity: selected.identity, onLoadProgress,
       runtimeConfig: nativePartitionRuntimeConfig(selected, configured.generation),
       createStorage: async () => tokenizer.storage });
+    if (gpuKeepAwake) factory = gpuKeepAwake.wrapFactory(factory, gpu.getDevice);
     resident = createResidentPartition({ runtime: factory, model: configured, plan, planId, index, participantId,
       limits: policy.limits, onEvidence, ...canonicalOptions, ...orderedOptions, ...(device ? { device, attemptBytes } : {}),
       // Ordered stages sign receipts for charged attempts with this host's participant identity.

@@ -61,7 +61,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
   signalingUrl, roomId, roomToken, nativeGpu, cacheDirectory, maxCacheBytes, maxSupplyBytes, supplyTo = undefined, sourceFilePaths = undefined, canonical = null, ordered = null, onFileChange = () => {}, onFileServed, onChange = () => {}, logger = console,
   owner: ownerGate = null, onCustodyCertificate = () => {}, earning = null, shaderCache = null, readiness = null, executionMode = 'partition', webWorker = null,
   generationJournalFile = null, executionAdmission = null, ownerPairing = null, guestAccess = null, onModelFill = () => {}, createWholeModel = createNativeWholeModel, clearIdleMemory = false,
-  onPartitionReceiveTiming, onPartitionStepTiming, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
+  onPartitionReceiveTiming, onPartitionStepTiming, gpuKeepAwake = null, onSettlementRecords = null, localStageWitness = null, privateCustodyPrefill = null, resolvePartitionSource = null, sourceRuntime = null, rankProviders = null, getRtcConfig = null,
   requesterModels = null, requestWhileServing = false, upgradeGate = null, reploidVersion = undefined, supplyEnabled = true, retainGovernedAdapter = false,
   // The owner's own computers (native-introductions.js): `routes` and `store` to reach them, `listen` to be reached.
   knownComputers = null }) {
@@ -353,7 +353,7 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
       loadProgram: async (selected, index, controls) => {
         const program = await openNativePartition({ model: selected, index, modelDirectory, resolveSource: resolvePartitionSource, sourceRuntime,
           releaseDirectory: cacheDirectory && path.join(path.dirname(cacheDirectory), 'release-checkpoints'),
-          nativeGpu: request => gpuPromise ||= nativeGpu(request).catch(error => { gpuPromise = null; throw error; }), files, ...controls, evidenceSigner, shaderCache,
+          nativeGpu: request => gpuPromise ||= nativeGpu(request).catch(error => { gpuPromise = null; throw error; }), files, ...controls, evidenceSigner, shaderCache, gpuKeepAwake,
           // A host that may change stages keeps reading pieces on demand; its directory cannot belong to one stage.
           onStageFill: ordered?.stage && ordered.stage.assignment !== 'auto' && !privateCustodyPrefill ? onModelFill : null,
           onEvidence: executionAdmission ? bundle => executionAdmission.partitionReceipt(bundle) : null,
