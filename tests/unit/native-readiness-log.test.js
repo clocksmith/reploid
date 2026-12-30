@@ -9,13 +9,13 @@ import path from 'node:path';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { openNativeReadinessLog } from '../../server/native-readiness-log.js';
 
-const ports = vi.hoisted(() => ({ onChange: null }));
+const ports = vi.hoisted(() => ({ onChange: null, timing: null }));
 vi.mock('../../packages/reploid/src/transport/index.js', async original => ({ ...await original(),
   createSwarmTransport: () => ({ onMessage() {}, offMessage() {}, sendToPeer() {}, getConnectedPeers: () => [], disconnect() {} }) }));
 vi.mock('../../packages/reploid/src/mesh/index.js', async (original) => ({ ...await original(),
   createPeerGenerationMesh: ({ ports: input }) => ({ connect: async () => { input.createTransport(); }, close: async () => {}, getSwarmSnapshot: () => ({}) }),
-  createAutomaticPartitions: ({ onChange }) => {
-    ports.onChange = onChange;
+  createAutomaticPartitions: ({ onChange, onReceiveTiming, onStepTiming }) => {
+    ports.onChange = onChange; ports.timing = { onReceiveTiming, onStepTiming };
     return { getState: () => ({ phase: 'idle' }), contribute: async () => {}, stop: async () => {}, close: async () => {} };
   }
 }));
@@ -61,4 +61,17 @@ it('passes every partition state to the readiness recorder and refuses an incomp
   ports.onChange({ phase: 'ready', offering: true });
   expect(changes).toEqual([{ phase: 'ready', offering: true }]);
   expect(readiness.observe).toHaveBeenCalledWith({ phase: 'ready', offering: true });
+});
+
+it('passes the step timing observers to partitions only when the host sets them', async () => {
+  const options = { identity: await createSigningIdentity({ algorithm: 'Ed25519' }), rtc: { RTCPeerConnection() {} }, WebSocket() {},
+    model: { id: 'fixture', identity: 'sha256:' + 'a'.repeat(64) }, modelDirectory: '/unused', cacheDirectory: await directory(),
+    nativeGpu: async () => {}, signalingUrl: 'ws://localhost:1', roomId: 'mesh', roomToken: 's'.repeat(32) };
+  const off = await createNativeParticipant(options);
+  cleanups.push(() => off.close());
+  expect(ports.timing).toEqual({ onReceiveTiming: undefined, onStepTiming: undefined });
+  const onPartitionReceiveTiming = () => {}, onPartitionStepTiming = () => {};
+  const on = await createNativeParticipant({ ...options, cacheDirectory: await directory(), onPartitionReceiveTiming, onPartitionStepTiming });
+  cleanups.push(() => on.close());
+  expect(ports.timing).toEqual({ onReceiveTiming: onPartitionReceiveTiming, onStepTiming: onPartitionStepTiming });
 });

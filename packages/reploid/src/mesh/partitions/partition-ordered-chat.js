@@ -51,7 +51,7 @@ export function createOrderedPartitionChat({ runtime, authority, model, plan, pl
   preparation.catch(() => {});
   const listeners = new Set(), pending = new Map(), openingDebt = new Map();
   const lifetime = new AbortController();
-  const runner = createLayerPartitionRunner({ runtime, plan, route, stages, limits: policy,
+  const runner = createLayerPartitionRunner({ runtime, plan, route, stages, limits: policy, onStepTiming: ordered.onStepTiming,
     // The coordinator holds this frame between stage ports. The authenticated
     // peer owns its actual outgoing binary transfer in executeStage.
     transport: { transferActivation: async frame => structuredClone(frame) },

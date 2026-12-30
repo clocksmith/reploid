@@ -2,7 +2,7 @@
 import { partitionOnlyFlags } from './native-participant-options.js';
 
 const PATH_FLAGS = ['--weights', '--model-directory', '--identity-file', '--journal', '--state', '--room-token-file', '--owner-policy',
-  '--model-config', '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log',
+  '--model-config', '--ordered-config', '--cache-directory', '--rtc-config-file', '--earning-config', '--readiness-log', '--step-timing-log',
   '--shader-cache-root', '--browser-search-profile', '--runtime-source-config', '--upgrade-socket', '--introductions', '--archive', '--root', '--input', '--suites'];
 const BOOLEAN_FLAGS = ['--help', '--contribute', '--share-files', '--no-share-files', '--no-relay', '--connect-only',
   '--canonical', '--web-search', '--no-browser-search', '--owner-pairing', '--json', '--served', '--show-thinking', '--stage-only', '--public-input', '--wait'];

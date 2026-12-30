@@ -6,6 +6,14 @@ const STAGE_RUNTIME_KEYS = Object.freeze(['executionMs', 'inputUploadMs', 'encod
 const TRANSPORT_KEYS = Object.freeze(['authorizationMs', 'readyWaitMs', 'payloadUploadMs', 'responseWaitMs', 'acceptanceMs', 'totalMs']);
 const measuredMs = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null;
 
+/** One step's stage durations as an optional local observer receives them: known fields and finite non-negative
+ * numbers only, so nothing else a contributor reports passes through. */
+export function partitionStageTimings(stages) {
+  return stages.map(stage => ({ partitionIndex: stage.partitionIndex, elapsedMs: measuredMs(stage.elapsedMs),
+    runtime: Object.fromEntries(STAGE_RUNTIME_KEYS.map(key => [key, measuredMs(stage.metrics?.[key])])),
+    ...(stage.transportTiming ? { transport: Object.fromEntries(TRANSPORT_KEYS.map(key => [key, measuredMs(stage.transportTiming[key])])) } : {}) }));
+}
+
 /** Step 0 carries the whole prompt (prefill and the first sampled token); later
  * steps decode one token each. Keep them apart so prompt length, prefill and
  * decode are never averaged together. */
@@ -18,9 +26,7 @@ function summarizeOrderedPhases(steps) {
   };
   const first = steps[0];
   const prompt = first ? { inputTokens: Number.isSafeInteger(first.inputTokenCount) ? first.inputTokenCount : null,
-    stages: (first.stages || []).map(stage => ({ partitionIndex: stage.partitionIndex, elapsedMs: measuredMs(stage.elapsedMs),
-      runtime: Object.fromEntries(STAGE_RUNTIME_KEYS.map(key => [key, measuredMs(stage.metrics?.[key])])),
-      ...(stage.transportTiming ? { transport: Object.fromEntries(TRANSPORT_KEYS.map(key => [key, measuredMs(stage.transportTiming[key])])) } : {}) })) } : null;
+    stages: partitionStageTimings(first.stages || []) } : null;
   const decodeStages = new Map();
   for (const step of steps.slice(1)) for (const stage of step.stages || []) {
     const row = decodeStages.get(stage.partitionIndex) || { partitionIndex: stage.partitionIndex, elapsedMs: aggregate(),

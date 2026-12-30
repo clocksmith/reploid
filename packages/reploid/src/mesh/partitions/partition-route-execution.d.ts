@@ -1,5 +1,5 @@
 import type { PartitionRequestTiming } from '../../transport/partition-data-channel.js';
-import type { PartitionActivity } from './partition-summary.js';
+import type { PartitionActivity, PartitionStageTiming } from './partition-summary.js';
 import type { OrderedPartitionPlan, OrderedPartitionRuntime, PartitionRoute, RouteAttemptBinding } from './partition-contract.js';
 import type { ActivationTensor, ActivationFrame } from './partition-runner.js';
 import type { OrderedPublicationStep } from './partition-ordered-publication.js';
@@ -82,7 +82,11 @@ export interface OrderedRouteRunner {
   retryCleanup(attemptId: string): Promise<void>;
   close(): Promise<void>;
 }
+/** Coordinator-local durations of one completed step, never sent on the wire. */
+export type OrderedStepTimingObserver = (timing: { step: number; totalMs: number; stages: PartitionStageTiming[] }, identity: RouteAttemptBinding) => void;
 export interface OrderedRouteRunnerOptions {
+  /** Optional local diagnostic, called once per completed step; what it throws is ignored. */
+  onStepTiming?: OrderedStepTimingObserver;
   runtime: OrderedExecutionRuntime; plan: OrderedExecutionPlan; route: PartitionRoute;
   stages: OrderedStageDevice[]; canonical?: false; limits: OrderedRouteLimits;
   transport: { transferActivation(frame: ActivationFrame, options: OrderedStep & { identity: RouteAttemptBinding;

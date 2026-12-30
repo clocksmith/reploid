@@ -32,9 +32,9 @@ function sameBinding(actual, expected) {
  * This coordinator cannot verify physical execution or manufacture that proof.
  */
 export function createLayerPartitionRunner({ runtime, plan: suppliedPlan, deviceA, deviceB,
-  transport, authorize, limits, canonical = false, route, stages }) {
+  transport, authorize, limits, canonical = false, route, stages, onStepTiming }) {
   if (route !== undefined || stages !== undefined) {
-    return createOrderedPartitionExecution({ runtime, plan: suppliedPlan, route, stages, transport, authorize, limits, canonical });
+    return createOrderedPartitionExecution({ runtime, plan: suppliedPlan, route, stages, transport, authorize, limits, canonical, onStepTiming });
   }
   assert(runtime && typeof runtime.LAYER_PARTITION_SCHEMA === 'string'
     && typeof runtime.ACTIVATION_TENSOR_SCHEMA === 'string'

@@ -18,6 +18,7 @@ import dopplerPin from '../shared/config/doppler-package.json' with { type: 'jso
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import { createSigningIdentity } from '../packages/reploid/src/artifacts/index.js';
 import { openNativeReadinessLog } from './native-readiness-log.js';
+import { openNativeStepTimingLog } from './native-step-timing-log.js';
 import { createReadinessRecorder } from '../packages/reploid/src/measurement/index.js';
 import { createChangeOnlyLog } from './native-change-log.js';
 import { createPublicWebWorker } from './public-web-worker.js';
@@ -79,6 +80,9 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   if (values.contribute) requireValue(values['gpu-module'], '--gpu-module is required for compute');
   requireValue(values['readiness-log'] === undefined || values.contribute && path.isAbsolute(values['readiness-log']),
     '--readiness-log requires --contribute and an absolute file path');
+  // The computer that starts a split run always holds its first stage, so it contributes too.
+  requireValue(values['step-timing-log'] === undefined || values.contribute && path.isAbsolute(values['step-timing-log']),
+    '--step-timing-log requires --contribute and an absolute file path');
   const supplyTo = values['supply-to'];
   if (supplyTo !== undefined) requireValue(supplyMode !== 'off', '--supply-to requires file sharing');
   let maxSupplyBytes;
@@ -100,8 +104,8 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     '--upgrade-socket requires a whole-model contributor');
   let refreshUpgradeAdvertisement = () => {};
   const upgradeGate = upgradeSocket ? createUpgradeGate(() => refreshUpgradeAdvertisement()) : null;
-  requireValue(values['execution-mode'] !== 'whole-model' || !values.canonical && !values['ordered-config'] && !values['readiness-log'],
-    'Whole-model execution cannot inherit ordered, canonical or stage-readiness configuration');
+  requireValue(values['execution-mode'] !== 'whole-model' || !values.canonical && !values['ordered-config'] && !values['readiness-log']
+    && !values['step-timing-log'], 'Whole-model execution cannot inherit ordered, canonical, stage-readiness or step-timing configuration');
   if (values['owner-pairing']) requireValue(!runOnce && process.stdin.isTTY && process.stderr.isTTY
     && values.contribute && values['execution-mode'] === 'whole-model' && values.room && values.room !== bootstrap.publicRoomId,
   'Owner pairing requires an interactive terminal and a private whole-model host');
@@ -208,7 +212,10 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   const readinessLog = values['readiness-log'] === undefined ? null : await openNativeReadinessLog({ file: values['readiness-log'],
     onError: error => console.error('Readiness record not written:', error.code || error.message) });
   const readiness = readinessLog && createReadinessRecorder({ participantId: identity.peerId, host: 'node', write: readinessLog.write });
-  const closeReadiness = async reason => { readiness?.close(reason); await readinessLog?.close(); };
+  const stepTiming = values['step-timing-log'] === undefined ? null : await openNativeStepTimingLog({ file: values['step-timing-log'],
+    onError: error => console.error('Step timing not written:', error.code || error.message) })
+    .catch(async error => { await readinessLog?.close(); throw error; });
+  const closeReadiness = async reason => { readiness?.close(reason); await Promise.all([readinessLog?.close(), stepTiming?.close()]); };
   // Optional earning: signs this host in, registers its identity as a native device, records the owner policy
   // and claims settled work under service-authored offers (native-earning.js); state lives beside the identity.
   if (values['earning-config']) requireValue(owner, '--earning-config requires --owner-policy');
@@ -275,6 +282,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     ordered, canonical: values.canonical ? { epochDirectory: path.join(path.dirname(identityFile), 'canonical-epochs',
       sha256Hex(values.room || bootstrap.publicRoomId)) } : null,
     nativeGpu: request => gpuHost.open(request), owner, shaderCache, earning, readiness, upgradeGate, reploidVersion,
+    onPartitionReceiveTiming: stepTiming?.onReceiveTiming, onPartitionStepTiming: stepTiming?.onStepTiming,
     onCustodyCertificate: certificate => { if (!runOnce) console.log(JSON.stringify({ event: 'custody-certificate', certificate })); },
     onChange: state => {
       statusLog('partition-state', { ...summarizeNativePartitionState(state), owner: nativeOwnerStatus(owner) });

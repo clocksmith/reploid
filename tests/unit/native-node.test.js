@@ -80,7 +80,7 @@ describe('reploid <model>: the short native command', () => {
       expect(args.filter(value => value.startsWith('--execution-mode'))).toHaveLength(1);
       expect(args).not.toContain('whole-model');
     }
-    for (const option of [['--partition-index', '1'], ['--plan', 'pooled'], ['--plan=pooled', '--partition-index=0'], ['--ordered-config', '/x/o.json'], ['--canonical'], ['--readiness-log', '/x/r.jsonl']]) {
+    for (const option of [['--partition-index', '1'], ['--plan', 'pooled'], ['--plan=pooled', '--partition-index=0'], ['--ordered-config', '/x/o.json'], ['--canonical'], ['--readiness-log', '/x/r.jsonl'], ['--step-timing-log', '/x/t.jsonl']]) {
       expect(nodeArguments(['m', ...option], { home: '/h' }).args).not.toContain('--execution-mode');
     }
     expect(nodeArguments(['m', '--contribute'], { home: '/h' }).args).toContain('whole-model');

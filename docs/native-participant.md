@@ -111,9 +111,9 @@ catalog model with state under `~/.reploid` (`weights/<model id>/` and
 it chose. One machine then holds the whole model and serves requests alone. Any
 participant option may follow and replaces the chosen value:
 `--execution-mode partition` (or a partition-only option such as
-`--partition-index`, `--ordered-config`, `--canonical` or `--readiness-log`)
-keeps partition execution, which needs another contributor for the same model;
-`--connect-only` or `--share-files` choose another mode.
+`--partition-index`, `--ordered-config`, `--canonical`, `--readiness-log` or
+`--step-timing-log`) keeps partition execution, which needs another contributor
+for the same model; `--connect-only` or `--share-files` choose another mode.
 
 Whole-model contribution with an incomplete model directory first fills it
 (`model-fill` status lines: `start`, `waiting-for-supplier`, `source`,
@@ -864,6 +864,36 @@ with an explicit interval:
 node scripts/capacity-utilization.js readiness.jsonl attempts.json \
   --from 2026-10-15T22:00:00Z --to 2026-10-16T07:00:00Z
 ```
+
+## Step timings of a split model
+
+`--step-timing-log <absolute JSONL path>` (with `--contribute`, partition mode
+only) is a diagnostic for finding out why a split model is slow. There is no
+default path; without the flag nothing is measured or written. The file is
+created owner-only (`0600`), and each line is a `reploid.step-timing/v1` row:
+
+- `role: "starter"`: the computer that starts a route writes one row per
+  completed step, with the whole step's time and, for every stage, its elapsed
+  time, Doppler's own durations (`runtime`) and the channel's (`transport`).
+  Only routes with an ordered plan produce these rows.
+- `role: "stage"`: a computer that serves a later stage writes one row per step
+  it answered. `receive` splits its time into admission, authorization,
+  serving and preparing the reply.
+
+Durations are in milliseconds on that computer's own clock, so rows from two
+computers can be compared without synchronizing clocks. For one step, the
+starter's `transport.responseWaitMs` minus the stage's `receive.totalMs` is the
+network plus any delay in noticing a message.
+
+`process` covers the time since the previous row: the longest event-loop delay,
+which includes its 10 ms sampling interval, and garbage collections. Measuring
+wakes the process every 10 ms, so compare speeds only between runs that both have
+the log on or both have it off.
+
+`run` counts the answers this process has worked on since it started. Rows hold
+no text, token IDs, prompt sizes, permissions, or thread, attempt, peer or
+address identities. A write failure is reported once and never stops a step. If
+the disk falls far behind, rows are dropped and the next row says how many.
 
 ## Opt-in text HTTP APIs
 

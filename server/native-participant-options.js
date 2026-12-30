@@ -1,6 +1,6 @@
 export const participantOptions = Object.fromEntries(['model', 'model-directory', 'identity-file', 'rtc-module',
     'ws-module', 'gpu-module', 'execution-mode', 'partition-index', 'ordered-config', 'model-config', 'signaling-url', 'room', 'room-token', 'room-token-file', 'origin', 'cache-directory', 'supply-limit-gib',
-    'rtc-config-file', 'owner-policy', 'shader-cache-root', 'earning-config', 'readiness-log', 'browser-search-profile', 'runtime-source-config'].map(key => [key, { type: 'string' }]).concat([
+    'rtc-config-file', 'owner-policy', 'shader-cache-root', 'earning-config', 'readiness-log', 'step-timing-log', 'browser-search-profile', 'runtime-source-config'].map(key => [key, { type: 'string' }]).concat([
       ['adapter', { type: 'string', multiple: true }], ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
 
 participantOptions['no-share-files'] = { type: 'boolean', default: false };
@@ -13,7 +13,7 @@ participantOptions['prefill-token-chunk-size'] = { type: 'string' };
 participantOptions['max-gpu-buffer-bytes'] = { type: 'string' };
 
 export const partitionOnlyFlags = Object.freeze(['--partition-index', '--plan', '--ordered-config', '--canonical',
-  '--readiness-log', '--prefill-token-chunk-size', '--max-gpu-buffer-bytes']);
+  '--readiness-log', '--step-timing-log', '--prefill-token-chunk-size', '--max-gpu-buffer-bytes']);
 
 export function isPartitionIndex(value) {
   return value === 'auto' || /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(Number(value));
@@ -61,6 +61,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--earning-config <absolute JSON path>] (reploid.native-earning/v1: earning service, sign-in and contribution offers; needs --owner-policy)
   [--shader-cache-root <absolute directory>] (sealed Mesa shader cache; default: shader-cache beside the identity file)
   [--readiness-log <absolute JSONL path>] (appends readiness spans and stage admissions for scripts/capacity-utilization.js; needs --contribute)
+  [--step-timing-log <absolute JSONL path>] (diagnostic: appends how long each step of a split model took on this computer; needs --contribute)
 
 On POSIX, --room-token-file reads the private room token at startup from a regular
 file owned by this user with mode 0600. One trailing newline is removed.

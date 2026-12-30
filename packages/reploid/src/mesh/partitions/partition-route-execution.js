@@ -2,6 +2,7 @@
 import { canonicalPartitionJson, partitionActivationContract,
   matchingPartitionActivation, validatePartitionRoute, canonicalRouteAttemptBinding,
   sameRouteAttemptIdentity, assertCapacity, partitionFailure } from './partition-contract.js';
+import { partitionStageTimings } from './partition-summary.js';
 import failureMessages from '../../transport/partition-errors.json' with { type: 'json' };
 import { MAX_UNACKNOWLEDGED_OUTPUTS, acknowledgmentOverdue } from '../../settlement/index.js';
 
@@ -17,15 +18,17 @@ function freeze(value) {
   return Object.freeze(value);
 }
 
-/** Called only by the existing runner's explicitly selected ordered-route path. */
+/** Called only by the existing runner's explicitly selected ordered-route path.
+ * `onStepTiming(timing, identity)` is an optional local diagnostic called once per completed step; what it throws is ignored. */
 export function createOrderedPartitionExecution({ runtime, plan: suppliedPlan, route: suppliedRoute,
-  stages, transport, authorize, limits, canonical = false }) {
+  stages, transport, authorize, limits, canonical = false, onStepTiming }) {
   assert(!canonical, 'Ordered ordinary execution does not enable canonical replay');
   assert(typeof runtime?.serializeActivationFrame === 'function'
     && typeof runtime?.validateActivationFrameForPlan === 'function'
     && typeof runtime?.hashPartitionGeneration === 'function', 'Doppler ordered runtime required');
   assert(typeof authorize === 'function' && typeof transport?.transferActivation === 'function',
     'Ordered route authorization and activation transport required');
+  assert(onStepTiming === undefined || typeof onStepTiming === 'function', 'Step timing observer must be a function');
   assert(limits && ['maxTokens', 'maxPromptTokens', 'maxActivationBytes', 'maxOutputCharacters',
     'maxAttempts', 'maxConcurrentAttempts', 'maxStages'].every(key => positive(limits[key])),
   'Explicit ordered route allocation limits required');
@@ -277,6 +280,7 @@ export function createOrderedPartitionExecution({ runtime, plan: suppliedPlan, r
         if (charge) await awaitAcknowledged(index - MAX_UNACKNOWLEDGED_OUTPUTS);
         const delivery = await (async () => {
           combined.throwIfAborted();
+          const stepStarted = onStepTiming ? performance.now() : 0;
           const step = { step: index, tokenPosition: position, inputTokenCount: input.length, maxTokens, generationDigest };
           await permitRoute(step);
           let activation, final;
@@ -347,6 +351,9 @@ export function createOrderedPartitionExecution({ runtime, plan: suppliedPlan, r
           outputTokens.push(final.tokenId);
           logits = final.logits == null ? null : clone(final.logits);
           steps.push({ ...step, tokenId: final.tokenId, stages: stageMetrics });
+          if (onStepTiming) {
+            try { onStepTiming({ step: index, totalMs: performance.now() - stepStarted, stages: partitionStageTimings(stageMetrics) }, clone(binding)); } catch {}
+          }
           position += input.length;
           input = [final.tokenId];
           if (final.done) stopReason = final.stopReason;

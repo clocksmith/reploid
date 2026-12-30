@@ -38,7 +38,7 @@ const equal = (a, b) => canonicalPartitionJson(a) === canonicalPartitionJson(b);
  * under the partitions component's queue policy, so an authorized attempt that finds no free slot
  * waits and shows `queued` instead of failing; a weightless requester reports that state. */
 export function createAutomaticOrderedPartitions({ identity, meshId, models, policy, peers, createNetwork,
-  loadProgram, ordered, onReceiveTiming, onChange = () => {} }) {
+  loadProgram, ordered, onReceiveTiming, onStepTiming, onChange = () => {} }) {
   const config = structuredClone(policy), catalog = structuredClone(models), options = structuredClone(ordered);
   let stage = options.stage ?? null;
   const orchestration = options.orchestration ?? null, auto = orchestration?.autoStage ?? null;
@@ -343,7 +343,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
       assert(offer && !stopping && !closed, 'Contribution stopped while opening route');
       const chat = createPartitionChat({ runtime: program.runtime, model: program.model, authority, plan: program.plan,
         planId: program.planId, limits: config.limits, grantTtlMs: config.grantMs,
-        ordered: { route, stages: [program.resident, ...ports], queue: attemptQueue },
+        ordered: { route, stages: [program.resident, ...ports], queue: attemptQueue, onStepTiming },
         authorizeRequester: async () => !!offer && !closed && !stopping && !moving });
       routes.set(key, { route, ports, chat, selection: decision.selection ?? null });
       await chat.refresh({ signal: controller.signal }); currentKey = key; notify();

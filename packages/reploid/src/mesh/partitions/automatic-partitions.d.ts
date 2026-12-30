@@ -38,6 +38,8 @@ export interface AutomaticPartitions {
 export interface AutomaticPartitionOptions {
   /** Optional host-local transport diagnostics; not published in discovery or receipts. */
   onReceiveTiming?: import('../../transport/partition-data-channel.js').PartitionReceiveTimingObserver;
+  /** Optional coordinator-local step diagnostics of ordered routes; not published either. */
+  onStepTiming?: import('./partition-route-execution.js').OrderedStepTimingObserver;
   ordered?: never;
   canonical?:{runtime:PartitionRuntime & CanonicalRunnerRuntime;coordinatorEpoch:string;participantEpoch:string}|null;
   identity: SigningIdentity; meshId: string; models: ChatModel[]; policy: AutomaticPartitionPolicy;
