@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Evidence Status",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Documentation](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Record current, evidence-linked claim status without turning observations into strategy or stronger assertions."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns status registries, observation artifacts, support levels, blockers, and evidence references.\n- Does not own product goals, implementation design, or promotion policy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Claim entries in the [surface claim index](surface-claim-index.json).\n- Test, runtime, browser, and deployment artifacts named by each entry.\n\nOutputs:\n- Machine-checkable current claim status in [surface-claim-index.json](surface-claim-index.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Supported, partial, blocked, observed, forecast, and unverified states remain distinguishable.\n- Missing or stale evidence cannot be presented as current proof.\n- An observation is bounded to its recorded environment and artifact identities.\n- Retained evidence writes home paths as `~/`. Home-directory prefixes were redacted on 2026-11-10 and byte pins updated; signed or content-addressed records stay unchanged ([manifest](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/home-path-redaction-20261110/manifest.json))."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Every indexed claim has valid structure, evidence, and bounded language.\n- Evidence: [surface claim index tests](../../tests/unit/surface-claim-index.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Choosing product direction or using documentation changes to repair failing behavior."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}
