@@ -27,7 +27,8 @@ export function stageCachePieces({ manifest, index, stage, resolvePartitionTenso
 }
 
 /** Ports: `cache.usage()` returns `{ usedBytes, maxBytes }`, `cache.holds(piece)` whether a piece is stored; `mapped(name)`
- * whether the owner named another file for a shard; `freeBytes(directory)`. */
+ * whether the owner named another file for a shard; `freeBytes(directory)`. The refusal is a shortage of this computer and
+ * carries the code that lets `--stage auto` try another part. */
 export async function assertCacheRoom({ root, cacheDirectory, cache, pieces, mapped = () => false, freeBytes }) {
   const sizes = new Map();
   let needed = 0;
@@ -39,7 +40,7 @@ export async function assertCacheRoom({ root, cacheDirectory, cache, pieces, map
   }
   if (needed === 0) return;
   const { usedBytes, maxBytes } = await cache.usage();
-  const refuse = message => { throw Object.assign(new Error(message), { code: 'STAGE_CACHE_ROOM' }); };
+  const refuse = message => { throw Object.assign(new Error(message), { code: 'RESOURCE_EXHAUSTED' }); };
   if (usedBytes + needed > maxBytes) {
     refuse(`This part of the model needs ${gib(needed)} GiB more in the piece cache, whose limit is ${gib(maxBytes)} GiB (${gib(usedBytes)} GiB in use). `
       + `Start again with --cache-limit-gib ${Math.ceil((usedBytes + needed) / GIB)} or more.`);

@@ -21,7 +21,7 @@ it('takes the limit of the piece cache as a positive whole number of GiB', async
 });
 
 it('names the limit that would be enough, or the disk when that is what is short', async () => {
-  await expect(check()).rejects.toMatchObject({ code: 'STAGE_CACHE_ROOM', message: 'This part of the model needs 10.0 GiB more in the piece cache, whose limit is 3.0 GiB (1.0 GiB in use). Start again with --cache-limit-gib 11 or more.' });
+  await expect(check()).rejects.toMatchObject({ code: 'RESOURCE_EXHAUSTED', message: 'This part of the model needs 10.0 GiB more in the piece cache, whose limit is 3.0 GiB (1.0 GiB in use). Start again with --cache-limit-gib 11 or more.' });
   const cache = { usage: async () => ({ usedBytes: GIB, maxBytes: 11 * GIB }), holds: async () => false };
   await check({ cache });
   await expect(check({ cache, freeBytes: async () => 9 * GIB })).rejects.toThrow('10.0 GiB more in the piece cache; 9.0 GiB is free on its disk.');

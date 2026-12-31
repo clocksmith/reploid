@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createAutomaticPartitions } from '../../packages/reploid/src/mesh/partitions/automatic-partitions.js';
 import { fixture as stagesFixture } from '../fixtures/ordered-partition-ports.js';
+import { assertCacheRoom } from '../../server/native-cache-room.js';
 
 // Injected discovery and numerical stages: proves the contributor's own stage choice, not GPU execution.
 const discoveryOwners = vi.hoisted(() => []);
@@ -204,6 +205,31 @@ describe('autonomous cold stage assignment (opt-in, injected discovery)', () => 
     expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: null, assignment: { index: 2 } });
     await c.mesh.stop();
     expect(c.mesh.getState().stagePreparationFailures).toEqual([]);
+  });
+
+  it('takes the part that fits when the piece cache is too small for another, and names the limit when none fits', async () => {
+    // The check reads the disk, which the fake clock does not wait for: its real refusals are collected first.
+    const GIB = 2 ** 30, refusals = maxGiB => Promise.all([2, 9, 4].map(size => assertCacheRoom({ root: '/nonexistent-model', cacheDirectory: '/nonexistent-cache',
+      freeBytes: async () => 100 * GIB, pieces: [{ path: 'a.bin', offset: 0, size: size * GIB }],
+      cache: { usage: async () => ({ usedBytes: 0, maxBytes: maxGiB * GIB }), holds: async () => false } }).then(() => null, error => error)));
+    const [four, one] = [await refusals(4), await refusals(1)];
+    vi.useFakeTimers({ now: 1_000_000 });
+    const start = async refused => {
+      const c = await contributor({ dwellMs: 0 }), prepare = c.loadProgram.getMockImplementation();
+      c.loadProgram.mockImplementation(async (selected, index, controls) => { if (refused[index]) throw refused[index]; return prepare(selected, index, controls); });
+      const joiner = offer('~joiner', 1);
+      joiner.description.phase = 'waiting'; joiner.description.models = [];
+      joiner.description.assignment = { schema: 'reploid.stage-assignment/v1', modelId: model.id, modelIdentity: model.identity, planId: model.partitionPlanId, index: null };
+      c.discovery.observe = () => [offer('coordinator', 0), joiner];
+      await c.mesh.contribute('model', true);
+      await vi.advanceTimersByTimeAsync(180000);
+      return c;
+    };
+    const fits = await start(four);
+    expect(fits.loadProgram.mock.calls.map(call => call[1])).toEqual([1, 2]);
+    expect(fits.mesh.getState()).toMatchObject({ phase: 'ready', error: null, assignment: { index: 2 }, stagePreparationFailures: [{ index: 1, code: 'RESOURCE_EXHAUSTED' }] });
+    const none = await start(one);
+    expect(none.mesh.getState()).toMatchObject({ phase: 'waiting', error: expect.stringContaining('--cache-limit-gib') });
   });
 
   it('keeps preparation serialized while failed allocation cleanup is still pending', async () => {

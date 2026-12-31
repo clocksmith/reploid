@@ -63,7 +63,8 @@ bytes at admission or shares slots across residents.
 ### Preparation capacity recovery
 
 For an approved automatic contribution, a loader's explicit `RESOURCE_EXHAUSTED`
-preparation failure excludes that stage for the rest of this contribution.
+preparation failure excludes that stage for the rest of this contribution. A piece
+cache or disk too small for the stage counts as such a failure on a Node server.
 Every registered preparation owner must settle before another stage can load.
 A cleanup failure stays terminal until explicit stop retries cleanup; integrity,
 authorization and model-identity failures never become capacity retries.

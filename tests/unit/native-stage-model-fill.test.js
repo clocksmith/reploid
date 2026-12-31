@@ -577,12 +577,12 @@ it('reads a stage that is not on disk through the piece cache, and says before t
   const supplier = await net.host(whole, await folder()); await supplier.share(t.model, true); await seedMetadata(t, cache);
   const metadata = await cacheBytes(cache), assigned = t.ofStage(0), tokenizer = t.content.get('tokenizer.json').length, pieces = assigned.length * PIECE + tokenizer, asked = () => net.messages.filter(row => row.from > 0 && assigned.some(piece => JSON.stringify(row.message).includes(piece.identity.slice(7)))).length;
   const open = async (root, maxCacheBytes) => (await net.host(root, cache, { maxCacheBytes })).preparePartitionSource(t.model, { stage: opening(t) });
-  await expect(open(await folder(), metadata + pieces - 1)).rejects.toMatchObject({ code: 'STAGE_CACHE_ROOM', message: expect.stringMatching(/piece cache, whose limit is .*--cache-limit-gib 1 or more/) });
+  await expect(open(await folder(), metadata + pieces - 1)).rejects.toMatchObject({ code: 'RESOURCE_EXHAUSTED', message: expect.stringMatching(/piece cache, whose limit is .*--cache-limit-gib 1 or more/) });
   expect(asked()).toBe(0); expect(await cacheBytes(cache)).toBe(metadata);
   // What the directory already holds needs no room there.
   const half = await folder(); await placeWhole(t, half, ['shard_00000.bin']);
   const elsewhere = assigned.filter(piece => piece.path !== 'shard_00000.bin').length * PIECE + tokenizer; expect(elsewhere).toBeLessThan(pieces);
-  await expect(open(half, metadata + elsewhere - 1)).rejects.toMatchObject({ code: 'STAGE_CACHE_ROOM' });
+  await expect(open(half, metadata + elsewhere - 1)).rejects.toMatchObject({ code: 'RESOURCE_EXHAUSTED' });
   await (await open(half, metadata + elsewhere)).storage.close();
   // With room for exactly this stage, every one of its pieces is read and kept.
   const source = await open(await folder(), metadata + pieces);
@@ -590,5 +590,5 @@ it('reads a stage that is not on disk through the piece cache, and says before t
   await source.storage.close(); expect(await cacheBytes(cache)).toBe(metadata + pieces - tokenizer); expect(asked()).toBeGreaterThan(0);
   // Those copies need no room again; the tokenizer, not read above, still does.
   await (await open(await folder(), metadata + pieces)).storage.close();
-  await expect(open(await folder(), metadata + pieces - 1)).rejects.toMatchObject({ code: 'STAGE_CACHE_ROOM' });
+  await expect(open(await folder(), metadata + pieces - 1)).rejects.toMatchObject({ code: 'RESOURCE_EXHAUSTED' });
 });
