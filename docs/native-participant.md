@@ -940,8 +940,11 @@ contains `"fewerPolls":true`.
 On two Windows computers, each running its own part of the 27B alone, it cut the mean step by 16 to 22%
 on an Intel GPU and by 17 to 18% on an AMD GPU. See the
 [test](evidence/node-server-runs/README.md#fewer-checks-by-dawn-made-single-27b-parts-16-to-22-quicker-on-two-windows-computers-2026-12-31).
-It has not been tested in a full split, or with whole models, Linux or macOS on a real GPU. The
-processor still stays busy during GPU waits.
+In a full split across three computers, with the flag on both Windows servers, a token took
+6 to 13% less time. See the
+[test](evidence/node-server-runs/README.md#fewer-checks-by-dawn-made-the-27b-split-6-to-13-quicker-per-token-2026-12-31).
+Whole models, Linux and macOS have not been tested with it on a real GPU. The processor still
+stays busy during GPU waits.
 
 ## Noticing lost packets sooner (experimental)
 

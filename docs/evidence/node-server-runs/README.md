@@ -4,6 +4,42 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Fewer checks by Dawn made the 27B split 6 to 13% quicker per token, 2026-12-31
+
+**With `--gpu-fewer-polls` on the two Windows servers, the three computers took 1.25 to 1.34 s per token, without it 1.41 to 1.47 s.** In the three pairs a token took 91.2%, 93.9% and 87.2% of the
+time without the option. The rule, fixed before the first session, asked for at most 97% in every pair and at most 95% in the middle one. These are the limits of the Doe test below, unchanged.
+
+All three servers ran Dawn in every session. The Linux server never got the option. The entry below explains what it does.
+
+| Session | Time per token | Median | Linux / Intel / AMD part | Steps with a garbage collection of 200 ms or more, Intel / AMD | CPU time, Intel / AMD | Lowest free memory, Intel / AMD |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| 1 without | 1,470 ms | 1,230 ms | 455 / 604 / 395 ms | 13 / 12 | 226 / 144 s | 3.47 / 3.53 GiB |
+| 2 with | 1,341 ms | 1,160 ms | 453 / 539 / 334 ms | 0 / 0 | 196 / 125 s | 3.48 / 3.97 GiB |
+| 3 with | 1,322 ms | 1,188 ms | 456 / 526 / 323 ms | 1 / 0 | 199 / 125 s | 3.64 / 4.00 GiB |
+| 4 without | 1,408 ms | 1,178 ms | 449 / 612 / 331 ms | 15 / 15 | 230 / 143 s | 3.50 / 3.63 GiB |
+| 5 without | 1,433 ms | 1,205 ms | 451 / 612 / 354 ms | 15 / 14 | 231 / 141 s | 3.51 / 3.64 GiB |
+| 6 with | 1,250 ms | 1,152 ms | 449 / 477 / 307 ms | 1 / 0 | 204 / 119 s | 3.66 / 4.06 GiB |
+
+- **The pairs** are sessions 1 and 2, 4 and 3, 5 and 6. Each session loaded the model fresh, answered one uncounted question and then counted from 1 to 40. All six answers were identical and
+  correct. The times cover the 149 tokens after the first one.
+- **Fewer long pauses, not a quicker typical step.** Without the option, 22 to 26 of the 149 steps in each session had a garbage collection of 200 ms or more on a Windows server, with it 0 or 1.
+  The median step changed by between 6% less and 1% more.
+- **The unchanged part stayed the same.** The Linux part took 449 to 456 ms in all six sessions.
+
+**Limits**
+
+- One model, one plan, one short prompt, three pairs and these two Windows GPUs. This is no statistical claim.
+- The size of the gain is uncertain. The slowest session with the option took 95% of the time of the quickest one without it.
+- The option stays experimental and off by default. Making it the default needs longer use, more models and more computers.
+- The Doe test below ran at another time. The two tests do not show which of the two ways is quicker.
+
+**Reproduction pins and private evidence digests (Pack 44)**
+
+- Reploid `8c36db6219b4e950f00affc162234bfcf072f734`, Doppler `465771022223dd159ac639737db35fa710940767`, `webgpu` 0.6.2, Direct3D 12 on Windows and Vulkan on Linux.
+- Plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- 108-file manifest SHA-256 `69c487db351e525f510628548d9972bccf48d7d399ea042291c488ef2118f6f2`, test kit `acbf542e95eeae4a3bda809a120e3373f78edd0def38f3f73e7c18f1106584db`.
+- The times per token, the pairs and the share of slow steps were recomputed from the raw step logs by a second script.
+
 ## Fewer checks by Dawn made single 27B parts 16 to 22% quicker on two Windows computers, 2026-12-31
 
 **Dawn's long pauses come from the way its Node module waits for the GPU, and a small change in how it waits removed them.** Each Windows computer ran only its own part of the 27B, not the split.
@@ -36,7 +72,7 @@ Spin is now an option of the Node server, `--gpu-fewer-polls`. It is experimenta
 
 **Limits**
 
-- One model, one part per computer with made-up inputs and the pauses of the real split, two Windows GPUs. A full split with this option has not been run, so no speed of the split is claimed.
+- One model, one part per computer with made-up inputs and the pauses of the real split, two Windows GPUs. The entry above tests the option in the full split.
 - These runs used a small wrapper around Dawn with the same method, not the option itself.
 - The processor still stays busy during GPU waits. A repair inside Dawn's module could avoid that too.
 
