@@ -5,7 +5,7 @@ import { compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, P
 import { describeDisclosure } from '../packages/reploid/src/inference/index.js';
 import { createParticipantInference } from './participant-inference.js';
 import { setTimeout as delay } from 'node:timers/promises';
-import { incompletePlans, stageGapText } from './native-node-stages.js';
+import { incompletePlans, routeGap, stageGapText } from './native-node-stages.js';
 import chatModels from '../shared/config/chat-models.json' with { type: 'json' };
 import { sendIntentArtifact, sendIntentPermits, sendIntentRefusal, validateSendIntent } from '../packages/reploid/src/chat/index.js';
 
@@ -62,13 +62,17 @@ function validateGenerationMs(generationMs) {
   }
 }
 
+const gapSentence = gap => {
+  const text = gap ? stageGapText(gap) : '';
+  return text && ` ${text[0].toUpperCase()}${text.slice(1)}.`;
+};
+
 /** When some stages of the asked plan are here and others are not: which ones, as a sentence. Otherwise empty. */
 function missingStages(participant, model, routeKind) {
   if (!model?.partitionPlanId || routeKind === 'remote') return '';
   const { capabilities, models } = participant.getState();
   const [gap] = incompletePlans(capabilities, models, [model], { planId: model.partitionPlanId });
-  const text = gap ? stageGapText(gap) : '';
-  return text && ` ${text[0].toUpperCase()}${text.slice(1)}.`;
+  return gapSentence(gap);
 }
 
 /** One prompt through `@reploid/core/inference`, the same API the browser and the SDK use. */
@@ -137,6 +141,10 @@ export async function askMesh(participant, model, prompt, { signal, report = con
   // The answer as it is written. Awaited before the result, so no piece arrives after this function returns.
   if (typeof onText === 'function') for await (const event of run.events) if (event.type === 'output.delta') onText({ text: event.text });
   const result = await run.result;
-  if (result.status !== 'completed') throw Object.assign(Error(result.error.message), { code: result.error.code });
+  if (result.status !== 'completed') {
+    // A stage of the chosen split that has gone since explains the failure; the code and its text stay as they are.
+    const lost = signal.aborted ? '' : gapSentence(routeGap(participant.getState().capabilities, route));
+    throw Object.assign(Error(result.error.message + lost), { code: result.error.code });
+  }
   return result.output.text;
 }

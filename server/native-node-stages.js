@@ -51,6 +51,22 @@ export function incompletePlans(observed, routes, catalog, { planId = null } = {
   });
 }
 
+/**
+ * Which stages of a chosen split route no longer serve, by what their own computers describe now. Null while every one
+ * is ready, however busy, and null when none is: then this node's own view is gone, which says nothing about them.
+ */
+export function routeGap(observed, route) {
+  const stages = route?.partition?.route?.stages;
+  if (!Array.isArray(stages)) return null;
+  const gap = { ready: [], loading: [], notServing: [], missing: [] };
+  const lists = { ready: gap.ready, loading: gap.loading, 'not-serving': gap.notServing };
+  for (const { index, participantId } of stages) {
+    const own = (observed || []).filter(seen => seen?.available && seen.participantId === participantId && seen.description?.index === index);
+    (lists[bestState(own.map(seen => seen.description))] ?? gap.missing).push(index);
+  }
+  return gap.ready.length && gap.ready.length < stages.length ? gap : null;
+}
+
 function stageList(indexes) {
   if (indexes.length === 1) return `stage ${indexes[0]}`;
   return `stages ${indexes.slice(0, -1).join(', ')} and ${indexes.at(-1)}`;

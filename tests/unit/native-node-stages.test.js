@@ -4,7 +4,7 @@ import chatModels from '../../shared/config/chat-models.json' with { type: 'json
 import { selectPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import { askMesh, DEFAULT_ASK_EXECUTION } from '../../server/native-node-ask.js';
 import { meshRoster, peersText } from '../../server/native-node-peers.js';
-import { incompletePlans, stageGapText } from '../../server/native-node-stages.js';
+import { incompletePlans, routeGap, stageGapText } from '../../server/native-node-stages.js';
 
 const model = chatModels.find(row => row.partitionPlans?.three), three = model.partitionPlans.three.partitionPlanId;
 const pooled = model.partitionPlans.pooled.partitionPlanId;
@@ -85,5 +85,35 @@ describe('reploid peers and ask with a stage missing', () => {
     expect(await refusal([])).toBe(plain);
     expect(await refusal([stage(0), stage(1)], { execution: { ...DEFAULT_ASK_EXECUTION, route: 'remote' } })).toBe(plain);
     expect(generate).not.toHaveBeenCalled();
+  });
+});
+
+describe('a split answer that fails', () => {
+  const text = 'A contributor has no available prepared capacity for this attempt', code = 'CAPACITY_UNAVAILABLE', chosen = route(three);
+  const failure = (before, after) => {
+    let capabilities = before;
+    return askMesh({ roomId: 'team', executionClass: 'private-pool', getState: () => ({ models: [chosen], capabilities }),
+      async generate() { capabilities = after; throw Object.assign(Error(text), { code }); } }, model, 'hello', { signal: new AbortController().signal, report: vi.fn() })
+      .then(() => null, error => ({ message: error.message, code: error.code }));
+  };
+  const all = [stage(0), stage(1), stage(2)];
+  const busy = all.map(seen => ({ ...seen, description: { ...seen.description, capacity: { active: 2, availableSlots: 0, closed: false } } }));
+
+  it('names the stage whose computer has gone, and keeps the code and its text', async () => {
+    expect(await failure(all, [stage(0), stage(1)])).toEqual({ code, message: `${text} Stage 2 is missing; stages 0 and 1 are ready.` });
+    expect(await failure(all, [stage(0), stage(1), stage(2, { phase: 'stopping' })])).toEqual({ code, message: `${text} Stage 2 is not serving; stages 0 and 1 are ready.` });
+  });
+
+  it('adds nothing while every chosen computer still serves, however busy, or when none is seen', async () => {
+    expect(await failure(all, all)).toEqual({ code, message: text });
+    expect(await failure(all, busy)).toEqual({ code, message: text });
+    expect(await failure(all, [])).toEqual({ code, message: text });
+  });
+
+  it('looks at the chosen computers only', () => {
+    // Another computer with the same stage did not take part, and a route without stages says nothing.
+    expect(stageGapText(routeGap([stage(0), stage(1), stage(2, { digit: '9' })], chosen))).toBe('stage 2 is missing; stages 0 and 1 are ready');
+    expect(routeGap(all, { id: model.id })).toBeNull();
+    expect(routeGap(undefined, chosen)).toBeNull();
   });
 });
