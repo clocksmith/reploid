@@ -362,7 +362,7 @@ anything. They can see what their device contributes and change its settings fro
   1. Each participating executor fails to run the model alone for a measured memory reason at the same pinned model, context and precision, under fixed per-contributor budgets.
   2. The combined route returns a complete, useful answer under the same budgets, without raising budgets or trimming prompts.
   3. Missing stages are reported, and replacement after lost state is a new authorized attempt.
-- **Evidence status:** not shown.
+- **Evidence status:** physical acceptance, once, on three Node servers with the 27B and plan `three`. Criteria 1 and 2 and a loss during an answer were shown at `d7d7f23c4`, criterion 3 and a loss between answers at `b0586d496` ([runs](evidence/node-server-runs/README.md)). Not shown: other models, and the web page naming a missing stage.
 
 ### NET-03: Join a busy network
 

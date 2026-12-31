@@ -4,6 +4,40 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Reploid said which stage of the three-computer 27B split was missing, 2026-12-31
+
+**With one of the three computers absent, `peers` and `ask` named the missing stage. After that computer was back, a new request was answered correctly.** The run below this one had
+shown that both messages left the missing stage out. Pack 42 repeated that situation with the version that names it. The six steps and their pass conditions were fixed beforehand.
+
+The setup was `split 27b --plan three` under the same GPU limits as below: stage 0 on Linux, stage 1 on Windows Intel and stage 2 on Windows AMD. The question was always
+"What is 17 + 25? Reply with only the number."
+
+| Step | What was done | What Reploid said |
+| ---: | --- | --- |
+| 1 | Only Linux and Intel were started. | `peers`: "stage 2 is missing; stages 0 and 1 are ready." `ask` gave up after 46 s with exit code 1 and the same words. |
+| 2 | The AMD server was started and was ready after 22 s. | `peers` first listed stage 2 as loading, and nothing as missing once it was ready. |
+| 3 | The question was asked. | "42", after 24 s |
+| 4 | The Intel server was stopped by force while nobody was asking. | After 24 s `peers` said "stage 1 is missing; stages 0 and 2 are ready." `ask` gave up after 46 s with the same words. |
+| 5 | The Intel server was started again and was ready after 80 s. | All ten `peers` calls that started before then listed stage 1 as loading, none as missing. After that, nothing was reported. |
+| 6 | The question was asked again. | "42", after 23 s, as a new attempt with its own ID |
+
+The GPU buffers peaked at 5.27, 6.35 and 4.54 GiB, and nothing was refused. Lowest available memory was 6.71 GiB on Linux, 3.72 GiB on Intel and 3.75 GiB on AMD.
+
+**What this means for NET-02.** Its three conditions in the [journeys](../../critical-user-journeys.md) have now each been shown on these three computers: the first two in the run below, the
+third here. Between the two commits, no server code that loads or runs a model changed.
+
+**Limits**
+
+- **A lost computer is not noticed at once.** Two `peers` calls in the first 17 s after the forced stop still listed all three computers as ready.
+- "Missing" means that no computer seen in the room describes that stage. It does not say why.
+- Only the Node server's `peers` and `ask` name the stage. The web page does not.
+- One run, one model, one plan and one short question. A network failure was not tested.
+
+**Reproduction pins and private evidence digests (Pack 42)**
+
+- Reploid `b0586d49613c26880955b9c8c7a14efc9044534e`, Doppler `465771022223dd159ac639737db35fa710940767`, plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- 32-file manifest SHA-256 `3c85e2445313c95809469c331f94fa9f8984a0e3343803fef95617414102b3f5`, rule SHA-256 `8eb868a87989ccc37430b313ad948bb986c543e9c34b9aa9c50a5962e12a9ee3`, analyzer SHA-256 `68755881ad6e6a2c077c369c5496f0b341fb598953a4022fc40f6761efc37e76`.
+
 ## Three computers answered with the 27B that none of them could load alone within its GPU limit, 2026-12-30
 
 **Each computer alone refused the dense 27B at its GPU memory limit. Together, under the same limits, the three answered both counted questions
@@ -44,8 +78,7 @@ The GPU buffers peaked at 5.29, 6.37 and 4.54 GiB, and nothing was refused. Afte
 
 - **Part one is about these GPU limits.** It does not say that a computer cannot run the model with a higher limit, on the CPU or from disk. The Linux computer can, as the entry below shows.
 - **The interrupted answer is lost.** Nothing takes it over. The question has to be asked again.
-- **The missing stage is not named.** `peers` lists the stages that are there, and the refusal says only that no provider is ready. For this reason NET-02 in the
-  [journeys](../../critical-user-journeys.md) stays "not shown".
+- **This version did not name the missing stage.** `peers` listed the stages that were there, and the refusal said only that no provider was ready. The run above shows the version that names it.
 - **The lost computer cannot confirm its own cleanup.** The Linux server therefore recorded that request as `cleanup-failed`, although its own GPU buffers were freed.
 - One run, two counted questions, one model and one way to lose a computer. A network failure was not tested.
 - It is slow: counting to 25 took 144 s, and 150 s after the restart.
