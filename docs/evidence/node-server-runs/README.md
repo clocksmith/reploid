@@ -4,6 +4,56 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Doe on the two Windows computers made the 27B split 10 to 18% quicker per token than Dawn, 2026-12-31
+
+**With Doe the three computers took 1.21 to 1.23 s per token, with Dawn 1.36 to 1.51 s.** In the three pairs Doe took 81.9%, 88.1% and 89.5% of Dawn's time. The rule, fixed before
+the first of these sessions, asked for at most 97% in every pair and at most 95% in the middle one.
+
+Both are WebGPU engines for the Node server. Dawn is the default. Doe is passed with `--gpu-module`. Only the two Windows servers changed engine. The Linux server always ran Dawn.
+
+| Session | Time per token | Median | Linux / Intel / AMD part | Steps with a garbage collection of 200 ms or more, Intel / AMD | CPU time, Intel / AMD | Lowest free memory, Intel / AMD |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| 1 Dawn | 1,505 ms | 1,236 ms | 461 / 628 / 400 ms | 16 / 12 | 228 / 149 s | 3.46 / 3.59 GiB |
+| 2 Doe | 1,232 ms | 1,130 ms | 456 / 454 / 306 ms | 0 / 0 | 132 / 74 s | 5.45 / 5.70 GiB |
+| 3 Doe | 1,223 ms | 1,126 ms | 457 / 459 / 291 ms | 0 / 0 | 138 / 76 s | 5.52 / 5.55 GiB |
+| 4 Dawn | 1,387 ms | 1,178 ms | 456 / 573 / 343 ms | 14 / 14 | 231 / 142 s | 3.53 / 3.64 GiB |
+| 5 Dawn | 1,356 ms | 1,151 ms | 456 / 554 / 331 ms | 14 / 13 | 226 / 141 s | 3.50 / 3.62 GiB |
+| 6 Doe | 1,214 ms | 1,131 ms | 446 / 439 / 312 ms | 0 / 0 | 142 / 73 s | 5.71 / 5.74 GiB |
+
+- **The pairs** are sessions 1 and 2, 4 and 3, 5 and 6. Each session loaded the model fresh, answered one uncounted question and then counted from 1 to 40. All six answers were identical and
+  correct. The times cover the 149 tokens after the first one.
+- **Most of the gain is in Dawn's slow steps.** With Dawn, 25 to 27 of the 149 steps in each session had a garbage collection of 200 ms or more on a Windows server. Those steps took
+  about 2.0 to 2.2 s, the others 1.21 to 1.36 s. With Doe there were none. The median step improved less, by 2 to 9%.
+- **The unchanged part stayed the same.** The Linux part took 446 to 461 ms in all six sessions.
+
+**The single parts, measured first.** Each Windows computer ran only its own part, with pauses as in the split, three times with each engine. The split test was to run only if both savings
+together reached 140 ms per step.
+
+| Part | Dawn | Doe | Saved in the middle pair |
+| --- | --- | --- | ---: |
+| Intel, stage 1 | 387 to 416 ms | 304 to 307 ms | 106.1 ms |
+| AMD, stage 2, first try, not as planned | 225 to 250 ms | 213 to 214 ms | 28.2 ms |
+| AMD, stage 2, corrected | 252 to 265 ms | 209 to 210 ms | 53.1 ms |
+
+The first AMD try did not follow its own rule: the test script read back the scores of all words in every step, which the real split does not do. With it, the sum was 134.4 ms and the split test
+would not have run. The one repeat was declared final before it started, and gave 159.2 ms.
+
+**Limits**
+
+- One model, one plan, one short prompt, three pairs and these two Windows GPUs. This is no statistical claim.
+- **The size of the gain is uncertain.** Pair 1 is the largest because the first Dawn session was the slowest, with one step of 4.8 s.
+- The limit of 97% and 95% replaced an earlier outline (at most 90% in both of two pairs). It was changed after the single-part results and before the first session of the split.
+- On AMD, Doe's results were not bit for bit those of Dawn. In the single-part test the largest difference was 0.0028 with values up to 28, and the best word was the same in all eight steps
+  compared. On Intel they were identical.
+- It does not show that Doe is ready to be the default. That needs longer use, more models and more computers.
+
+**Reproduction pins and private evidence digests (Pack 41)**
+
+- Split: Reploid `b0586d49613c26880955b9c8c7a14efc9044534e`. Single parts: Reploid `d7d7f23c45f72eb1e551648210d1b017f7205d6a`. Both: Doppler `465771022223dd159ac639737db35fa710940767`, `webgpu` 0.6.2, Doe from Fawn `8b88ed687` (archive SHA-256 `bba6bce2104425705add64307cc032a8c446c5887897097ecf70037ea58265ba`), Direct3D 12, JavaScript runtime, its shader cache on disk off.
+- Plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- Manifests SHA-256: split `d1e0996a82156902de24d0417d2583989920fb84b0ed3463cfea6136698d28f2`, single parts `77d34e01be67450c1eac8821aa25dba8d96b3d89cd20861070dcc55a5c1a8624`, AMD repeat `1cdc8f9760506453557cd4d878aaec0fd219960ac6db07af05710d17f749e041`.
+- The times per token, the pairs and the share of slow steps were recomputed from the raw step logs by a second script.
+
 ## Reploid said which stage of the three-computer 27B split was missing, 2026-12-31
 
 **With one of the three computers absent, `peers` and `ask` named the missing stage. After that computer was back, a new request was answered correctly.** The run below this one had
