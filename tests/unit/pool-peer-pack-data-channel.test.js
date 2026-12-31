@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createPeerPackDataChannel } from '../../shared/pool/peer-pack-data-channel.js';
 
 const limits = { maxFrameBytes: 32, maxControlBytes: 2048, maxChunkBytes: 1024,
@@ -111,6 +111,25 @@ describe('bounded Pack custody data-channel framing', () => {
     expect(client.getReceipt().interruptedPayloadBytes).toBe(8);
     expect(client.getReceipt().cancelledRequests).toBe(1);
     client.close(); server.close();
+  });
+
+  it.each(['supplier', 'requester'])('closes both ends when the %s has sent its byte limit', async side => {
+    const [requester, supplier] = pair();
+    // As on a real connection, closing one end closes the other.
+    requester.addEventListener('close', () => supplier.close()); supplier.addEventListener('close', () => requester.close());
+    // The supplier's third answer no longer fits, but a short error message would.
+    const framing = { ...limits, maxFrameBytes: 4096, maxChunkBytes: 4000 }, size = side === 'supplier' ? 4000 : 1;
+    const client = createPeerPackDataChannel({ channel: requester, limits: { ...framing, maxTransferBytes: side === 'requester' ? 2048 : 16384 } });
+    const server = createPeerPackDataChannel({ channel: supplier, limits: { ...framing, maxTransferBytes: side === 'supplier' ? 10000 : 16384 },
+      serve: async () => ({ message: {}, bytes: new Uint8Array(size) }) });
+    let error, completed = 0;
+    while (!error && completed < 1000) {
+      try { await client.requestChunk({ sizeBytes: size }, { maxBytes: size }); completed += 1; } catch (cause) { error = cause; }
+    }
+    expect(completed).toBeGreaterThan(0);
+    expect(error.message).toMatch(side === 'requester' ? /byte budget exhausted/ : /disconnected/);
+    await vi.waitFor(() => { expect(client.getReceipt().closed).toBe(true); expect(server.getReceipt().closed).toBe(true); });
+    expect(client.getReceipt().pendingRequests).toBe(0);
   });
 
   it('requires explicit resource limits and bounds requests before sending', () => {

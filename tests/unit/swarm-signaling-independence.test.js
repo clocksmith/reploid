@@ -241,6 +241,22 @@ it('creates dedicated job channels with the existing reliable ordered delivery c
   } finally { f.swarm.disconnect(); }
 });
 
+it('takes the next auxiliary channel while the last one is closing, and still only one open channel', async () => {
+  const f = fixture(), handler = vi.fn();
+  try {
+    await f.open();
+    f.swarm.onDataChannel('reploid-jobs', handler);
+    const arrive = () => {
+      const channel = f.connections[0].createDataChannel('reploid-jobs', { ordered: true });
+      channel.readyState = 'open'; f.connections[0].ondatachannel({ channel }); return channel;
+    };
+    const first = arrive(); first.readyState = 'closing';
+    const second = arrive(), third = arrive();
+    expect(handler.mock.calls.map(call => call[1])).toEqual([first, second]);
+    expect(second.close).not.toHaveBeenCalled(); expect(third.close).toHaveBeenCalled();
+  } finally { f.swarm.disconnect(); }
+});
+
 const pong = (connection, peerId, i) => connection.channel.onmessage({ data: JSON.stringify({ protocolVersion: 1, type: 'pong',
   peerId, timestamp: i, payload: { ts: Date.now() }, payloadSize: 0 }) });
 const keepAlive = async (connection, peerId, ms) => {

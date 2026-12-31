@@ -58,10 +58,18 @@ export function createPeerPackDataChannel({ channel, limits, serve = null }) {
     channel.close();
   }
 
+  // A channel that has carried its byte limit can send nothing more, not even an error. It ends here,
+  // so that both sides see it and the next request goes over a new channel.
+  function assertBytesLeft(byteLength) {
+    if (counters.sentFrameBytes + byteLength <= policy.maxTransferBytes) return;
+    close('outgoing byte budget exhausted');
+    assert(false, 'outgoing byte budget exhausted');
+  }
+
   async function send(data, signal = lifecycle.signal) {
     const byteLength = typeof data === 'string' ? new TextEncoder().encode(data).byteLength : data.byteLength;
     assert(!closed && channel.readyState === 'open' && !signal.aborted, 'channel unavailable');
-    assert(counters.sentFrameBytes + byteLength <= policy.maxTransferBytes, 'outgoing byte budget exhausted');
+    assertBytesLeft(byteLength);
     if (channel.bufferedAmount + byteLength > policy.maxBufferedBytes) {
       counters.backpressureWaits += 1;
       const waitStarted = performance.now();
@@ -86,7 +94,7 @@ export function createPeerPackDataChannel({ channel, limits, serve = null }) {
     }
     assert(!closed && !signal.aborted && channel.readyState === 'open', 'channel unavailable');
     assert(channel.bufferedAmount + byteLength <= policy.maxBufferedBytes, 'send buffer limit exceeded');
-    assert(counters.sentFrameBytes + byteLength <= policy.maxTransferBytes, 'outgoing byte budget exhausted');
+    assertBytesLeft(byteLength);
     channel.send(data);
     counters.sentFrameBytes += byteLength;
     counters.sentFrames += 1;

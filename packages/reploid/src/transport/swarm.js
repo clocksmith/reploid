@@ -170,7 +170,7 @@ const WebRTCSwarm = {
       let channels = auxiliaryChannels.get(peer);
       if (!channels) { channels = new Set(); auxiliaryChannels.set(peer, channels); }
       if (!AUXILIARY_CHANNELS.includes(channel.label)
-        || [...channels].some(existing => existing.label === channel.label)) {
+        || [...channels].some(existing => existing.label === channel.label && !['closing', 'closed'].includes(existing.readyState))) {
         channel.close(); throw new Error('Unsupported or duplicate auxiliary channel');
       }
       channels.add(channel);

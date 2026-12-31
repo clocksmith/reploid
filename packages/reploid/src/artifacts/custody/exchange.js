@@ -120,6 +120,8 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     }
   };
   const install = (peer, channel) => {
+    // The next channel can arrive before the last one's close event.
+    if (channels.get(peer)?.over()) channels.delete(peer);
     if (closed || channels.has(peer) || channels.size >= policy.maxPeers || !connected().has(peer)) { channel.close(); return; }
     let bus;
     const ready = new Promise((resolve, reject) => {
@@ -138,17 +140,41 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       if (channel.readyState === 'open') open(); else channel.addEventListener('open', open, { once: true });
       channel.addEventListener('close', () => { clearTimeout(timeout); reject(unavailable('Custody peer disconnected')); }, { once: true });
     });
-    const entry = { ready, close: () => { bus?.close(); channel.close(); } };
+    const entry = { ready, close: () => { bus?.close(); channel.close(); }, wanted: false,
+      over: () => channel.readyState === 'closing' || channel.readyState === 'closed',
+      gone: new Promise(resolve => { channel.addEventListener('close', resolve, { once: true }); }) };
     channels.set(peer, entry); ready.catch(() => {});
     channelWaiters.get(peer)?.finish(null, ready);
-    channel.addEventListener('close', () => { if (channels.get(peer) === entry) channels.delete(peer); }, { once: true });
+    channel.addEventListener('close', () => {
+      if (channels.get(peer) === entry) channels.delete(peer);
+      if (entry.wanted) openFor(peer);
+    }, { once: true });
     return entry;
   };
-  const channelFor = (peer, signal) => {
+  // The other side asked for a channel, which only this side opens. When it saw the last one close
+  // before this side did, the new one opens at that close: the transport holds one per peer until then.
+  const openFor = peer => {
+    if (closed || identity.peerId > peer || !connected().has(peer)) return;
+    const entry = channels.get(peer);
+    if (entry) { entry.wanted = true; return; }
+    try { install(peer, transport.openDataChannel(peer, 'reploid-custody')); }
+    catch (error) { ports.onError?.(error); }
+  };
+  // A channel that has carried its byte limit is `closing` for a moment. A request made then waits for
+  // its close event and goes over the next channel.
+  const lastChannelGone = async (peer, signal) => {
+    const entry = channels.get(peer);
+    if (!entry?.over()) return;
+    let timer;
+    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(unavailable('Custody channel close timed out')), policy.channel.timeoutMs); });
+    try { await untilAborted(Promise.race([entry.gone, late]), signal); } finally { clearTimeout(timer); }
+  };
+  const channelFor = async (peer, signal) => {
     signal.throwIfAborted();
+    await lastChannelGone(peer, signal);
     let ready = channels.get(peer)?.ready;
     // Exactly one endpoint opens the auxiliary channel, including simultaneous
-    // acquisitions in opposite directions. No channel glare or replacement.
+    // acquisitions in opposite directions, so two new channels never cross.
     if (!ready && identity.peerId < peer) {
       const entry = install(peer, transport.openDataChannel(peer, 'reploid-custody'));
       if (!entry) throw unavailable('Custody channel unavailable');
@@ -248,14 +274,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   });
   transport.onMessage('reploid:custody-request', (peer, message) => {
     if (closed) return;
-    if (message?.channel === true) {
-      if (identity.peerId < peer && !channels.has(peer)
-        && transport.getConnectedPeers().some(item => item.id === peer)) {
-        try { install(peer, transport.openDataChannel(peer, 'reploid-custody')); }
-        catch (error) { ports.onError?.(error); }
-      }
-      return;
-    }
+    if (message?.channel === true) { openFor(peer); return; }
     if (message?.release) {
       const entry = suppliers.get(message.release);
       if (entry?.peer === peer) { entry.supplier.close(); clearTimeout(entry.timer); suppliers.delete(message.release); }

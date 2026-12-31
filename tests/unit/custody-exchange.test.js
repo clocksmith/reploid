@@ -11,14 +11,14 @@ import { DELIVERY_ATTESTATION_SCHEMA } from '../../packages/reploid/src/artifact
 import { verifyCanonicalSignature } from '../../packages/reploid/src/artifacts/signatures.js';
 import { channels } from '../helpers/memory-peer-network.js';
 
-async function fixture({ hash = hashDopplerEvidence, afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '', inventory = {} } = {}) {
+async function fixture({ openChannels = channels, channelLimits = {}, hash = hashDopplerEvidence, afterCheckpoint = () => {}, count = 2, maxPeers = 16, maxSupplyBytes = 100, commitArtifact, onChange = () => {}, clockOffsets = [], grantMs = [], supplierGrant = () => {}, supplyBudgets = [], sendResult = () => true, onSupplier = () => {}, onError = () => {}, timeoutMs = 1000, down = new Set(), certify = null, prefix = '', inventory = {} } = {}) {
   // Connection IDs are prefix + index; a prefix makes them valid transport session IDs (contracts/identifiers.js).
   const id = i => prefix + i, index = peer => Number(peer.slice(prefix.length));
   const bytes = new Uint8Array([1, 2, 3, 4, 5]), stores = Array.from({ length: count }, () => new Map()), callbacks = [], opened = [], owners = [], receipts = [], requests = [], deliveries = [];
   const file = { path: 'shard.bin', role: 'model-weights', sizeBytes: 5, hash: (await sha256Hex(bytes)).slice(7), hashAlgorithm: 'sha256' };
   const policy = { maxTransfers: 2, maxPeers, maxAcquisitionAttempts: 4, maxSupplyBytes, maxArtifactBytes: 20, maxInventoryFiles: 128, grantMs: 5000, ...inventory,
     channel: { maxFrameBytes: 128, maxControlBytes: 4096, maxChunkBytes: 2,
-      maxBufferedBytes: 8192, maxPendingRequests: 2, maxTransferBytes: 1048576, timeoutMs } };
+      maxBufferedBytes: 8192, maxPendingRequests: 2, maxTransferBytes: 1048576, timeoutMs, ...channelLimits } };
   const reads = vi.fn(async () => bytes.slice());
   for (let i = 0; i < count; i++) {
     const pair = await createSigningKeyPair(), publicKey = await exportPublicKey(pair.publicKey);
@@ -37,7 +37,10 @@ async function fixture({ hash = hashDopplerEvidence, afterCheckpoint = () => {},
       },
       broadcast(type, payload) { for (const peer of this.getConnectedPeers()) this.sendToPeer(peer.id, type, payload); },
       onDataChannel: (_, callback) => { callbacks[i] = callback; return () => {}; },
-      openDataChannel(peer) { const [left, right] = channels(); opened.push([left, right]); callbacks[index(peer)](id(i), right); return left; }
+      openDataChannel(peer) {
+        // Like the mesh transport: one channel per peer until the last one's close event.
+        if (opened.some(pair => pair.peers === [i, index(peer)].join() && pair[0].readyState !== 'closed')) throw new Error('Unsupported or duplicate auxiliary channel');
+        const [left, right] = openChannels(); opened.push(Object.assign([left, right], { peers: [i, index(peer)].join() })); callbacks[index(peer)](id(i), right); return left; }
     };
     owners.push(createCustodyExchange({ transport, identity: { peerId: id(i), privateKey: pair.privateKey, publicKey },
       policy: { ...policy, grantMs: grantMs[i] ?? policy.grantMs },
@@ -289,6 +292,51 @@ it('opens a new channel after the supplier closes its end', async () => {
     expect(f.receipts.map(receipt => receipt.receivedBytes)).toEqual([5, 5]);
   } finally { f.close(); }
 });
+
+/** Channel pairs whose close events come late, as a real channel's do; the other side's comes `lagMs` after. */
+function slowlyClosingChannels(closeMs, lagMs, closedFirst) {
+  const pair = channels(), gone = side => {
+    if (pair[side].readyState === 'closed') return;
+    pair[side].readyState = 'closed'; pair[side].dispatchEvent(new Event('close'));
+  };
+  pair.forEach((channel, side) => {
+    channel.close = () => {
+      if (channel.readyState !== 'open') return;
+      if (pair[1 - side].readyState === 'open') closedFirst.push(side);
+      channel.readyState = 'closing';
+      setTimeout(() => { if (pair[1 - side].readyState === 'open') pair[1 - side].readyState = 'closing'; gone(side); }, closeMs);
+      setTimeout(() => gone(1 - side), closeMs + lagMs);
+    };
+  });
+  return pair;
+}
+
+// Peer 0 opens every channel. Requests for single bytes cost the requester more than the supplier; full frames, as of a
+// model, the reverse. When a full frame no longer fits, many short error messages still do.
+it.each([0, 1].flatMap(requester => ['requester', 'supplier'].flatMap(first => [[0, 0], [5, 0], [5, 40], [60, 5]]
+  .map(([closeMs, lagMs]) => ({ requester, first, closeMs, lagMs })))))(
+  'goes on over a new channel each time one has carried its byte limit: $first at the limit, peer $requester asks, closes after $closeMs and $lagMs ms',
+  async ({ requester, first, closeMs, lagMs }) => {
+    const supplierFirst = first === 'supplier', size = supplierFirst ? 65536 : 5, closedFirst = [];
+    const f = await fixture({ maxSupplyBytes: 1e7, inventory: { maxArtifactBytes: 65536 },
+      channelLimits: supplierFirst ? { maxFrameBytes: 16384, maxControlBytes: 32768, maxChunkBytes: 32768, maxBufferedBytes: 1048576, maxTransferBytes: 292000 }
+        : { maxChunkBytes: 1, maxTransferBytes: 9000 },
+      openChannels: () => slowlyClosingChannels(closeMs, lagMs, closedFirst) });
+    const asks = f.owners[requester], supplies = f.owners[1 - requester];
+    try {
+      const contents = new Map(), files = [];
+      for (let i = 0; i < 24; i++) {
+        const bytes = Uint8Array.from({ length: size }, (_, at) => at < 32768 ? i : 100 + i), path = `shard-${i}.bin`;
+        contents.set(path, bytes);
+        files.push({ ...f.file, path, sizeBytes: size, hash: (await sha256Hex(bytes)).slice(7) });
+      }
+      f.reads.mockImplementation(async wanted => contents.get(wanted.path).slice());
+      supplies.offer(files); await vi.waitFor(() => expect(files.every(file => asks.has(file))).toBe(true));
+      for (const file of files) expect(await asks.acquire(file, { signal: new AbortController().signal })).toEqual(contents.get(file.path));
+      expect(f.opened.length).toBeGreaterThan(3);
+      expect(new Set(closedFirst)).toEqual(new Set([supplierFirst ? 1 - requester : requester]));
+    } finally { await f.close(); }
+  });
 
 it('places overlapping pieces on two eligible suppliers and releases the choice after cancellation', async () => {
   const f = await fixture({ count: 3 });
