@@ -4,6 +4,59 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three computers answered with the 27B that none of them could load alone within its GPU limit, 2026-12-30
+
+**Each computer alone refused the dense 27B at its GPU memory limit. Together, under the same limits, the three answered both counted questions
+correctly.** When the AMD server was stopped in the middle of an answer, that request failed with an error and the other two servers freed what they had used for it.
+After only the AMD server was started again, the same question was answered in full as a new request.
+
+Pack 40 checked behavior, not speed. The limits, questions and pass conditions were fixed beforehand.
+
+**Each computer alone:** `serve 27b` with a complete, checked copy of the model and an owner policy that sets the GPU limit.
+
+| Computer | GPU limit | Layers loaded | Loading stopped at | Next piece | Available before / lowest |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Linux | 8 GiB | 26 of 64 | 7.98 GiB | 47.8 MiB | 13.57 / 4.00 GiB |
+| Windows Intel | 8 GiB | 26 of 64 | 7.98 GiB | 47.8 MiB | 12.61 / 2.23 GiB |
+| Windows AMD | 6 GiB | 16 of 64 | 5.97 GiB | 47.8 MiB | 8.49 / 1.79 GiB |
+
+All three stopped with "GPU memory budget exceeded", and each server exited by itself with code 1.
+
+**The three together:** `split 27b --plan three`, with layers 0 to 13 on Linux, 14 to 44 on Windows Intel and 45 to 63 on Windows AMD, over Wi-Fi in a private room.
+The GPU buffers peaked at 5.29, 6.37 and 4.54 GiB, and nothing was refused. After one uncounted warm-up came two questions:
+
+- 21 times 15 and the capital of Italy: "21 times 15 is 315, and the capital of Italy is Rome." The whole model had given the same answer on 2026-12-29.
+- Count from 1 to 25: all 25 numbers in order and nothing else.
+
+**One computer lost:** the count was asked again, and the AMD server was stopped by force after the first visible text.
+
+| After the stop | What happened |
+| ---: | --- |
+| 5.7 s | The AMD computer had its available memory back. |
+| 18.7 s | On both other servers the GPU buffers were back at the level before the question. |
+| 19.0 s | The request ended: "A contributor disconnected. The attempt was interrupted; remote cleanup is not confirmed." |
+
+- **Without the AMD server,** `peers` listed the other two as "stage-ready" and nothing as ready. A new question was refused after 46 s with "No ready provider".
+- **With the AMD server started again,** `peers` listed all three as ready and the count was answered in full.
+- **After the final stop,** available memory on each computer was within 0.5 GiB of its level before launch.
+
+**Limits**
+
+- **Part one is about these GPU limits.** It does not say that a computer cannot run the model with a higher limit, on the CPU or from disk. The Linux computer can, as the entry below shows.
+- **The interrupted answer is lost.** Nothing takes it over. The question has to be asked again.
+- **The missing stage is not named.** `peers` lists the stages that are there, and the refusal says only that no provider is ready. For this reason NET-02 in the
+  [journeys](../../critical-user-journeys.md) stays "not shown".
+- **The lost computer cannot confirm its own cleanup.** The Linux server therefore recorded that request as `cleanup-failed`, although its own GPU buffers were freed.
+- One run, two counted questions, one model and one way to lose a computer. A network failure was not tested.
+- It is slow: counting to 25 took 144 s, and 150 s after the restart.
+
+**Reproduction pins and private evidence digests (Pack 40)**
+
+- Reploid `d7d7f23c45f72eb1e551648210d1b017f7205d6a`, Doppler `465771022223dd159ac639737db35fa710940767`. Model manifest SHA-256 `74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972`, plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- 47-file manifest SHA-256 `12469693d55cb1ac010af71048e086e01d7361f06aed7991ea4fca16ff442133`, rule SHA-256 `a643d93f7fbcd29dbd106ce5bc0ba67f2099dde430a17aa611daea30dd851042`, runner SHA-256 `6462e161dc3e331c88f17c33fb15601d7fac951d88bd35ea9952514bbfae2d61`, staging script SHA-256 `90198d798c7cdd76ca9af36dcb46df09c62cc583cb52238c5301a59f1294a122`, analyzer SHA-256 `8f6ebc5932fa2674f7fd8ee63f5086cf47076442c128d1aef30eb3cef45263fe`.
+- A first try at the Windows part stopped before any server started, because the file check found four incomplete model files. They had been copied from a folder that holds only one stage.
+- The load refusals, the peaks and the times after the stop were recomputed from the raw logs by a second script.
+
 ## Three computers answered faster with the 27B than the Linux computer alone, which was short of memory, 2026-12-30
 
 **On one prompt, the split took 1.39 and 1.47 s per token, and the Linux computer alone took 3.94 and 5.03 s.** That is 37% of the solo time in the
