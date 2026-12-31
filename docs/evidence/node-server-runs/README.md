@@ -4,6 +4,43 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## One computer gave another the 0.8B model files, and the second one answered, 2026-12-31
+
+**A Windows computer with an empty model folder got the whole Qwen 3.5 0.8B from a Linux computer in the same private room, loaded it on its own GPU and answered.** It was then stopped in the middle of an
+answer, answered again and shut down cleanly. The nine checks were fixed before the session, and all nine held. There was one session and no repeat.
+
+| Step | What happened |
+| --- | --- |
+| Control without a supplier | The server refused to fetch from outside, ended by itself with exit code 1 after 18 s and left one file of 0 bytes |
+| Transfer | 277 pieces, 1,155,137,184 bytes, all from the one supplier, in 203 s |
+| Files afterwards | 20 of 20 with the expected size and SHA-256 |
+| Loading | Direct3D 12 on the computer's own GPU, ready 7.5 s after the last piece |
+| Question A, count from 1 to 40 | Exactly 1 to 40 |
+| Question B, the same, stopped after "6" | "Request cancelled", exit code 1, 38 ms after the interrupt |
+| The server after the stop | 4.4 s after the interrupt it was listed as ready, with one free slot and no waiting job |
+| Question C, the capital of France | "The capital of France is Paris, located on the banks of the Seine River." |
+| Shutdown | Both servers ended with exit code 0, after 2.8 s and 0.03 s. No process was left and there was no new crash report |
+
+- **No model data from outside.** A guard in the supplier, the receiver and the asker refused every `fetch` to an address outside the private network. In the main session it had nothing to refuse. `manifest.json`
+  (213,030 bytes) is not in the transfer: it always comes from the copy inside Reploid.
+- **Who did what.** The Linux computer gave the files and asked the questions. It did not use its GPU. It is not the Linux computer of the next entry.
+- **Memory.** The Windows computer never had less than 8.78 GiB free.
+
+**Limits**
+
+- One small model, one transfer, two computers in one home network, one session. The 203 s are no speed claim.
+- A transfer that is interrupted and resumed, a supplier that leaves, and automatic placement were not tested. The journey NET-04 stays "not shown".
+- The Windows server was stopped by a small helper that raises the normal stop signal inside the program.
+- WebRTC could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
+- The programs often printed "identity verification failed … This operation was aborted": 31 times at the supplier and 5 times at the asker. No identity
+  proof failed here. According to the code, these programs keep looking for parts of split models on connected computers. A server with a whole model does not offer that connection and closes it, which
+  cancels the check that had just begun. The message is misleading and still has to be corrected.
+
+**Reproduction pins and private evidence digests (Pack 45)**
+
+- Reploid `4046595f8235803e108ddf307b01008850ee8f50`, Doppler `465771022223dd159ac639737db35fa710940767`, `webgpu` 0.6.2. Node 26.15.1 on Windows, 22.22.1 on Linux.
+- 33-file manifest SHA-256 `a12bf9e2fe0f564cdbae18a2e1064eca5a6460baa54ea99e5120b18ed635ba2e`, test kit `f6c2d5a9c67289b71a1915739fc32490fa9c38433d5128d1a04f56480b3dca2e`.
+
 ## Fewer checks by Dawn made the 27B split 6 to 13% quicker per token, 2026-12-31
 
 **With `--gpu-fewer-polls` on the two Windows servers, the three computers took 1.25 to 1.34 s per token, without it 1.41 to 1.47 s.** In the three pairs a token took 91.2%, 93.9% and 87.2% of the
