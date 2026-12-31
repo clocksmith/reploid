@@ -4,6 +4,108 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three computers answered faster with the 27B than the Linux computer alone, which was short of memory, 2026-12-30
+
+**On one prompt, the split took 1.39 and 1.47 s per token, and the Linux computer alone took 3.94 and 5.03 s.** That is 37% of the solo time in the
+first pair of runs and 28% in the second. **It holds only for this computer while it also serves its other models.** With 17.7 GiB available on
+2026-12-29, the same computer took 0.9 to 1.0 s per token alone in two short answers.
+
+Pack 39 ran the dense 27B four times in the order split, solo, solo, split. Each run loaded the model fresh and answered one uncounted
+warm-up first. The split was that of Pack 38 below: Linux, Windows Intel and Windows AMD over Wi-Fi, on Doppler `465771022`. Solo was
+`llama-server` with 40 layers on the GPU of the same Linux computer. The figures cover the first 128 tokens of the answer.
+
+| Run | Available before | Lowest available | First token | Time per token | Token 128 after |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1, split | 13.65 GiB | 7.27 GiB | 27.8 s | 1,472 ms | 215 s |
+| 2, solo | 13.95 GiB | 3.85 GiB | 63.9 s | 3,938 ms | 564 s |
+| 3, solo | 14.03 GiB | 3.22 GiB | 51.7 s | 5,030 ms | 691 s |
+| 4, split | 13.93 GiB | 7.42 GiB | 26.3 s | 1,388 ms | 203 s |
+
+**The rule fixed beforehand** called the split faster if it took at most 80% of the solo time per token in both pairs. It replaces an earlier rule,
+which wanted a solo time for this prompt before any paired test. That time did not exist, because Pack 36b below stopped first.
+
+**Why solo is slow here:** the 16.6 GB model file does not fit in the memory that is left, so `llama-server` read 5.8 GB from disk for every token.
+The split keeps each computer's part in memory.
+
+**The second pair is less certain than the first.** Another program started on the Linux computer near the end of run 2. It read about 14 GB from the disk in the
+27 minutes that followed, which covers all of run 3. That may be part of why run 3 was slower than run 2. It was still running during run 4.
+
+**Limits**
+
+- **This compares two complete setups on this hardware.** One is Reploid with Doppler on three computers, the other is `llama-server` on one. The engine, the
+  model files and the number of computers all differ, so it does not show what splitting alone changes.
+- **One prompt and two runs per side.** All four results are in the table. That is too few for a statistical claim.
+- **The shader caches were not treated alike.** The split started with an empty cache on the Linux computer in both runs, and `llama-server` kept its own. Both sides
+  answered an uncounted warm-up first.
+- The answers differ between the two sides, because the quantizations differ. Within each side both runs gave the same text.
+
+**Reproduction pins and private evidence digests (Pack 39)**
+
+- Reploid `d7d7f23c45f72eb1e551648210d1b017f7205d6a`, Doppler `465771022223dd159ac639737db35fa710940767`, llama.cpp b13358. Model files and plan as in the two entries below.
+- 51-file manifest SHA-256 `6ef6cea44f0a139fcf5041a7cf6f3520ff6b6385a56f6ac622b7fd5689904420`, rule SHA-256 `66f024351e4c10f9bc71ea49346565f7e870540af820b2443dee7f6813705696`, runner SHA-256 `03f26ee69e09afe50184f2ac94a0611ddb5f2c0078d632c9985b34d42c2ecb10`, solo script SHA-256 `c8383dc265411f6592e107fd37d2f9a7e3e2e2fc52bce92b694ffe76f4b01785`, analyzer SHA-256 `d2effbafba843fc1bb77ef9057d6192ebf436ffd22f25064fb7be355592adb44`.
+- The figures were recomputed from the raw step logs and the server's own timings by a second script.
+
+## The three-server 27B split took 1.5 s per token on a newer Doppler and 2.0 s on 0.3.0, one run each, 2026-12-30
+
+**With only the Doppler package changed, the mean time per token of the dense 27B split fell from 2,004 to 1,484 ms, and the answer was
+the same text.** Each version ran one session, one after the other. The runs were not alternated, so this is a finding and not a measured speedup. The entry above tests the newer version against one computer.
+
+Linux ran layers 0 to 13, Windows Intel 14 to 44 and Windows AMD 45 to 63, over Wi-Fi in a private room. Pack 37 used the published
+Doppler 0.3.0 and Pack 38 used commit `465771022`, which is 71 commits newer. Both used the same Reploid commit, plan, prompts, GPU limits and
+[experimental options](../../native-participant.md#noticing-lost-packets-sooner-experimental). Each session had one warm-up and one answer of 256
+tokens. The table covers the 127 tokens after the first.
+
+| Mean per token | Doppler 0.3.0 | Doppler `465771022` |
+| --- | ---: | ---: |
+| Whole step | 2,004 ms | 1,484 ms |
+| Linux GPU, 14 layers | 726 ms | 453 ms |
+| Intel GPU, 31 layers | 676 ms | 426 ms |
+| AMD GPU, 19 layers and choosing the token | 337 ms | 256 ms |
+| Everything else: network, checks and copies | 266 ms | 349 ms |
+
+- **Reading the prompt did not get quicker:** 21.1 s on 0.3.0 and 22.5 s on the newer commit.
+- **A likely cause for the slow layers:** the Q4 matrix program in 0.3.0 keeps up to 3,584 inputs in fast GPU memory. The layers of this
+  model need 5,120 and 17,408. Doppler `566b8bd70` rewrote that program. The two sessions differ by 71 commits, so this one was not tested alone.
+- **What is still slow:** the Intel layers took more than 500 ms in 32 of 255 steps. In all 32 the Intel server had frozen for 120 ms or more.
+- **Memory:** all three servers stayed inside their GPU limits, with nothing refused. At least 7.09 GiB stayed available on the Linux computer.
+
+The newer Doppler waits for the GPU in a different place, so the "GPU wait" figures in the two sets of logs cannot be compared.
+
+**Reproduction pins and private evidence digests (Packs 37 and 38)**
+
+- Reploid `d7d7f23c45f72eb1e551648210d1b017f7205d6a`. Ordered plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- Doppler 0.3.0 is `883f97d9c241154324f71a51452a3952d8852ff4`, and the newer one is `465771022223dd159ac639737db35fa710940767`.
+- Pack 37: manifest SHA-256 `f7e2ccc5511a99b98b91e45cb05d35ee3d1ad938614a66781becb7e57873bcc2`, rule SHA-256 `73e366f080f33495d2f0342814a08d022e2a5fc07f59b6ae29e80bbd857733a4`, runner SHA-256 `796de3d703334e8023935da1f39250dd7cccf0c14201f0f4c6d7a3b18e21f24c`.
+- Pack 38: manifest SHA-256 `7bf72476bc093203f5b4c7785ccebea6385e56f8103d86ea72ddd35387967fcd`, rule SHA-256 `9d1b56f20789811dd428f6487d65274cba0d6232aa4801420f48d75e640f50fb`, runner SHA-256 `9815f849ed700b8d5bb3a0c7073862aa1e399603293f2a89aedc422dd7702845`.
+- Both used analyzer SHA-256 `dd8f544022cbccc686d3e408e5d84ca89dcd6b954704f4b8b567cb879d9df075`. The figures were recomputed from the raw step logs by a second script.
+
+## The 27B alone on the Linux computer stopped at the memory floor before its measured answers, 2026-12-30
+
+**No solo time for the full answers came out of this test.** Pack 36b tried four GPU settings of `llama-server` on short warm-up answers and
+picked the fastest, 44 layers on the GPU. The measured part then stopped, because available memory fell to 2.96 GiB and the floor was 3.00.
+
+The Linux computer has 31 GiB of memory, and three standing model servers were running on it. About 14 GiB was available at the start, and its 2 GiB of
+swap was already full. The model file is 16.6 GB, so parts of it had to be read from disk again for every token.
+
+| Layers on the GPU | Time per token | First token | Read from disk per token | Memory left |
+| ---: | ---: | ---: | ---: | ---: |
+| 44 | 3,616 ms | 37.3 s | 5.1 GB | 3.19 GiB |
+| 40 | 3,847 ms | 36.0 s | 6.2 GB | 4.17 GiB |
+| 32 | 4,814 ms | 36.1 s | 8.1 GB | 5.81 GiB |
+| 16 | 4,819 ms | 26.9 s | 7.4 GB | 9.12 GiB |
+
+These are second answers of 21 tokens to one short question. They show which setting is quicker here, not how fast a long answer is.
+
+- **The rule had a gap:** it chose the fastest setting without asking for room above the memory floor. Later solo runs use 40 layers.
+- **The computer can be faster alone.** On 2026-12-29, with the same model servers loaded and 17.7 GiB available, two short answers took 0.9 to
+  1.0 s per token with 32 layers on the GPU. These figures hold only for the memory that was available.
+- **An earlier try, Pack 36, was lost to a bug in the solo script,** which stopped on a keep-alive line from the server.
+
+**Reproduction pins and private evidence digests (Pack 36b)**
+
+- llama.cpp b13358, `llama-server` SHA-256 `742960b859e995b141a47d3f6e41112aaad3077f3ed9f7708a99741e16e56f0f`. UD-Q4_K_M GGUF of 16,564,259,744 bytes, SHA-256 `1bce504dfecd84153666928a41d8a66706f0158d3a317bc5196b72819d7dc529`.
+- Manifest SHA-256 `253c75e9b1d7fb9ba857206b8cd34047c17c62d1aa7d98ae731232be5cd13c74`, rule SHA-256 `53ad046d8025e894b161979fded509112d9ce0b0a5a6b2c0125da618b0f04777`, runner SHA-256 `20d682eafebcd1d38d483136bbd110d07bbe8492aa1938b7222bafc4b2904fa1`, analyzer SHA-256 `fff113566c83258b4d82a6570f9642df8834899ecd933d94e82f46c948a2ba55`.
+
 ## A signal every 16 ms on the Intel GPU made the three-server split about 25% quicker per token, 2026-12-30
 
 **With `--gpu-keep-awake --gpu-keep-awake-ms 16` on the Windows Intel server, the mean time per token of the Qwen 3.6 35B
