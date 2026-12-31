@@ -7,6 +7,7 @@ participantOptions['no-share-files'] = { type: 'boolean', default: false };
 participantOptions['no-relay'] = { type: 'boolean', default: false };
 participantOptions['gpu-keep-awake'] = { type: 'boolean', default: false };
 participantOptions['gpu-keep-awake-ms'] = { type: 'string' };
+participantOptions['gpu-fewer-polls'] = { type: 'boolean', default: false };
 participantOptions['send-follow-ups'] = { type: 'boolean', default: false };
 participantOptions['upgrade-socket'] = { type: 'string' };
 participantOptions['introductions'] = { type: 'string' };
@@ -67,6 +68,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--step-timing-log <absolute JSONL path>] (diagnostic: appends how long each step of a split model took on this computer; needs --contribute)
   [--gpu-keep-awake] (experimental: keeps this computer's GPU busy between the steps of a split model; may use more power; needs --contribute)
   [--gpu-keep-awake-ms N] (experimental: milliseconds between the signals of --gpu-keep-awake, 10 to 1000; default 50)
+  [--gpu-fewer-polls] (experimental: Dawn checks less often whether the GPU is done, which avoids long pauses; needs --contribute)
   [--send-follow-ups] (experimental: sends three tiny messages after each send of a split model, so a lost packet is resent sooner; needs --contribute)
 
 On POSIX, --room-token-file reads the private room token at startup from a regular

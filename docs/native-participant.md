@@ -928,6 +928,21 @@ prevented most of that GPU's slow steps. See the
 The usual 50 ms gave no clear change there in a test of one stage alone. Other Intel GPUs have not been tested,
 and power use at the wall has not been measured.
 
+## Fewer checks while the GPU works (experimental)
+
+`--gpu-fewer-polls` (with `--contribute`) is an experiment and is off by default.
+While the GPU works, Dawn, the usual GPU engine for the Node server, checks for the
+result without a break. Every check leaves a little garbage in memory, and collecting
+it can stop the server for hundreds of milliseconds. With this flag such a check runs
+at most once every 0.1 ms. Results do not change. The `gpu-backend` status line then
+contains `"fewerPolls":true`.
+
+On two Windows computers, each running its own part of the 27B alone, it cut the mean step by 16 to 22%
+on an Intel GPU and by 17 to 18% on an AMD GPU. See the
+[test](evidence/node-server-runs/README.md#fewer-checks-by-dawn-made-single-27b-parts-16-to-22-quicker-on-two-windows-computers-2026-12-31).
+It has not been tested in a full split, or with whole models, Linux or macOS on a real GPU. The
+processor still stays busy during GPU waits.
+
 ## Noticing lost packets sooner (experimental)
 
 `--send-follow-ups` (with `--contribute`, partition mode only) is an experiment and

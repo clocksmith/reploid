@@ -86,6 +86,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   requireValue(values['step-timing-log'] === undefined || values.contribute && path.isAbsolute(values['step-timing-log']),
     '--step-timing-log requires --contribute and an absolute file path');
   requireValue(!values['gpu-keep-awake'] || values.contribute, '--gpu-keep-awake requires --contribute');
+  requireValue(!values['gpu-fewer-polls'] || values.contribute, '--gpu-fewer-polls requires --contribute');
   const keepAwakeMs = values['gpu-keep-awake-ms'] ?? String(KEEP_AWAKE_MS.usual);
   requireValue(values['gpu-keep-awake-ms'] === undefined || values['gpu-keep-awake'], '--gpu-keep-awake-ms requires --gpu-keep-awake');
   requireValue(/^[1-9][0-9]*$/.test(keepAwakeMs) && Number(keepAwakeMs) >= KEEP_AWAKE_MS.least && Number(keepAwakeMs) <= KEEP_AWAKE_MS.most,
@@ -212,7 +213,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     knownComputers = { listen: runOnce ? null : listen, routes, store: createIntroductionContactStore(identityFile.replace(/\.json$/, '') + '-contacts.json') };
   }
   // The backend report names every backend tried, the required features each lacked and the one chosen.
-  const gpuHost = createNativeGpuHost(() => importModule(values['gpu-module']), {
+  const gpuHost = createNativeGpuHost(() => importModule(values['gpu-module']), { fewerPolls: values['gpu-fewer-polls'],
     onBackend: report => { if (!runOnce) console.log(JSON.stringify({ event: 'gpu-backend', ...report })); },
     ...(sourceRuntime ? { loadTooling: async () => sourceRuntime.tooling } : {}) });
   // Optional readiness records (reploid.readiness-span/v1, reploid.stage-admission/v1) for the utilization CLI;

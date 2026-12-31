@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { requireValue } from './native-host-utils.js';
 import { modelGpuNeeds } from './native-gpu-features.js';
+import { limitGpuPolls } from './native-gpu-fewer-polls.js';
 import { engine } from './engine/index.js';
 
 const BACKENDS = ['metal', 'vulkan', 'd3d12'];
@@ -120,8 +121,9 @@ export const nativeGpuCreateArgs = (name, f16 = process.env.REPLOID_VULKAN_F16 |
  * settlement; stopping contribution alone keeps the provider reusable. No private Doppler imports are needed.
  * `open({ model, mode, manifestBytes })` picks the backend once, for the first model it opens: the first candidate
  * whose adapter has the features that model's manifest requires (native-gpu-features.js). `backend` (or
- * REPLOID_GPU_BACKEND) fixes one backend; `backends` replaces the platform's candidate list. */
-export function createNativeGpuHost(loadProvider, { backend = null, backends = null, platform = process.platform,
+ * REPLOID_GPU_BACKEND) fixes one backend; `backends` replaces the platform's candidate list. `fewerPolls` limits how
+ * often Dawn checks for results while the provider is open (native-gpu-fewer-polls.js). */
+export function createNativeGpuHost(loadProvider, { backend = null, backends = null, platform = process.platform, fewerPolls = false,
   resolveNeeds = modelGpuNeeds, prepareBackend = name => platform === 'win32' && name === 'vulkan' ? ensureWindowsVulkanLoader() : null,
   onBackend = () => {}, loadTooling = () => engine.load('teardown', ['getDevice', 'destroyBufferPool']) } = {}) {
   if (backend !== null) requireValue(BACKENDS.includes(backend), 'Native GPU backend must be metal, vulkan or d3d12');
@@ -230,11 +232,12 @@ export function createNativeGpuHost(loadProvider, { backend = null, backends = n
             return { gpu, adapter: await requestNativeAdapter(gpu) };
           } }).catch(error => { error.loaders = loaders; throw error; });
         const report = { chosen: selection.chosen, remap: selection.remap, unmet: selection.unmet, tried: selection.tried, needs,
-          ...(needsError ? { needsError } : {}), loaders };
+          ...(needsError ? { needsError } : {}), loaders, ...(fewerPolls ? { fewerPolls } : {}) };
         selection.report = report; onBackend(structuredClone(report));
         const saved = new Map(Object.keys(provider.globals).concat('navigator')
           .map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-        restore = () => { for (const [key, descriptor] of saved) {
+        const restorePolls = fewerPolls ? limitGpuPolls() : null;
+        restore = () => { restorePolls?.(); for (const [key, descriptor] of saved) {
           if (descriptor) Object.defineProperty(globalThis, key, descriptor); else delete globalThis[key];
         } };
         installedInstances.add(selection.probed.gpu);
