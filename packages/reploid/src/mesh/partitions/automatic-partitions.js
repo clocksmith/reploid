@@ -17,10 +17,10 @@ import { createPartitionGrantAuthority } from './partition-grants.js';
 /** Automatic placement over authenticated discovery. Only the supplied host
  * loader may open Doppler, and only after local contribution approval. */
 export function createAutomaticPartitions({ identity, meshId, models, policy, peers, createNetwork,
-  loadProgram, canonical = null, ordered = null, onReceiveTiming, onStepTiming, openFollowUps, onChange = () => {} }) {
+  loadProgram, findUnfitStages = null, canonical = null, ordered = null, onReceiveTiming, onStepTiming, openFollowUps, onChange = () => {} }) {
   if (ordered !== null) {
     assert(canonical === null, 'Ordered automatic participation is distinct from canonical publication');
-    return createAutomaticOrderedPartitions({ identity, meshId, models, policy, peers, createNetwork, loadProgram, ordered, onReceiveTiming, onStepTiming, openFollowUps, onChange });
+    return createAutomaticOrderedPartitions({ identity, meshId, models, policy, peers, createNetwork, loadProgram, findUnfitStages, ordered, onReceiveTiming, onStepTiming, openFollowUps, onChange });
   }
   const config = structuredClone(policy), catalog = structuredClone(models);
   for (const model of catalog) assert(model.partitionContributionIndexes === undefined

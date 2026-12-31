@@ -8,7 +8,7 @@ import { createWorkPartitionPlan } from '../../shared/host/work-partition-plan.j
 import { defineEngine } from '../../packages/reploid/src/engine/index.js';
 import dopplerPin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { stageDirectoryRecord } from '../../server/native-stage-directory.js';
-import { assignStagePieces, orderedTokenRequirements } from '../../server/native-stage-pieces.js';
+import { assignStagePieces, leastStageGpuBytes, orderedTokenRequirements } from '../../server/native-stage-pieces.js';
 
 // The mixer shares a piece with a layer and spans a second piece. Its name carries no placement semantics.
 function fixture() {
@@ -115,6 +115,15 @@ it('keeps the mixer on the final stage and counts host ranges on disk only', () 
   expect(rows.map(row => row.ranges.map(r => r.offset))).toEqual([[0], [4, 12], [4, 8, 16, 20]]);
   expect(rows.map(({ ranges }, stageIndex) => stageDirectoryRecord({ model: { id: 'fixture' }, stageIndex, ranges }).assignedBytes))
     .toEqual([4, 8, 16]);
+});
+
+it('counts the least a part can take on the GPU: no host range, and an F32 tensor as F16', () => {
+  const f = fixture(), least = () => [0, 1, 2].map(stageIndex => leastStageGpuBytes({ ...f, stageIndex }));
+  expect(least()).toEqual([4, 2, 10]);
+  f.manifest.tensors.head.dtype = 'F32'; f.manifest.tensors.embedding.dtype = 'Q4_K_M';
+  expect(least()).toEqual([4, 2, 8]);
+  // Without Doppler's ownership nothing says what stays off the GPU, so nothing is refused for it.
+  expect(leastStageGpuBytes({ ...f, stageIndex: 0, resolvePartitionTensorOwnership: undefined })).toBeNull();
 });
 
 it('replicates only declared spans and deduplicates shared pieces per stage', () => {

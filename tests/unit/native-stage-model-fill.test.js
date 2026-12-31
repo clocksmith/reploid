@@ -8,7 +8,7 @@ import { once } from 'node:events';
 import { createHash } from 'node:crypto';
 import { createNativeModelFiles } from '../../server/native-model-files.js';
 import { createNativeWholeModel } from '../../server/native-whole-model.js';
-import { openNativePartition } from '../../server/native-partition.js';
+import { findUnfitStages, openNativePartition } from '../../server/native-partition.js';
 import { withNativePartitionCaps } from '../../server/native-partition-limits.js';
 import { openNativeModelSource } from '../../server/native-model-source.js';
 import * as pieceRuntime from 'dopplerx/partitions';
@@ -590,4 +590,56 @@ it('reads a stage that is not on disk through the piece cache, and says before t
   // Those copies need no room again; the tokenizer, not read above, still does.
   await (await open(await folder(), metadata + pieces)).storage.close();
   await expect(open(await folder(), metadata + pieces - 1)).rejects.toMatchObject({ code: 'RESOURCE_EXHAUSTED' });
+});
+
+it('names the parts this computer cannot hold from sizes alone, exactly those that opening refuses', async () => {
+  const t = tinyModel(), net = network(), whole = await folder(), cache = await folder(), root = await folder(); await placeWhole(t, whole);
+  // The first shard is here: both parts need less from others, and the same amount.
+  await placeWhole(t, root, ['shard_00000.bin']);
+  const supplier = await net.host(whole, await folder()); await supplier.share(t.model, true); await seedMetadata(t, cache);
+  const metadata = await cacheBytes(cache), tokenizer = t.content.get('tokenizer.json').length, missing = stage => new Map(t.ofStage(stage).filter(piece => piece.path !== 'shard_00000.bin').map(piece => [piece.identity, piece])).size * PIECE + tokenizer;
+  const asked = () => net.messages.filter(row => row.from > 0 && t.weights.some(piece => JSON.stringify(row).includes(piece.identity.slice(7)))).length;
+  const stages = maxGpuBytes => [0, 1].map(index => ({ ...opening(t, index), maxGpuBytes }));
+  const weights = stage => t.ofStage(stage).length * PIECE;
+  for (const [maxCacheBytes, maxGpuBytes] of [[metadata + missing(0), weights(0)], [metadata + missing(0) - 1, weights(0)], [metadata + missing(0), weights(0) - 1]]) {
+    const host = await net.host(root, cache, { maxCacheBytes });
+    const unfit = await host.unfitStages(t.model, { stages: stages(maxGpuBytes) });
+    expect(asked()).toBe(0); expect(await cacheBytes(cache)).toBe(metadata);
+    const cacheFits = maxCacheBytes === metadata + missing(0), gpuFits = maxGpuBytes === weights(0);
+    expect(unfit.map(row => row.index)).toEqual(cacheFits && gpuFits ? [] : [0, 1]);
+    for (const row of unfit) expect(row).toMatchObject({ missingBytes: 1, reason: expect.stringMatching(cacheFits ? /GPU buffers for its weights/ : /--cache-limit-gib/) });
+    const opened = host.preparePartitionSource(t.model, { stage: opening(t) });
+    if (cacheFits) await (await opened).storage.close(); else await expect(opened).rejects.toThrow(unfit[0].reason);
+  }
+});
+
+it('leaves the choice to opening where a directory already belongs to one part, and says when it cannot read the sizes', async () => {
+  const t = tinyModel(), net = network(), root = await folder(), cache = await folder(), whole = await folder(); await placeWhole(t, whole);
+  const host = await net.host(root, cache, { maxCacheBytes: 1024 * 1024 }), stages = [0, 1].map(index => ({ ...opening(t, index), maxGpuBytes: 1 }));
+  await expect(host.unfitStages(t.model, { stages })).rejects.toThrow('No authorized peer offers required model metadata');
+  await expect(host.unfitStages(t.model, { stages, signal: AbortSignal.abort(new Error('stopped')) })).rejects.toThrow('stopped');
+  const supplier = await net.host(whole, await folder()); await supplier.share(t.model, true); await seedMetadata(t, cache);
+  expect((await host.unfitStages(t.model, { stages })).map(row => row.index)).toEqual([0, 1]);
+  await host.fillStageModel(t.model, stageOptions(t));
+  expect(await host.unfitStages(t.model, { stages })).toEqual([]);
+});
+
+it('finds which parts of the pinned three-part 27B plan fit cache limits of 5, 6 and 7 GiB, and a smaller GPU limit', async () => {
+  const id = 'qwen-3-8-27b-text-q4k-ef16-af32', base = selectPartitionPlan(catalog, id, 'three').find(row => row.id === id), GIB = 2 ** 30;
+  const disk = vi.spyOn(fs, 'statfs').mockResolvedValue({ bavail: 100, bsize: GIB });
+  try {
+    const parts = async (cacheGib, model = base, options = {}) => findUnfitStages({ model, signal: new AbortController().signal, ...options,
+      files: await network().host(await folder(), await folder(), { maxCacheBytes: cacheGib * GIB }) });
+    expect((await parts(7)).map(row => row.index)).toEqual([]);
+    expect((await parts(6)).map(row => row.index)).toEqual([1]);
+    expect((await parts(5)).map(row => row.index)).toEqual([0, 1]);
+    const four = await parts(4); expect(four.map(row => row.index)).toEqual([0, 1, 2]);
+    expect(four[2].missingBytes).toBeLessThan(Math.min(four[0].missingBytes, four[1].missingBytes));
+    // The operator's --max-gpu-buffer-bytes and the owner's own limit both count.
+    const capped = withNativePartitionCaps(base, { contribute: true, 'max-gpu-buffer-bytes': String(5 * GIB) });
+    expect((await parts(7, capped)).map(row => row.index)).toEqual([0, 1]);
+    expect((await parts(7, base, { gpuBufferBytes: bytes => Math.min(bytes, 6 * GIB) })).map(row => row.index)).toEqual([1]);
+    disk.mockResolvedValue({ bavail: 5, bsize: GIB });
+    expect((await parts(7))).toMatchObject([{ index: 0, reason: expect.stringContaining('is free on its disk') }, { index: 1 }]);
+  } finally { disk.mockRestore(); }
 });

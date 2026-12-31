@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { snapshotWorkPartitionSelection, createWorkPartitionPlan, isWorkOrderedModel, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../shared/host/work-partition-plan.js';
+import { snapshotWorkPartitionSelection, createWorkPartitionPlan, orderedStageCount, isWorkOrderedModel, snapshotWorkPartitionStage, workOrderedResidentOptions } from '../shared/host/work-partition-plan.js';
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
 import policy from '../shared/config/partition-policy.json' with { type: 'json' };
 import {
@@ -22,6 +22,14 @@ function resolveStagePlan(runtime, manifest, selected, index, source) {
   const requirements = source && isWorkOrderedModel(selected) ? orderedTokenRequirements(manifest, plan,
     runtime.resolvePartitionTensorOwnership, { index, requiresTokenIds: source.requiresTokenIds }) : {};
   return { plan, planId: runtime.hashLayerPartitionPlan(plan), ...requirements };
+}
+
+/** The stages of a split this computer cannot hold, before it announces itself for any. Opens no device and fetches no weight. */
+export async function findUnfitStages({ model, files, signal, gpuBufferBytes = bytes => bytes }) {
+  const selected = snapshotWorkPartitionSelection(model), runtime = await engine.load('split');
+  return files.unfitStages(selected, { signal, stages: Array.from({ length: orderedStageCount(selected) }, (_, index) => ({ index,
+    resolvePlan: manifest => resolveStagePlan(runtime, manifest, selected, index),
+    maxGpuBytes: gpuBufferBytes(selected.partitionRuntime?.maxGpuBufferBytes?.[index] ?? policy.maxGpuBufferBytes) })) });
 }
 
 export async function openNativePartition({ model: selected, modelDirectory, nativeGpu, index, signal, participantId,

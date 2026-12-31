@@ -89,11 +89,16 @@ export interface OrderedAutomaticPartitionOptions extends Omit<AutomaticPartitio
       /** Trusted local ownership requirements, indexed by stage. They can restrict a grant, never add a recipient. */
       stageTokenRequirements?: readonly boolean[];
       resident: import('./resident-partition.js').OrderedResidentPartition; getReceipt?(): unknown }>;
+  /** With `autoStage`: the parts this computer cannot hold, from sizes alone, asked before it offers itself for any. A
+   * failure is reported and asked again; without this port only a failed preparation excludes a part. */
+  findUnfitStages?(model: ChatModel, controls: { signal: AbortSignal }): Promise<readonly {
+    index: number; reason: string; missingBytes: number }[]>;
   onChange?(state: OrderedAutomaticPartitionState & { progress?: unknown }): void;
 }
 export interface OrderedOrchestration {
   /** The operator chose `auto`: this contributor's own policy picks its stage (stage must be null).
    * It re-evaluates only while idle and at least `dwellMs` after becoming ready.
+   * Parts named by `findUnfitStages` are never claimed; when it names all, the contribution fails with the reason.
    * RESOURCE_EXHAUSTED preparation failures exclude that stage until explicit stop, after confirmed cleanup. */
   autoStage?: { transportId: string; dwellMs: number };
   /** A coordinator ranks complete routes for new attempts by expected cost under `costs`; another

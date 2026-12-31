@@ -19,9 +19,9 @@ import policy from '../shared/config/chat-files.json' with { type: 'json' };
 import { resolveServedFile } from './browser-roots.js';
 import { fillWholeModelDirectory, wholeModelDirectoryComplete } from './native-whole-model-fill.js';
 import { fillStageModelDirectory } from './native-stage-model-fill.js';
-import { stageRequirements } from './native-stage-pieces.js';
+import { leastStageGpuBytes, stageRequirements } from './native-stage-pieces.js';
 import { admitStageRanges, heldStageRanges, isUnusedDirectory, readFinishedStage, readStageDirectory } from './native-stage-directory.js';
-import { assertCacheRoom, stageCachePieces } from './native-cache-room.js';
+import { assertCacheRoom, cacheRoomShortage, gpuRoomShortage, stageCachePieces } from './native-cache-room.js';
 import { createNativeSourceFileReader } from './native-source-files.js';
 import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js';
 import { engine } from './engine/index.js';
@@ -340,6 +340,8 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       concurrency: origin ? originConcurrency : fillConcurrency };
   };
   const freeBytes = async directory => { const stat = await fs.statfs(directory); return stat.bavail * stat.bsize; };
+  const cacheRoom = { root, cacheDirectory, freeBytes, mapped: name => Object.hasOwn(sourceFilePaths ?? {}, name),
+    cache: { usage: () => cache.usage(), holds: piece => cache.holds(pieceFile(piece)) } };
   const getState = ({ includeReceipts = true } = {}) => ({ ...exchange.getState(), cache: cache.getState(), payloadSlots: payloadSlots.getStats(),
     supplyBudgetError: budgetError && { code: budgetError.code || 'CUSTODY_BUDGET_STORAGE', message: budgetError.message },
     retainedFiles: retained.size, offeredFileCount: offeredFiles.size, receiptCount: receipts.length,
@@ -442,8 +444,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       const data = await metadata(model, signal), descriptors = new Map(); signal.throwIfAborted();
       const admitted = marked && admitStageRanges(marked, { model, stage, ...stageInputs(data) });
       const wanted = admitted ? null : stageCachePieces({ stage, ...stageInputs(data) });
-      if (wanted) await assertCacheRoom({ root, cacheDirectory, pieces: wanted, freeBytes, mapped: name => Object.hasOwn(sourceFilePaths ?? {}, name),
-        cache: { usage: cache.usage, holds: piece => cache.holds(pieceFile(piece)) } });
+      if (wanted) await assertCacheRoom({ ...cacheRoom, pieces: wanted });
       const partitionOrigin = resolvePinnedOrigin(model, modelOrigins, originFetch);
       // Equal content has one identity: in a stage directory it is read where the stage holds it.
       for (const piece of admitted?.pieces ?? data.index.files.flatMap(file => file.pieces.map(piece => ({ ...piece, path: file.path })))) descriptors.set(piece.identity, piece);
@@ -534,6 +535,23 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
           } finally { sources.delete(source); }
         } }, getReceipt: () => ({ ...opened.getReceipt(), custody: acquisition.getReceipt() }) };
       sources.add(source); return source;
+    })()); },
+    /** Which of `stages` (`{ index, resolvePlan(manifest), maxGpuBytes }`) this computer cannot hold, as `{ index, reason,
+     * missingBytes }`. Sizes only, from the pinned manifest and piece index: no weight is fetched. A directory that already
+     * holds a stage, and a layout without an exact assignment, name none; opening decides there. */
+    unfitStages(model, { stages, signal }) { return own((async () => {
+      signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
+      if (await readStageDirectory(root)) return [];
+      const data = stageInputs(await metadata(model, signal, { retainIndex: false })), unfit = [];
+      for (const stage of stages) {
+        signal.throwIfAborted();
+        const pieces = stageCachePieces({ stage, ...data });
+        if (!pieces) continue;
+        const shortage = await cacheRoomShortage({ ...cacheRoom, pieces })
+          ?? gpuRoomShortage({ maxBytes: stage.maxGpuBytes, leastBytes: leastStageGpuBytes({ ...data, plan: stage.resolvePlan(data.manifest).plan, stageIndex: stage.index }) });
+        if (shortage) unfit.push({ index: stage.index, ...shortage });
+      }
+      return unfit;
     })()); },
     /** Completes the model directory for whole-model execution from authorized peers. A complete
      * directory is left untouched. Pieces come from the verified cache or authorized custody peers

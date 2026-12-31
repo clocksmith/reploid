@@ -87,6 +87,19 @@ export function stageRequirements(assignment) {
   return { gpuTensorBytes: assignment.gpuTensorBytes, requiresTokenIds: assignment.requiresTokenIds };
 }
 
+/** The least GPU memory the weights of one stage can take, or null without Doppler's ownership: a layout alone does not say
+ * which tensors stay off the GPU. The engine may store an F32 tensor as F16; it stores no other type smaller. */
+export function leastStageGpuBytes({ manifest, plan, stageIndex, resolvePartitionTensorOwnership }) {
+  if (resolvePartitionTensorOwnership === undefined) return null;
+  const { tensors } = resolveOwners(manifest, plan, resolvePartitionTensorOwnership);
+  return Object.entries(manifest.tensors).reduce((bytes, [name, tensor]) => {
+    const { owners, residency } = tensors[name];
+    if (residency !== 'gpu' || !owners.includes(stageIndex)) return bytes;
+    const size = (tensor.spans ?? [tensor]).reduce((sum, span) => sum + span.size, 0);
+    return bytes + (/^f32$/i.test(tensor.dtype) ? size / 2 : size);
+  }, 0);
+}
+
 /** One row per stage. tensorBytes counts all assigned spans, gpuTensorBytes only GPU-resident spans.
  * Disk ranges cover both kinds, one copy of each verified piece per stage in shard order. */
 export function assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership }) {

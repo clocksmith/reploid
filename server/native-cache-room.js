@@ -27,9 +27,9 @@ export function stageCachePieces({ manifest, index, stage, resolvePartitionTenso
 }
 
 /** Ports: `cache.usage()` returns `{ usedBytes, maxBytes }`, `cache.holds(piece)` whether a piece is stored; `mapped(name)`
- * whether the owner named another file for a shard; `freeBytes(directory)`. The refusal is a shortage of this computer and
- * carries the code that lets `--stage auto` try another part. */
-export async function assertCacheRoom({ root, cacheDirectory, cache, pieces, mapped = () => false, freeBytes }) {
+ * whether the owner named another file for a shard; `freeBytes(directory)`. Returns `{ reason, missingBytes }`, or null where
+ * the pieces fit. */
+export async function cacheRoomShortage({ root, cacheDirectory, cache, pieces, mapped = () => false, freeBytes }) {
   const sizes = new Map();
   let needed = 0;
   for (const piece of pieces) {
@@ -38,13 +38,26 @@ export async function assertCacheRoom({ root, cacheDirectory, cache, pieces, map
     if (sizes.get(piece.path) >= piece.offset + piece.size || await cache.holds(piece)) continue;
     needed += piece.size;
   }
-  if (needed === 0) return;
+  if (needed === 0) return null;
   const { usedBytes, maxBytes } = await cache.usage();
-  const refuse = message => { throw Object.assign(new Error(message), { code: 'RESOURCE_EXHAUSTED' }); };
   if (usedBytes + needed > maxBytes) {
-    refuse(`This part of the model needs ${gib(needed)} GiB more in the piece cache, whose limit is ${gib(maxBytes)} GiB (${gib(usedBytes)} GiB in use). `
-      + `Start again with --cache-limit-gib ${Math.ceil((usedBytes + needed) / GIB)} or more.`);
+    return { missingBytes: usedBytes + needed - maxBytes, reason: `This part of the model needs ${gib(needed)} GiB more in the piece cache, whose limit is ${gib(maxBytes)} GiB (${gib(usedBytes)} GiB in use). `
+      + `Start again with --cache-limit-gib ${Math.ceil((usedBytes + needed) / GIB)} or more.` };
   }
   const available = await freeBytes(cacheDirectory);
-  if (available < needed) refuse(`This part of the model needs ${gib(needed)} GiB more in the piece cache; ${gib(available)} GiB is free on its disk.`);
+  if (available < needed) return { missingBytes: needed - available, reason: `This part of the model needs ${gib(needed)} GiB more in the piece cache; ${gib(available)} GiB is free on its disk.` };
+  return null;
+}
+
+/** The refusal is a shortage of this computer and carries the code that lets `--stage auto` try another part. */
+export async function assertCacheRoom(input) {
+  const shortage = await cacheRoomShortage(input);
+  if (shortage) throw Object.assign(new Error(shortage.reason), { code: 'RESOURCE_EXHAUSTED' });
+}
+
+/** The same answer for the GPU buffers of one part, from the least its weights can take there. */
+export function gpuRoomShortage({ leastBytes, maxBytes }) {
+  if (leastBytes === null || leastBytes <= maxBytes) return null;
+  return { missingBytes: leastBytes - maxBytes, reason: `This part of the model needs at least ${gib(leastBytes)} GiB of GPU buffers for its weights; `
+    + `the limit on this computer is ${gib(maxBytes)} GiB.` };
 }

@@ -34,7 +34,7 @@ function offer(participantId, index, at = Date.now()) {
 const observed = (description, at = Date.now()) => ({ participantId: description.participantId, transportId: 'transport-' + description.participantId,
   available: true, observedAt: at, expiresAt: at + 600000, description: structuredClone(description) });
 
-async function contributor({ dwellMs = 60000, identity } = {}) {
+async function contributor({ dwellMs = 60000, identity, findUnfitStages } = {}) {
   identity ||= await createSigningIdentity({ algorithm: 'ECDSA' });
   const residents = [];
   const loadProgram = vi.fn(async (_model, index, controls) => {
@@ -50,7 +50,7 @@ async function contributor({ dwellMs = 60000, identity } = {}) {
   const networks = [];
   const createNetwork = vi.fn(options => { const owner = { options, close: vi.fn(async () => {}), retire: vi.fn(async () => {}),
     connect: vi.fn(async () => { throw Error('no route in this control'); }) }; networks.push(owner); return owner; });
-  const mesh = createAutomaticPartitions({ identity, meshId: 'mesh', models: [model], policy, peers: () => [], createNetwork, loadProgram,
+  const mesh = createAutomaticPartitions({ identity, meshId: 'mesh', models: [model], policy, peers: () => [], createNetwork, loadProgram, findUnfitStages,
     ordered: { stage: null, maxRouteBytes: 32768, maxRoutes: 4, maxSelectionSteps: 256,
       orchestration: { autoStage: { transportId: 'auto-transport', dwellMs } } } });
   cleanups.push(() => mesh.close());
@@ -299,5 +299,108 @@ describe('autonomous cold stage assignment (opt-in, injected discovery)', () => 
       orchestration: { autoStage: { dwellMs: 0 } } } })).toThrow('authenticated transport');
     expect(() => createAutomaticPartitions({ ...base, ordered: { stage: null, maxRouteBytes: 1, maxRoutes: 1, maxSelectionSteps: 1,
       orchestration: { replicate: {} } } })).toThrow('Unknown ordered orchestration policy');
+  });
+});
+
+describe('parts that do not fit every computer (injected sizes)', () => {
+  // Parts of 5.3, 6.3 and 4.5 GiB; A holds only the last, L the first and last, I all three. One split is complete.
+  const FITS = { A: [2], L: [0, 2], I: [0, 1, 2] }, COMPLETE = { A: 2, L: 0, I: 1 };
+  const unfit = fits => [0, 1, 2].filter(index => !fits.includes(index)).map(index => ({ index, reason: 'part ' + index + ' is too large', missingBytes: 10 - index }));
+  const sizes = fits => vi.fn(async () => unfit(fits));
+  const refuse = (c, fits) => { const prepare = c.loadProgram.getMockImplementation();
+    c.loadProgram.mockImplementation(async (selected, index, controls) => {
+      if (!fits.includes(index)) throw Object.assign(Error('part does not fit'), { code: 'RESOURCE_EXHAUSTED' });
+      return prepare(selected, index, controls); }); };
+  // Three computers whose ids sort in the given order; each sees what the others announce at that moment.
+  async function computers(order, { ports = () => true } = {}) {
+    const ids = (await Promise.all([1, 2, 3].map(() => createSigningIdentity({ algorithm: 'ECDSA' })))).sort((a, b) => a.peerId < b.peerId ? -1 : 1);
+    const all = {}, joined = new Set();
+    for (const [at, name] of order.entries()) {
+      all[name] = await contributor({ dwellMs: 0, identity: ids[at], ...(ports(name) ? { findUnfitStages: sizes(FITS[name]) } : {}) });
+      refuse(all[name], FITS[name]);
+      all[name].discovery.observe = () => Object.keys(all).filter(other => other !== name && joined.has(other)).map(other => observed(all[other].discovery.options.describe()));
+    }
+    return { all, join(name) { joined.add(name); return all[name].mesh.contribute('model', true); },
+      placed: () => Object.fromEntries(Object.entries(all).map(([name, c]) => [name, c.mesh.getState().phase === 'ready' ? c.mesh.getState().assignment.index : null])),
+      tried: () => Object.fromEntries(Object.entries(all).map(([name, c]) => [name, c.loadProgram.mock.calls.map(call => call[1])])) };
+  }
+  const orders = ['LIA', 'ILA', 'IAL', 'AIL', 'LAI', 'ALI'].map(text => [text]);
+
+  it.each(orders)('finds the one complete split when all join at once, ids in order %s', async text => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const mesh = await computers([...text]);
+    await Promise.all(['L', 'I', 'A'].map(mesh.join));
+    await vi.advanceTimersByTimeAsync(180000);
+    expect(mesh.placed()).toEqual(COMPLETE);
+    // Nobody downloaded or prepared a part it could not hold, or one it later gave up.
+    expect(mesh.tried()).toEqual({ A: [2], L: [0], I: [1] });
+  });
+
+  it.each(orders)('finds it when they arrive minutes apart, ids in order %s', async text => {
+    for (const [arrivals] of orders) {
+      vi.useFakeTimers({ now: 1_000_000 });
+      const mesh = await computers([...text]);
+      for (const name of arrivals) { await mesh.join(name); await vi.advanceTimersByTimeAsync(120000); }
+      await vi.advanceTimersByTimeAsync(180000);
+      expect(mesh.placed(), 'arrivals ' + arrivals).toEqual(COMPLETE);
+      expect(mesh.tried(), 'arrivals ' + arrivals).toEqual({ A: [2], L: [0], I: [1] });
+      vi.useRealTimers();
+    }
+  });
+
+  it('announces itself only once its sizes are known, and with the parts that fit', async () => {
+    let answer; const c = await contributor({ findUnfitStages: () => new Promise(resolve => { answer = resolve; }) });
+    const joining = c.mesh.contribute('model', true);
+    await vi.waitFor(() => expect(answer).toBeTypeOf('function'));
+    expect(c.discovery.options.describe()).toMatchObject({ phase: 'waiting', index: null });
+    expect(c.discovery.options.describe().assignment).toBeUndefined();
+    answer(unfit([0, 2])); await joining;
+    expect(c.discovery.options.describe().assignment).toMatchObject({ index: null, eligibleIndexes: [0, 2] });
+    expect(c.loadProgram).not.toHaveBeenCalled();
+  });
+
+  it('asks again while the sizes cannot be read, and says why it waits', async () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const findUnfitStages = vi.fn(async () => unfit([2])).mockRejectedValueOnce(new Error('No authorized peer offers required model metadata'));
+    const c = await contributor({ findUnfitStages });
+    c.discovery.observe = () => [offer('a', 0), offer('b', 1)];
+    await c.mesh.contribute('model', true);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'waiting', error: 'No authorized peer offers required model metadata' });
+    expect(c.discovery.options.describe().assignment).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(findUnfitStages).toHaveBeenCalledTimes(2);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: null, assignment: { index: 2 } });
+  });
+
+  it('refuses with the closest part and its reason when none fits, and starts afresh after a stop', async () => {
+    const findUnfitStages = vi.fn(async () => unfit([0, 1, 2])).mockResolvedValueOnce(unfit([]));
+    const c = await contributor({ findUnfitStages });
+    c.discovery.capabilities = [offer('a', 0), offer('b', 1)];
+    await c.mesh.contribute('model', true);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'failed',
+      error: 'None of the 3 parts of this model fits on this computer. Part 3 comes closest: part 2 is too large' });
+    expect(c.loadProgram).not.toHaveBeenCalled();
+    await c.mesh.stop();
+    await c.mesh.contribute('model', true);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: null, assignment: { index: 2 } });
+  });
+
+  it('stops while it still reads sizes, without announcing or preparing anything', async () => {
+    const c = await contributor({ findUnfitStages: (_model, { signal }) => new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason))) });
+    const joining = c.mesh.contribute('model', true);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    await c.mesh.stop(); await joining;
+    expect(c.mesh.getState()).toMatchObject({ phase: 'idle', error: null });
+    expect(c.loadProgram).not.toHaveBeenCalled();
+  });
+
+  it('completes beside a peer that names no parts, and falls back when that peer turns out not to hold one', async () => {
+    // I sends no list, as an earlier version does; it can hold every part.
+    vi.useFakeTimers({ now: 1_000_000 });
+    const mesh = await computers(['L', 'I', 'A'], { ports: name => name !== 'I' });
+    await Promise.all(['L', 'I', 'A'].map(mesh.join));
+    await vi.advanceTimersByTimeAsync(180000);
+    expect(mesh.all.I.discovery.options.describe().assignment.eligibleIndexes).toBeUndefined();
+    expect(mesh.placed()).toEqual(COMPLETE);
   });
 });

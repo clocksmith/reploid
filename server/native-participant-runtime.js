@@ -28,7 +28,7 @@ import path from 'node:path';
 import { NO_OWNER_POLICY } from './native-owner/controls.js';
 import { requireValue, events } from './native-host-utils.js';
 import { acceptToolResult, expectedConstraintIdentity } from '../shared/infrastructure/tool-call-constraint.js';
-import { openNativePartition } from './native-partition.js';
+import { findUnfitStages, openNativePartition } from './native-partition.js';
 import { createLoggedPeerVerification } from './native-peer-verification.js';
 import { assertNativeRuntimeSourceMode } from './native-runtime-source.js';
 import { isParticipantId, offersOfPeer, providesNow } from '../packages/reploid/src/contracts/computer-records.js';
@@ -351,6 +351,8 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
         networks.add(owned);
         return owned;
       },
+      findUnfitStages: files && resolvePartitionSource === null && sourceRuntime === null ? (selected, { signal }) => findUnfitStages({ model: selected, files, signal,
+        ...(ownerGate ? { gpuBufferBytes: bytes => ownerGate.gpuBufferBytes(bytes) } : {}) }) : null,
       loadProgram: async (selected, index, controls) => {
         const program = await openNativePartition({ model: selected, index, modelDirectory, resolveSource: resolvePartitionSource, sourceRuntime,
           releaseDirectory: cacheDirectory && path.join(path.dirname(cacheDirectory), 'release-checkpoints'),

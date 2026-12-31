@@ -38,7 +38,7 @@ const equal = (a, b) => canonicalPartitionJson(a) === canonicalPartitionJson(b);
  * under the partitions component's queue policy, so an authorized attempt that finds no free slot
  * waits and shows `queued` instead of failing; a weightless requester reports that state. */
 export function createAutomaticOrderedPartitions({ identity, meshId, models, policy, peers, createNetwork,
-  loadProgram, ordered, onReceiveTiming, onStepTiming, openFollowUps, onChange = () => {} }) {
+  loadProgram, findUnfitStages = null, ordered, onReceiveTiming, onStepTiming, openFollowUps, onChange = () => {} }) {
   const config = structuredClone(policy), catalog = structuredClone(models), options = structuredClone(ordered);
   let stage = options.stage ?? null;
   const orchestration = options.orchestration ?? null, auto = orchestration?.autoStage ?? null;
@@ -83,11 +83,31 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
   let offer = null, program = null, execution = null, controller = null, loading = null, ticking = null;
   let phase = 'idle', error = null, progress = null, decision = null, currentKey = null, closed = false, stopping = null, closing = null;
   let moving = null, readyAt = 0, assignment = null;
-  // Observed local allocation failures, scoped to this approved contribution.
+  // Parts too large for this computer, from the host's sizes or an observed allocation failure, scoped to this approved contribution.
   // Never turn an identity/integrity failure into a different preparation.
   const unavailableStages = new Set();
   const eligibleIndexes = () => Array.from({ length: stageCountFor(offer) }, (_, index) => index)
     .filter(index => !unavailableStages.has(index));
+  // Whether the host has said which parts fit. Until then this computer is no joiner: a peer that counted on it for a part
+  // it cannot hold would leave the split incomplete.
+  let measured = findUnfitStages === null, measuring = null;
+  function measure() {
+    if (measured || !offer || stopping || closed) return null;
+    const selected = offer, current = () => !closed && !stopping && offer === selected;
+    return measuring ||= Promise.resolve()
+      .then(() => findUnfitStages(selected, { signal: AbortSignal.any([lifetime.signal, controller.signal]) }))
+      .then(unfit => {
+        if (!current()) return;
+        for (const { index } of unfit) unavailableStages.add(index);
+        measured = true; error = null;
+        if (eligibleIndexes().length) return;
+        const closest = unfit.reduce((best, row) => row.missingBytes < best.missingBytes ? row : best);
+        phase = 'failed';
+        error = `None of the ${stageCountFor(selected)} parts of this model fits on this computer. Part ${closest.index + 1} comes closest: ${closest.reason}`;
+      // The manifest may have no supplier yet: say so, and ask again at the next observation.
+      }).catch(cause => { if (current()) error = cause.message; })
+      .finally(() => { measuring = null; notify(); });
+  }
   let discovery, entries;
   // Receipts whose cleanup stayed unknown outlive their retired route, bounded
   // by the attempt budget; retiring a route never turns them into settlement.
@@ -126,7 +146,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
       offer: offer && { id: offer.id, identity: offer.identity }, index: stage?.index ?? null,
       phase, preparation: phase === 'loading' ? publicPreparationProgress(progress) : null, models: inventory, capacity: { ...residentCapacity(),
         ...(coordinating ? { attemptQueue: { queued: waitingLine.queued, maxQueued: waitingLine.maxQueuedAttempts } } : {}) },
-      ...(auto && offer ? { assignment: { schema: STAGE_ASSIGNMENT_SCHEMA, modelId: offer.id, modelIdentity: offer.identity, planId: offer.partitionPlanId,
+      ...(auto && offer && measured ? { assignment: { schema: STAGE_ASSIGNMENT_SCHEMA, modelId: offer.id, modelIdentity: offer.identity, planId: offer.partitionPlanId,
         index: stage?.index ?? null,
         ...(unavailableStages.size ? { eligibleIndexes: eligibleIndexes() } : {}) } } : {}),
       // A ranking coordinator shares its measured per-stage decode cost so automatic contributors can see bottlenecks.
@@ -378,7 +398,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
         return !chat.active && !chat.unsettled && !chat.pendingInputs && !chat.unsettledInputs; });
   }
   async function reassess() {
-    if (!auto || !offer || stopping || closed || moving || loading) return;
+    if (!auto || !offer || !measured || stopping || closed || moving || loading) return;
     if (!program && phase === 'waiting') {
       assignment = plan(null);
       if (assignment.index === null) { notify(); return; }
@@ -407,7 +427,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
     if (closed) return;
     if (ticking) return ticking;
     // Without autoStage the tick is exactly the Launch 1 sequence: refresh, then reconcile.
-    ticking = (async () => { await discovery.refresh(); if (auto) await reassess(); await reconcile(); notify(); })();
+    ticking = (async () => { if (auto) await measure(); await discovery.refresh(); if (auto) await reassess(); await reconcile(); notify(); })();
     try { await ticking; } catch (cause) { error = cause.message; notify(); }
     finally { ticking = null; }
   }
@@ -479,7 +499,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
       assert(approved === true && (stage || auto) && !closed, 'Approve an explicitly assigned stage before contributing');
       assert(!offer && !stopping && !debt.size && !program, 'Previous ordered contribution must settle before replacement');
       const selected = catalog.find(model => model.id === modelId); assert(selected, 'No pinned ordered model');
-      unavailableStages.clear();
+      unavailableStages.clear(); measured = findUnfitStages === null;
       offer = selectPartitionContribution(selected, adapters);
       if (auto) {
         const count = stageCountFor(offer);
@@ -491,7 +511,9 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
       controller = new AbortController(); phase = 'waiting'; error = null; quicken();
       if (auto) {
         // The contributor's own choice from what discovery observed; never a remote assignment.
-        notify(); await discovery.refresh();
+        notify(); await measure();
+        if (!offer || stopping || closed) return;
+        await discovery.refresh();
         if (!offer || stopping || closed) return;
         await reassess();
       } else await prepare();
@@ -500,7 +522,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
     stop() {
       if (stopping) return stopping;
       offer = null; phase = 'stopping'; controller?.abort(new Error('Ordered contribution stopped')); notify();
-      const wait = [loading, ticking];
+      const wait = [loading, ticking, measuring];
       stopping = Promise.resolve().then(async () => {
         await Promise.allSettled(wait);
         try { await retire(); phase = 'idle'; error = null; progress = null; if (auto) { stage = null; assignment = null; unavailableStages.clear(); } }
