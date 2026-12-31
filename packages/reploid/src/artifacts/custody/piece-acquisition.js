@@ -38,6 +38,8 @@ export function createPieceAcquisition({ sources, cache, authorize, verify, limi
     for (const source of sources(piece)) {
       signal.throwIfAborted();
       if (await authorize({ sourceId: source.id, piece }) !== true) continue;
+      // A source may name the participant that delivered (a custody peer); otherwise its own id.
+      let supplier = source.supplier ?? source.id, data;
       try {
         const idleStart = performance.now();
         await foregroundIdle(signal); signal.throwIfAborted();
@@ -45,19 +47,20 @@ export function createPieceAcquisition({ sources, cache, authorize, verify, limi
         if (idleMs >= 1) { receipt.backpressureWaits++; receipt.backpressureWaitMs += idleMs; }
         if (readIdentities.has(piece.identity)) receipt.duplicateReads++;
         else readIdentities.add(piece.identity);
-        // A source may name the participant that delivered (a custody peer); otherwise its own id.
-        let supplier = source.supplier ?? source.id;
-        const data = await source.read(piece, { signal, onSupplier: id => { supplier = id; },
+        data = await source.read(piece, { signal, onSupplier: id => { supplier = id; },
           onBackpressure: waitMs => { if (Number.isFinite(waitMs) && waitMs > 0) { receipt.backpressureWaits++; receipt.backpressureWaitMs += waitMs; } } });
         receipt.transferredBytes += data.byteLength;
         signal.throwIfAborted();
         if (data.byteLength !== piece.size || !await verify(piece, data)) throw new Error('Piece verification failed');
-        await cache.put(piece.identity, data); receipt.completedPieces++; countSupplier(receipt.suppliers, supplier, data.byteLength);
-        return data;
       } catch (error) {
         signal.throwIfAborted(); failures.push(error);
         receipt.failedSources.push({ sourceId: source.id, identity: piece.identity, error: String(error.message) });
+        continue;
       }
+      // Storing is this host's part: a full or failing cache is not the source's fault, and another source cannot help.
+      try { await cache.put(piece.identity, data); } catch (error) { signal.throwIfAborted(); throw error; }
+      receipt.completedPieces++; countSupplier(receipt.suppliers, supplier, data.byteLength);
+      return data;
     }
     throw new AggregateError(failures, 'No eligible source supplied the verified piece');
   }

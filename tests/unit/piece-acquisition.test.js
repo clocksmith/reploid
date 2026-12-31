@@ -34,3 +34,19 @@ it('names the participant or origin that supplied each verified piece, bounded',
  expect(Object.keys(summary)).toHaveLength(17);expect(summary.peer_0).toEqual({pieces:2,bytes:2});expect(summary.other).toEqual({pieces:5,bytes:5});
  expect(countSupplier({},'host name with spaces',1)).toEqual({unlabelled:{pieces:1,bytes:1}});
 });
+it('reports a full cache as itself: the source is not blamed and no other source is asked again',async()=>{
+ const asked=[],source=id=>({id,read:async()=>{asked.push(id);return new Uint8Array([1,2,3,4]);}});
+ const store=createPieceAcquisition({limits,cache:{get:async()=>null,put:async()=>{throw Error('Native artifact cache budget exhausted');}},
+  sources:()=>[source('peers'),source('origin')],authorize:async()=>true,verify:async(_p,b)=>b[0]===1,foregroundIdle:async()=>{}});
+ await expect(store.acquire(piece)).rejects.toThrow('Native artifact cache budget exhausted');
+ expect(asked).toEqual(['peers']);
+ expect(store.getReceipt()).toMatchObject({failedSources:[],completedPieces:0,suppliers:{},transferredBytes:4,duplicateReads:0});
+ await store.close();
+});
+it('keeps the cancellation as the reason when a store is interrupted',async()=>{
+ let storing;const started=new Promise(resolve=>{storing=resolve;});
+ const store=createPieceAcquisition({limits,cache:{get:async()=>null,put:()=>new Promise((_,reject)=>{storing(()=>reject(Error('write interrupted')));})},
+  sources:()=>[{id:'peers',read:async()=>new Uint8Array([1,2,3,4])}],authorize:async()=>true,verify:async()=>true,foregroundIdle:async()=>{}});
+ const pending=store.acquire(piece),interrupt=await started,closing=store.close();interrupt();
+ await expect(pending).rejects.toThrow('Acquisition closed');await closing;
+});
