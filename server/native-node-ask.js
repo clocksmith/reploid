@@ -5,6 +5,7 @@ import { compileExecutionRequirements, EXECUTION_BACKENDS, EXECUTION_METADATA, P
 import { describeDisclosure } from '../packages/reploid/src/inference/index.js';
 import { createParticipantInference } from './participant-inference.js';
 import { setTimeout as delay } from 'node:timers/promises';
+import { incompletePlans, stageGapText } from './native-node-stages.js';
 import chatModels from '../shared/config/chat-models.json' with { type: 'json' };
 import { sendIntentArtifact, sendIntentPermits, sendIntentRefusal, validateSendIntent } from '../packages/reploid/src/chat/index.js';
 
@@ -61,6 +62,15 @@ function validateGenerationMs(generationMs) {
   }
 }
 
+/** When some stages of the asked plan are here and others are not: which ones, as a sentence. Otherwise empty. */
+function missingStages(participant, model, routeKind) {
+  if (!model?.partitionPlanId || routeKind === 'remote') return '';
+  const { capabilities, models } = participant.getState();
+  const [gap] = incompletePlans(capabilities, models, [model], { planId: model.partitionPlanId });
+  const text = gap ? stageGapText(gap) : '';
+  return text && ` ${text[0].toUpperCase()}${text.slice(1)}.`;
+}
+
 /** One prompt through `@reploid/core/inference`, the same API the browser and the SDK use. */
 export async function askMesh(participant, model, prompt, { signal, report = console.error, discoveryMs = 45000, generationMs = ASK_DEFAULT_TIMEOUT_MS,
   execution = DEFAULT_ASK_EXECUTION, anyModel = false, catalog = null, settleMs = 2000, sendIntent = null, onThinking = null, onText = null } = {}) {
@@ -91,7 +101,7 @@ export async function askMesh(participant, model, prompt, { signal, report = con
   } catch (error) {
     signal.throwIfAborted();
     if (discovery.aborted) throw Error(anyModel ? `No ready provider for any model in room ${participant.roomId}. Check who is ready with reploid peers, or run reploid doctor.`
-      : `No ready provider for ${model.name} in room ${participant.roomId}. Check who is ready with reploid peers, or run reploid doctor.`);
+      : `No ready provider for ${model.name} in room ${participant.roomId}.${missingStages(participant, model, routeKind)} Check who is ready with reploid peers, or run reploid doctor.`);
     throw error;
   }
   if (anyModel) { model = route; report(`Asking ${route.name}, the smallest model a ready provider serves.`); }

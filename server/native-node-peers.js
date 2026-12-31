@@ -13,6 +13,7 @@ import { projectChatCatalog } from '../shared/host/model-providers.js';
 import defaultCatalog from '../shared/config/chat-models.json' with { type: 'json' };
 import { findCatalogModel, supersededIdentities } from './native-model-names.js';
 import { askableRoute } from './native-node-ask.js';
+import { incompletePlans, stageGapText, stagePlanId, stageServingState } from './native-node-stages.js';
 import { DIGEST_PATTERN, PARTICIPANT_ID_PATTERN, offerAvailability, offersOfPeer } from '../packages/reploid/src/contracts/computer-records.js';
 
 export const PEERS_SCHEMA = 'reploid.peers/v1';
@@ -80,7 +81,6 @@ function hardwareOf(value) {
   return Object.keys(fields).length ? fields : null;
 }
 
-const stagePlanId = stage => stage?.planId ?? stage?.models?.[0]?.planId ?? stage?.assignment?.planId ?? null;
 const matchesPlan = (stage, planId) => !planId || stagePlanId(stage) === planId;
 const routeMembers = partition => Array.isArray(partition.route?.stages)
   ? partition.route.stages.map((stage, fallback) => ({ participantId: stage?.participantId, index: count(stage?.index) ?? fallback }))
@@ -105,10 +105,10 @@ function collectRouteStages(routes, executionClass, planId = null) {
 }
 
 function stageStatus(stage, participantId, readyIds) {
-  const phase = STAGE_PHASES.includes(stage.phase) ? stage.phase : 'unavailable';
   if (participantId !== null && readyIds.has(participantId)) return { state: 'ready', detail: null };
-  if (phase === 'ready' && stage.models?.[0]?.availability !== 'unavailable') return { state: 'stage-ready', detail: null };
-  if (phase === 'loading') return { state: 'loading', detail: preparationText(stage.preparation) };
+  const serving = stageServingState(stage), phase = STAGE_PHASES.includes(stage.phase) ? stage.phase : 'unavailable';
+  if (serving === 'ready') return { state: 'stage-ready', detail: null };
+  if (serving === 'loading') return { state: 'loading', detail: preparationText(stage.preparation) };
   return { state: 'not-serving', detail: phase === 'ready' ? 'unavailable' : phase };
 }
 
@@ -215,13 +215,17 @@ export function meshRoster(observed = {}, { model = null, planId = null, self = 
   const modelIds = [...new Set([...(model ? [model] : []), ...rows.map(row => row.model).filter(Boolean)])]
     .sort((a, b) => order(a) - order(b) || a.localeCompare(b));
   const listed = new Set(all.map(row => row.peerId).filter(Boolean));
+  const gaps = incompletePlans((observed.stages || []).filter(seen => seen?.transportId !== self.peerId), observed.routes, catalog, { planId });
+  const gapsOf = id => gaps.filter(gap => gap.model === id).map(({ model: _model, ...gap }) => gap);
   return { schema: PEERS_SCHEMA, capturedAt: new Date(now).toISOString(), model,
     summary: { computers: rows.length, visible: all.length, ready: rows.filter(row => row.state === 'ready').length,
       // Connections that are open or opening and have sent no advertisement yet.
       pending: (connections || []).filter(link => typeof link?.id === 'string' && link.id !== self.peerId
         && !CLOSED.includes(link.phase) && !listed.has(link.id)).length,
       models: modelIds.map(id => ({ model: id, short: shortName(id), computers: rows.filter(row => row.model === id).length,
-        ready: rows.filter(row => row.model === id && row.state === 'ready').length })) },
+        ready: rows.filter(row => row.model === id && row.state === 'ready').length,
+        // Only while some stages of a split are here and its route is not complete.
+        ...(gapsOf(id).length ? { incompletePlans: gapsOf(id) } : {}) })) },
     rows };
 }
 
@@ -261,6 +265,9 @@ export function peersText({ model, summary, rows }) {
   const scope = model ? ` for ${label(summary.models.find(entry => entry.model === model) ?? { model })} (${summary.visible} visible)` : '';
   const perModel = summary.models.map(entry => `${label(entry)} ${entry.ready}`).join(', ');
   const lines = [`${plural(summary.computers, 'computer')}${scope}, ${summary.ready} ready to serve${perModel ? ': ' + perModel : ''}.`];
+  for (const entry of summary.models) for (const gap of entry.incompletePlans ?? []) {
+    lines.push(`${label(entry)}, ${gap.plan ? `plan ${gap.plan}` : 'default plan'} with ${gap.stages} stages: ${stageGapText(gap)}.`);
+  }
   if (summary.pending) lines.push(`${plural(summary.pending, 'more computer')} had not answered when the wait ended. Try a longer --wait-ms.`);
   if (rows.length) {
     const cells = rows.map(row => [row.role, row.short ?? '-', row.model ?? '-', row.serves === 'stage' ? `stage ${row.stage ?? '?'}` : row.serves ?? '-',

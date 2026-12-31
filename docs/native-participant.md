@@ -74,6 +74,13 @@ digits of its proven identity (`(unproven)` until the proof arrives):
 | `files-only` | The computer offers files and no compute. |
 | `connected` | A requester or a connect-only node. |
 
+When some stages of a split are here and its route is not complete, `peers` adds a line such as
+"27b, plan three with 3 stages: stage 2 is missing; stages 0 and 1 are ready." A stage is missing when no computer
+seen in the room describes it. A stage that is still loading, or that failed, is named as such. `ask` adds the same
+to its error when it gives up. Stage counts come from the plans in the catalog; for any other plan nothing is said.
+In `--json` the model's entry in `summary.models` then has `incompletePlans`, with the plan's name (`null` for the
+default plan), `planId`, the number of `stages`, and the stage numbers under `ready`, `loading`, `notServing` and `missing`.
+
 A whole model is named in the computer's advertisement. A split stage is read
 from the stage description that partition discovery requests from a bounded
 number of connected computers (`maxPeers` in the partition policy); a stage that
