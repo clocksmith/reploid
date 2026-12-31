@@ -92,6 +92,19 @@ it('uses catalog generation and runtime settings with explicit private split and
   expect(base.partitionSplitLayer).toBe(2);
   expect(base.executionModes).toEqual(['whole-model']);
 });
+it('accepts the documented example against the real catalog, with an empty model directory', async () => {
+  const f = await fixture(), guide = JSON.parse(await fs.readFile(new URL('../../docs/native-participant.json', import.meta.url), 'utf8'));
+  const text = guide.sections.find(section => section.heading === 'Model and split JSON').body;
+  const example = JSON.parse(text.match(/```json\n(\{\s*"schema": "reploid\.native-model\/v1"[\s\S]*?)```/)[1]);
+  const models = JSON.parse(await fs.readFile(new URL('../../shared/config/chat-models.json', import.meta.url), 'utf8'));
+  const empty = path.join(f.directory, 'empty');
+  await fs.mkdir(empty); await fs.writeFile(f.file, JSON.stringify(example));
+  const model = await readNativeModelConfiguration(f.file, { modelId: example.model, modelDirectory: empty, models, loadRuntime: f.loadRuntime });
+  expect(f.runtime.createOrderedLayerPartitionPlanFromManifest).toHaveBeenCalledWith(expect.objectContaining({ modelId: example.model }), example.partition);
+  expect(example.partitionRuntime.maxGpuBufferBytes).toHaveLength(example.partition.splitLayers.length + 1);
+  expect(model.partitionRuntime.runtimeConfig.shared?.kernelWarmup?.warmGeneration ?? null).toBeNull();
+});
+
 it('refuses an older runtime and incomplete stage budgets rather than inventing a split', async () => {
   const f = await fixture();
   f.loadRuntime.mockResolvedValueOnce({});
