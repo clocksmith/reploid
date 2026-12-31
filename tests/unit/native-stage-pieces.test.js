@@ -1,6 +1,10 @@
 import { expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { engine } from '../../server/engine/index.js';
+import { resolveServedFile } from '../../server/browser-roots.js';
+import { DOPPLER_PARTITIONS_MODULE_URL } from '../../shared/engine/doppler-urls.js';
+import { createWorkPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import { defineEngine } from '../../packages/reploid/src/engine/index.js';
 import dopplerPin from '../../shared/config/doppler-package.json' with { type: 'json' };
 import { stageDirectoryRecord } from '../../server/native-stage-directory.js';
@@ -58,6 +62,20 @@ it('gives every weight piece of Qwen 4 35B to exactly one of four parts with the
   expect(rows.map(row => row.requiresTokenIds)).toEqual([true, false, false, false]);
   // The per-layer embeddings of the first part are read from disk and never loaded onto its GPU.
   expect(rows.map(row => row.gpuTensorBytes < row.tensorBytes)).toEqual([true, false, false, false]);
+});
+
+it.each([
+  ['browser', () => import(pathToFileURL(resolveServedFile(DOPPLER_PARTITIONS_MODULE_URL)).href)], ['Node server', () => engine.load('split')]
+])('refuses to split Inkling 2 Mini in the %s, because no part would run its final input', async (_form, load) => {
+  const split = await load();
+  const chosen = (manifest, splitLayers) => {
+    const plan = split.createOrderedLayerPartitionPlanFromManifest(manifest, { splitLayers, ...f32 });
+    const base = { id: manifest.modelId, provider: 'doppler', executionModes: ['partition'], adapters: [] };
+    return [{ ...base, partitionPlan: plan }, { ...base, partitionRequest: { splitLayers, ...f32 }, partitionPlanId: split.hashLayerPartitionPlan(plan) }];
+  };
+  const inkling = published('inkling-2-mini-pieces').manifest, qwen = published('qwen4-35b-q4k-q40ple-pieces').manifest;
+  for (const selected of chosen(inkling, [10])) expect(() => createWorkPartitionPlan(split, inkling, selected)).toThrow('model.final_input.query');
+  for (const selected of chosen(qwen, [11, 23, 31])) expect(createWorkPartitionPlan(split, qwen, selected).partitions).toHaveLength(4);
 });
 
 it('keeps a layout closed when Doppler does not say which part owns a tensor', async () => {

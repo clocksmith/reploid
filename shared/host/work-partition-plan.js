@@ -77,6 +77,12 @@ export function workOrderedResidentOptions(runtime, stage) {
   return { ordered: { runtime, stage } };
 }
 
+/** Doppler plans a cut from the layers alone. Asking which part owns each tensor also refuses a model with tensors that no
+ * part would run, such as Inkling's final input, before a browser or a Node computer loads anything. */
+function assertEveryTensorHasAPart(runtime, manifest, plan) {
+  if (manifest.tensors !== undefined) runtime.resolvePartitionTensorOwnership?.(manifest, plan);
+}
+
 export function createWorkPartitionPlan(runtime, manifest, selected, index = 0) {
   selected = snapshotWorkPartitionSelection(selected);
   if (selected.partitionRequest !== undefined) {
@@ -91,6 +97,7 @@ export function createWorkPartitionPlan(runtime, manifest, selected, index = 0) 
       throw new Error('Compact partition differs from the pinned Doppler plan digest');
     }
     runtime.validateOrderedLayerPartitionPlan(manifest, plan);
+    assertEveryTensorHasAPart(runtime, manifest, plan);
     runtime.resolveLayerPartition(manifest, { plan, index });
     partitionActivationContract(runtime, plan);
     return freezeJson(plan);
@@ -111,6 +118,7 @@ export function createWorkPartitionPlan(runtime, manifest, selected, index = 0) 
       throw new Error('Installed Doppler does not support the declared ordered plan');
     }
     runtime.validateOrderedLayerPartitionPlan(manifest, plan);
+    assertEveryTensorHasAPart(runtime, manifest, plan);
   }
   runtime.resolveLayerPartition(manifest, { plan, index });
   partitionActivationContract(runtime, plan);
