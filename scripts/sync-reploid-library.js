@@ -34,7 +34,7 @@ export async function syncReploidLibrary({ root = repoRoot, check = false } = {}
     for (const entry of entries.sort((a, b) => a.name.localeCompare(b.name))) {
       const name = path.join(relative, entry.name);
       if (entry.isDirectory()) { await collect(name); continue; }
-      if (!entry.isFile() || !assetName.test(entry.name)) continue;
+      if (!entry.isFile() || !assetName.test(entry.name) || ['catscan.json', 'intent.json'].includes(entry.name)) continue;
       const file = name.split(path.sep).join('/');
       let bytes = await readFile(path.join(sourceRoot, name));
       if (name.endsWith('.js')) bytes = Buffer.from(serveLibraryImports(bytes.toString('utf8'), { file, library }));

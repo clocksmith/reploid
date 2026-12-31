@@ -14,7 +14,7 @@ import {
 } from './critical-user-journey-contract.js';
 
 // Each Markdown status table is generated from its registry; `--write` regenerates them.
-export const JOURNEY_DOCS = Object.freeze({ zero: 'docs/zero/critical-user-journeys.md', x: 'docs/x/critical-user-journeys.md' });
+export const JOURNEY_DOCS = Object.freeze({ zero: 'docs/zero/README.md', x: 'docs/x/README.md' });
 
 export async function checkJourneyStatusTables({ root = PROJECT_ROOT, write = false } = {}) {
   const errors = [];

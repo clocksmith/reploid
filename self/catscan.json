@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Browser Runtime",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Boot the selected Reploid surface in a browser with explicit configuration, recoverable state, and inspectable authority boundaries."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns browser boot, application composition, persistence choices, credentials and user-interface delivery.\n- Reusable runtime, persistence and peer mechanics move to `packages/reploid/`; temporary modules here forward to its generated public entries.\n- Does not own hosted relay truth, scientific truth, or repository strategy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Surface selection from [surface intents](./config/surface-intents.js).\n- Runtime modules from the [manifest](manifest.js).\n\nOutputs:\n- The substrate entry points [zero/boot.js](zero/boot.js), [host/boot-x.js](host/boot-x.js) and [kernel/boot.js](kernel/boot.js); product entries belong to [Poolday](../apps/poolday/catscan.json).\n- Seeded runtime state through [boot seed](config/boot-seed.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- A route must resolve to one declared surface and authority profile.\n- Recovery state and mutable state remain distinguishable.\n- Zero bootstraps from its minimal self-source; X at `spark` boots Zero's capsule via [host/boot-x.js](host/boot-x.js) and loads extra modules only for upgrades above `spark`, never by branching Zero's modules. The two-file adapter in [zero-extension.json](../docs/x/zero-extension.json) may only shrink (`npm run verify:x-extension`). Existing instances retain owned source and work; the only exception is the reported stock upgrade of a Zero capsule its instance never changed ([zero/catscan.json](zero/catscan.json)).\n- Browser-local claims remain bounded by verifiable records."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Supported surfaces boot from their declared profiles and preserve the runtime contract.\n- Evidence: [browser boot test](../tests/e2e/cuj-08-self-improvement.spec.js) and [runtime unit test](../tests/unit/self-runtime.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Making every substrate capability visible in each product surface."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

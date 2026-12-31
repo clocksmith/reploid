@@ -193,7 +193,7 @@ describe('catalogue coverage gate', () => {
       { id: 'CUJ-01', spec: 'tests/e2e/cuj-01-first-visit.spec.js', title: 'First visit', ui: true, covers: ['REQ-01', 'CHAT-02'] },
     ]);
     writeFileSync(path.join(root, 'tests/e2e/cuj-01-first-visit.spec.js'), '');
-    copyFileSync(path.resolve('docs/critical-user-journeys.md'), path.join(root, 'docs/critical-user-journeys.md'));
+    copyFileSync(path.resolve('docs/critical-user-journeys.json'), path.join(root, 'docs/critical-user-journeys.json'));
     const mapPath = path.join(root, 'docs/status/playwright-cuj-map.json');
     const map = JSON.parse(readFileSync(mapPath, 'utf8'));
     writeFileSync(mapPath, JSON.stringify({ ...map, uncovered: [{ id: 'REQ-02' }, { id: 'REQ-01', reason: 'listed twice' }] }));

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Service Credit Ledger",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Durable accounts, quotes, reservations and settlement giving each billable event one economic effect."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns lots/provenance, quote terms, reservations, settlement outcomes/disputes, refunds, purchase reversals, append-only journal, [funding commitments](funding/catscan.json), [conversion records](conversion/catscan.json), solvency inputs.\n- Excludes prices, rates, reward amounts/validation, payments, capacity admission, disclosure grants, quality adjudication."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Explicit accounting policy ([economics contract](../../docs/product-specification.json#3-credits-and-marketplace)).\n- Validated-work, purchase, donation, funding references; acceptance-time device authority.\n- Requester reports and signed evidence under [outcome](attempt-outcomes.js) and [evidence](attempt-evidence.js) rules.\n\nOutputs:\n- [Store operations](store-contract.js), settlement receipts, route records, solvency snapshots."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Balances never expire; quantity, purchase price, reward and service price differ.\n- Subsidized reward lots keep provenance, never reported earned.\n- Atomic, idempotent mutations; replays cause no second effect.\n- Charges never exceed accepted terms; more needs new acceptance.\n- One acceptance's attempts share one billable event; reports never name outcomes or charges.\n- Acknowledgments override understated or missing reports; at most K + 1 unacknowledged outputs stay disputed.\n- Expired reservations release; failed quality awaits review.\n- Transfers stay disabled pending approval.\n- Separate from Poolday points, [fleet credits](../fleet/catscan.json), compute reservations, allowances.\n- Spending adds no disclosure review.\n- Reversals remove purchased lots' unspent credit; spent credit follows declared treatment."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Memory and Firestore pass identical scenarios.\n- Evidence: [ledger](../../tests/unit/credit-ledger.test.js), [reversal](../../tests/unit/credit-reversals.test.js), [execution](../../tests/integration/earning-execution.test.js), [evidence](../../tests/integration/earning-evidence.test.js) tests."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Payment processing, reward policy, stress tests, trading, financial-accounting qualification."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

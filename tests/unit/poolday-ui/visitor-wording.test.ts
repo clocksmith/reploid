@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 /**
- * Owner decision 2026-12-11 (apps/poolday-ui/INTENT.md, "Who it is for"): visible copy calls the
+ * Owner decision 2026-12-11 (apps/poolday-ui/intent.json, "Who it is for"): visible copy calls the
  * machine that answers a "computer". This reads the copy files a first-time asker meets and fails
  * on any other word for it.
  */

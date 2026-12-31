@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A1",
+  "title": "pool peer protocol",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/peer-protocol.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/peer-protocol.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A1-pool-peer-protocol.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Own the signed Poolday peer-message envelope and validation contract.\n\n**Target Upgrade:** pool/peer-protocol.js\n\n**Affected Artifacts:** /pool/peer-protocol.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Create, canonicalize, hash, sign, and verify allowed peer messages on the Poolday network."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The protocol depends only on receipt cryptography. Higher layers construct message bodies; transports carry signed envelopes without interpreting them."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Signatures exclude signature and messageHash fields. Expired messages and unknown types fail validation before state ingestion."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Envelope fields and message types remain compatibility-stable\n- [x] Hash and signature domains are enforced\n- [x] Peer signature and nonce tests pass\n\n*Last updated: July 2026*"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000080",
+  "title": "core promotion policy",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/core/promotion-policy.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/promotion-policy.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000080-core-promotion-policy.md"
+  ],
+  "intro": "**Objective:** Define the shared promotion, quarantine, and external-authority\nchecks for Shadow candidates.\n\n**Target Upgrade:** core/promotion-policy.js\n\n**Affected Artifacts:** /core/promotion-policy.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Ordinary Zero RSI candidates continue through replay, byte binding, rollback,\nand validator-quarantine checks. Candidates explicitly tagged with\n`authorityClaim: \"clockwork\"` cross a different authority boundary and cannot\nbe promoted from Reploid, Doppler, or M3T4 evidence alone."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "- Normalize and allowlist `/shadow`, `/artifacts`, and `/self` paths.\n- Require replay evidence and bind it to the promoted candidate bytes.\n- Quarantine mutations to validators and authority registries.\n- For Clockwork claims, validate the complete Gamma receipt, all six gates,\n  canonical self-digest, candidate/challenge identity, and a checked-in trusted\n  receipt registry entry.\n- Preserve target bytes and a rollback receipt before every accepted write."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "- `self/config/clockwork-gamma-receipts.js` is the local trust projection. It is\n  a validator-quarantine target, so Zero cannot self-authorize new Gamma\n  receipts.\n- M3T4 receipts remain advisory even when included for lineage.\n- Omitting Clockwork authority from an ordinary RSI candidate does not add a\n  Gamma dependency; the gate is typed, not global.\n- A receipt hash alone is insufficient. Reploid recomputes the receipt's\n  canonical digest and checks the source revision pinned by the trusted entry."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Ordinary Zero replay promotion is unchanged.\n- [x] Doppler or M3T4 evidence alone cannot promote a Clockwork claim.\n- [x] Candidate, challenge, gate, source, and receipt mismatches fail closed.\n- [x] The trusted receipt registry is quarantined from self-promotion.\n\n*Last updated: July 2026*"
+    }
+  ]
+}

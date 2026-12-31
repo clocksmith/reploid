@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00007B",
+  "title": "VFS Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00007B-vfs-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This blueprint described a container panel at `/self/ui/panels/vfs-panel.js` that would\nwrap the VFS explorer. No such module exists. The VFS browser is the proto module\n`self/ui/proto/vfs.js` (`createVFSManager`), rendered into the `vfs-panel` element of\n`self/ui/proto/template.js` and styled by `self/styles/proto/vfs.css`. The explorer design is\nkept in [`0x000020-vfs-explorer-interaction.json`](0x000020-vfs-explorer-interaction.json)."
+    }
+  ]
+}

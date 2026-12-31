@@ -1,6 +1,6 @@
 /**
  * @fileoverview reploid-web's site (its entry is index.js): the public site from Cloudflare alone, one origin for the page and its API, so replo.id
- * can be served without Firebase Hosting (docs/deco-only-cutover.md, owner goals of 2026-12-21). It serves the same
+ * can be served without Firebase Hosting (docs/deco-only-cutover.json, owner goals of 2026-12-21). It serves the same
  * packaged folder Firebase Hosting serves (`npm run package:hosting`, .firebase-hosting/reploid) with firebase.json's
  * redirects, rewrites and headers (hosting-routes.js) and its folder index pages, and passes the API's routes to
  * reploid-api and the fleet account service through service bindings. A page on an origin not listed in shared/config/hosted-api.json calls its API

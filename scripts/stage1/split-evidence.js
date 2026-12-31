@@ -41,7 +41,7 @@ export async function ledgerTrace(credits, reservationId) {
     // one balance per computer. Every Stage 1 owner account holds one computer, so the two agree.
     journal: entries.map(entry => ({ accountId: entry.computer_id ?? entry.account_id, delta: entry.delta })),
     // The same rows under the owner account each is posted to: what signed accounts are checked against
-    // (docs/settlement-replay.md, step 8; docs/verify-a-trade.md).
+    // (docs/settlement-replay.md, step 8; docs/verify-a-trade.json).
     journalByAccount: entries.map(entry => ({ accountId: entry.account_id ?? null, computerId: entry.computer_id ?? null, delta: entry.delta })),
     heldAfter: before.accounts.reduce((sum, account) => sum + account.held, 0), replay };
 }
@@ -191,7 +191,7 @@ export async function collectSettlementReplay({ requester, stages, attemptId, po
     reservationId: row.reservationId, requesterId: row.requesterId, acknowledgedOutputs: row.outputs })) : null;
   return { termsCollectedBy: 'stage1-harness', termsSigned: own.termsSigned ?? null, acceptancesSigned,
     unfinishedTerms: own.terms?.unfinishedTerms ?? null, ...(knownDifferences ? { knownDifferences } : {}),
-    // The public policy itself, so an outside verifier can replay the records (docs/verify-a-trade.md).
+    // The public policy itself, so an outside verifier can replay the records (docs/verify-a-trade.json).
     policy: structuredClone(policy), ledgerPolicyDigest: await policyDigest(policy), termsPolicyDigest: own.terms?.policyDigest ?? null,
     stopSigned: Boolean(own.stop), requesterAttempts: { approvals: own.approvals ?? null, onThread: own.attemptsOnThread ?? null },
     problems, recordCount: records.length, records, result };

@@ -3,294 +3,294 @@
     {
       "source": "self/host/product-session.js",
       "expression": "DOPPLER_PARTITIONS_MODULE_URL",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Pinned public Doppler partition API supplies only metadataDigest for requester-owned ordered history records. The host loads it when the installed catalog declares an ordered plan; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when self/host/product-session.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/boot-helpers/modules.js",
       "expression": "resolveModulePath(entryFile)",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/boot-helpers/modules.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/config/zero-inference.js",
       "expression": "urls.app",
-      "owner": "self/config/CATSCAN.md",
+      "owner": "self/config/catscan.json",
       "contract": "Host-configured Firebase SDK URLs; credential bootstrap only. No agent-selected module input.",
       "removalCondition": "Remove when self/config/zero-inference.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/config/zero-inference.js",
       "expression": "urls.auth",
-      "owner": "self/config/CATSCAN.md",
+      "owner": "self/config/catscan.json",
       "contract": "Host-configured Firebase SDK URLs; credential bootstrap only. No agent-selected module input.",
       "removalCondition": "Remove when self/config/zero-inference.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/config/zero-inference.js",
       "expression": "urls.appCheck",
-      "owner": "self/config/CATSCAN.md",
+      "owner": "self/config/catscan.json",
       "contract": "Host-configured Firebase SDK URLs; credential bootstrap only. No agent-selected module input.",
       "removalCondition": "Remove when self/config/zero-inference.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/core/vfs-module-loader.js",
       "expression": "importUrl.url",
-      "owner": "self/core/CATSCAN.md",
+      "owner": "self/core/catscan.json",
       "contract": "Host-authorized VFS module loader creates and revokes its blob/data URL; rewrites imports through the declared VFS resolver.",
       "removalCondition": "Remove when self/core/vfs-module-loader.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/experimental/openclaw-audit/audit-mesh.js",
       "expression": "TRYSTERO_MODULE_URL",
-      "owner": "self/CATSCAN.md",
+      "owner": "self/catscan.json",
       "contract": "Fixed TRYSTERO_MODULE_URL experiment dependency; no candidate supplied specifier.",
       "removalCondition": "Remove when self/experimental/openclaw-audit/audit-mesh.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/seed-vfs.js",
       "expression": "buildCandidateUrl(path)",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/seed-vfs.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "vfsUrl",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "withQuery(spec.sourceModulePath, { v: version, ...peerQuery })",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "withQuery('/ui/pool-home/index.js', getCurrentReploidPeerQuery())",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "withQuery('/ui/reploid-home/index.js', getCurrentReploidPeerQuery())",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "withQuery('/ui/zero-home/index.js', getCurrentReploidPeerQuery())",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "withQuery('/ui/boot-home/index.js', getCurrentReploidPeerQuery())",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-app.js",
       "expression": "withQuery('/ui/boot-wizard/index.js', getCurrentReploidPeerQuery())",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-app.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-reploid.js",
       "expression": "withSourceQuery('/ui/pool-home/index.js', {\n    ...getCurrentReploidPeerQuery()\n  })",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-reploid.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/start-reploid.js",
       "expression": "withSourceQuery('/ui/reploid-home/index.js', {\n    ...getCurrentReploidPeerQuery()\n  })",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when self/host/start-reploid.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/kernel/boot.js",
       "expression": "seedEntry",
-      "owner": "self/kernel/CATSCAN.md",
+      "owner": "self/kernel/catscan.json",
       "contract": "Immutable boot seed entry from the protected boot specification.",
       "removalCondition": "Remove when self/kernel/boot.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/pool/firebase-auth.js",
       "expression": "urls.app",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "Host-configured Firebase SDK URLs; credential bootstrap only. No agent-selected module input.",
       "removalCondition": "Remove when self/pool/firebase-auth.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/pool/firebase-auth.js",
       "expression": "urls.auth",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "Host-configured Firebase SDK URLs; credential bootstrap only. No agent-selected module input.",
       "removalCondition": "Remove when self/pool/firebase-auth.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/ui/proto/index.js",
       "expression": "spec",
-      "owner": "self/ui/proto/CATSCAN.md",
+      "owner": "self/ui/proto/catscan.json",
       "contract": "Only ./template.js with the current VFS revision query.",
       "removalCondition": "Remove when self/ui/proto/index.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "server/checks/doe-receipt.js",
       "expression": "pathToFileURL(path.join(cwd, 'runtime/js', name))",
-      "owner": "server/CATSCAN.md",
+      "owner": "server/catscan.json",
       "contract": "Only the guarded test process loads Doe from the provider's pinned Fawn checkout. The observer names host-library.js, gpu-adapter.js, gpu-object.js and the Vulkan or D3D12 driver. The requester cannot supply a module path.",
       "removalCondition": "Remove when Doe exposes the observations without importing modules from each fresh checkout."
     },
     {
       "source": "server/native-participant-cli.js",
       "expression": "path.isAbsolute(value) ? pathToFileURL(value).href : value",
-      "owner": "server/CATSCAN.md",
+      "owner": "server/catscan.json",
       "contract": "Explicit operator-selected local WebRTC, WebSocket and WebGPU modules; absolute filesystem paths or the named native packages only. No peer-supplied code or network module URLs. See artifacts/native-participant-20261012/README.md#run.",
       "removalCondition": "Remove when server/native-participant-cli.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "server/native-runtime-source.js",
       "expression": "pathToFileURL(path.join(directory, entry)).href",
-      "owner": "server/CATSCAN.md",
+      "owner": "server/catscan.json",
       "contract": "Explicit operator-selected absolute Doppler checkout, verified against its full source-tree SHA-256 before and after import. Only fixed src/partitions.js and src/tooling-exports.js entries; private unsigned local-file partition mode only. Peers and model metadata cannot select runtime code, paths or URLs. Installed package delivery remains unchanged.",
       "removalCondition": "Remove when the explicit native source-runtime mode is removed or these fixed source entries no longer require an operator-selected checkout directory."
     },
     {
       "source": "server/earning-routes/mount.js",
       "expression": "pathToFileURL(path.resolve(specifier)).href",
-      "owner": "server/earning-routes/CATSCAN.md",
+      "owner": "server/earning-routes/catscan.json",
       "contract": "The operator-selected earning composition module named by REPLOID_EARNING_COMPOSITION, resolved from the local filesystem at startup and only when REPLOID_EARNING_ROUTES=enabled. No request-supplied code or network module URLs.",
       "removalCondition": "Remove when server/earning-routes/mount.js no longer loads this expression dynamically, or replaces it with a statically resolvable dependency."
     },
     {
       "source": "self/host/reploid-launch.js",
       "expression": "withSourceQuery(SELF_BOOT_SPEC.runtime.runtimeEntry, {\n          bootstrapper: 1,\n          ...getCurrentReploidPeerQuery()\n        })",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when this loader is removed or replaced by static imports; changing host-selected runtime or UI authority requires renewed review."
     },
     {
       "source": "self/host/reploid-launch.js",
       "expression": "withSourceQuery(SELF_BOOT_SPEC.runtime.uiEntry, {\n          bootstrapper: 1,\n          ...getCurrentReploidPeerQuery()\n        })",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when this loader is removed or replaced by static imports; changing host-selected runtime or UI authority requires renewed review."
     },
     {
       "source": "self/host/reploid-launch.js",
       "expression": "withVfsQuery(SELF_BOOT_SPEC.runtime.uiEntry, query)",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when this loader is removed or replaced by static imports; changing host-selected runtime or UI authority requires renewed review."
     },
     {
       "source": "self/host/reploid-launch.js",
       "expression": "withSourceQuery(SELF_BOOT_SPEC.runtime.uiEntry, {\n      bootstrapper: 1,\n      ...query\n    })",
-      "owner": "self/host/CATSCAN.md",
+      "owner": "self/host/catscan.json",
       "contract": "Configured boot/module registry entry or versioned resolved lab UI entry; source fallback is controlled by the host boot profile.",
       "removalCondition": "Remove when this loader is removed or replaced by static imports; changing host-selected runtime or UI authority requires renewed review."
     },
     {
       "source": "self/zero/boot.js",
       "expression": "url",
-      "owner": "self/zero/CATSCAN.md",
+      "owner": "self/zero/catscan.json",
       "contract": "Zero loads the hash-verified boot entry from its validated source descriptor.",
       "removalCondition": "Remove when the loader is replaced or removed; changes to selected code authority require renewed review."
     },
     {
       "source": "self/zero/main.js",
       "expression": "'/' + config.agent + query",
-      "owner": "self/zero/CATSCAN.md",
+      "owner": "self/zero/catscan.json",
       "contract": "Capsule entries come from the boot configuration checked against the hash-verified source descriptor by prepareZero; no peer-selected module.",
       "removalCondition": "Remove when the loader is replaced or removed; changes to selected code authority require renewed review."
     },
     {
       "source": "self/zero/main.js",
       "expression": "'/' + config.ui + query",
-      "owner": "self/zero/CATSCAN.md",
+      "owner": "self/zero/catscan.json",
       "contract": "Capsule entries come from the boot configuration checked against the hash-verified source descriptor by prepareZero; no peer-selected module.",
       "removalCondition": "Remove when the loader is replaced or removed; changes to selected code authority require renewed review."
     },
     {
       "source": "server/text-api-mount.js",
       "expression": "specifier",
-      "owner": "server/CATSCAN.md",
+      "owner": "server/catscan.json",
       "contract": "Operator-composed HTTP inference loads one explicit external composition module named by REPLOID_TEXT_API_COMPOSITION, required to be an absolute path outside the repository; without it the mount stays disabled. Requests and peers cannot select the module, and production refuses test compositions.",
       "removalCondition": "Remove if the text API composition becomes a static import or the mount is deleted."
     },
     {
       "source": "server/protected-route/doppler-tooling.js",
       "expression": "pathToFileURL(path.join(tools, file)).href",
-      "owner": "server/CATSCAN.md",
+      "owner": "server/catscan.json",
       "contract": "Reads the public constants of Doppler's protected tooling (plan.js, ckks/params.js) from the Doppler checkout the host names for the parked, unreviewed protected route; only those two fixed files load, never a peer-supplied path, and nothing loads unless the host passes a Doppler directory.",
       "removalCondition": "Remove when Doppler publishes the protected tooling constants through a package entry Reploid can import statically, or when the protected route is removed."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_PARTITIONS_MODULE_URL",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_MODULE_URL",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_STORAGE_TOOLING_URL",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "DOPPLER_TRAINING_URL",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "url",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "globalThis.REPLOID_DOPPLER_STORAGE_MODULE_URL || DOPPLER_STORAGE_TOOLING_URL",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-loader.js",
       "expression": "base ? `${base}/src/tooling-exports.browser.js` : DOPPLER_TOOLING_URL",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The one browser file that loads the integrity-pinned Doppler release. Only this site, or a loopback build on a loopback page, is accepted; peers cannot select runtime code or module URLs.",
       "removalCondition": "Remove when the browser engine loader no longer loads this expression."
     },
     {
       "source": "self/engine/doppler-pool-loader.js",
       "expression": "specifier",
-      "owner": "shared/CATSCAN.md",
+      "owner": "shared/catscan.json",
       "contract": "The pool runtime loads the module, module list or deployment URL that the page or its deployment configures; peers cannot select it.",
       "removalCondition": "Remove when the pool runtime opens models through the engine interface."
     }

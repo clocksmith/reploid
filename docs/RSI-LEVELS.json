@@ -1,0 +1,22 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "RSI Levels",
+  "intro": "> **Paused research.** Zero and X are a separate research track, paused under the current\n> validation boundary ([README.md#project-goals](../README.md#separate-research-track-zero-and-x)). This page\n> describes that work; it is not a product commitment.\n\nThis document explains the `L0` through `L4` ladder used by Reploid goal presets.\n\nThese levels are not guarantees about what the system can safely do in every session. They are a shorthand for how ambitious a goal is and how much self-modification it implies.\n\n---",
+  "sections": [
+    {
+      "heading": "Level Guide",
+      "level": 2,
+      "body": "| Level | Name | What it means |\n|-------|------|---------------|\n| `L0` | Basic Functions | Build ordinary tools, UI features, or workflows without changing the core substrate. |\n| `L1` | Meta Tooling | Improve how the agent creates tools, organizes work, or evaluates results. |\n| `L2` | Substrate | Modify runtime modules, coordination paths, or system plumbing that the agent itself depends on. |\n| `L3` | Weak RSI | Run bounded self-improvement loops with evaluation, rollback, and explicit stopping conditions. |\n| `L4` | Weak AGI | Use broad, hard prompts that test generalized autonomous planning, system-building, self-modeling, and self-directed experimentation. This is a frontier framing bucket, not a claim that full AGI already exists. |\n\n---"
+    },
+    {
+      "heading": "Practical Reading",
+      "level": 2,
+      "body": "- `L0` and `L1` are usually concrete product or tooling work.\n- `L2` starts touching the agent's own runtime and needs much stronger controls.\n- `L3` is where measured self-improvement experiments become real.\n- `L3` requires a complete signed improvement episode with a frozen baseline,\n  declared metric, protected evaluator, paired raw observations, generation\n  ancestry, terminal decision, rollback pointer, and structured reflection.\n  Mutation, logging, or a rising aggregate score remains `L2` evidence at most.\n- `L4` is the frontier autonomy edge. It is useful as a framing device for hard, broad tasks, but it should not be confused with a claim that full AGI has been achieved.\n\n---"
+    },
+    {
+      "heading": "In Reploid",
+      "level": 2,
+      "body": "The preset goals in the boot wizard use this ladder to group tasks by ambition:\n\n- `L0`: ordinary capability building\n- `L1`: better meta-tooling\n- `L2`: substrate mutation\n- `L3`: bounded self-improvement loops\n- `L4`: hard weak-AGI-style prompts for planning, modeling, and self-directed experimentation\n\nFor the runtime safety and governance interpretation of the same ladder, see [SECURITY.json](./SECURITY.json).\n\n---\n\n*Last updated: November 2026*"
+    }
+  ]
+}

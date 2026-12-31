@@ -1,0 +1,72 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "REPLOID Security Model",
+  "intro": "> Security architecture for safe recursive self-improvement research.\n\n> **Paused research.** Zero and X are a separate research track, paused under the current\n> validation boundary ([README.md#project-goals](../README.md#separate-research-track-zero-and-x)). This page\n> describes that work; it is not a product commitment.\n\n**Foundational thesis:** Constraints aren't limitations; they're the engine that makes browser-native RSI work. The browser sandbox, VFS containment, and graduated gates create stable pressure toward compact, efficient self-modifications.\n\nThis document provides a high-level overview of REPLOID's security model. For coordinator, WebSocket signaling, UDP/TURN relay, and serving-computer wire visibility across live inference routes, see [Wire Visibility: Who Can Read What](./wire-visibility.json). For detailed implementation specifications, see the referenced blueprints.\n\nCurrent defaults are intentionally permissive for experimentation: `REPLOID_SECURITY_MODE` defaults to `'off'` and `REPLOID_ARENA_GATING` defaults to `'false'`. Enable them explicitly for substrate-modification experiments.\n\n---",
+  "sections": [
+    {
+      "heading": "RSI Level Policy",
+      "level": 2,
+      "body": "The levels are defined in [RSI-LEVELS.json](./RSI-LEVELS.json). This section covers only their gates:\n\n| Level | Mode | Gate |\n|-------|------|------|\n| **L0** | AUTONOMOUS | Verification Worker sandbox |\n| **L1** | AUTONOMOUS | Verification Worker sandbox (VFSSandbox + VerificationManager) |\n| **L2** | AUTONOMOUS | Verification Worker sandbox + GenesisSnapshot rollback |\n| **L3** | GOVERNED | Signed improvement episode + protected evaluator + paired evaluation + generation rollback + explicit promotion |\n| **L4** | N/A | N/A |\n\nGating is enforced via automated verification and rollback:\n- The Verification Worker sandbox for L1 changes: the candidate is applied to a\n  disposable `VFSSandbox` snapshot and checked by `VerificationManager` in an\n  isolated Worker\n- The same Verification Worker sandbox plus GenesisSnapshot rollback for L2\n  changes\n- Signed `rsi.improvement-episode/v1` evidence, protected evaluator authority,\n  paired raw observations, explicit promotion, and generation rollback for L3\n  claims\n- Circuit breakers prevent runaway failures\n\nThe sandbox gate fails closed. A missing verifier or sandbox, a thrown error, a\ntimeout, a skipped result, or any result other than an explicit pass blocks the\nwrite or load. A blocked core write is audited as `CORE_WRITE_BLOCKED`, and a\ncore write is recorded as verified only after an explicit pass. `REPLOID_ARENA_GATING` is the switch that requires this\nsandbox gate for `/core/` and `/infrastructure/` writes and, with\n`REPLOID_SECURITY_MODE` on, for critical-path module loads.\nDespite its name it does not run Arena competitions. `WriteFile`'s VFS write\npolicy currently refuses `/core/` and `/infrastructure/` paths before this gate.\n\nArena scoring ([Arena Harness](../self/blueprints/0x000066-arena-harness.json)) ranks\ncandidates and grants no activation or adoption permission. Arena success,\nmutation logs, telemetry, saved reflection, or a rising fitness number does not\nestablish L3 improvement. See\n[RSI improvement episodes](./rsi-improvement-episodes.json).\n\n---"
+    },
+    {
+      "heading": "Overview",
+      "level": 2,
+      "body": "REPLOID studies RSI (recursive self-improvement) without giving agents access to the underlying operating system. All execution happens in a browser sandbox with multiple containment layers.\n\n---"
+    },
+    {
+      "heading": "9-Layer Containment Stack",
+      "level": 2,
+      "body": "| Layer | Blueprint | Description |\n|-------|-----------|-------------|\n| 1 | [VFS (0x000011)](../self/blueprints/0x000011-advanced-storage-backend-indexeddb.json) | All I/O virtualized via IndexedDB |\n| 2 | [Application Orchestration (0x000002)](../self/blueprints/0x000002-application-orchestration.json) | ES module boot and VFS hydration |\n| 3 | [Genesis Snapshots (0x00003C)](../self/blueprints/0x00003C-genesis-snapshot-system.json) | Instant rollback to pristine state |\n| 4 | [Verification Manager (0x000040)](../self/blueprints/0x000040-verification-manager.json) | Pre-flight checks in isolated Web Worker |\n| 5 | [Arena Harness (0x000066)](../self/blueprints/0x000066-arena-harness.json) | Multi-model comparison and scoring; grants no activation |\n| 6 | VFSSandbox | Test changes in a disposable clone before commit |\n| 7 | [Circuit Breakers (0x00005C)](../self/blueprints/0x00005C-circuit-breaker-pattern.json) | Prevent runaway failures |\n| 8 | [HITL Controller (0x000049)](../self/blueprints/0x000049-hitl-controller.json) | Optional approval gates |\n| 9 | [Improvement Episode Ledger](./rsi-improvement-episodes.json) | Signed causal record, evaluator separation, metric threshold, generation ancestry, and promotion replay |\n\n---"
+    },
+    {
+      "heading": "Quick Reference",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "What Agents CAN Do",
+      "level": 3,
+      "body": "- Read/write VFS files (IndexedDB)\n- Create and execute tools in VFS\n- Modify their own substrate (with gates)\n- Spawn sub-workers with restricted permissions\n- Call LLM APIs (rate-limited)"
+    },
+    {
+      "heading": "What Agents CANNOT Do",
+      "level": 3,
+      "body": "- Access the underlying filesystem\n- Execute operating-system binaries\n- Make arbitrary network requests\n- Access browser APIs directly\n- Escape browser sandbox\n- Modify Service Worker directly\n- Access unrelated browser tabs/origins directly outside swarm transport\n\n---"
+    },
+    {
+      "heading": "Sponsored Inference (proposed, not implemented)",
+      "level": 2,
+      "body": "[Blueprint 0x00007E](../self/blueprints/0x00007E-sponsor-peer-protocol.json) proposes a peer-to-peer\nfree tier: a shared demo Gemini key split across small custody committees, released to one\nexecutor per request after quorum, with per-peer quotas. It is not built. The blueprint is\n`In-Progress` and its planned modules (`community-key.js`, `gemini-relay.js`,\n`peer-identity.js`) do not exist, so no peer can request or serve sponsored inference and no\nagent has a network exception for it. The blueprint holds the proposed trust model, scaling\nrules, quotas and limitations.\n\nThe access-window mechanism in `self/cloud-access.js` is separate; it ships with no windows.\n\n---"
+    },
+    {
+      "heading": "Threat Mitigations",
+      "level": 2,
+      "body": "| Category | Threats | Mitigation Blueprint |\n|----------|---------|----------------------|\n| Prompt Injection | Malicious user input | [0x000001](../self/blueprints/0x000001-system-prompt-architecture.json) |\n| Code Injection | `eval()`, dynamic imports | [0x000040](../self/blueprints/0x000040-verification-manager.json) |\n| Resource Exhaustion | Infinite loops, API flooding | [0x00005C](../self/blueprints/0x00005C-circuit-breaker-pattern.json), [0x000029](../self/blueprints/0x000029-rate-limiting-strategies.json) |\n| Data Exfiltration | Arbitrary fetch | VFS containment, no network access |\n\n---"
+    },
+    {
+      "heading": "Configuration",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Recommended Settings for RSI Experiments",
+      "level": 3,
+      "body": "```javascript\nlocalStorage.REPLOID_ARENA_GATING = 'true';      // Require the Verification Worker sandbox for core writes\nlocalStorage.REPLOID_MAX_ITERATIONS = '50';      // Cap iterations\n```"
+    },
+    {
+      "heading": "For Production Use",
+      "level": 3,
+      "body": "```javascript\nlocalStorage.REPLOID_ARENA_GATING = 'true';      // Require the Verification Worker sandbox for core writes\nlocalStorage.REPLOID_SECURITY_MODE = 'on';       // Enable security enforcement\n```\n\n---"
+    },
+    {
+      "heading": "Incident Response",
+      "level": 2,
+      "body": "1. **Stop agent**: Press Escape or click Stop button\n2. **Review audit log**: Check `/.logs/audit/` for recent actions\n3. **Restore genesis**: Click \"Restore to Genesis\" in Snapshots tab\n4. **Export session**: Save for analysis before clearing\n5. **Clear VFS**: If needed, clear IndexedDB entirely\n\n---"
+    },
+    {
+      "heading": "Detailed Documentation",
+      "level": 2,
+      "body": "For implementation details, see:\n\n- **[0x000040: Verification Manager](../self/blueprints/0x000040-verification-manager.json)** - Complete security integration section\n- **[0x000049: HITL Controller](../self/blueprints/0x000049-hitl-controller.json)** - Human oversight modes\n- **[0x00005C: Circuit Breaker](../self/blueprints/0x00005C-circuit-breaker-pattern.json)** - Failure isolation\n- **[0x00003C: Genesis Snapshots](../self/blueprints/0x00003C-genesis-snapshot-system.json)** - Rollback system\n- **[0x00007E: Sponsor-Peer Protocol](../self/blueprints/0x00007E-sponsor-peer-protocol.json)** - Proposed P2P free tier (not implemented)\n\n---\n\n*Last updated: November 2026*"
+    }
+  ]
+}

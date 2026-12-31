@@ -34,7 +34,7 @@ const runsOnNetwork = model => modelExecutionState(model, 'network').usable;
 const sheetSide = location => location === 'local' ? 'local' : 'network';
 
 /**
- * Why contributors may not answer without an explicit preset change ([confidential execution](../../../../docs/confidential-execution.md)):
+ * Why contributors may not answer without an explicit preset change ([confidential execution](../../../../docs/confidential-execution.json)):
  *  - 'own-devices': "Only your computers" is the preset (chosen in "Who can read it", or stored on this thread);
  *  - 'guest': an invite link names the one computer that may read prompts.
  * `null` means the current preset already allows the answering computer to read the prompt.

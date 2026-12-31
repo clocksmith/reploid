@@ -1,0 +1,516 @@
+{
+  "schema": "reploid.component-index/v1",
+  "components": [
+    {
+      "component": "Reploid",
+      "path": "catscan.json",
+      "link": "../catscan.json",
+      "parent": "None",
+      "target": "Qualify bounded AI service; retain distributed-intelligence research."
+    },
+    {
+      "component": "Deployment Configuration",
+      "path": "deploy/catscan.json",
+      "link": "../deploy/catscan.json",
+      "parent": "Reploid",
+      "target": "Declare reproducible deployment inputs and service boundaries."
+    },
+    {
+      "component": "Documentation",
+      "path": "docs/catscan.json",
+      "link": "catscan.json",
+      "parent": "Reploid",
+      "target": "Keep product intent, contracts, mechanisms, claims, and current evidence discoverable without conflating their authority."
+    },
+    {
+      "component": "Browser Runtime",
+      "path": "self/catscan.json",
+      "link": "../self/catscan.json",
+      "parent": "Reploid",
+      "target": "Boot the selected Reploid surface in a browser with explicit configuration, recoverable state, and inspectable authority boundaries."
+    },
+    {
+      "component": "Hosted Services",
+      "path": "server/catscan.json",
+      "link": "../server/catscan.json",
+      "parent": "Reploid",
+      "target": "Bounded authenticated services and native participation, without browser authority."
+    },
+    {
+      "component": "Shared Browser Code",
+      "path": "shared/catscan.json",
+      "link": "../shared/catscan.json",
+      "parent": "Reploid",
+      "target": "Serve, from one owner, browser files shared by Poolday and the agent substrate, and environment-neutral bridges used by browser tabs and Node servers."
+    },
+    {
+      "component": "Verification Evidence",
+      "path": "tests/catscan.json",
+      "link": "../tests/catscan.json",
+      "parent": "Reploid",
+      "target": "Produce reproducible evidence about declared behavior, boundaries, regressions, and failure handling."
+    },
+    {
+      "component": "Poolday Conversation Workspace",
+      "path": "apps/poolday-ui/catscan.json",
+      "link": "../apps/poolday-ui/catscan.json",
+      "parent": "Reploid",
+      "target": "Every replo.id screen ([routes](../apps/poolday-ui/src/features/shell/domain/routes.ts)): the workspace on `/` and `/network` (Mesh) and `/work` (Chat), and the specialist pages. `/operator` holds the operator tools (specialized model jobs, the offline statement check) that an asker does not need; nothing in Mesh, Jobs, Chat or Settings depends on it."
+    },
+    {
+      "component": "Poolday Product",
+      "path": "apps/poolday/catscan.json",
+      "link": "../apps/poolday/catscan.json",
+      "parent": "Reploid",
+      "target": "Serve replo.id: shared models first, independent conversations, and secondary device contribution and production."
+    },
+    {
+      "component": "Change Passport Documentation",
+      "path": "docs/change-passport/catscan.json",
+      "link": "change-passport/catscan.json",
+      "parent": "Documentation",
+      "target": "Preserve Change Passport as an inactive alternative with independent workflow,\nevidence, and decision-state contracts."
+    },
+    {
+      "component": "Poolday Product Contracts",
+      "path": "docs/poolday/catscan.json",
+      "link": "poolday/catscan.json",
+      "parent": "Documentation",
+      "target": "Document the specialist-route coordinator and research lane ([naming](glossary.json#1-overview), [index](poolday/README.md)) through voluntary storage, computation, agent\nwork and evaluated improvement. Standalone usefulness belongs to participants."
+    },
+    {
+      "component": "Evidence Status",
+      "path": "docs/status/catscan.json",
+      "link": "status/catscan.json",
+      "parent": "Documentation",
+      "target": "Record current, evidence-linked claim status without turning observations into strategy or stronger assertions."
+    },
+    {
+      "component": "Change Passport Client (`@reploid/change-passport`)",
+      "path": "packages/change-passport/catscan.json",
+      "link": "../packages/change-passport/catscan.json",
+      "parent": "Reploid",
+      "target": "Purpose: not yet stated by owner. The product is an inactive alternative\n([product intent](change-passport/product-intent.json)). What it does:\na typed HTTP client for the Change Control service (`ChangePassportClient`)."
+    },
+    {
+      "component": "Doppler Engine Package (`@reploid/engine-doppler`)",
+      "path": "packages/engine-doppler/catscan.json",
+      "link": "../packages/engine-doppler/catscan.json",
+      "parent": "Reploid",
+      "target": "Let a Reploid request run on a Doppler session without the library knowing Doppler."
+    },
+    {
+      "component": "Poolday Forecast SDK (`@reploid/poolday-forecast`)",
+      "path": "packages/poolday-forecast/catscan.json",
+      "link": "../packages/poolday-forecast/catscan.json",
+      "parent": "Reploid",
+      "target": "Purpose: not yet stated by owner. What it does: re-exports the complete-forecast\ncontracts (provider adverts, intents, assignments, receipts, agreements,\nepisodes) over Poolday's signed peer records as one bundled ESM package."
+    },
+    {
+      "component": "Solana USDC Payments (`@reploid/payments`)",
+      "path": "packages/reploid-payments/catscan.json",
+      "link": "../packages/reploid-payments/catscan.json",
+      "parent": "Reploid",
+      "target": "Purpose: not yet stated by owner. What it does: signs USD job quotes and\nbuilds, checks and verifies peer-to-peer native USDC transfers on Solana\n([guide](solana-usdc-payments.json)). Open conflict, not decided here:\n[README.md#project-goals](../README.md#project-goals) pauses cash payouts, yet this code supports\n`mainnet-beta` USDC."
+    },
+    {
+      "component": "Reploid Browser Library",
+      "path": "packages/reploid/catscan.json",
+      "link": "../packages/reploid/catscan.json",
+      "parent": "Reploid",
+      "target": "Implement cooperating agents solving useful problems and improving individual\nand collective methods through evaluated changes."
+    },
+    {
+      "component": "Blueprint Registry",
+      "path": "self/blueprints/catscan.json",
+      "link": "../self/blueprints/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Preserve discoverable design records for runtime modules without substituting design descriptions for current proof."
+    },
+    {
+      "component": "Optional Capabilities",
+      "path": "self/capabilities/catscan.json",
+      "link": "../self/capabilities/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Package optional optimization, reflection, memory, and swarm behaviors behind explicit runtime and verification boundaries."
+    },
+    {
+      "component": "Runtime Configuration",
+      "path": "self/config/catscan.json",
+      "link": "../self/config/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Declare reproducible per-surface boot, route, module, environment and capability configuration."
+    },
+    {
+      "component": "Agent Core",
+      "path": "self/core/catscan.json",
+      "link": "../self/core/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Execute bounded agent cycles and tool calls under explicit verification and resource contracts."
+    },
+    {
+      "component": "Runtime Host",
+      "path": "self/host/catscan.json",
+      "link": "../self/host/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Boot trusted seeds."
+    },
+    {
+      "component": "Runtime Infrastructure",
+      "path": "self/infrastructure/catscan.json",
+      "link": "../self/infrastructure/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Supply auditable lifecycle, dependency, policy, recovery, telemetry, and human-approval services to browser components."
+    },
+    {
+      "component": "Genesis Kernel",
+      "path": "self/kernel/catscan.json",
+      "link": "../self/kernel/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Provide the smallest immutable browser boot and recovery path from which the mutable runtime can be restored safely."
+    },
+    {
+      "component": "Lab Surface Composition",
+      "path": "self/lab/catscan.json",
+      "link": "../self/lab/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Compose minimal Zero and optional X upgrades from explicit profiles; assign experimental authority separately."
+    },
+    {
+      "component": "Model Providers",
+      "path": "self/providers/catscan.json",
+      "link": "../self/providers/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Adapt named model providers into explicit runtime contracts with bounded identity, configuration, and failure semantics."
+    },
+    {
+      "component": "Agent Tools",
+      "path": "self/tools/catscan.json",
+      "link": "../self/tools/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Expose bounded, schema-defined operations that agents can invoke without bypassing verification, staging, or promotion controls."
+    },
+    {
+      "component": "Browser Interfaces",
+      "path": "self/ui/catscan.json",
+      "link": "../self/ui/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Render each declared surface's authoritative state and actions without inventing new authority or widening claims."
+    },
+    {
+      "component": "Zero Capsule",
+      "path": "self/zero/catscan.json",
+      "link": "../self/zero/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Assemble a small fresh Zero from its saved configuration, UI and agent capsules."
+    },
+    {
+      "component": "Account Identity",
+      "path": "server/accounts/catscan.json",
+      "link": "../server/accounts/catscan.json",
+      "parent": "Hosted Services",
+      "target": "One account per sign-in subject, usable from every registered device; keys count for it only while registered."
+    },
+    {
+      "component": "Change Control Service",
+      "path": "server/change-control/catscan.json",
+      "link": "../server/change-control/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Persist Change Passports under tenant, role, idempotency, GitHub,\ntrigger, and effect boundaries."
+    },
+    {
+      "component": "Cloudflare Discovery and TURN",
+      "path": "server/cloudflare/catscan.json",
+      "link": "../server/cloudflare/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Provide bounded public/private peer discovery and authenticated temporary TURN credentials."
+    },
+    {
+      "component": "Community Access",
+      "path": "server/community-access/catscan.json",
+      "link": "../server/community-access/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Donor- and operator-funded service under funded, admitted capacity with fair queues, usage and abuse limits, and visible availability."
+    },
+    {
+      "component": "Earning Composition",
+      "path": "server/earning-composition/catscan.json",
+      "link": "../server/earning-composition/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Operators enable the earning routes from environment and one policy file kept outside the repository."
+    },
+    {
+      "component": "Earning Routes",
+      "path": "server/earning-routes/catscan.json",
+      "link": "../server/earning-routes/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Authenticated HTTP for accounts, devices, quotes, reservations, reports, balances, offers, claims, top-ups, payment notifications and operator funding, settlement and links."
+    },
+    {
+      "component": "Fleet Service",
+      "path": "server/fleet/catscan.json",
+      "link": "../server/fleet/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Serve exact models within owner preferences and measured capacity; credit acknowledged output."
+    },
+    {
+      "component": "Service Credit Ledger",
+      "path": "server/ledger/catscan.json",
+      "link": "../server/ledger/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Durable accounts, quotes, reservations and settlement giving each billable event one economic effect."
+    },
+    {
+      "component": "Native Owner Controls",
+      "path": "server/native-owner/catscan.json",
+      "link": "../server/native-owner/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Native contribution stays within the owner's approved schedule, memory,\nbandwidth, power, temperature and foreground limits."
+    },
+    {
+      "component": "Purchase Reconciliation",
+      "path": "server/payments/catscan.json",
+      "link": "../server/payments/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Confirmed one-time top-ups issue purchased credit exactly once, and refunds and chargebacks reverse it, behind a processor interface."
+    },
+    {
+      "component": "Hosted Poolday Services",
+      "path": "server/pool/catscan.json",
+      "link": "../server/pool/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Authenticate immutable records; maintain rebuildable projections and bounded coordination."
+    },
+    {
+      "component": "Provider Adapters",
+      "path": "server/providers/catscan.json",
+      "link": "../server/providers/catscan.json",
+      "parent": "Hosted Services",
+      "target": "The owner's adopted providers behind existing ports: Supabase Auth email magic links and Stripe Checkout one-time top-ups."
+    },
+    {
+      "component": "Contribution Rewards",
+      "path": "server/rewards/catscan.json",
+      "link": "../server/rewards/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Credit only for validated, demanded contribution under accepted offers within capacity-bounded issuance bases."
+    },
+    {
+      "component": "Durable Scheduler",
+      "path": "server/scheduler/catscan.json",
+      "link": "../server/scheduler/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Due resume, expiry, admission, challenge and probe work runs on an explicit schedule, once per item, across restarts and concurrent runners."
+    },
+    {
+      "component": "Server Search",
+      "path": "server/search/catscan.json",
+      "link": "../server/search/catscan.json",
+      "parent": "Hosted Services",
+      "target": "Server-side web search and bounded cited-page text extraction for retrieval-backed answers."
+    },
+    {
+      "component": "Browser Tab Host",
+      "path": "shared/host/catscan.json",
+      "link": "../shared/host/catscan.json",
+      "parent": "Shared Browser Code",
+      "target": "Run Reploid as a browser tab for any app: join, ask, answer for others, share model files."
+    },
+    {
+      "component": "Generated Browser Library Assets",
+      "path": "shared/vendor/catscan.json",
+      "link": "../shared/vendor/catscan.json",
+      "parent": "Shared Browser Code",
+      "target": "Deliver reusable browser packages to the existing static application."
+    },
+    {
+      "component": "Product Host",
+      "path": "apps/poolday/host/catscan.json",
+      "link": "../apps/poolday/host/catscan.json",
+      "parent": "Poolday Product",
+      "target": "Compose conversations, search and work over the [browser tab host](../shared/host/catscan.json)."
+    },
+    {
+      "component": "Built-in Activities",
+      "path": "apps/poolday/plugins/catscan.json",
+      "link": "../apps/poolday/plugins/catscan.json",
+      "parent": "Poolday Product",
+      "target": "Supply versioned research experiments and games for the shared plugin host."
+    },
+    {
+      "component": "Poolday Evidence Runtime",
+      "path": "apps/poolday/pool/catscan.json",
+      "link": "../apps/poolday/pool/catscan.json",
+      "parent": "Poolday Product",
+      "target": "Coordinate authorized storage/compute and evaluated intelligence; adjudicate public-protein evidence."
+    },
+    {
+      "component": "Shared Change Passport Contract",
+      "path": "self/shared/change-passport/catscan.json",
+      "link": "../self/shared/change-passport/catscan.json",
+      "parent": "Browser Runtime",
+      "target": "Provide one browser-safe Change Passport contract, policy, Zero/X source\nadapter, and Visual Feedback Bridge receipt adapter to browser, server, SDK,\naction, and verifier consumers."
+    },
+    {
+      "component": "Change Passport Interface",
+      "path": "self/ui/change-passport/catscan.json",
+      "link": "../self/ui/change-passport/catscan.json",
+      "parent": "Browser Interfaces",
+      "target": "Let authorized operators inspect and act on Change Passports without collapsing\nevidence validity, decision state, deployed effect state, or source authority."
+    },
+    {
+      "component": "X Operator Workbench",
+      "path": "self/ui/proto/catscan.json",
+      "link": "../self/ui/proto/catscan.json",
+      "parent": "Browser Interfaces",
+      "target": "Let operators inspect the full causal improvement episode, compare generations,\nquarantine, replay, promote, and roll back substrate candidates without crossing\ninto product admission."
+    },
+    {
+      "component": "Compact X/Zero Interface",
+      "path": "self/ui/zero/catscan.json",
+      "link": "../self/ui/zero/catscan.json",
+      "parent": "Browser Interfaces",
+      "target": "Give X/Zero operators a focused interface for objectives, tool-growing experiments, and candidate proposals."
+    },
+    {
+      "component": "Credit Conversion Records",
+      "path": "server/ledger/conversion/catscan.json",
+      "link": "../server/ledger/conversion/catscan.json",
+      "parent": "Service Credit Ledger",
+      "target": "Every currency-to-credit figure recomputes from one immutable, published conversion version."
+    },
+    {
+      "component": "Funding Commitment Register",
+      "path": "server/ledger/funding/catscan.json",
+      "link": "../server/ledger/funding/catscan.json",
+      "parent": "Service Credit Ledger",
+      "target": "One record per external funding commitment, with every use's allocation drawn within its total."
+    },
+    {
+      "component": "Pinned Doppler Assets",
+      "path": "shared/vendor/doppler/catscan.json",
+      "link": "../shared/vendor/doppler/catscan.json",
+      "parent": "Generated Browser Library Assets",
+      "target": "Serve the standard pinned Doppler package's required browser graph from the application origin."
+    },
+    {
+      "component": "Browser Credits",
+      "path": "apps/poolday/host/credits/catscan.json",
+      "link": "../apps/poolday/host/credits/catscan.json",
+      "parent": "Product Host",
+      "target": "A browser signs in, sees its balance and journal, tops up and spends credits under its own standing limit."
+    },
+    {
+      "component": "Earning Client",
+      "path": "apps/poolday/host/earning/catscan.json",
+      "link": "../apps/poolday/host/earning/catscan.json",
+      "parent": "Product Host",
+      "target": "Connect browser tabs and Node servers to earning routes: partition-attempt spending and contributor claims."
+    },
+    {
+      "component": "Pool Evidence Records",
+      "path": "apps/poolday/pool/evidence/catscan.json",
+      "link": "../apps/poolday/pool/evidence/catscan.json",
+      "parent": "Poolday Evidence Runtime",
+      "target": "Implement signed research evidence behind its stable entries: normalization, records, verification, admission and queries."
+    },
+    {
+      "component": "Reploid Product Projections",
+      "path": "apps/poolday/ui/pool-home/catscan.json",
+      "link": "../apps/poolday/ui/pool-home/catscan.json",
+      "parent": "Poolday Product",
+      "target": "Framework-free projections, labels and browser-local stores that the [host decisions](../apps/poolday/host/decisions) read for the imperative UI screens. No interface is rendered here; every screen belongs to [apps/poolday-ui](../apps/poolday-ui/catscan.json)."
+    },
+    {
+      "component": "Agent Execution",
+      "path": "packages/reploid/src/agent/catscan.json",
+      "link": "../packages/reploid/src/agent/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Pursue network objectives: divide work, select models, recruit complementary\nparticipants, inspect results and revise approaches through bounded agents."
+    },
+    {
+      "component": "Conversation Workspace",
+      "path": "packages/reploid/src/chat/catscan.json",
+      "link": "../packages/reploid/src/chat/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Concurrent authorized conversations; no global objective."
+    },
+    {
+      "component": "Engine Interface",
+      "path": "packages/reploid/src/engine/catscan.json",
+      "link": "../packages/reploid/src/engine/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Let Reploid use a model engine without knowing which one it is."
+    },
+    {
+      "component": "Inference API",
+      "path": "packages/reploid/src/inference/catscan.json",
+      "link": "../packages/reploid/src/inference/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "One requester-side inference API (`@reploid/core/inference`) shared by the browser, the CLI and the SDK."
+    },
+    {
+      "component": "Service Measurement",
+      "path": "packages/reploid/src/measurement/catscan.json",
+      "link": "../packages/reploid/src/measurement/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Measure useful service against the capacity kept ready for it, from exported records."
+    },
+    {
+      "component": "Plugin Sessions",
+      "path": "packages/reploid/src/plugins/catscan.json",
+      "link": "../packages/reploid/src/plugins/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Run versioned research and game sessions through host-owned capabilities."
+    },
+    {
+      "component": "Retrieval and Citations",
+      "path": "packages/reploid/src/retrieval/catscan.json",
+      "link": "../packages/reploid/src/retrieval/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Retrieval-backed answers whose cited sources were actually retrieved, with failure reported."
+    },
+    {
+      "component": "Settlement Records",
+      "path": "packages/reploid/src/settlement/catscan.json",
+      "link": "../packages/reploid/src/settlement/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "One owner for the signed records that decide what an attempt costs and who is paid."
+    },
+    {
+      "component": "Bounded LoRA Training",
+      "path": "packages/reploid/src/training/catscan.json",
+      "link": "../packages/reploid/src/training/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Coordinate explicitly authorized individual training and pooled gradient rounds with a fresh grant per round."
+    },
+    {
+      "component": "Peer Transport",
+      "path": "packages/reploid/src/transport/catscan.json",
+      "link": "../packages/reploid/src/transport/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Provide authorized WebRTC exchange."
+    },
+    {
+      "component": "Artifact Custody",
+      "path": "packages/reploid/src/artifacts/custody/catscan.json",
+      "link": "../packages/reploid/src/artifacts/custody/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Exchange authorized model shards and retain useful pieces across network participants without redundant downloads where verified custody permits reuse."
+    },
+    {
+      "component": "Complete Peer Jobs",
+      "path": "packages/reploid/src/mesh/jobs/catscan.json",
+      "link": "../packages/reploid/src/mesh/jobs/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Delegate complete requests to authorized network participants with explicit host ports and bounded lifecycle. Aggregate independently valid embedding units through these existing signed requests."
+    },
+    {
+      "component": "Model Partition Coordination",
+      "path": "packages/reploid/src/mesh/partitions/catscan.json",
+      "link": "../packages/reploid/src/mesh/partitions/catscan.json",
+      "parent": "Reploid Browser Library",
+      "target": "Step requests through Doppler-defined partitions on authorized peers."
+    }
+  ]
+}

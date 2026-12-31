@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The commands of one two-person trade on the charged route (docs/verify-a-trade.md, "Run a trade between two people").
+ * The commands of one two-person trade on the charged route (docs/verify-a-trade.json, "Run a trade between two people").
  *
  *   node scripts/settlement/trade.js key      --state DIR [--name NAME]
  *   node scripts/settlement/trade.js earner   --state DIR --service URL --signaling URL --room ROOM --room-token-file FILE --model MODEL.json --weights DIR
@@ -17,7 +17,7 @@
  * `outsider` is scripts/settlement/verify-records.js.
  * `coordinator-fingerprint` is for the ledger's operator: given the coordinator key file (server/fleet/coordinator-key.js
  * create), it prints the public key, its fingerprint and a dated publication statement signed by that key, to post
- * somewhere outside the ledger (docs/verify-a-trade.md, "The ledger operator"). Given only the public part
+ * somewhere outside the ledger (docs/verify-a-trade.json, "The ledger operator"). Given only the public part
  * (`coordinator-key.js public`, or what the ledger serves), it prints the fingerprint and signs nothing.
  *
  * Optional flags: `--ca FILE` (a private certificate authority for the ledger), `--lan` (the two computers reach each

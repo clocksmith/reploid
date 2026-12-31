@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "title": "Reploid Public-Page Critical User Journeys",
-  "description": "Run procedures for the public page. Each cites the catalogue journeys and criteria it exercises (docs/critical-user-journeys.md); the catalogue owns what passing means. A procedure owns only its devices, scenarios, budgets and steps.",
+  "description": "Run procedures for the public page. Each cites the catalogue journeys and criteria it exercises (docs/critical-user-journeys.json); the catalogue owns what passing means. A procedure owns only its devices, scenarios, budgets and steps.",
   "owner": "clocksmith",
   "targetUrl": "https://replo.id",
   "journeys": [

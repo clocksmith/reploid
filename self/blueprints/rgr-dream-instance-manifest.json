@@ -1,0 +1,37 @@
+{
+  "schema": "reploid.blueprint-contract/v1",
+  "title": "RGR Dream Instance Manifest Blueprint",
+  "intro": "**Classification:** Index & Meta Contract\n\nPurpose: Let the Reploid self manifest Dream as a browser-governed instance without merging Dream's runtime contract into Reploid's core loop.\n\nCore invariant:\n\n```text\nDream instances are manifested and governed by Reploid, but Dream receipts, traces, gates, and model-family locks remain authoritative.\n```",
+  "sections": [
+    {
+      "heading": "Shape",
+      "level": 2,
+      "body": "| Layer | Responsibility |\n|-------|----------------|\n| Boot | Declare the instance path and source in `instances` of [`self/boot-spec.js`](../boot-spec.js). No default boot path writes the manifest today: nothing calls `buildDreamInstanceFiles`, which the 2026-10-15 cleanup in [`deduplication-audit.json`](deduplication-audit.json) records as deliberate. |\n| Runtime | Expose the Dream instance as a Shadow-governed ecosystem target, not a promoted self change. |\n| Bridge | Provide VFS, OPFS, local host, remote host, and receipt primitives for queues and eval artifacts. |\n| Dream instance | Describe stages, queues, gates, artifacts, and promotion anchors. |\n| Promotion gate | Require evidence from Dream validators, trainer acceptance, gates or benchmarks, locks, lineage, and verification receipts, then operator adoption. Evidence makes a candidate eligible; it never activates it. |"
+    },
+    {
+      "heading": "Instance Path",
+      "level": 2,
+      "body": "```text\n/self/instances/dream/default.instance.json\n```\n\nThe source that builds the manifest lives at:\n\n```text\n/self/dream-instance.js\n```"
+    },
+    {
+      "heading": "Browser Responsibilities",
+      "level": 2,
+      "body": "- Hold Dream instance manifests in the VFS.\n- Store larger queues, checkpoints, eval summaries, and receipts under `/artifacts/dream` or `opfs:/artifacts/dream`.\n- Route teacher, adjudicator, evaluator, witness, and training lanes through local or remote RGR slots.\n- Keep all Dream candidates in Shadow until promotion anchors pass and the operator adopts them ([`promotion-contract.json`](promotion-contract.json))."
+    },
+    {
+      "heading": "Dream Responsibilities",
+      "level": 2,
+      "body": "- Keep the runtime boundary ordered as Composition Graph to Effects Graph to policy check to receipt-bound dispatch.\n- Keep teacher labels incomplete until validation, export, trainer acceptance, retraining, gate or benchmark, lock refresh, lineage, and verification pass.\n- Keep model-family locks, asset-map hashes, and lineage append-only evidence authoritative.\n- Reject unanchored self-training where the same candidate mutates and approves its own evaluator."
+    },
+    {
+      "heading": "Boot Rule",
+      "level": 2,
+      "body": "Lab boot remains compact. It may show that a Dream instance will be manifested, but it must not expose Dream as a separate product mode. Reploid stays the browser RGR orchestrator. Dream appears as a governed instance inside the awakened self."
+    },
+    {
+      "heading": "Read Order",
+      "level": 2,
+      "body": "When working on Dream orchestration, read these first:\n\nThe self descriptor is the generated `/self/self.json` content in the first message, not a file to look up; the instance manifest exists only after a caller writes it with `buildDreamInstanceFiles` ([`self/dream-instance.js`](../dream-instance.js)).\n\n```text\n/self/instances/dream/default.instance.json\n/self/blueprints/rgr-dream-instance-manifest.json\n/self/blueprints/rgr-runtime-contract.json\n/self/blueprints/0x00007F-recursive-gepa-ring.json\n/self/blueprints/rgr-slot-topology.json\n```\n\n*Last updated: November 2026*"
+    }
+  ]
+}

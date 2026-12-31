@@ -1,0 +1,1540 @@
+{
+  "schema": "reploid.blueprint-inventory/v1",
+  "counts": {
+    "Implemented": 83,
+    "Proposed": 73,
+    "In-Progress": 14
+  },
+  "entries": [
+    {
+      "id": "0x000000",
+      "file": "0x000000-reploid-genesis.json",
+      "title": "REPLOID Genesis",
+      "status": "Implemented",
+      "verified": 5,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000001",
+      "file": "0x000001-system-prompt-architecture.json",
+      "title": "System Prompt Architecture",
+      "status": "Implemented",
+      "verified": 5,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000002",
+      "file": "0x000002-application-orchestration.json",
+      "title": "Application Orchestration",
+      "status": "Implemented",
+      "verified": 9,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000003",
+      "file": "0x000003-core-utilities-and-error-handling.json",
+      "title": "Core Utilities and Error Handling",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000004",
+      "file": "0x000004-default-storage-backend-localstorage.json",
+      "title": "Default Storage Backend (localStorage)",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000005",
+      "file": "0x000005-state-management-architecture.json",
+      "title": "State Management Architecture",
+      "status": "In-Progress",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000006",
+      "file": "0x000006-pure-state-helpers.json",
+      "title": "Pure State Helpers",
+      "status": "In-Progress",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000007",
+      "file": "0x000007-api-client-and-communication.json",
+      "title": "API Client and Communication",
+      "status": "Implemented",
+      "verified": 3,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000008",
+      "file": "0x000008-agent-cognitive-cycle.json",
+      "title": "Agent Cognitive Cycle",
+      "status": "Implemented",
+      "verified": 5,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000009",
+      "file": "0x000009-pure-agent-logic-helpers.json",
+      "title": "Pure Agent Logic Helpers",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00000A",
+      "file": "0x00000A-tool-runner-engine.json",
+      "title": "Tool Runner Engine",
+      "status": "Implemented",
+      "verified": 6,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00000B",
+      "file": "0x00000B-pure-tool-logic-helpers.json",
+      "title": "Pure Tool Logic Helpers",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00000C",
+      "file": "0x00000C-sandboxed-tool-worker.json",
+      "title": "Sandboxed Tool Worker",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00000D",
+      "file": "0x00000D-ui-manager.json",
+      "title": "UI Management",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00000E",
+      "file": "0x00000E-ui-styling-css.json",
+      "title": "UI Styling (CSS)",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00000F",
+      "file": "0x00000F-ui-body-template-html.json",
+      "title": "UI Body Template (HTML)",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000010",
+      "file": "0x000010-static-tool-manifest.json",
+      "title": "Static Tool Manifest",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000011",
+      "file": "0x000011-advanced-storage-backend-indexeddb.json",
+      "title": "Advanced Storage Backend (IndexedDB)",
+      "status": "Implemented",
+      "verified": 5,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000012",
+      "file": "0x000012-structured-self-evaluation.json",
+      "title": "Structured Self-Evaluation",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000013",
+      "file": "0x000013-system-configuration-structure.json",
+      "title": "System Configuration Structure",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000014",
+      "file": "0x000014-working-memory-scratchpad.json",
+      "title": "Working Memory Scratchpad",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000015",
+      "file": "0x000015-dynamic-tool-creation.json",
+      "title": "Dynamic Tool Creation System",
+      "status": "Implemented",
+      "verified": 6,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000016",
+      "file": "0x000016-goal-modification-safety.json",
+      "title": "Safe Goal Modification Patterns",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 1,
+      "owned": 0
+    },
+    {
+      "id": "0x000017",
+      "file": "0x000017-blueprint-creation-meta.json",
+      "title": "Meta-Blueprint for Creating Blueprints",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000018",
+      "file": "0x000018-visual-self-improvement.json",
+      "title": "Visual Self-Improvement Through Canvas Visualization",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000019",
+      "file": "0x000019-rfc-authoring.json",
+      "title": "RFC Authoring",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00001A",
+      "file": "0x00001A-code-introspection-self-analysis.json",
+      "title": "Code Introspection & Self-Analysis",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00001B",
+      "file": "0x00001B-write-tools-manifest.json",
+      "title": "Write Tools Manifest",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00001C",
+      "file": "0x00001C-autonomous-orchestrator-curator-mode.json",
+      "title": "Autonomous Orchestrator - Curator Mode",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00001D",
+      "file": "0x00001D-penteract-analytics-and-visualization.json",
+      "title": "Penteract Analytics & Visualization",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00001E",
+      "file": "0x00001E-multi-provider-api-gateway.json",
+      "title": "Multi-Provider API Gateway",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00001F",
+      "file": "0x00001F-confirmation-modal-safety.json",
+      "title": "Confirmation Modal & Safety Interlocks",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000020",
+      "file": "0x000020-vfs-explorer-interaction.json",
+      "title": "VFS Explorer & Artifact Navigation",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000021",
+      "file": "0x000021-canvas-visualization-engine.json",
+      "title": "Canvas Visualization Engine",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000022",
+      "file": "0x000022-visualization-data-adapter.json",
+      "title": "Visualization Data Adapter",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000023",
+      "file": "0x000023-performance-monitoring-stack.json",
+      "title": "Performance Monitoring Stack",
+      "status": "In-Progress",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000024",
+      "file": "0x000024-metrics-proto-visuals.json",
+      "title": "Metrics Proto & Charting",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000025",
+      "file": "0x000025-agent-fsm-visualizer.json",
+      "title": "Agent FSM Visualizer",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000026",
+      "file": "0x000026-ast-visualization-framework.json",
+      "title": "AST Visualization Framework",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000027",
+      "file": "0x000027-module-graph-visualizer.json",
+      "title": "Module Dependency Graph Visualizer",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000028",
+      "file": "0x000028-toast-notification-system.json",
+      "title": "Toast Notification System",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000029",
+      "file": "0x000029-rate-limiting-strategies.json",
+      "title": "Rate Limiting Strategies",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00002A",
+      "file": "0x00002A-module-integrity-verification.json",
+      "title": "Module Integrity Verification",
+      "status": "In-Progress",
+      "verified": 7,
+      "planned": 0,
+      "owned": 3
+    },
+    {
+      "id": "0x00002B",
+      "file": "0x00002B-audit-logging-policy.json",
+      "title": "Audit Logging Policy",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00002C",
+      "file": "0x00002C-interactive-tutorial-system.json",
+      "title": "Interactive Tutorial System",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00002D",
+      "file": "0x00002D-pyodide-runtime-orchestration.json",
+      "title": "Pyodide Runtime Orchestration",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00002E",
+      "file": "0x00002E-python-tool-interface.json",
+      "title": "Python Tool Interface",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00002F",
+      "file": "0x00002F-local-llm-runtime.json",
+      "title": "Local LLM Runtime",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000030",
+      "file": "0x000030-hybrid-llm-orchestration.json",
+      "title": "Hybrid LLM Orchestration",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000031",
+      "file": "0x000031-swarm-orchestration.json",
+      "title": "Swarm Orchestration",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000032",
+      "file": "0x000032-reflection-store-architecture.json",
+      "title": "Reflection Store Architecture",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000033",
+      "file": "0x000033-tool-usage-analytics.json",
+      "title": "Tool Usage Analytics",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000034",
+      "file": "0x000034-api-cost-tracker.json",
+      "title": "API Cost Tracker & Rate Governance",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000035",
+      "file": "0x000035-tab-coordination.json",
+      "title": "Inter-Tab Coordination",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000036",
+      "file": "0x000036-tool-documentation-generator.json",
+      "title": "Tool Documentation Generator",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000037",
+      "file": "0x000037-browser-api-integration.json",
+      "title": "Browser API Integration Layer",
+      "status": "In-Progress",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000038",
+      "file": "0x000038-webrtc-swarm-transport.json",
+      "title": "WebRTC Swarm Transport",
+      "status": "Implemented",
+      "verified": 5,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000039",
+      "file": "0x000039-streaming-response-handler.json",
+      "title": "Streaming Response Handler",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00003A",
+      "file": "0x00003A-context-management.json",
+      "title": "Context Management",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x00003B",
+      "file": "0x00003B-dogs-cats-browser-parser.json",
+      "title": "Browser-Native DOGS/CATS Parser",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00003C",
+      "file": "0x00003C-genesis-snapshot-system.json",
+      "title": "Genesis Snapshot System",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00003D",
+      "file": "0x00003D-deja-vu-pattern-detection.json",
+      "title": "Déjà Vu Pattern Detection",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00003E",
+      "file": "0x00003E-meta-cognitive-coordination.json",
+      "title": "Meta-Cognitive Coordination Layer",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 1,
+      "owned": 0
+    },
+    {
+      "id": "0x00003F",
+      "file": "0x00003F-diff-utilities.json",
+      "title": "Diff Utilities",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 1,
+      "owned": 0
+    },
+    {
+      "id": "0x000040",
+      "file": "0x000040-verification-manager.json",
+      "title": "Verification Manager",
+      "status": "Implemented",
+      "verified": 6,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000041",
+      "file": "0x000041-module-widget-protocol.json",
+      "title": "Module Widget Protocol",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 2,
+      "owned": 0
+    },
+    {
+      "id": "0x000042",
+      "file": "0x000042-dependency-injection-container.json",
+      "title": "Dependency Injection Container",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000043",
+      "file": "0x000043-persona-management-system.json",
+      "title": "Persona Management System",
+      "status": "Implemented",
+      "verified": 3,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000044",
+      "file": "0x000044-hitl-control-panel-ui.json",
+      "title": "HITL Control Panel UI",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000045",
+      "file": "0x000045-sentinel-tools-library.json",
+      "title": "Sentinel Tools Library",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000046",
+      "file": "0x000046-tool-execution-panel.json",
+      "title": "Tool Execution Visual Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000047",
+      "file": "0x000047-worker-pool-parallelization.json",
+      "title": "Worker Pool for Parallel Execution",
+      "status": "Implemented",
+      "verified": 6,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000048",
+      "file": "0x000048-diff-viewer-ui.json",
+      "title": "Interactive Diff Viewer UI",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000049",
+      "file": "0x000049-hitl-controller.json",
+      "title": "Human-in-the-Loop Controller",
+      "status": "In-Progress",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00004A",
+      "file": "0x00004A-hot-module-reload.json",
+      "title": "Hot Module Reload System",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00004B",
+      "file": "0x00004B-git-vfs-version-control.json",
+      "title": "git-based Virtual File System",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00004C",
+      "file": "0x00004C-module-proto-orchestration.json",
+      "title": "Module Proto Orchestration",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00004D",
+      "file": "0x00004D-pyodide-worker-visualization.json",
+      "title": "Pyodide Worker & Visualization Widget",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00004E",
+      "file": "0x00004E-penteract-visualizer.json",
+      "title": "Penteract Multi-Agent Analytics Visualizer",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00004F",
+      "file": "0x00004F-event-bus-infrastructure.json",
+      "title": "Event Bus Infrastructure",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000050",
+      "file": "0x000050-sentinel-fsm.json",
+      "title": "Sentinel Finite State Machine",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000051",
+      "file": "0x000051-thought-panel.json",
+      "title": "Thought Panel Module",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000052",
+      "file": "0x000052-goal-panel.json",
+      "title": "Goal Panel Module",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000053",
+      "file": "0x000053-sentinel-panel.json",
+      "title": "Sentinel Panel Module",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000054",
+      "file": "0x000054-progress-tracker.json",
+      "title": "Progress Tracker Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000055",
+      "file": "0x000055-status-bar.json",
+      "title": "Status Bar",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000056",
+      "file": "0x000056-log-panel.json",
+      "title": "Log Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000057",
+      "file": "0x000057-internal-patch-format.json",
+      "title": "Internal Patch Format",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000058",
+      "file": "0x000058-browser-native-paxos.json",
+      "title": "Browser-Native Multi-Model Arena",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000059",
+      "file": "0x000059-recursive-prompt-engineering.json",
+      "title": "Recursive Prompt Engineering",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00005A",
+      "file": "0x00005A-meta-cognitive-evaluator.json",
+      "title": "Meta-Cognitive Evaluator",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00005B",
+      "file": "0x00005B-recursive-goal-decomposition.json",
+      "title": "Recursive Goal Decomposition",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00005C",
+      "file": "0x00005C-circuit-breaker-pattern.json",
+      "title": "Circuit Breaker Pattern",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00005D",
+      "file": "0x00005D-transformers-client.json",
+      "title": "Transformers.js Client",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00005E",
+      "file": "0x00005E-embedding-store.json",
+      "title": "Embedding Store",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00005F",
+      "file": "0x00005F-semantic-memory.json",
+      "title": "Semantic Memory",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000060",
+      "file": "0x000060-knowledge-graph.json",
+      "title": "Knowledge Graph",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000061",
+      "file": "0x000061-rule-engine.json",
+      "title": "Rule Engine",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000062",
+      "file": "0x000062-symbol-grounder.json",
+      "title": "Symbol Grounder",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000063",
+      "file": "0x000063-cognition-api.json",
+      "title": "Cognition API",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000064",
+      "file": "0x000064-arena-competitor.json",
+      "title": "Arena Competitor",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000065",
+      "file": "0x000065-arena-metrics.json",
+      "title": "Arena Metrics",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000066",
+      "file": "0x000066-arena-harness.json",
+      "title": "Arena Harness",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000067",
+      "file": "0x000067-gepa-prompt-evolution.json",
+      "title": "GEPA Prompt Evolution",
+      "status": "In-Progress",
+      "verified": 4,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000068",
+      "file": "0x000068-hierarchical-memory-architecture.json",
+      "title": "Hierarchical Memory Architecture",
+      "status": "In-Progress",
+      "verified": 3,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000069",
+      "file": "0x000069-app-mounting-system.json",
+      "title": "App Mounting System",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 6,
+      "owned": 0
+    },
+    {
+      "id": "0x00006A",
+      "file": "0x00006A-response-parser.json",
+      "title": "Response Parser",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00006B",
+      "file": "0x00006B-schema-registry.json",
+      "title": "Schema Registry",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00006C",
+      "file": "0x00006C-error-store.json",
+      "title": "Error Store",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00006D",
+      "file": "0x00006D-observability.json",
+      "title": "Observability",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00006E",
+      "file": "0x00006E-replay-engine.json",
+      "title": "Replay Engine",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x00006F",
+      "file": "0x00006F-telemetry-timeline.json",
+      "title": "Telemetry Timeline",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000070",
+      "file": "0x000070-tool-executor.json",
+      "title": "Tool Executor",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000071",
+      "file": "0x000071-substrate-loader.json",
+      "title": "Substrate Loader",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000072",
+      "file": "0x000072-agent-bridge.json",
+      "title": "Agent Bridge",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000073",
+      "file": "0x000073-proxy-server.json",
+      "title": "Proxy Server",
+      "status": "Implemented",
+      "verified": 8,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000074",
+      "file": "0x000074-model-config-ui.json",
+      "title": "Model Configuration UI",
+      "status": "Implemented",
+      "verified": 7,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000075",
+      "file": "0x000075-inline-chat.json",
+      "title": "Inline Chat Component",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000076",
+      "file": "0x000076-chat-panel.json",
+      "title": "Chat Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000077",
+      "file": "0x000077-code-panel.json",
+      "title": "Code Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000078",
+      "file": "0x000078-llm-config-panel.json",
+      "title": "LLM Config Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x000079",
+      "file": "0x000079-python-repl-panel.json",
+      "title": "Python REPL Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00007A",
+      "file": "0x00007A-cognition-panel.json",
+      "title": "Cognition Panel",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00007B",
+      "file": "0x00007B-vfs-panel.json",
+      "title": "VFS Panel",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    },
+    {
+      "id": "0x00007C",
+      "file": "0x00007C-hot-swappable-neural-compiler.json",
+      "title": "Hot-Swappable Neural Compiler",
+      "status": "In-Progress",
+      "verified": 3,
+      "planned": 1,
+      "owned": 1
+    },
+    {
+      "id": "0x00007D",
+      "file": "0x00007D-capabilities-intelligence-functiongemma-orchestrator.json",
+      "title": "FunctionGemma Orchestrator",
+      "status": "In-Progress",
+      "verified": 3,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x00007E",
+      "file": "0x00007E-sponsor-peer-protocol.json",
+      "title": "Quorum-Controlled Community Key",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 4,
+      "owned": 0
+    },
+    {
+      "id": "0x00007F",
+      "file": "0x00007F-recursive-gepa-ring.json",
+      "title": "RGR",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 7,
+      "owned": 0
+    },
+    {
+      "id": "0x000080",
+      "file": "0x000080-core-promotion-policy.json",
+      "title": "core promotion policy",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000081",
+      "file": "0x000081-pool-doppler-runtime.json",
+      "title": "pool doppler runtime",
+      "status": "Implemented",
+      "verified": 4,
+      "planned": 0,
+      "owned": 7
+    },
+    {
+      "id": "0x000082",
+      "file": "0x000082-pool-firebase-auth.json",
+      "title": "pool firebase auth",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000083",
+      "file": "0x000083-pool-identity.json",
+      "title": "pool identity",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000084",
+      "file": "0x000084-pool-inference-receipt.json",
+      "title": "pool inference receipt",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000085",
+      "file": "0x000085-pool-model-contract.json",
+      "title": "pool model contract",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x000086",
+      "file": "0x000086-pool-peer-control-plane.json",
+      "title": "pool peer control plane",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 10
+    },
+    {
+      "id": "0x000087",
+      "file": "0x000087-ui-pool-home-contribution-state.json",
+      "title": "ui pool home contribution state",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000089",
+      "file": "0x000089-ui-pool-home-view.json",
+      "title": "Pool home view",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00008A",
+      "file": "0x00008A-capabilities-system-doppler-optimizer.json",
+      "title": "Doppler Runtime Optimizer",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00008B",
+      "file": "0x00008B-tools-doppleroptimize.json",
+      "title": "DopplerOptimize Tool",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00008C",
+      "file": "0x00008C-ui-proto-optimization.json",
+      "title": "X Optimization Room",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00008E",
+      "file": "0x00008E-pool-adapter-pack.json",
+      "title": "pool adapter pack",
+      "status": "Implemented",
+      "verified": 2,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00008F",
+      "file": "0x00008F-pool-adapter-publication.json",
+      "title": "pool adapter publication",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000091",
+      "file": "0x000091-pool-adapter-registry.json",
+      "title": "pool adapter registry",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 4
+    },
+    {
+      "id": "0x000093",
+      "file": "0x000093-pool-sequence-workload.json",
+      "title": "pool sequence workload",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000094",
+      "file": "0x000094-pool-sequence-result.json",
+      "title": "pool sequence result",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000095",
+      "file": "0x000095-pool-participation-profile.json",
+      "title": "pool participation profile",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000096",
+      "file": "0x000096-pool-device-identity.json",
+      "title": "pool device identity",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000097",
+      "file": "0x000097-pool-identity-claims.json",
+      "title": "pool identity claims",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000098",
+      "file": "0x000098-pool-artifact-router.json",
+      "title": "pool artifact router",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x000099",
+      "file": "0x000099-pool-adapter-canary-publication.json",
+      "title": "pool adapter canary publication",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00009A",
+      "file": "0x00009A-pool-artifact-origin.json",
+      "title": "pool artifact origin",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00009B",
+      "file": "0x00009B-pool-canonical-json.json",
+      "title": "pool canonical json",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00009C",
+      "file": "0x00009C-pool-config-contract.json",
+      "title": "pool config contract",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00009D",
+      "file": "0x00009D-pool-peer-agreement.json",
+      "title": "pool peer agreement",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00009E",
+      "file": "0x00009E-pool-peer-ledger.json",
+      "title": "pool peer ledger",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x00009F",
+      "file": "0x00009F-pool-peer-payload.json",
+      "title": "pool peer payload",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000A0",
+      "file": "0x0000A0-pool-peer-planning.json",
+      "title": "pool peer planning",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x0000A1",
+      "file": "0x0000A1-pool-peer-protocol.json",
+      "title": "pool peer protocol",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000A2",
+      "file": "0x0000A2-pool-peer-transport.json",
+      "title": "pool peer transport",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000A3",
+      "file": "0x0000A3-core-agent-loop-policies.json",
+      "title": "core agent loop policies",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000A5",
+      "file": "0x0000A5-ui-pool-home-record-persistence.json",
+      "title": "ui pool home record persistence",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000A6",
+      "file": "0x0000A6-core-doppler-runtime-service.json",
+      "title": "core doppler runtime service",
+      "status": "In-Progress",
+      "verified": 4,
+      "planned": 0,
+      "owned": 4
+    },
+    {
+      "id": "0x0000A7",
+      "file": "0x0000A7-config-clockwork-gamma-receipts.json",
+      "title": "config clockwork gamma receipts",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000A8",
+      "file": "0x0000A8-pool-evidence-network.json",
+      "title": "Pool Evidence Network",
+      "status": "Implemented",
+      "verified": 10,
+      "planned": 0,
+      "owned": 43
+    },
+    {
+      "id": "0x0000AA",
+      "file": "0x0000AA-pool-retry-policy.json",
+      "title": "pool retry policy",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000AB",
+      "file": "0x0000AB-pool-rtc-config.json",
+      "title": "pool rtc config",
+      "status": "Implemented",
+      "verified": 1,
+      "planned": 0,
+      "owned": 1
+    },
+    {
+      "id": "0x0000AC",
+      "file": "0x0000AC-pool-browser-qualification.json",
+      "title": "Pool Browser Qualification",
+      "status": "In-Progress",
+      "verified": 3,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x0000AD",
+      "file": "0x0000AD-pool-scientific-fitness.json",
+      "title": "Pool Scientific Fitness",
+      "status": "In-Progress",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x0000AE",
+      "file": "0x0000AE-pool-model-promotion.json",
+      "title": "Pool Model Promotion Evidence",
+      "status": "In-Progress",
+      "verified": 2,
+      "planned": 0,
+      "owned": 2
+    },
+    {
+      "id": "0x0000AF",
+      "file": "0x0000AF-reploid-rooms-distributed-cognition.json",
+      "title": "Reploid Rooms & Distributed Cognition Runtime",
+      "status": "Proposed",
+      "verified": 0,
+      "planned": 0,
+      "owned": 0
+    }
+  ]
+}

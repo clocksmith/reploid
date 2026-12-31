@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Model Partition Coordination",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Step requests through Doppler-defined partitions on authorized peers."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Discovery observes capabilities/channels; placement selects; residents admit;\nrunners sequence attempts/grants/settlement. Doppler owns computation/positions/generation/stopping.\n[Training](../../training/catscan.json) owns `reploid-training` grants/execution over shared authenticated channels. `partition-contract.js` holds validators;\ndiscovery/placement/reservations stay independent."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Subtree."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: Doppler plans/codecs, authenticated executors, grants, resources.\nOutputs: tokens, costs, settlement.\nLegacy traverses A/B; ordered routes sample only at the end.\nRequester writers commit ordered steps before delivery, within their recorded computation window.\nGeometry determines stage count; attempts retain replicas.\nCharged stages sign receipts, refusing steps beyond K unacknowledged outputs.\nSession: [contract](../../../../../docs/chat-mvp.json#resident-integration-contract)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Authorization precedes work; verify recipients/scope/expiration/revocation/budgets.\n- Bind model/plan/thread/attempt/participants/token position.\n- Discovery grants no authority; advertise capacity, never conversation identities.\n- Hosts assign stages; opt-in [Launch 3](../../../../../docs/launch-3-orchestration.json) `auto`\n  moves idle residents by contributor policy.\n- Signed reservations are authoritative; slots release after confirmed cleanup.\n- Bound receipts by attempt budgets; distinguish cleanup failure/channel-lost unknowns/settlement.\n  Admission limits aren't memory measurements.\n- Busy replicas never move conversations; recovery needs fresh identities absent\n  Doppler continuation; duplicates never advance state.\n- Cancellation settles named attempts, preserving weights/threads.\n- FIFO leases share weights: legacy per traversal, ordered per stage.\n  Weightless requesters bind identity/placement generation.\n- Bound every stage call; deadlines precede grant expiry; envelopes refuse before disclosure."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [partition](../../../../../tests/unit/partition-api.test.js), [publication](../../../../../tests/unit/ordered-publication.test.js), [evidence](../../../../../tests/unit/ordered-attempt-evidence.test.js).\nPhysical evidence qualifies loading/WebRTC/answers/numerics; injected tests\nprove neither execution nor residency."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Math, UI, fabricated inference, disguised whole-model execution."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries."
+    }
+  ]
+}

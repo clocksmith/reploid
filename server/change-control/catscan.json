@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Change Control Service",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Persist Change Passports under tenant, role, idempotency, GitHub,\ntrigger, and effect boundaries."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns authentication, append control, replay, GitHub integration, trigger\n  ingestion, and effect requests.\n- Does not own Poolday evidence, correctness, merge authority, deployment,\n  monitoring, or rollback success."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Canonical events from the [shared contract](../../self/shared/change-passport/contract.js).\n- Frozen policy from the [shared policy](../../self/shared/change-passport/policy.js).\n\nOutputs:\n- Authenticated records, GitHub check and effect requests, and verifiable exports."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Storage is separate from Poolday collections and authority.\n- Every append is compare-and-append and idempotent.\n- Authenticated subjects cannot claim roles or organizations they do not hold.\n- GitHub, deployment, monitor, and rollback observations remain source-bounded.\n- Projections are caches. Raw event replay is authoritative.\n- Cloud Run defaults to Firestore compare-and-append; memory is local/test and\n  file storage is bounded to one instance.\n- Automatic reopening never implies that revocation or rollback succeeded.\n- The Visual Feedback Bridge supplies source evidence only. It cannot approve,\n  activate, record an external effect, or reopen a decision directly."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Tests prove authorization, idempotency, append conflicts, durable replay,\n  webhooks, checks, triggers, and failed effects.\n- Evidence: [service integration tests](../../tests/integration/change-control-service.test.js)\n  [Firestore store tests](../../tests/unit/change-control-firestore-store.test.js),\n  [GitHub tests](../../tests/unit/change-control-github.test.js), and the\n  [Visual Change Passport workflow](../../tests/integration/visual-change-passport.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Acting as an identity provider, code host, deployment platform, trace store, or\n  scientific-policy authority."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the\ndeclared acceptance evidence."
+    }
+  ]
+}

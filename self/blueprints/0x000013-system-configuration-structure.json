@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000013",
+  "title": "System Configuration Structure",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000013-system-configuration-structure.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/config/system-config.js`, one runtime configuration file the agent could edit to change its own behavior. That file does not exist. Configuration is split across `self/config/` (for example `genesis-levels.json` for module sets, `boot-modes.js` and `vfs-policy.js`); `self/config/catscan.json` maps it. No current blueprint covers a single editable configuration."
+    }
+  ]
+}

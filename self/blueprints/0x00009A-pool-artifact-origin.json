@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00009A",
+  "title": "pool artifact origin",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/artifact-origin.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/artifact-origin.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00009A-pool-artifact-origin.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Validate immutable adapter origins before acquisition or signed delivery.\n\n**Target Upgrade:** pool/artifact-origin.js\n\n**Affected Artifacts:** /pool/artifact-origin.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Represent public Hugging Face objects and private generation-bound GCS objects\nwithout storing temporary signed URLs in durable adapter records."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Origin validation requires an immutable repository revision for Hugging Face or\nan exact object generation for GCS. Paths reject traversal, empty segments, and\nbackslashes. Acquisition code compares the requested origin with the signed\nAdapterPack origin before fetching bytes."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Signed delivery URLs are assignment-bound and transient. Receipts retain the\nstable origin identity, artifact digest, and acquisition source instead of the\ncredential-bearing URL."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Immutable public and private origins have distinct validation\n- [x] Path injection and mutable revisions fail closed\n- [x] Private delivery retains generation identity\n\n*Last updated: July 2026*"
+    }
+  ]
+}

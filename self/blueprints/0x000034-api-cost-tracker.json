@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000034",
+  "title": "API Cost Tracker & Rate Governance",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000034-api-cost-tracker.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/cost-tracker.js`, which recorded token use, estimated spend per provider and enforced its own rate limits. That module does not exist. Token cost estimates are made by `self/infrastructure/observability.js` ([0x00006D](0x00006D-observability.json)), runtime metrics by the performance monitor ([0x000023](0x000023-performance-monitoring-stack.json)), and rate limiting by the single limiter in `self/infrastructure/rate-limiter.js` ([0x000029](0x000029-rate-limiting-strategies.json)); no second limiter is planned."
+    }
+  ]
+}

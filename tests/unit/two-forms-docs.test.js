@@ -1,16 +1,16 @@
 /**
- * Reploid runs in exactly two forms: a browser tab and a Node server (INTENT.md, owner 2026-12-18).
- * INTENT.md and the README state it in the same words, the glossary lists exactly those two and
+ * Reploid runs in exactly two forms: a browser tab and a Node server (intent.json, owner 2026-12-18).
+ * intent.json and the README state it in the same words, the glossary lists exactly those two and
  * maps the code's `native` names onto them, and no living document uses an older name for a form.
  * Outside this check: apps/mobile (owner, 2026-12-18: "ignore the mobile app for now"), dated
  * records (reports/, docs/evidence/), test fixtures and vendored copies.
  */
-import { execFileSync } from 'node:child_process';
+import { documentPaths, documentText } from '../../scripts/document-text.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 const RULE = 'Reploid runs in exactly two forms: a browser tab and a Node server';
-const FRONT_DOOR = ['README.md', 'INTENT.md', 'GOALS.md', 'CATSCAN.md', 'AGENTS.md'];
+const FRONT_DOOR = ['README.md', 'intent.json', 'catscan.json', 'AGENTS.md'];
 const OUTSIDE = /^(?:apps\/mobile|reports|docs\/evidence|tests|shared\/vendor)\//;
 const OLD_NAMES = [
   /\bnative\s+(?:hosts?|participants?|contributors?|process(?:es)?|workers?|requesters?|suppliers?)\b/gi,
@@ -33,21 +33,20 @@ export function formRows(glossary) {
   return table.slice(0, table.indexOf('\n\n')).split('\n').slice(2).map(row => row.split('|')[1].trim());
 }
 
-/** Every Markdown file Git tracks or would track that describes the product as it is now; ignored output stays out. */
+/** Every document Git tracks or would track that describes the product as it is now; ignored output stays out. */
 export function livingDocuments() {
-  return execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard', '--', '*.md'], { encoding: 'utf8' })
-    .split('\0').filter(path => path && !OUTSIDE.test(path));
+  return documentPaths().filter(file => !OUTSIDE.test(file));
 }
 
-const flat = file => readFileSync(file, 'utf8').replace(/\s+/g, ' ');
+const flat = file => documentText(readFileSync(file, 'utf8')).replace(/\s+/g, ' ');
 /** The glossary's two form rows are the one place that lists the older names. */
 const withoutMapping = text => text.split('\n').filter(row => !/^\| (?:Browser tab|Node server) \|/.test(row)).join('\n');
 
 describe('the two forms of Reploid', () => {
-  const glossary = readFileSync('docs/glossary.md', 'utf8');
+  const glossary = documentText(readFileSync('docs/glossary.json', 'utf8'));
 
-  it('is stated in INTENT.md with the owner date, and in the README in the same words', () => {
-    expect(flat('INTENT.md')).toContain(`${RULE} (owner, 2026-12-18`);
+  it('is stated in intent.json with the owner date, and in the README in the same words', () => {
+    expect(flat('intent.json')).toContain(`${RULE} (owner, 2026-12-18`);
     expect(flat('README.md')).toContain(RULE);
   });
 
@@ -71,7 +70,7 @@ describe('the two forms of Reploid', () => {
   it('finds no older name for a form in any living document', () => {
     const documents = livingDocuments();
     expect(documents.length).toBeGreaterThan(300);
-    const found = documents.flatMap(file => oldNames(withoutMapping(readFileSync(file, 'utf8'))).map(name => `${file}: ${name}`));
+    const found = documents.flatMap(file => oldNames(withoutMapping(documentText(readFileSync(file, 'utf8')))).map(name => `${file}: ${name}`));
     expect(found).toEqual([]);
   });
 

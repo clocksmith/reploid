@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000094",
+  "title": "pool sequence result",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/sequence-result.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/sequence-result.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000094-pool-sequence-result.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Reduce Doppler biological-sequence tensors into bounded, verifiable Poolday results.\n\n**Target Upgrade:** pool/sequence-result.js\n\n**Affected Artifacts:** /pool/sequence-result.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Validate the exact Doppler sequence-output contract before a provider signs a\nreceipt. Reject malformed shapes, model-alphabet mismatches, invalid tokens,\nand non-finite values."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The reducer hashes canonical little-endian Float32 vectors and token IDs. It\nuses a bounded min-heap to select requested masked-token candidates without\ncopying full logits into a receipt. `sequenceResultHash` binds the compact\nmetadata and all tensor hashes used for peer agreement."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "The requester may receive explicitly requested vectors over its selected peer\nchannel. Signed receipts contain hashes and dimensions, not raw sequences,\nfull vectors, or full logits."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Alphabet, token, and tensor shapes fail closed\n- [x] Float32 hashing is deterministic\n- [x] Masked-logit selection stays bounded by top-K\n- [x] Full logits never enter signed receipts\n\n*Last updated: July 2026*"
+    }
+  ]
+}

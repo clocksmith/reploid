@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The records-only check (docs/verify-a-trade.md, "Records only"): an export holds signed records and the publisher's
+// The records-only check (docs/verify-a-trade.json, "Records only"): an export holds signed records and the publisher's
 // stated amounts and nothing else, and scripts/settlement/verify-records.js recomputes the debit and every payout from
 // it with the second verifier alone. Proves that the export leaks no text, token or ledger field, that an honest export
 // passes and edited amounts, records and statements are refused, and what the hold line rests on. The receipt is the

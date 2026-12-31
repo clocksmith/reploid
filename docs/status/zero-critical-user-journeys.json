@@ -306,7 +306,7 @@
       "journeyIds": [
         "apply-zero-self-modification"
       ],
-      "summary": "Keep the Genesis rollback snapshot and the audit log out of reach of a dynamically created self:write tool, which may otherwise change and approve anything in its own instance (self/INTENT.md, owner decision 2026-12-10).",
+      "summary": "Keep the Genesis rollback snapshot and the audit log out of reach of a dynamically created self:write tool, which may otherwise change and approve anything in its own instance (self/intent.json, owner decision 2026-12-10).",
       "acceptance": "Tests show that a self-approved self:write tool, including one that has rewritten policy or validators, cannot modify or delete the Genesis snapshot or the audit log or write outside the Zero instance, and that rollback to Genesis still succeeds afterwards."
     },
     {

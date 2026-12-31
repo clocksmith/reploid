@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00004C",
+  "title": "Module Proto Orchestration",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00004C-module-proto-orchestration.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/module-proto.js`, a dashboard that discovered every module's widget and rendered them in one layout. That module does not exist, and modules do not ship widgets. The widget idea is consolidated in the Proposed [0x000041](0x000041-module-widget-protocol.json)."
+    }
+  ]
+}

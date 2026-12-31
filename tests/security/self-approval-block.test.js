@@ -1,6 +1,6 @@
 /**
  * Security Test: the instance may approve its own changes, but not a change to Promote,
- * which enforces the rollback and audit boundary (self/INTENT.md).
+ * which enforces the rollback and audit boundary (self/intent.json).
  */
 import { describe, it, expect } from 'vitest';
 import { promoteShadowCandidate } from '../../self/tools/Promote.js';

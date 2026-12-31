@@ -23,7 +23,7 @@ const posix = path.posix;
  * Source-directory charters (component maps and intent) govern the repository;
  * they are never served, mirrored or shipped, and each root keeps its own at the top.
  */
-const CHARTER_FILES = Object.freeze(new Set(['CATSCAN.md', 'INTENT.md']));
+const CHARTER_FILES = Object.freeze(new Set(['catscan.json', 'intent.json', 'CATSCAN.md', 'INTENT.md']));
 export const isCharterFile = name => CHARTER_FILES.has(name);
 
 const toPosix = value => String(value).split(path.sep).join('/');

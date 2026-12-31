@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Pilot reliability measurement for whole-model answers through the authenticated HTTP text API
- * (docs/fleet-service.md, "Authenticated HTTP text API").
+ * (docs/fleet-service.json, "Authenticated HTTP text API").
  *
  * The rule is fixed here, before any run:
  *   - 100 ordinary requests or more, sent one at a time at a fixed spacing, from the prompt list below;

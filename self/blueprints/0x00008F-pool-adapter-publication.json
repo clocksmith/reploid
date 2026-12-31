@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00008F",
+  "title": "pool adapter publication",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/adapter-publication.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/adapter-publication.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00008F-pool-adapter-publication.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Govern adapter publication, requester consent, and revocation with separate signatures.\n\n**Target Upgrade:** pool/adapter-publication.js\n\n**Affected Artifacts:** /pool/adapter-publication.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Make a promoted pack discoverable without letting discovery authorize its use.\nPublisher identity, requester approval, and revocation remain independent\nartifacts with independent signature domains."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "A publication embeds the verified pack and publisher metadata. A use approval\nbinds its hashes to one requester, prompt, and base model. A revocation binds the\npublisher to the publication it withdraws."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Registry timestamps and revocation projection are not part of the immutable\npublication signature. The signed revocation is the authority for changing\nregistry state.\nPublication v2 signs the AdapterPack primary origin and exact base-model\nidentity. Private delivery URLs are assignment authorization material and never\npart of publication identity."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Publications require promoted packs\n- [x] Use approval is prompt- and model-bound\n- [x] Revocation cannot be forged by a requester or provider\n- [x] Requester approval binds the exact converted base, not only model hashes\n\n*Last updated: July 2026*"
+    }
+  ]
+}

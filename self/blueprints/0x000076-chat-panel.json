@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000076",
+  "title": "Chat Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000076-chat-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This blueprint described a full conversation panel at `/self/ui/panels/chat-panel.js` with\nstreaming, tool-call display, export and search. No such file was ever written, and nothing\nin `self/` imports or mounts it. The chat surface that exists in `self/` is the inline chat\ncomponent, specified in [`0x000075-inline-chat.json`](0x000075-inline-chat.json) and implemented\nin `self/ui/components/inline-chat.js`."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Change Passport Documentation",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Documentation](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Preserve Change Passport as an inactive alternative with independent workflow,\nevidence, and decision-state contracts."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns Change Passport product intent, implementation sequencing, contract\n  boundaries, and proof requirements.\n- Does not activate changes, grant Poolday authority, prove objective\n  correctness, or turn planned work into implemented behavior."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Repository strategy from [README.md#project-goals](../../README.md#project-goals).\n- Internal causal evidence mechanics from [RSI improvement episodes](../rsi-improvement-episodes.json).\n\nOutputs:\n- The alternative workflow in [product intent](product-intent.json).\n- Interface, custody, deployment, and release gates in the [runtime contract](runtime-contract.json).\n- The archived external comparison boundary in the [pilot charter](../archive/change-passport-pilot-charter.md)\n  and machine-readable [pilot manifest](pilot-manifest.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Evidence validity, decision state, and deployed effect state remain separate.\n- Automatic reopening does not imply automatic revocation or rollback.\n- External actions require policy-owned authority.\n- Poolday owns peer execution and evidence admission, not generic change control.\n- Documentation status distinguishes planned, implemented, tested, live, and\n  externally validated behavior."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- The documents remain linked from the documentation index and goals.\n- Support claims name code owners, tests, and scoped live evidence.\n- Evidence: [CATSCAN tests](../../tests/unit/catscan.test.js).\n- Pilot freeze evidence: [pilot gate tests](../../tests/unit/change-passport-pilot.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Replacing implementation with prose or exposing internal Zero and X surfaces\n  as customer dependencies."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation sequence is permitted if it preserves these boundaries and\npasses the declared milestone gates."
+    }
+  ]
+}

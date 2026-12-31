@@ -3,7 +3,7 @@
  "id": "installed-route-chat",
  "kind": "installed-route",
  "host": "mac-host",
- "description": "Example, not yet run: the installed native participant's opt-in text HTTP API (docs/native-participant.md), mounted by the host application. Answers go through the existing requester, its admission, disclosure authorization and the prepared route; the API takes no sampling overrides.",
+ "description": "Example, not yet run: the installed native participant's opt-in text HTTP API (docs/native-participant.json), mounted by the host application. Answers go through the existing requester, its admission, disclosure authorization and the prepared route; the API takes no sampling overrides.",
  "protocol": "chat-completions",
  "protocolNotes": "chat-completions sends model, messages, stream:false. messages also reports raw-model-token usage (prompt and output token counts) and needs maxTokens within the route's prepared allocation.",
  "baseUrl": "${REPLOID_ARX_ROUTE_URL}",

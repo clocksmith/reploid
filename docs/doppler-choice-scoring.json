@@ -1,0 +1,22 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Doppler decisions in Reploid",
+  "intro": "Reploid transports and uses typed model results. Doppler owns answer-label\ntokenization, model computation, scoring and stopping. Permissions and side\neffects remain ordinary application code.",
+  "sections": [
+    {
+      "heading": "Public library composition",
+      "level": 2,
+      "body": "Open a signed Capsule through the installed Doppler host, with explicit trusted\nsigners and accepted TargetPlan digests. It must qualify `scoreChoices` on the\nactual host; a generation-qualified model is insufficient. Then borrow that\nsession through Reploid's public operation provider:\n\n```js\nimport * as runtime from 'dopplerx';\nimport { createDopplerOperationProvider } from '@reploid/engine-doppler';\nimport { resolveConfig } from '@reploid/core/config';\n\nconst contract = Object.fromEntries(\n  ['modelId', 'capsuleId', 'semanticRoot', 'selectedTargetPlanDigest']\n    .map(key => [key, session[key]])\n);\ncontract.runtimeVersion = runtime.DOPPLER_VERSION;\nconst config = resolveConfig({ overrides: { models: { providerId: 'doppler', contract } } });\nconst decisions = createDopplerOperationProvider({ config, session, ownership: 'borrowed', runtime });\ntry {\n  const result = await decisions.execute({\n    schema: 'doppler.capsule-operation-request/v2',\n    operation: { name: 'scoreChoices', version: 1 },\n    input: { prompt: formattedPrompt, choices },\n    options: { maxSeqLen: 512 },\n    assignment: { attemptId },\n    limits: { maxInputBytes: 10000, maxOutputBytes: 10000, deadlineAt },\n  }, { signal });\n  const scores = runtime.validateChoiceScoringResult(\n    { prompt: formattedPrompt, choices, maxSeqLen: 512 }, result.output\n  );\n  // Application policy decides whether and how to use scores.selectedId.\n} finally {\n  await decisions.close(); // Cancels and settles this provider's calls.\n  await session.close();   // Borrowed session remains the host's responsibility.\n}\n```\n\nThe same operation can back an explicitly allowed agent tool. Tool invocation\nstill passes configuration and host authorization. A model result never grants\npermission or authorizes itself."
+    },
+    {
+      "heading": "Peer execution",
+      "level": 2,
+      "body": "`createDopplerChoiceScoringAdapter(runtime)` from `@reploid/engine-doppler` returns a\ndefinition and implementation for the existing host-supplied operation registry.\nMerge these with its existing definitions and implementations before constructing\ncomplete-job providers/requesters. Registration creates no disclosure grant. The\nnew operation admits public text under the existing signed consent, byte limits,\ndeadlines, cancellation and receipt verification.\n\nUse the exports of the runtime you inject. The package Reploid pins is named in\n[`shared/config/doppler-package.json`](../shared/config/doppler-package.json); its public entry\nexports the choice-scoring contract and `validateChoiceScoringResult`. The operation is\ninjected explicitly; registering it does not change deployed chat."
+    },
+    {
+      "heading": "Evidence and limits",
+      "level": 2,
+      "body": "The [physical acceptance record](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/doppler-choice/README.md) uses a\npurpose-trained relevance model, an independent CPU implementation, installed\nlibraries, real browser WebGPU and actual WebRTC between isolated contexts.\nThe requester loads no model session or artifacts. Node and browser qualifications\nare separate. This is one physical machine and whole-request execution.\n\nThe retained cases establish query/document relevance on those examples. They do\nnot establish calibrated probabilities, general truth checking, model training,\ncapacity pooling or cross-device partition acceptance. Raw scores explicitly\nreport `calibration: null`. Rejected generation-model screenings remain retained.\n\nComponent: Reploid Doppler adapter, complete peer jobs and verification evidence.\nIntent: preserved.\nAcceptance evidence: linked physical reports, unit tests and installed library acceptance.\nBoundary effects: public operation-provider and injected scoring-adapter exports;\nmodel mathematics stay in Doppler and disclosure authority stays with the host."
+    }
+  ]
+}

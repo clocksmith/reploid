@@ -1,0 +1,22 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Agent Loop Self-Description (two runs)",
+  "intro": "Two runs asked the agent to read its own source and describe its loop. Both\nproduced near-identical summaries of the same \"Think-Act-Observe\" cycle in\n`/core/agent-loop.js`; they are merged here. This is the agent's own description\nof code as it stood then, not a security analysis and not verified against the\ncode. For the current architecture see\n[docs/system-architecture.json](../../docs/system-architecture.json).\n\n**Curated run summaries (not replayable):**\n[reploid-export-1765143717007.json](runs/reploid-export-1765143717007.json) and\n[reploid-gemini3-run.json](runs/reploid-gemini3-run.json).",
+  "sections": [
+    {
+      "heading": "1. Think",
+      "level": 2,
+      "body": "- **Goal and context:** `StateManager.setGoal()` starts the cycle; the context holds the\n  system prompt, the goal and the conversation history.\n- **Reflection injection:** `ReflectionAnalyzer` supplies past failure patterns relevant to\n  the context as warnings.\n- **Human input:** a message queue (`injectHumanMessage`) takes priority.\n- **Semantic enrichment:** `CognitionAPI.semantic.enrich()` adds Knowledge Graph context.\n- **Compaction:** `ContextManager.compact()` keeps the prompt within token limits; a hard\n  limit stops the agent if the context grows too large.\n- **Inference:** `LLMClient` routes to the configured provider, streaming or not."
+    },
+    {
+      "heading": "2. Act",
+      "level": 2,
+      "body": "- **Model strategy:** `MultiModelCoordinator` can run an \"arena\" or \"peer-review\" process;\n  otherwise `LLMClient.chat()` runs one model. Tool schemas from `ToolRunner` are injected\n  for models with native function calling.\n- **Parsing:** `ResponseParser` extracts tool calls from the raw text.\n- **Execution:** read-only tools run in parallel batches and mutating tools in order. Tools\n  load as blobs, so the agent can write a tool and use it at once (`CreateTool` + `LoadModule`).\n- **Resilience:** a circuit breaker stops repeated calls to failing tools (3 failures, 60 s\n  cooldown); tools run with retries and timeouts; tools can return `nextSteps`.\n- **Safety:** `ToolRunner` enforces permissions, especially for workers, and supports\n  human approval for critical actions."
+    },
+    {
+      "heading": "3. Observe",
+      "level": 2,
+      "body": "- **Results:** tool output returns to the context as `TOOL_RESULT` messages, truncated when large.\n- **Validation and learning:** `CognitionAPI.symbolic.validate()` checks responses against\n  rules; `CognitionAPI.learning.extract()` updates the Knowledge Graph.\n- **Loop health:** `_checkLoopHealth` detects stuck states and can force a summary or stop.\n- **Reflection logging:** successes and failures go to `ReflectionStore`.\n- **Hot reload:** `LoadModule` reloads modified source without restarting the session."
+    }
+  ]
+}

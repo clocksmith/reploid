@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Reploid",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "none"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Qualify bounded AI service; retain distributed-intelligence research."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns boundaries, precedence, proof. `packages/reploid/` implements; applications compose; UI requests."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Work not narrowed by child charters."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: [README.md#project-goals](README.md#project-goals) mission, [intent.json](intent.json) protections,\n[product contract](docs/product-specification.json) terms, [claim index](docs/status/surface-claim-index.json) qualification.\n\nOutputs: [README](README.md) navigation, [component index](docs/component-index.json) ownership."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Doppler defines/executes model computations; Reploid coordinates/evolves; Poolday connects/transfers/recovers.\n- Exactly two forms, browser tab and Node server ([INTENT](intent.json#invariants)), share participant contracts; support qualifies separately.\n- Prepared peer paths require no requester weights; contribution preparation is separate.\n- Model judgments/scores never replace permission authority, nor evaluation/adoption authority outside the Zero and X instances.\n- Storage, whole requests, partitions and agent subtasks retain distinct contracts.\n- Placement preserves semantics, expert selection and disclosure grants.\n- Problem-solving and improvement keep separate authority/lifecycles.\n- Outside the Zero and X instances, candidates cannot alter evaluators or grants, erase failures, escalate permissions or self-approve. Inside its own instance, Zero or X may change anything except the rollback point and audit log ([self/intent.json](self/intent.json)).\n- Outside the Zero and X instances, independent evaluation gates reversible adoption; weight changes require separate execution/evaluation contracts.\n- Bayesian adaptation preserves uncertainty, provenance and observation dependencies.\n- Permissions/budgets precede ranking; granted runtime operation remains CI-independent.\n- Require artifact identities, numerical tolerances, allocation budgets, cancellation\n  settlement; never promise universal determinism or immediate GPU termination.\n- Claims require evidence."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Prefer feasible whole-model service; require scoped demand, supply and complete-request economics.\n- Compare strongest feasible local and equivalent centralized resources, counting\n  communication, evaluation, verification, failures, human intervention.\n- Evidence: [validator tests](tests/unit/catscan.test.js).\n- Live network: [scripts/network-check.js](scripts/network-check.js) asks the public room's agreed routes every 15 min from Suby and alerts on failure; it observes, never restarts."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Activity/extraction/adoption as capability proof; infrastructure/model output\nas biological truth; runtime/resource-settlement acceptance as financial-accounting,\nuseful-answer or commercial proof."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and acceptance.\n\n*Last updated: October 2026*"
+    }
+  ]
+}

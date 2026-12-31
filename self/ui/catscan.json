@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Browser Interfaces",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Render each declared surface's authoritative state and actions without inventing new authority or widening claims."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns browser presentation, interaction state, accessibility, and progressive disclosure.\n- Does not own scientific acceptance, candidate promotion, transport guarantees, or persisted domain truth."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Surface boundaries from [surface intents](../config/surface-intents.js).\n- State from the owning runtime component.\n\nOutputs:\n- User-visible Zero and X interfaces in their child components; Poolday interfaces belong to [Poolday](../../apps/poolday/catscan.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- UI labels and status cannot imply stronger evidence than the underlying record.\n- Surface-specific controls remain within the owning component's authority.\n- Errors, pending states, and unavailable evidence remain visible."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Shared visual contracts and surface boot behavior pass focused tests.\n- Zero and X use the RD design system ([bundle](../styles/rd.css), [components](rd-components.js)); never Poolday classes or tokens.\n- Evidence: [RD verification](../../scripts/verify-rd-css.js), [RD component tests](../../tests/unit/rd-design-system.test.js) and [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Creating competing dashboards for infrastructure that belongs in progressive disclosure."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

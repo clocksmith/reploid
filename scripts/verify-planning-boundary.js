@@ -5,13 +5,13 @@
  * are private. This check fails when:
  * - a declared compatibility file holds anything but headings, anchors and links;
  * - a retired planning path reappears;
- * - a tracked Markdown file outside retained evidence carries acceptance-register
+ * - a document outside retained evidence carries acceptance-register
  *   entries (REP-, DR-, DOP- or ALL- checkboxes);
- * - a tracked Markdown file links into the private Ouroboros checkout by relative path
+ * - a document links into the private Ouroboros checkout by relative path
  *   (CI clones Reploid alone; plain-text mentions are fine).
  */
 
-import { execFileSync } from 'node:child_process';
+import { documentPaths, documentText } from './document-text.js';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 export const PROJECT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** Paths kept only so old links resolve; each points at the current owner. */
-export const COMPATIBILITY_FILES = Object.freeze(['docs/poolday/product-intent.md']);
+export const COMPATIBILITY_FILES = Object.freeze(['docs/poolday/product-intent.json']);
 /** Planning documents moved to the owner's private records; they must not return. */
 export const RETIRED_PATHS = Object.freeze([
   'ROADMAP.md',
@@ -64,20 +64,18 @@ export function markdownProblems(relative, text) {
   return problems;
 }
 
-const trackedFiles = root => execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
-
 export async function verifyPlanningBoundary({ root = PROJECT_ROOT, files = null } = {}) {
-  const tracked = files ?? trackedFiles(root);
+  const tracked = files ?? documentPaths(root);
   const present = new Set(tracked);
   const errors = [];
   for (const retired of RETIRED_PATHS) if (present.has(retired)) errors.push(`${retired}: retired planning path; the roadmap and register are private`);
   for (const relative of COMPATIBILITY_FILES) {
     if (!present.has(relative)) continue;
-    errors.push(...compatibilityProblems(relative, await fs.readFile(path.join(root, relative), 'utf8')));
+    errors.push(...compatibilityProblems(relative, documentText(await fs.readFile(path.join(root, relative), 'utf8'))));
   }
   for (const relative of tracked) {
-    if (!relative.endsWith('.md') || relative.startsWith('node_modules/')) continue;
-    errors.push(...markdownProblems(relative, await fs.readFile(path.join(root, relative), 'utf8')));
+    if (!/\.(?:md|json)$/.test(relative) || relative.startsWith('node_modules/')) continue;
+    errors.push(...markdownProblems(relative, documentText(await fs.readFile(path.join(root, relative), 'utf8'))));
   }
   return { errors };
 }

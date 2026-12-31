@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Poolday Evidence Runtime",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Poolday Product](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Coordinate authorized storage/compute and evaluated intelligence; adjudicate public-protein evidence."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns admission, assignment, recovery/accounting integration.\n- Composes transport/jobs/custody with host policy; swarm stays distinct.\n- Doppler owns Pack integrity/partitions/math; Reploid places eligible work.\n- Cannot grant disclosures/adoption or own relays."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Subtree."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- [Product contract](../../../docs/product-specification.json).\n- [Runtime policy](../../../shared/pool/pool-config.json).\n\nOutputs:\n- [Custody](../../../shared/pool/peer-pack-custody.js), [retrieval](document-search.js).\n- [Receipts](../../../shared/pool/inference-receipt.js), [state](research-cycle.js), [checkpoints](discovery-contract.js), [actions](discovery-candidate-action.js).\n- [Records](evidence-network.js), [campaign](protein-uncertainty-campaign.js), [adjudication](adjudication-north-star.js), [promotion](scientific-policy-promotion.js), [value](realized-action-value.js).\n- Forecasts reuse [assignments](../../../shared/pool/peer-assignment.js)/signatures/acceptance; applications review, never admit.\n- [Jobs](../../../shared/pool/peer-pack-job.js), [acceptance](peer-pack-episode.js): pins, public consent, bounds. The job, acceptance, planning and adapter checks live in [shared/pool](../../../shared/pool/pack-operation-checks.js), where a Node server reads the same files; this directory keeps local execution and the engine wiring."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Receipts prove signed records only.\n- Adapters own comparisons; networking remains generic.\n- JSON owns policy; Doppler owns math; Bayesian placement tracks costs/provenance.\n- Private inputs require disclosure; custody grants no execution.\n- Archive and decision memory remain distinct.\n- Agreement/context prove no truth; reuse requires review.\n- Duplicates count once; corrections/revocations supersede.\n- Hosted v2 signs current agreement/attempt/economics. Member URLs and signing\n  timestamps never reprice committed decisions. Deploy matching server before\n  browser; never downgrade on verification rejection. Peer/forecast retain v1.\n- Candidates authorize nothing; remain outside memory.\n- Numeric uncertainty needs versioned methods/vector metrics.\n- Imports never establish truth.\n- Campaigns order disagreement, never volume/biological priority.\n- Scientific-policy: Zero proposes; X evaluates cohorts; Poolday admits.\n- Value requires approved actions/outcomes/causality/acceptance."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- [Operations](../../../tests/unit/pool-pack-operation.test.js) and [jobs](../../../tests/unit/pool-peer-pack-job.test.js) pass.\n- Evidence: [custody](../../../tests/unit/pool-peer-pack-custody.test.js), [pool](../../../tests/unit/pool-contract.test.js), [cycle](../../../tests/unit/pool-research-cycle.test.js), [action](../../../tests/unit/pool-discovery-candidate-action.test.js), [replay](../../../tests/unit/pool-discovery-contract.test.js), [adjudication](../../../tests/unit/pool-adjudication-experiment.test.js), [promotion](../../../tests/unit/pool-scientific-policy-promotion.test.js), [value](../../../tests/unit/pool-realized-action-value.test.js) pass."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Volume-as-improvement, invented partitions, hardware attestation, private-sequence admission."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries/acceptance."
+    }
+  ]
+}

@@ -18,7 +18,7 @@ import { createChatTestService } from '../fixtures/chat-service.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 
 // Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
-// checked in; docs/partition-releases.md). The injected ordered route is approved so the host offers and admits it.
+// checked in; docs/partition-releases.json). The injected ordered route is approved so the host offers and admits it.
 const releases = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 

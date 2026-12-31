@@ -1,0 +1,50 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00006C",
+  "title": "Error Store",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/infrastructure/error-store.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/error-store.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00006C-error-store.md"
+  ],
+  "intro": "**Module:** `ErrorStore`\n**File:** `infrastructure/error-store.js`\n**Purpose:** Persist errors to VFS for display in the Status tab\n\n**Genesis Level:** tabula (`self/config/genesis-levels.json`, level `tabula`; module metadata `genesis.introduced: 'tabula'`, `error-store.js:11`)\n\n---",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "The Error Store keeps a bounded, persisted list of errors and warnings in the VFS so they survive page reloads and can be reviewed in the Status tab. When an EventBus is present it subscribes to a small set of error events and records them automatically.\n\n---"
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "`ErrorStore.factory(deps)` returns the object below (`error-store.js:157-163`). Dependencies: `Utils`, `VFS`, optional `EventBus` (`error-store.js:12`).\n\n| Function | Signature | Behavior | Source |\n| --- | --- | --- | --- |\n| `addError` | `(type, message, details = {})` | Builds `{ id, ts, type, message, details, severity }`, inserts it at the front, prunes to the newest 100, saves, emits `error:added`, returns the record. `severity` is `details.severity` or `'error'`. | `error-store.js:61-88` |\n| `addWarning` | `(type, message, details = {})` | `addError` with `severity: 'warning'`. | `error-store.js:93-95` |\n| `getErrors` | `()` | Copy of the stored list, newest first. | `error-store.js:100-103` |\n| `clearErrors` | `()` | Empties the list, saves, emits `error:cleared`. | `error-store.js:108-115` |\n| `getCount` | `()` | Number of stored records (errors and warnings together). | `error-store.js:120-123` |"
+    },
+    {
+      "heading": "Storage",
+      "level": 2,
+      "body": "| Item | Value | Source |\n| --- | --- | --- |\n| Path | `/.system/errors.json` | `error-store.js:21` |\n| Bound | 100 records (`MAX_ERRORS`); oldest dropped | `error-store.js:22,76-78` |\n| Load | Lazy on first call; a missing, unreadable or non-array file yields an empty list | `error-store.js:29-42` |\n| Save failure | Logged, not thrown | `error-store.js:47-53` |"
+    },
+    {
+      "heading": "Event subscriptions",
+      "level": 2,
+      "body": "Wired once when the factory runs, only if `EventBus` exists (`error-store.js:128-155`).\n\n| Event | Recorded as | Known emitters |\n| --- | --- | --- |\n| `tool:error` `{ tool, error, context }` | error, type `tool:error` | `packages/reploid/src/agent/lab-strategy-tools.js:43` |\n| `error:persistence` `{ message, details }` | error, type `persistence` | `self/core/state-manager.js:59` |\n| `circuit:open` `{ breaker, key, failures, error }` | warning, type `circuit:open` | `CircuitBreaker` when a circuit trips (`self/infrastructure/circuit-breaker.js`) |\n| `agent:error` `{ message, error }` | error, type `agent:error` | `self/ui/proto/index.js:938,993`, `packages/reploid/src/agent/lab-strategy-cycle.js:250` |"
+    },
+    {
+      "heading": "Events emitted",
+      "level": 2,
+      "body": "| Event | Payload | Consumers |\n| --- | --- | --- |\n| `error:added` | The stored record | `self/infrastructure/observability.js:363`, `self/ui/proto/index.js:1168` |\n| `error:cleared` | None | `self/infrastructure/observability.js:364`, `self/ui/proto/index.js:1172` |\n\n---"
+    },
+    {
+      "heading": "Dependencies",
+      "level": 2,
+      "body": "| Blueprint | Module | Purpose |\n|-----------|--------|---------|\n| 0x000003 | Utils | `generateId`, logging |\n| 0x000011 | VFS | Persistence to `/.system/errors.json` |\n| 0x00004F | EventBus | Event subscription and emission (optional) |\n\n---"
+    }
+  ]
+}

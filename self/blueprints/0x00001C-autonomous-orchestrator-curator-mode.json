@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00001C",
+  "title": "Autonomous Orchestrator - Curator Mode",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00001C-autonomous-orchestrator-curator-mode.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `upgrades/autonomous-orchestrator.js`, a Curator Mode that ran unattended overnight and queued proposals for review. That module does not exist, and the risk and cost figures the old text gave were not measurements. The agent cycle is [0x000008](0x000008-agent-cognitive-cycle.json). The design's one durable rule is the current one: the agent may generate proposals, and only the operator adopts them (see [intent.json](../../intent.json))."
+    }
+  ]
+}

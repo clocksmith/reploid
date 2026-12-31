@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00004E",
+  "title": "Penteract Multi-Agent Analytics Visualizer",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00004E-penteract-visualizer.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/penteract-visualizer.js`, a view of Penteract consensus test results and per-agent analytics. That module does not exist, and Penteract is not part of Reploid; its companion [0x00001D](0x00001D-penteract-analytics-and-visualization.json) is retired too. Multi-model comparison is [0x000064](0x000064-arena-competitor.json) through [0x000066](0x000066-arena-harness.json)."
+    }
+  ]
+}

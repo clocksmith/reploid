@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000078",
+  "title": "LLM Config Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000078-llm-config-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This blueprint described a runtime panel at `/self/ui/panels/llm-config-panel.js` for\nswitching providers and models after boot. No such file exists. Provider and model selection\nhappens before the agent starts, in the boot wizard (`self/ui/boot-wizard/state.js`,\n`detection.js`, `steps/direct.js`, `steps/proxy.js`, `steps/browser.js`), which is specified\nin [`0x000074-model-config-ui.json`](0x000074-model-config-ui.json)."
+    }
+  ]
+}

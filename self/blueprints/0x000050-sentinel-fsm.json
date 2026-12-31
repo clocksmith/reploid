@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000050",
+  "title": "Sentinel Finite State Machine",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000050-sentinel-fsm.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/core/sentinel-fsm.js`, a finite-state machine that drove a Sentinel agent through fixed states so that changes could not be applied before approval. That module does not exist, and no Sentinel code exists in the repository. The agent cycle is [0x000008](0x000008-agent-cognitive-cycle.json); approval gates are [0x000049](0x000049-hitl-controller.json)."
+    }
+  ]
+}

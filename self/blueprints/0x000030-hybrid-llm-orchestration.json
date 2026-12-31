@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000030",
+  "title": "Hybrid LLM Orchestration",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000030-hybrid-llm-orchestration.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/hybrid-llm-provider.js`, which switched between local WebLLM inference and cloud APIs. That module does not exist. Provider choice is made by `self/core/llm-client.js` with `self/core/provider-registry.js`, described in [0x000007](0x000007-api-client-and-communication.json)."
+    }
+  ]
+}

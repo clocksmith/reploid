@@ -1,0 +1,35 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000097",
+  "title": "pool identity claims",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/identity-claims.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/identity-claims.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000097-pool-identity-claims.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Apply one participation and role verification law to peer and hosted Poolday paths.\n\n**Target Upgrade:** pool/identity-claims.js\n\n**Affected Artifacts:** /pool/identity-claims.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Reject mismatched roots, roles, keys, capabilities, profile hashes, and\nadvertised limits before routing or execution."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The verifier composes participation-profile signature validation with root role\ndelegation validation. Peer messages supply their signed envelope identity;\nhosted requests supply the same claims directly."
+    },
+    {
+      "heading": "3. Verification requirements",
+      "level": 3,
+      "body": "- [x] Peer and hosted paths share the verifier\n- [x] Capability escalation fails\n- [x] Advertised resource limits cannot exceed signed consent\n\n*Last updated: July 2026*"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00005B",
+  "title": "Recursive Goal Decomposition",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00005B-recursive-goal-decomposition.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `recursive-goal-decomp.js` and `/capabilities/cognition/goal-decomposer.js`, which split goals into subgoals and then rewrote the splitting method from success patterns. Neither exists. Goal handling is consolidated in the Proposed [0x000016](0x000016-goal-modification-safety.json); typed sub-agents for parallel subtasks are spawned by `self/core/worker-manager.js` ([0x000047](0x000047-worker-pool-parallelization.json))."
+    }
+  ]
+}

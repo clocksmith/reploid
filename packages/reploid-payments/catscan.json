@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Solana USDC Payments (`@reploid/payments`)",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Purpose: not yet stated by owner. What it does: signs USD job quotes and\nbuilds, checks and verifies peer-to-peer native USDC transfers on Solana\n([guide](../../docs/solana-usdc-payments.json)). Open conflict, not decided here:\n[README.md#project-goals](../../README.md#project-goals) pauses cash payouts, yet this code supports\n`mainnet-beta` USDC."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns quote format `reploid.usdc-quote/v1`, the pinned network profiles and\ntransaction checks. Wallet keys, RPC choice and fee limits stay with each\nparticipant; Reploid holds no funds."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "`index.js`, `quote.js`, `solana.js`. Private (`\"private\": true`), never\npublished; the `reploid payment` CLI\n([solana-usdc.js](../../scripts/settlement/solana-usdc.js)) uses it."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: job terms, wallet addresses and the caller's Solana RPC.\nOutputs: signed quotes, unsigned transactions and payment verifications.\nMoney: real USDC on `mainnet-beta` (Circle mint), test USDC on `devnet` and a\ndistinct `localnet`. Data: wallet addresses, job ID, USD price, expiry and a\nmemo holding only the signed-terms digest. Network: the caller's Solana RPC."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Genesis hash and mint are pinned per network; the RPC genesis is checked\n  before preparing, signing, submitting or verifying.\n- One USD cent equals 10,000 USDC base units; one quote binds one job."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [quote](../../tests/unit/settlement-usdc-quote.test.js),\n[rail](../../tests/unit/settlement-usdc-rail.test.js),\n[CLI](../../tests/unit/settlement-solana-usdc-cli.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Custody, exchange, pricing policy, cash payout activation."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Change internals; keep the pins, quote format and checks."
+    }
+  ]
+}

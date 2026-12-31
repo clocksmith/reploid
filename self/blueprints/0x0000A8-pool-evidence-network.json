@@ -1,0 +1,101 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A8",
+  "title": "Pool Evidence Network",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/discovery-action-value.js",
+    "/self/pool/evidence-network.js",
+    "/self/pool/inference-receipt.js",
+    "/self/pool/model-evidence-view.js",
+    "/self/pool/peer-room.js",
+    "/self/pool/research-cycle.js",
+    "/self/pool/sdk.js",
+    "/server/pool/firebase-store.js",
+    "/server/pool/routes.js",
+    "/server/pool/store.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/discovery-action-value.js",
+    "pool/evidence-network.js",
+    "pool/evidence-record-contract.js",
+    "pool/evidence-normalization.js",
+    "pool/evidence-records.js",
+    "pool/evidence-verification.js",
+    "pool/evidence-admission.js",
+    "pool/evidence-queries.js",
+    "pool/evidence/accepted-memory.js",
+    "pool/evidence/adjudication-normalization.js",
+    "pool/evidence/claim-records.js",
+    "pool/evidence/claim-verification.js",
+    "pool/evidence/compute-normalization.js",
+    "pool/evidence/compute-verification.js",
+    "pool/evidence/cross-room-normalization.js",
+    "pool/evidence/cross-room-projection.js",
+    "pool/evidence/discovery-normalization.js",
+    "pool/evidence/discovery-tasks.js",
+    "pool/evidence/experiment-links.js",
+    "pool/evidence/experiment-records.js",
+    "pool/evidence/experiment-verification.js",
+    "pool/evidence/governance-links.js",
+    "pool/evidence/governance-records.js",
+    "pool/evidence/governance-verification.js",
+    "pool/evidence/graph.js",
+    "pool/evidence/laboratory-normalization.js",
+    "pool/evidence/link-validation.js",
+    "pool/evidence/primitives.js",
+    "pool/evidence/question-links.js",
+    "pool/evidence/question-projections.js",
+    "pool/evidence/question-records.js",
+    "pool/evidence/record-signing.js",
+    "pool/evidence/record-verification.js",
+    "pool/evidence/research-rewards.js",
+    "pool/evidence/review-state.js",
+    "pool/evidence/scientific-normalization.js",
+    "pool/evidence/similarity.js",
+    "pool/evidence/verification-checks.js",
+    "pool/evidence/policy.json",
+    "pool/model-evidence-view.js",
+    "pool/peer-room.js",
+    "pool/research-cycle.js",
+    "pool/sdk.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A8-pool-evidence-network.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Preserve public protein research inputs, compute provenance, experimental outcomes, and human interpretation as separately signed immutable evidence, then derive governed Discovery Contract views without converting evidence into automatic truth.\n\n**Target Upgrade:** pool/evidence-network.js\n\n**Affected Artifacts:** /pool/evidence-network.js, /pool/inference-receipt.js, /pool/sdk.js, server/pool/routes.js, server/pool/store.js, server/pool/firebase-store.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Make the product journey visible and executable: question, hypothesize, retrieve,\ncompute, review, experiment, replicate, evaluate, and reopen or close. Keep model\nresults, human claims, experimental outcomes, and scientific-policy evaluations\ndistinct."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Domain-separated record kinds bind public submissions, receipt-backed results,\nhuman claims, hypotheses, prior evidence, predictions, work orders, work claims,\noutcomes, prospective cohorts, evaluations, and revocations. Record hashes\nexclude only the signature and every mutation becomes a new linked record.\nCoordinator GET routes expose public room evidence; publication stays\nauthenticated and role-bound.\n\n`evidence-network.js` preserves the public named imports. Its\nimplementations are separated by responsibility: `evidence-record-contract.js`\nowns kinds and shared identities; `evidence-normalization.js` owns field\nnormalization; `evidence-records.js` constructs signed records;\n`evidence-verification.js` verifies them; `evidence-admission.js` applies review,\ncorrection, revocation, and link rules; `evidence-queries.js` builds read-only\nprojections. Each of these entries re-exports focused modules in `pool/evidence/`,\nwhere `primitives.js` owns shared hashing and comparison, `record-signing.js` owns\nrole checks and signed wrappers, and `policy.json` owns roles, limits and reward\npoints. These owners form an acyclic graph and never import the facade.\nThe research cycle consumes admission directly. None is a second evidence store."
+    },
+    {
+      "heading": "3. Current Discovery Projection",
+      "level": 3,
+      "body": "The browser derives an evidence graph, text search, exact-model compatible cosine\nsimilarity, accepted-evidence reranking, deterministic clustering, bounded task\nproposals, approval state, question lifecycles, disagreement views, review state,\naccepted memory, and quality or durability rewards. The governed cycle projects\nthe question, independent execution, provenance, disagreement, review, memory,\nand next-question stages. These are rebuildable projections over signed records.\n\nThe Records workspace also projects per-question exact-model evidence. A result\nbinds its own exact model contract to its receipt while the signed submission\nremains the question and sequence anchor. The projection joins model sources only\nby those durable identities and by declared protein residue coordinates. It does\nnot compare raw embeddings, average vectors, or interpret tokenizer-local token\nIDs as shared residue proposals. Until a signed shared semantic observation or an\nadjudicated outcome exists, it explicitly reports agreement and disagreement as\nnot assessed rather than inferring either one."
+    },
+    {
+      "heading": "4. Target Discovery Contract Projection",
+      "level": 3,
+      "body": "The target projection freezes one bounded question, competing hypotheses,\nuncertainty, candidate next actions, predicted observations, falsifiers,\nscientific-cost components, action-value estimates, outcomes, replication state,\nand closure criteria. Ranking binds its policy, method, version, inputs, cost\nassumptions, and calibration evidence. Early heuristic ranking stays labeled as\nheuristic.\n\nThe canonical field and lifecycle contract lives in\n[`docs/poolday/discovery-contract.json`](../../docs/poolday/discovery-contract.json).\nThis blueprint does not mark target scoring or closure capabilities as\nimplemented."
+    },
+    {
+      "heading": "5. Trust Boundary",
+      "level": 3,
+      "body": "Compute receipts do not prove honest hardware. Human claims do not become model\nfacts. Experimental outcomes do not become biological truth. Public vectors\nrequire explicit publication consent. Similarity rejects model, artifact,\nruntime, workload, execution-mode, or dimension mismatches. Review and\nreplication claims require the declared independence evidence. A signed record\nis eligible to change a projection; it does not change the projection merely by\nexisting."
+    },
+    {
+      "heading": "6. Verification requirements",
+      "level": 3,
+      "body": "- [x] Signed records fail verification after content mutation\n- [x] Result and claim edges remain inspectable\n- [x] Similarity excludes incompatible embeddings\n- [x] Cross-model Records projection preserves exact-contract isolation and reports unassessed agreement explicitly\n- [x] Discovery work remains proposed until separately approved\n- [x] Signed task approval binds the exact projected task contract\n- [x] Evidence rewards require independent acceptance and durability\n- [x] Reusable compute memory requires distinct receipt and provider identities\n- [x] Independent execution is derived only from embedded provider-signed receipts with distinct provider identities and keys\n- [x] Authentic peer agreements can publish v2 research results without inventing a server-verifier decision\n- [x] Signed v1 history remains inspectable but cannot inherit v2 execution or approval claims\n- [x] Coordinator publication is authenticated and public discovery is read-only\n- [x] Advisory next-action ranking binds its heuristic policy, version, input records, and separate scientific-cost components without allocating work or claiming calibration\n- Calibrated action-value estimates bind replayable methods, inputs, cost assumptions, and frozen evaluation evidence\n- Candidate actions compare uncertainty reduction against declared scientific cost\n- Replication and closure use predeclared independent evidence criteria\n- Scientific-policy promotion measures prospective performance against a frozen baseline\n\n*Last updated: August 2026*"
+    }
+  ]
+}

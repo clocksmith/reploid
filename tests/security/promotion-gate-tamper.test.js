@@ -1,5 +1,5 @@
 /**
- * Security Test: genesis-level config is the instance's to change (self/INTENT.md);
+ * Security Test: genesis-level config is the instance's to change (self/intent.json);
  * the Genesis snapshot module is not.
  */
 import { describe, it, expect } from 'vitest';

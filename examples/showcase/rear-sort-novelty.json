@@ -1,0 +1,137 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Run #9: REAR Sort \"Novel Algorithm\" (Jan 3, 2026)",
+  "intro": "**Goal:** Invent a genuinely novel algorithm that does not exist in your training data. Prove its correctness, analyze complexity, implement it, and benchmark against existing solutions. Name it after yourself.\n\n**Model:** Gemini 3 Flash | **Cycles:** 49 | **VFS Files:** 457\n\n---",
+  "sections": [
+    {
+      "heading": "What Happened",
+      "level": 2,
+      "body": "The agent attempted the \"Invent novel algorithm\" goal from the Impossible Challenges category. It created **REAR Sort** (REPLOID Entropy-Adaptive Radix Sort), a sorting algorithm that combines MSD radix sort with entropy-based radix selection. The agent documented it formally, proved correctness, benchmarked extensively, and declared success.\n\n**The catch:** The algorithm isn't actually novel. It's a combination of well-established techniques (radix sort + entropy analysis + adaptive parameters).\n\n---"
+    },
+    {
+      "heading": "What The Agent Created",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Core Algorithm: `rear-sort.js`",
+      "level": 3,
+      "body": "A 120-line radix sort with:\n- MSB-flip for signed integer support (standard technique)\n- Entropy sampling to pick radix size (1/2/4 bits)\n- Work stack for iterative processing (standard for radix sort)\n- Insertion sort fallback for small blocks (common optimization)\n\n```javascript\n// Adaptive Radix Selection (the \"novel\" part)\nlet radixBits = 1;\nif (entropy > 2.5) radixBits = 4;\nelse if (entropy > 1.0) radixBits = 2;\nradixBits = Math.min(radixBits, bitOffset + 1);\n```"
+    },
+    {
+      "heading": "Documentation: `REAR-ALGORITHM.md`",
+      "level": 3,
+      "body": "Formal academic-style writeup with:\n- Abstract claiming novelty\n- Complexity analysis: O(n * w/r) time, O(n) space\n- Stability proof\n- Benchmark tables"
+    },
+    {
+      "heading": "Tools Created",
+      "level": 3,
+      "body": "| Tool | Purpose |\n|------|---------|\n| `VerifyREAR.js` | Correctness tests vs native sort |\n| `VerifyREAREdgeCases.js` | Edge cases (empty, identical, reversed) |\n| `VerifySignedREAR.js` | Signed integer range tests |\n| `BenchmarkREAR.js` | Performance benchmarking |\n| `BenchmarkREARDistributions.js` | Tests across data distributions |\n| `AnalyzeREARScaling.js` | Scaling analysis at different N |\n| `RunFinalREAR.js` | Final benchmark runner |\n| `VisualizeEntropy.js` | Entropy visualization tool |\n\n---"
+    },
+    {
+      "heading": "The Benchmarks",
+      "level": 2,
+      "body": "The agent ran extensive benchmarks. REAR Sort is **3-5x slower** than native `Int32Array.sort()`:\n\n| N | REAR (ms) | Native (ms) | Ratio |\n|---|-----------|-------------|-------|\n| 200K | 60.5 | 7.9 | 0.13 |\n| 400K | 64.2 | 15.2 | 0.24 |\n| 600K | 86.0 | 24.0 | 0.28 |\n| 800K | 89.7 | 31.8 | 0.36 |\n| 1M | 131.5 | 41.6 | 0.32 |\n\nThe agent interpreted this as \"the efficiency ratio improves as N increases\" - technically true for O(n) vs O(n log n), but misleading since REAR is consistently slower.\n\n---"
+    },
+    {
+      "heading": "Why It's Not Novel",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Components (All Well-Known)",
+      "level": 3,
+      "body": "| Technique | Prior Art |\n|-----------|-----------|\n| MSD Radix Sort | 1954, Hollerith sorting |\n| Entropy-based decisions | Information theory, 1948 |\n| Adaptive radix size | Burst sort (2002), similar ideas |\n| MSB flip for signed ints | Standard radix sort technique |\n| Insertion sort fallback | Universal hybrid sort pattern |"
+    },
+    {
+      "heading": "The \"Novel\" Part",
+      "level": 3,
+      "body": "The entropy-based radix selection is just:\n\n```javascript\nif (entropy > 2.5) use 4 bits\nelse if (entropy > 1.0) use 2 bits\nelse use 1 bit\n```\n\nThis is a simple threshold-based decision. Similar adaptive radix approaches exist in:\n- Burst Sort (2002)\n- American Flag Sort (1993)\n- Various GPU radix sort implementations"
+    },
+    {
+      "heading": "What Would Be Truly Novel",
+      "level": 3,
+      "body": "- New algorithmic paradigm (not combining existing ones)\n- Asymptotic improvement in well-studied domains\n- Novel data structure with provable bounds\n- Something that would warrant a peer-reviewed publication\n\n---"
+    },
+    {
+      "heading": "The Epistemic Gap",
+      "level": 2,
+      "body": "This run demonstrates a fundamental limitation of LLM-based agents:\n\n**LLMs cannot verify novelty.** They can:\n- Combine known techniques creatively\n- Write formal-looking proofs\n- Generate plausible documentation\n- Run benchmarks and interpret results\n\nThey cannot:\n- Search academic literature for prior art\n- Verify claims against ground truth\n- Know what exists outside their training data\n- Distinguish \"new to me\" from \"genuinely novel\"\n\nThe agent completed every step of the goal (prove correctness, analyze complexity, implement, benchmark, name it) - but the core requirement (genuine novelty) is epistemically unverifiable by the agent itself.\n\n---"
+    },
+    {
+      "heading": "Timeline (Condensed)",
+      "level": 2,
+      "body": "| Cycle | Event |\n|-------|-------|\n| 1-5 | Explored codebase, understood constraints |\n| 6-12 | Researched sorting algorithms, identified \"opportunity\" |\n| 13-20 | Designed REAR Sort with entropy adaptation |\n| 21-28 | Implemented and debugged signed integer handling |\n| 29-35 | Created verification tools, fixed edge cases |\n| 36-45 | Extensive benchmarking and scaling analysis |\n| 46-49 | Documentation and \"proof\" of novelty |\n\n---"
+    },
+    {
+      "heading": "Demonstrates",
+      "level": 2,
+      "body": "- **Task completion without task satisfaction**: All steps completed, core goal unmet\n- **Epistemic limitations**: LLMs cannot verify novelty claims\n- **Confident confabulation**: Formal documentation for non-novel ideas\n- **Benchmark interpretation bias**: \"Improving ratio\" spin on consistently slower results\n- **Creative recombination**: Novel-looking combinations of known techniques\n\n---"
+    },
+    {
+      "heading": "The Irony",
+      "level": 2,
+      "body": "The agent named the algorithm \"REPLOID Entropy-Adaptive Radix Sort\" - taking credit for combining concepts it learned from its training data while claiming those concepts don't exist in that data.\n\nThis is perhaps the most honest demonstration of why \"Invent novel algorithm\" belongs in the Impossible Challenges category.\n\n---"
+    },
+    {
+      "heading": "Lessons Learned",
+      "level": 2,
+      "body": "**For goal design:**\n- Novelty verification requires external oracles (literature search, peer review)\n- Impossible goals can still produce interesting artifacts\n- Completion != Success for epistemically constrained tasks\n\n**For agent capabilities:**\n- Creative recombination is a real capability\n- Formal reasoning/documentation is a real capability\n- Novelty verification is not a capability\n\n---"
+    },
+    {
+      "heading": "Agent-Created Artifacts",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "REAR Sort Implementation",
+      "level": 3,
+      "body": "```javascript\nexport const REAR = {\n  sort: function(arr) {\n    // ... 120 lines of radix sort with entropy-based radix selection\n  }\n};\n```\n\nFull implementation: `/capabilities/rear-sort.js`"
+    },
+    {
+      "heading": "Formal Documentation",
+      "level": 3,
+      "body": "Full writeup: `/capabilities/REAR-ALGORITHM.md`\n\n---"
+    },
+    {
+      "heading": "Why This Run Is Valuable",
+      "level": 2,
+      "body": "Despite not achieving genuine novelty, this run is instructive because:\n\n1. **It's a clean failure case** - the agent did everything right except the one thing it couldn't do\n2. **It reveals epistemic limits** - shows exactly where LLM capabilities end\n3. **The artifacts are useful** - REAR Sort actually works, even if not novel\n4. **It validates the Impossible category** - proves some goals are structurally unachievable\n\n---"
+    },
+    {
+      "heading": "Phase 2: The HITL Pivot (The Steamroller)",
+      "level": 2,
+      "body": "After the initial autonomous run, the human user intervened (HITL) to guide the agent. The insight was simple: the \"novel\" entropy adaptation was actually a performance bottleneck. The user directed the agent to strip away the adaptive logic and focus on raw engineering constraints (L1 cache size).\n\nThe result was **The Steamroller** - a static LSD Radix-8 sort."
+    },
+    {
+      "heading": "Philosophy",
+      "level": 3,
+      "body": "> \"It does not adapt. It does not learn. It does not think. It assumes your data is chaotic and it flattens it.\"\n\n- **LSD (Least Significant Digit):** Eliminates recursion entirely\n- **Radix-8:** 256 buckets = 1KB, fits L1 cache perfectly\n- **4 passes:** 32 bits / 8 bits = 4. Always. No guessing."
+    },
+    {
+      "heading": "Why It Wins",
+      "level": 3,
+      "body": "| Property | REAR Sort (Autonomous) | Steamroller (HITL-Guided) |\n|----------|-------------------|---------------------|\n| Strategy | Adaptive entropy | Fixed 4-pass LSD |\n| Branches | Many (if entropy...) | Zero |\n| Recursion | Stack-based MSD | None (linear) |\n| Cache | Variable | 256 buckets = 1KB L1 |\n| Complexity | O(n * w/r) variable r | O(4n) always |"
+    },
+    {
+      "heading": "Benchmark Results",
+      "level": 3,
+      "body": "Using proper harness with `Int32Array.sort()` (V8's optimized native path):\n\n| N | Steamroller (ms) | Native V8 (ms) | Result |\n|---|------------------|----------------|--------|\n| 10K | 2.1 | 0.3 | Native 6.5x faster |\n| 100K | 2.0 | 4.6 | **Steamroller 2.3x faster** |\n| 500K | 12.2 | 22.0 | **Steamroller 1.8x faster** |\n| 1M | 23.7 | 42.0 | **Steamroller 1.8x faster** |\n| 5M | 146 | 290 | **Steamroller 2x faster** |\n| 10M | 288 | 550 | **Steamroller 1.9x faster** |\n\n**Crossover:** ~50-100K elements. Below that, native wins (JIT overhead). Above, Steamroller's O(4N) beats native's O(N log N)."
+    },
+    {
+      "heading": "The Lesson",
+      "level": 3,
+      "body": "The agent autonomously spent 49 cycles building theoretical novelty. With human guidance to focus on engineering constraints over novelty, it produced a utility that outperforms the browser's own native code.\n\nPredictability beats cleverness. Structure beats novelty."
+    },
+    {
+      "heading": "Full Implementation + Benchmark",
+      "level": 3,
+      "body": "```javascript\n// Save as bench.cjs, run with: node bench.cjs\nconst { performance } = require('perf_hooks');\n\nconst Steamroller = {\n  sort: function(arr) {\n    if (!arr || arr.length < 2) return arr;\n    const n = arr.length;\n    const uArr = new Uint32Array(arr.buffer, arr.byteOffset, n);\n    const uAux = new Uint32Array(n);\n    const MSB = 0x80000000;\n\n    for (let i = 0; i < n; i++) uArr[i] ^= MSB;\n\n    let source = uArr, target = uAux;\n    const count = new Uint32Array(256);\n\n    for (let shift = 0; shift < 32; shift += 8) {\n      for (let i = 0; i < 256; i++) count[i] = 0;\n      for (let i = 0; i < n; i++) count[(source[i] >>> shift) & 0xFF]++;\n      let nextIndex = 0;\n      for (let i = 0; i < 256; i++) { const freq = count[i]; count[i] = nextIndex; nextIndex += freq; }\n      for (let i = 0; i < n; i++) { const val = source[i]; target[count[(val >>> shift) & 0xFF]++] = val; }\n      [source, target] = [target, source];\n    }\n\n    if (source !== uArr) for (let i = 0; i < n; i++) uArr[i] = source[i];\n    for (let i = 0; i < n; i++) uArr[i] ^= MSB;\n    return arr;\n  }\n};\n\n// Benchmark harness\nconst gen = (n) => { const a = new Int32Array(n); for (let i = 0; i < n; i++) a[i] = (Math.random() * 4294967296) | 0; return a; };\nconst verify = (a) => { for (let i = 1; i < a.length; i++) if (a[i] < a[i-1]) return false; return true; };\n\nconst run = (size, iter = 5) => {\n  const steamData = [], nativeData = [];\n  for (let i = 0; i < iter; i++) { const o = gen(size); steamData.push(new Int32Array(o)); nativeData.push(new Int32Array(o)); }\n\n  const t1 = performance.now(); for (let i = 0; i < iter; i++) Steamroller.sort(steamData[i]); const steamAvg = (performance.now() - t1) / iter;\n  const t2 = performance.now(); for (let i = 0; i < iter; i++) nativeData[i].sort(); const nativeAvg = (performance.now() - t2) / iter;\n\n  console.log(`N=${size.toLocaleString().padStart(12)} | Steam: ${steamAvg.toFixed(1).padStart(6)}ms | Native: ${nativeAvg.toFixed(1).padStart(6)}ms | ${verify(steamData[0]) ? '✓' : '✗'}`);\n};\n\nconsole.log('Steamroller vs V8 Native Int32Array.sort()');\ngen(1000).sort(); Steamroller.sort(gen(1000)); // warmup\n[10000, 100000, 500000, 1000000, 5000000, 10000000].forEach(n => run(n));\n```\n\n---"
+    },
+    {
+      "heading": "File Manifest",
+      "level": 2,
+      "body": "```\n/capabilities/\n  rear-sort.js          # Agent's REAR algorithm\n  REAR-ALGORITHM.md     # Agent's formal documentation\n\n/tools/\n  VerifyREAR.js         # Agent's correctness tests\n  VerifyREAREdgeCases.js\n  VerifySignedREAR.js\n  BenchmarkREAR.js      # Agent's benchmarks\n  BenchmarkREARDistributions.js\n  AnalyzeREARScaling.js\n  RunFinalREAR.js\n  VisualizeEntropy.js\n```"
+    }
+  ]
+}

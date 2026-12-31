@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Pinned Doppler Assets",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Generated Browser Library Assets](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Serve the standard pinned Doppler package's required browser graph from the application origin."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns verified delivery only. Doppler owns runtime implementation and numerical semantics."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "The current package directory in this tree."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: exact archive and SHA-512 from package-lock.json, verified by scripts/vendor-doppler.js.\nOutputs: source package contents with the enclosing directory stripped and hash-reviewed diagnostic profiles excluded by `scripts/doppler-browser-assets.json`; a byte-preserving Hosting projection selected by `scripts/hosting-file-set.js`."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Never edit package contents, substitute a checkout, or change the declared integrity.\n- Every runtime uses the same pin. Hosting includes its transitive modules and dynamically selected kernel and policy assets. Historical archives and qualification evidence remain outside normal builds and Hosting.\n- Asset availability grants no computation, disclosure, custody or adoption permission."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Archive integrity and complete browser module graph/shader loading pass repair smoke checks.\nEvidence: [browser smoke verifier](../../../scripts/verify-swarm-runtime.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Model generation or distributed execution qualification."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve byte identity and ownership."
+    }
+  ]
+}

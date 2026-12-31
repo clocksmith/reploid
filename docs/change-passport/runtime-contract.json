@@ -1,0 +1,47 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Change Passport Runtime Contract",
+  "intro": "Change Passport remains an inactive alternative. This page defines\nits implemented interfaces and required evidence; it does not select work.\n[Product intent](product-intent.json) and the archived [pilot charter](../archive/change-passport-pilot-charter.md)\nown their separate product and external-adoption boundaries.",
+  "sections": [
+    {
+      "heading": "Local start",
+      "level": 2,
+      "body": "The Change Control API is mounted at `/change-control` and the operator surface\nat `/passports`.\n\nFor a bounded local development instance:\n\n```bash\nREPLOID_CHANGE_CONTROL_ALLOW_LOCAL=true \\\nREPLOID_CHANGE_CONTROL_STORE=file \\\nREPLOID_CHANGE_CONTROL_STORE_DIR=/absolute/bounded/path \\\nnpm start\n```\n\nLoopback development authentication grants the local test principal all roles\nand must not be enabled on a shared host.\n\nFor scoped bearer authentication, set\n`REPLOID_CHANGE_CONTROL_TOKENS` to a JSON object whose keys are secrets and\nwhose values are principals:\n\n```json\n{\n  \"secret-from-a-secret-manager\": {\n    \"subject\": \"github-actions:repository-id\",\n    \"authorityId\": \"authority:ci:repository-id\",\n    \"organizationId\": \"org:operator\",\n    \"roles\": [\"evidence_producer\"]\n  }\n}\n```\n\nUse different tokens and authorities for proposer, evaluator, reviewer,\nactivator, observer, and rollback roles when the frozen policy requires\nindependence."
+    },
+    {
+      "heading": "Storage modes",
+      "level": 2,
+      "body": "| Mode | Intended boundary |\n|------|-------------------|\n| `memory` | Unit tests and disposable local runs only |\n| `file` | One bounded local or single-instance process with atomic files |\n| `firestore` | Hosted compare-and-append persistence |\n\nCloud Run (`K_SERVICE` present) selects `firestore` by default. Other runtimes\nselect `memory` unless `REPLOID_CHANGE_CONTROL_STORE` is explicit. Firestore\ncollections use `REPLOID_CHANGE_CONTROL_FIRESTORE_PREFIX`, defaulting to\n`reploid`. The store uses separate Change Passport collections and does not\nreuse Poolday collections."
+    },
+    {
+      "heading": "GitHub App configuration",
+      "level": 2,
+      "body": "Set these through the deployment secret/configuration system:\n\n```text\nREPLOID_GITHUB_APP_ID\nREPLOID_GITHUB_APP_PRIVATE_KEY\nREPLOID_GITHUB_WEBHOOK_SECRET\nREPLOID_CHANGE_CONTROL_PUBLIC_URL\n```\n\nThe default check-only App needs repository metadata read, pull-request read,\nand checks write, with only pull-request and pull-request-review events.\nBranch protection remains the merge authority. Content mutation, deployment,\nand rollback require separately enabled effect adapters with their own named\nauthorities and permissions. The deployment adapter first searches for a\nmatching passport/idempotency payload. The rollback adapter creates a new\ncommit whose tree equals the frozen rollback revision and whose parent is the\ncurrent base, then opens a pull request; it does not claim rollback success\nuntil GitHub returns the effect and Reploid records the result.\n\nVerified webhook handling blocks a passport when GitHub reports a changed or\nforked pull-request head, dismissal of a bound reviewer, or loss of the bound\nApp installation. Reconciliation adds immutable blocking objections; it does\nnot erase the earlier approval."
+    },
+    {
+      "heading": "API boundary",
+      "level": 2,
+      "body": "```text\nGET  /change-control/status\nGET  /change-control/principal\nGET  /change-control/passports\nPOST /change-control/passports\nGET  /change-control/passports/:id\nGET  /change-control/passports/:id/events\nGET  /change-control/passports/:id/export\nPOST /change-control/passports/:id/events\nPOST /change-control/passports/:id/triggers\nPOST /change-control/passports/:id/triggers/standard\nPOST /change-control/passports/:id/effects/execute\nPOST /change-control/passports/:id/rollbacks/execute\nPOST /change-control/github/webhooks\n```\n\nAll writes require an `Idempotency-Key`. Export verification replays the raw\nevent chain and must not trust the hosted projection."
+    },
+    {
+      "heading": "Visual Change Passport boundary",
+      "level": 2,
+      "body": "`source_patch` passports may ingest `change.requested`, `agent.completed`,\n`review.accepted`, `page.rendered`, and `change.reverted` receipts from the\ndevelopment-only Deco Visual Feedback Bridge. Reploid does not connect to the\nBridge database or grant it hosted authority. The adapter verifies one\nproject/worktree/session/browser/change identity, complete comment\ndispositions, exact changed-file closure, before/after file hashes, the Bridge\npatch artifact identity, and restoration of the frozen baseline.\n\nThe required order is:\n\n```text\nBridge complaint and patch evidence\n-> frozen independent evaluator receipt\n-> authenticated reviewer acceptance\n-> approved decision\n-> ci_activation effect adapter\n-> independent post-activation render outcome\n-> Bridge source reversal\n-> candidate_artifact_changed observation\n-> deterministic decision.reopened\n```\n\nThe source reversal and automatic reopening do not assert that an external CI\nor deployed effect rolled back. That effect remains `applied` until its owning\nsystem supplies a separately authorized rollback result.\n\nRun the complete workspace-local proof from Reploid with:\n\n```bash\nnpm run verify:change-passport:visual\n```\n\nThe verifier requires the canonical sibling Bridge build and physical Chromium\nthrough Playwright. It uses disposable source and a local CI effect adapter; it\ndoes not prove a live GitHub installation, shared deployment, or external human\noperation."
+    },
+    {
+      "heading": "Release boundary",
+      "level": 2,
+      "body": "Repository tests prove local behavior. They do not prove a live GitHub App,\nCloud Run revision, branch-protection rule, deployment target, or external\noperator outcome. Those remain blocked in the\n[surface claim index](../status/surface-claim-index.json) until matching live\nevidence is retained."
+    },
+    {
+      "heading": "Component ownership",
+      "level": 2,
+      "body": "| Path | Responsibility |\n|------|----------------|\n| `self/shared/change-passport/` | Browser-safe event contract, policy, canonicalization, verification, deterministic projection, and Zero/X adapter |\n| `self/core/change-passport*.js` | Browser/VFS compatibility exports for the shared contract |\n| `server/change-control/` | Hosted store, authorization, API, GitHub App, effect adapters, and trigger ingestion |\n| `self/ui/change-passport/` | Operator review, evidence, dissent, approval, effect, and reopening views |\n| `packages/change-passport/` | Standalone TypeScript client, package-local declarations, and bundled offline verifier |\n| `.github/actions/change-passport/` | Reusable CI action for candidate freeze, evidence upload, and required-check polling |\n| `tests/fixtures/change-passport/` | Canonical valid and adversarial conformance fixtures |\n| `tests/unit/change-passport*.test.js` | Contract, projection, policy, and adapter unit evidence |\n| `tests/integration/change-passport*.test.js` | Hosted API, store, auth, GitHub, and effect integration evidence |\n| `tests/e2e/cuj-06-tools-and-approvals.spec.js` | Browser review and complete governed-change journey |\n| `scripts/verify-change-passport.js` | Offline export and signature verifier |\n| `scripts/build-change-passport-sdk.js` | Deterministic standalone SDK bundle, declaration build, and stale-distribution check |\n| `server/change-control/visual-workflow.js` | Bridge receipt ingestion, independent evaluation, human acceptance, CI activation, render outcome, reversal, and reopening orchestration |\n| `scripts/verify-visual-change-passport-dogfood.js` | Physical-browser local proof using the canonical Bridge patch implementation |\n\nEach new component receives a CATSCAN before implementation. The generic\nchange-control service must not be placed under `self/pool/` or `server/pool/`."
+    },
+    {
+      "heading": "Release and claim gates",
+      "level": 2,
+      "body": "Do not claim Change Passport is implemented, secure, live, or commercially\nvalidated from this contract. Update the surface claim index only when matching\nevidence exists.\n\nBefore a supported release:\n\n```bash\nnpm run verify:catscan\nnpm run verify:surface-claims\nnpm run verify:browser-bundle:local\nnpm run verify:change-passport:sdk\nnpm run verify:change-passport:pilot\nnpm exec -- tsc -p tests/tsconfig.change-passport.json --noEmit\nnpm run verify:change-passport:visual\nnpm run test:unit\nnpm run test:integration\nnpm run test:e2e\nnode scripts/verify-change-passport.js <export-path>\n```\n\nThe release record must bind clean Git source, server revision, browser bundle,\nschema version, policy version, SDK and action versions, GitHub App identity,\ndurable-store migration, verifier bytes, and matching live sandbox evidence.\n\nThe [prior implementation record](https://github.com/clocksmith/reploid/blob/342f0760f80f66d851ef33ffaa9b83b482dc2572/docs/change-passport/implementation-plan.md)\nretains milestone chronology, local and live observations, and unresolved\nexternal installability/pilot acceptance. Removing that duplicate plan does not\nchange support status, operator authority, or any blocked external claim."
+    }
+  ]
+}

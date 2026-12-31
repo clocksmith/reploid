@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Fleet Service",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Serve exact models within owner preferences and measured capacity; credit acknowledged output."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns computer/provider associations, observations, placement, native reconciliation\n  and non-cash credit admission/settlement. Membership: operator registry or\n  [confirmed pairings](../../docs/self-serve-credits.json).\n- Excludes purchased balances, cash conversion, payouts, numerical qualification,\n  cryptographic identity design and operating-system access policy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Subtree."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: explicit enrollment, policies, preferences, measured envelopes and signed\nexecution evidence.\n\nOutputs: durable balances, statements, work records, placement decisions."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Identity denotes enrollment (pairing: a confirmed fingerprint), not hardware attestation.\n- Permission, exact artifacts and resource limits precede ranking.\n- Credit admission precedes disclosure/execution; completed work requires provider\n  signatures and requester acknowledgment. A cancelled run may settle its proven\n  acknowledged prefix. Replays have one economic effect.\n- Credits are non-cash, conserved, per owner account (journal keeps the computer);\n  debt limits bound debt; own work is unbilled. Holds end by deadline+window.\n- Fence admission before release; retain signed proof across restarts.\n- Two sides and what they share. The Node server (native-host.js, join.js, `reploid`) reaches the coordinator\n  only through client.js and the pairing records in `shared/pool/fleet-pairing-records.js`. The hosted ledger\n  (service.js, credits.js and its credit-* journal, placement.js, self-serve*, invites.js,\n  ledger-edge-worker.js) is never in the host's imports. Both use the signed-statement verification\n  (settlement-*, coordinator-key.js, credit-shares.js, adapter-fee.js)\n  ([closure check](../../tests/unit/fleet-host-closure.test.js)).\n- Delegation requires pairing/TLS-or-loopback/origins (browser) or bearer/TLS/enrolled-recipient checks (HTTP); keys stay native.\n- Split settlement replays from signed records alone.\n- Signed Stop settles, proving no GPU cleanup.\n- Busy providers retain work; placement changes at idle boundaries.\n- Observations and measured envelopes expire separately; envelopes bind the\n  installed delivery. Performance and numerical qualification stay separate."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [credits](../../tests/unit/fleet-credits.test.js),\n[statements](../../tests/unit/credit-statement.test.js),\n[settlement replay](../../tests/unit/settlement-replay.test.js),\n[placement](../../tests/unit/fleet-placement.test.js),\n[feed](../../tests/unit/fleet-notifier.test.js),\n[integration](../../tests/integration/fleet-service.test.js),[signed-charge](../../tests/integration/whole-model-signed-charge.test.js).\nPhysical runs qualify exercised devices only."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Trustless computation, anonymous debt, guaranteed speedups."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and obligations."
+    }
+  ]
+}

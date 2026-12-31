@@ -1,5 +1,5 @@
 // @vitest-environment node
-// A credit host earns by serving and spends from the same computer, at the same time (docs/self-serve-credits.md).
+// A credit host earns by serving and spends from the same computer, at the same time (docs/self-serve-credits.json).
 import { expect, it, vi } from 'vitest';
 import { createSigningIdentity } from '../../packages/reploid/src/artifacts/identity.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';

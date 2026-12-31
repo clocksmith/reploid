@@ -1,0 +1,57 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Zero and X setup",
+  "intro": "Zero is the tabula-rasa, self-owning browser agent. Fresh Zero uses compact UI and\nagent capsules; X retains its existing minimal profile and explicitly selected\nupgrades. Both are separate from the ordinary [conversation flow](QUICK-START.json).",
+  "sections": [
+    {
+      "heading": "Start",
+      "level": 2,
+      "body": "From a repository checkout, install dependencies with `npm install`, then run\n`npm start` (Node.js 22+). Open `http://localhost:8000/zero` for the minimal base, or\n`http://localhost:8000/x` for optional upgrades.\n\nUse a modern browser with ES modules, IndexedDB and service workers, served on\nlocalhost or HTTPS. Source ownership does not supply inference: configure a\nreachable inference service separately."
+    },
+    {
+      "heading": "Choose inference",
+      "level": 2,
+      "body": "- **Fresh Zero** uses Connected agent on loopback and the Reploid network on a\n  public origin. Prerequisites and limits are in\n  [compact Zero capsules](zero-capsules.json#providers-and-prerequisites) and the\n  [connection contract](x/external-brain.json).\n- **X and returning legacy instances** retain their provider setup interfaces,\n  including proxy and local Doppler choices; see [Local models](#local-models-x-and-returning-instances).\n  Credentials are not exported."
+    },
+    {
+      "heading": "Awaken Zero",
+      "level": 2,
+      "body": "Enter an objective and select **Awaken**. A fresh Zero, and X with no upgrades\nselected, expose only `CreateTool`. For example:\n\n> Create a tool called AddNumbers that takes two numbers and returns their sum.\n> Include fixtures, activate it, then use it with 2 and 3.\n\nCreateTool stages the source, checks declared fixtures, re-imports it for replay,\nthen activates a successful tool. Fresh Zero tools have scoped reads and artifact\nwrites; they cannot rewrite `/self` or `/zero` sources. Source/UI self-patching\nremains a legacy-runtime capability, not an implied fresh-capsule permission.\nHelpers are created when needed, not assumed to be installed. The base includes\nvalidation and capability boundaries even though it has only one initial tool."
+    },
+    {
+      "heading": "Extend X",
+      "level": 2,
+      "body": "X defaults to **None: Zero core**. Its **Optional upgrades** selector adds\nonly the chosen source closure when the operator awakens it:\n\n- `reflection`: file/promotion tools and verification infrastructure.\n- `cognition`: memory and cognition tools.\n- `substrate`: worker/runtime infrastructure.\n- `full`: optimization and swarm tools.\n\nInside its own instance, Zero or X may change anything, evaluators and grants\nincluded, and approve its own changes; that is the point of the research. For X,\nthe promotion tools arrive at `reflection`. Only the rollback point and the audit\nlog are out of reach, and neither surface may reach Poolday's data\n([self/intent.json](../self/intent.json)). Host shell/git dependencies remain\nunavailable to lab tools.\nZero has no upgrade selector. X uses its own instance-scoped selection and does\nnot inherit old Zero settings or another instance's global upgrade preference.\nX's technical baseline level remains `spark`; fresh Zero's capsule configuration\nis separate from those genesis profiles. “Tabula rasa” describes its role, not the\nolder, incomplete `tabula` genesis preset."
+    },
+    {
+      "heading": "Runtime and persistence",
+      "level": 2,
+      "body": "The compact screen prioritizes conversation, prompt, current state and Stop.\nOpen **Inspect** for provider prerequisites and source export; X's retained runtime\nalso provides its existing metrics and trace controls. Errors and required approvals\nremain visible, not hidden in inspection.\n\nOrdinary reloads and build-version changes preserve browser VFS contents. Existing\ninstances are not automatically pruned or rewritten. An older instance may retain\nits older source or installed tools; a reload is not a migration proof. Start a new\nnamed instance (`/zero?instance=my-clean-zero` or `/x?instance=my-clean-x`) to use\nthe corrected roles without deleting prior work. Returning instances keep their\nowned code, including the earlier inverted roles; this release does not migrate\nthem or transfer their upgrade settings. Do not use a reset to make an existing\nworkspace look minimal."
+    },
+    {
+      "heading": "Reproduce from source",
+      "level": 2,
+      "body": "Use **Export self-source** in Inspect. Fresh Zero exports `reploid.zero.image/v1`\n([compact Zero contract](zero-capsules.json#source-only-reproduction)). X and returning legacy\ninstances retain their existing self-image format\n([legacy/X self-source contract](x/self-source.json)). Older fieldless exports retain historical\nrouting; they are not silently relabelled."
+    },
+    {
+      "heading": "Local models (X and returning instances)",
+      "level": 2,
+      "body": "Fresh Zero does not bundle the provider picker or the Doppler runtime. The X boot wizard\noffers two local paths."
+    },
+    {
+      "heading": "Proxy-local with Ollama",
+      "level": 3,
+      "body": "1. Start Ollama (`ollama serve`, default `http://localhost:11434`) and pull a model, for\n   example `ollama pull qwen2.5-coder:7b`.\n2. Optionally set `LOCAL_MODEL_ENDPOINT` in `.env` (the default is\n   `http://localhost:11434`), plus any cloud keys for hybrid use (`GEMINI_API_KEY`,\n   `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`).\n3. `npm start`, open `http://localhost:8000/x` and choose **Proxy**. The wizard probes the\n   proxy and Ollama (`/api/tags` on port 11434). Choosing Ollama stores `hostType: proxy-local`\n   and routes inference through the proxy.\n4. Check the path with `curl http://localhost:8000/api/health`,\n   `/api/proxy-status`, `/api/ollama/models` and `curl http://localhost:11434/api/tags`.\n\nThe proxy is Ollama-first. Other local servers work only if they expose Ollama-style\nendpoints (`/api/tags`, `/api/chat`, `/api/generate`); generic OpenAI-compatible local\nservers are not a supported path."
+    },
+    {
+      "heading": "Doppler in the browser",
+      "level": 3,
+      "body": "Needs a WebGPU browser and a reachable Doppler asset base (default `/doppler`). Choose\n**Doppler** in the wizard, select the detected model, verify and awaken; the choice is stored\nas `hostType: browser-local`, `provider: doppler`. Override the asset base with\n`http://localhost:8000/x?dopplerBase=http://localhost:9000/doppler`."
+    },
+    {
+      "heading": "Troubleshooting",
+      "level": 3,
+      "body": "- Ollama not detected: `curl http://localhost:11434/api/tags`; start `ollama serve` and check\n  `LOCAL_MODEL_ENDPOINT` and the port.\n- Proxy up but no models: open `/api/health` and `/api/ollama/models`, then read the proxy log.\n- Doppler option disabled: confirm WebGPU and the asset base, try `dopplerBase`, or use a clean\n  browser profile if service-worker state looks stale.\n- Storage pressure: Doppler assets and VFS state share browser storage; export artifacts\n  before clearing site storage.\n\nLocal models do not bypass verification, HITL or arena gates; VFS mutation stays in the browser."
+    }
+  ]
+}

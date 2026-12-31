@@ -1,0 +1,66 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000047",
+  "title": "Worker Pool for Parallel Execution",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/core/worker-manager.js",
+    "/self/core/worker-agent.js",
+    "/self/tools/SpawnWorker.js",
+    "/self/tools/AwaitWorkers.js",
+    "/self/tools/ListWorkers.js",
+    "/tests/unit/worker-manager.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/worker-manager.js",
+    "core/worker-agent.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000047-worker-pool-parallelization.md"
+  ],
+  "intro": "**Module ID:** `WorkerManager` (version 1.0.0, genesis level `substrate`, type `core`, async; files `core/worker-manager.js` and `core/worker-agent.js`; dependencies `Utils`, `VFS`, `LLMClient`, `ToolRunner`, `ResponseParser`, `EventBus`, `ToolExecutor`, optional `AuditLogger`, `SchemaRegistry`, `TraceStore`)\n\n**Source:** `self/core/worker-manager.js`\n\n---",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "`WorkerManager` lets the main agent hand a sub-task to a typed sub-agent that runs its own think-act loop in a Web Worker, so several sub-tasks can proceed while the main agent continues. It is not a generic pool for CPU work and it does not run tools inside the worker; an earlier draft proposed a `worker-pool.js` for that, and it was never built.\n\nThe main agent reaches it through the `SpawnWorker`, `AwaitWorkers` and `ListWorkers` tools, which require the `substrate` genesis level or higher."
+    },
+    {
+      "heading": "Worker types",
+      "level": 2,
+      "body": "Types come from `workerTypes` in `self/config/genesis-levels.json`, passed to `init(config, modelConfig)` and registered with `SchemaRegistry` when present:\n\n| Type | Tools | Default model role |\n| --- | --- | --- |\n| `explore` | `ReadFile`, `ListFiles`, `FileOutline`, `Grep`, `Find`, `Head`, `Tail` | `fast` |\n| `analyze` | same read-only set | `fast` |\n| `execute` | `*` (every tool) | `primary` |\n\nAn unknown type falls back to `explore`. `SpawnWorker` accepts only these three names. Model roles (`orchestrator`, `fast`, `code`, `local` in the genesis config, plus any set with `setModelRoles`) map a role to a model config; without a configured role the default model config is used, and spawn fails if there is none."
+    },
+    {
+      "heading": "Execution model",
+      "level": 2,
+      "body": "1. `spawn({ type, task, model?, maxIterations?, depth = 0, signal? })` rejects `depth > 0`, requires `Worker` support and allows at most 10 concurrent workers (checked before and after async setup). It audits `WORKER_SPAWN`, starts a `TraceStore` session when available, creates `new Worker('./core/worker-agent.js', { type: 'module' })` and posts `start` with the type, task, allowed tools and `maxIterations` (default 10). It returns `{ workerId, promise }`.\n2. `worker-agent.js` loops up to `maxIterations`: it asks the main thread for a model response, parses tool calls and asks the main thread to run each tool, then posts `complete` or `error`.\n3. The worker has no direct model or tool access. It uses three RPC operations answered on the main thread (`_handleWorkerRpc`): `llm:chat` calls `LLMClient.chat` with only the allowed tool schemas; `tool:execute` calls `ToolExecutor.executeWithRetry` with `allowedTools` and the `workerId`; `parse:tool_calls` calls `ResponseParser.parseToolCalls`. Unknown operations are refused.\n\nSo tool execution keeps the main thread's permission, policy, audit and HITL path; the worker boundary isolates only the loop's state."
+    },
+    {
+      "heading": "State and events",
+      "level": 2,
+      "body": "- Records are persisted to `/.system/workers/<workerId>.json` on spawn, on each log line and at the end. On `init`, finished records are reloaded; running ones are not resumed.\n- Up to 100 finished records are kept in memory (oldest evicted).\n- Events: `worker:spawned`, `worker:started`, `worker:progress`, `worker:completed`, `worker:error`, `worker:terminated`."
+    },
+    {
+      "heading": "Interface",
+      "level": 2,
+      "body": "`init`, `setModelConfig`, `setModelRoles`, `spawn`, `list` (active workers), `awaitWorkers({ workerIds } | { all: true })` (settles and returns `{ workerId, status, value, error }` for each), `terminate(workerId)`, `addLog`, `getResults(workerId?)`, `clearHistory()` (also deletes persisted files), `getToolsForType(type)` and `isToolAllowed(type, toolName)`.\n\n`init` also calls `ToolRunner.setWorkerManager(api)`, because `ToolRunner` is created first."
+    },
+    {
+      "heading": "Boundaries and gaps",
+      "level": 2,
+      "body": "- Flat hierarchy: a worker reaches tools only through the manager's RPC. Unless its type sets `canSpawnWorkers: true` (none does), the manager leaves `SpawnWorker` and `AwaitWorkers` out of the schemas it offers the worker and refuses them in `tool:execute` with \"flat hierarchy enforced\", even for an `execute` worker with tools `*`. `spawn` still rejects `depth > 0` for direct callers.\n- `spawn` reads the type from the genesis config directly, while `getToolsForType` prefers a `SchemaRegistry` definition; a type registered only in `SchemaRegistry` gets `explore` tools at spawn.\n- `terminate` stops the Web Worker; a model request or tool call already running on the main thread for it is not cancelled.\n- A worker's result is untrusted model output for the main agent to check; spawning grants no permission beyond the type's tool list."
+    },
+    {
+      "heading": "Verification",
+      "level": 2,
+      "body": "`tests/unit/worker-manager.test.js` covers the manager; `tests/e2e/cuj-08-self-improvement.spec.js` exercises workers in a browser."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x00000A Tool Runner Engine](0x00000A-tool-runner-engine.json) and [0x000070 Tool Executor](0x000070-tool-executor.json): run worker tool calls on the main thread.\n- [0x000049 HITL Controller](0x000049-hitl-controller.json): approval for tool calls, including those a worker requests.\n- [0x00002B Audit Logging Policy](0x00002B-audit-logging-policy.json): records `WORKER_SPAWN`."
+    }
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Maverick Hunting and Bug Hinting Guide",
+  "intro": "> **Paused research in part.** The X and Zero rules below belong to a separate research track,\n> paused under the current validation boundary\n> ([README.md#project-goals](../README.md#separate-research-track-zero-and-x)). The Poolday rules are current.\n\nMaverick hunting is Reploid's surface-specific practice for detecting and containing evidence-backed deviation. It is not a named runtime subsystem and it is not a claim that Reploid can prove browser hardware or GPU execution was honest.\n\nA maverick is an actor, candidate, execution, or state transition that conflicts with the evidence and policy for its surface. A bug hint is narrower: it identifies an observed failure and the next safe corrective action. Neither label proves root cause by itself.\n\n---",
+  "sections": [
+    {
+      "heading": "Two Complementary Loops",
+      "level": 2,
+      "body": "| Loop | Question | Input | Action | Closure evidence |\n|---|---|---|---|---|\n| Maverick hunting | Which participant or candidate should not proceed? | Signed records, policy results, timeouts, validation outcomes | Quarantine, block routing, retain a candidate in shadow, or reject promotion | Surface record plus the rule that caused containment |\n| Bug hinting | What should the operator or agent try next? | Structured error, failed precondition, nearby valid path, parse failure | Give one bounded corrective action | Reproduced result, regression test, or successful retry |\n\nDo not turn a bug hint into an accusation. Do not turn a maverick finding into a claim about facts the evidence does not establish.\n\n---"
+    },
+    {
+      "heading": "Surface Rules",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Poolday",
+      "level": 3,
+      "body": "Poolday hunts provider behavior that violates its evidence or policy boundary. Useful signals include:\n\n- Signed receipt rejection.\n- Repeated assignment timeouts.\n- Model or runtime identity violations.\n- Failed canaries and challenges.\n\nThe reputation projection maps these events to `routingBlocked` and a `quarantineReason`, such as `repeated_rejected_receipts`, `repeated_assignment_timeouts`, or `canary_failed`. Provider admission then places the provider in a quarantined lane and prevents it from receiving work when policy requires it. See [reputation projection](../server/pool/reputation-projection.js) and [provider admission](../server/pool/runtime-profile.js).\n\nPoolday evidence supports a routing decision. It does not prove that a browser, GPU, or remote hardware component executed honestly. Keep that non-claim explicit in records and operator messages."
+    },
+    {
+      "heading": "X",
+      "level": 3,
+      "body": "X hunts unsafe self-modification candidates. A risky candidate remains provisional until it has verifier-backed evidence for promotion. Substrate changes use sandbox verification and Arena gating when enabled, with a snapshot available for rollback. See [tool runner](../self/core/tool-runner.js) and [Recursive GEPA Ring](../self/blueprints/0x00007F-recursive-gepa-ring.json).\n\nValidator changes are a special case. They require quarantine, and no candidate may approve the judge that evaluates it. A candidate that fails verification stays unpromoted. Its evidence and failure reason remain available for review."
+    },
+    {
+      "heading": "Zero",
+      "level": 3,
+      "body": "Zero does not have a general autonomous bug zapper. It records structured tool failures, applies bounded retries, and returns corrective text for recoverable errors. Tool-call parse failures explain the required retry shape. See [Tool Executor](../self/infrastructure/tool-executor.js) and [Agent Loop](../self/core/agent-loop.js).\n\nThis is operational recovery, not proof that Zero localized or repaired a software defect. Escalate repeated or security-relevant failures to a scoped diagnosis and tested fix.\n\n---"
+    },
+    {
+      "heading": "Traditional Bug Hinting",
+      "level": 2,
+      "body": "Use hints to shorten a safe retry, not to conceal uncertainty.\n\n1. State the observed fact: error, rejected precondition, timeout, or mismatched record.\n2. Name the narrowest likely boundary: input shape, VFS path, authorization, lifecycle, transport, or receipt integrity.\n3. Give one concrete next action that is safe to retry.\n4. Preserve the original error and evidence for later diagnosis.\n5. Stop retrying when the failure is non-retryable or the retry budget is exhausted.\n\n`ReadFile` provides a narrow example: after a VFS miss, it can suggest a nearby path with a small edit distance. That is a path-recovery hint, not a general code fault-localization engine. See [ReadFile](../self/tools/ReadFile.js).\n\n---"
+    },
+    {
+      "heading": "Investigation and Containment Procedure",
+      "level": 2,
+      "body": "1. **Classify the surface.** Poolday provider evidence, X promotion evidence, and Zero runtime/tool state have separate authority and record formats.\n2. **Capture the evidence.** Retain the signed receipt, assignment, timeout, validation result, tool trace, candidate diff, or error text that triggered the finding.\n3. **Apply the smallest valid containment.** Block Poolday routing, keep an X candidate in shadow, or halt a Zero retry loop. Do not use one surface's state to authorize action in another.\n4. **Write a bounded hint.** Describe the observable mismatch and the next safe action. Avoid asserting an unverified root cause.\n5. **Fix the invariant.** Change the authorization, validation, lifecycle, or data-binding rule that allowed the defect. Do not substitute a label, TODO, or warning for the correction.\n6. **Test adversarially.** Include the negative case that resembles the original defect: missing credentials, wrong role, cross-tenant identifier, forged receipt/body mismatch, oversized input, or remote WebSocket upgrade without credentials.\n7. **Verify the deployment boundary.** Confirm the running service has the intended environment values, proxy behavior, listener exposure, origin policy, and reachable-network posture. A committed source patch is not deployment evidence.\n\n---"
+    },
+    {
+      "heading": "Configuration Is Evidence",
+      "level": 2,
+      "body": "Configuration is part of the security and promotion boundary. A fail-closed code path can be reopened by a development bypass, an incorrectly trusted forwarded header, a reverse proxy that exposes a loopback listener, or an overly broad origin rule.\n\nFor every containment or security fix, record:\n\n- The relevant configuration values and their source.\n- The effective remote address and proxy-trust model.\n- The listener and origin/network reachability that were tested.\n- The exact regression and deployment checks that passed.\n\nTreat a finding as source-fixed only after the invariant and regression test pass. Treat it as operationally fixed only after the deployed configuration and reachable boundary are verified.\n\n---"
+    },
+    {
+      "heading": "Delivery and Release Evidence",
+      "level": 2,
+      "body": "Poolday relay delivery follows the bounded at-least-once contract in the [P2P envelope protocol](./poolday/p2p-envelope-protocol.md). It is not an exactly-once claim across browser reloads, overlapping clients, or Firestore restarts.\n\nFor a relay or signaling repair, close these evidence layers separately:\n\n1. **Source contract.** The server assigns a transactionally monotonic sequence scoped to the peer room or signaling session. The publisher supplies an idempotent relay or signal ID. Repeating an ID with the same content returns the original record; reusing it with different content fails.\n2. **Consumer contract.** Clients page by the server sequence, retain a bounded dedupe window, and advance a cursor only after successful consumer dispatch. A listener failure leaves the record eligible for replay. Retry promises are handled, polling has a deadline, and failure, retry, and recovery state are observable.\n3. **Acknowledgement scope.** The server validates the signed proof and its room, relay ID, and sequence bindings. The receiving client matches the signer to the expected recipient in its persisted pending-delivery record. Together, those checks prove receipt of that relay record only. They do not prove inference execution, output correctness, receipt acceptance, hardware behavior, or terminal delivery after a reload.\n4. **Deployment contract.** Cursor and sequence queries require their Firestore indexes in the deployed project. Record the source commit, deployed service revision and traffic assignment, Hosting client build, effective indexes, and the HTTP result from the affected route. A green local test and a successful deployment command are different evidence.\n\nTreat a missing index, an unhandled polling rejection, a dispatch-before-dedupe mistake, a forged acknowledgement, or a relay ID collision as a containment event. Preserve the failing record and recovery state, then repair the owning relay, signaling, or client boundary. Do not hide the event with a generic retry.\n\n---"
+    },
+    {
+      "heading": "State and Evidence Discipline",
+      "level": 2,
+      "body": "These practices are general. Apply them within the owner surface rather than creating cross-surface state or authority."
+    },
+    {
+      "heading": "Invalidate stale work",
+      "level": 3,
+      "body": "Every long-lived controller, session, or promotion attempt needs an explicit lifecycle and generation boundary. A generation is a monotonically increasing epoch or token that identifies the currently valid work.\n\n- Invalidate the active generation before reset, stop, reconnect, reassignment, replacement, or disposal begins.\n- Capture the generation before asynchronous work starts. Recheck it after every `await` and before publishing state, writing a receipt, persisting, dispatching, rendering, or invoking a callback.\n- Make terminal settlement, acceptance, or promotion single-flight for a generation.\n- Prevent queued work from starting after its owner is no longer active.\n\nUse this for Zero tool runs, Poolday provider and signaling sessions, and X candidate promotion. A stale completion must not overwrite a newer result or produce a valid-looking record."
+    },
+    {
+      "heading": "Retain immutable evidence",
+      "level": 3,
+      "body": "Treat received peer data, callbacks, restore data, provider output, and plugin-like extension output as mutable hostile input.\n\n- Validate shape before use.\n- Deep-clone before retaining, comparing, signing, persisting, or exposing an object.\n- Deep-freeze retained plain-object evidence when the receiving surface owns an immutable record.\n- Snapshot typed arrays and buffers by value, then retain canonical hashes with the snapshot. Do not rely on freezing non-empty typed arrays.\n- Retain the input identity, policy, result, and receipt needed to compare a later replay.\n\nA shallow freeze or an object retained by reference does not protect evidence from later mutation."
+    },
+    {
+      "heading": "Prove replay and resume",
+      "level": 3,
+      "body": "Reload or resume proves reproduction. It does not merely recover a plausible terminal state.\n\n1. Validate the persisted envelope before reading it.\n2. Reconstruct from current governed inputs and artifacts.\n3. Compare the retained identity, result, policy, and receipt evidence.\n4. Clear divergent state and record a bounded failure when comparison fails.\n\nNever preserve invalid saved state as a compatibility fallback."
+    },
+    {
+      "heading": "Quarantine stale or divergent evidence",
+      "level": 3,
+      "body": "Treat evidence freshness as a containment condition, not only a validation warning. Quarantine the affected provider, candidate, session, or recovered state when any of these conditions holds:\n\n- A signed receipt, capability record, assignment, or validator result is stale or expired for the action it would authorize.\n- A relay cursor has a replay gap, loses ordering, or advances beyond records the consumer has processed.\n- Recovered state has a different canonical input, policy identity, configuration identity, validator identity, or terminal-result identity.\n- A replayed receipt or terminal result differs from the immutable evidence retained at the original boundary.\n\nBefore accepting recovered state, compare canonical identities for the input, policy, configuration, validator, terminal result, and receipt. A mismatch blocks acceptance, retains the divergence evidence, and follows the owner surface's quarantine or failure-record path."
+    },
+    {
+      "heading": "Containment lifecycle",
+      "level": 3,
+      "body": "Containment has an explicit lifecycle:\n\n```text\nactive -> quarantining -> quarantined -> released\n```\n\n- `active`: work may start under the current generation and policy.\n- `quarantining`: one single-flight containment operation captures an immutable snapshot, invalidates the active generation, and records the triggering evidence.\n- `quarantined`: routing, promotion, acceptance, or resumed execution remains blocked. Queued work, retries, and stale callbacks cannot bypass this state.\n- `released`: an auditable surface-specific rule has verified the release evidence and created a new active generation. Release never reuses stale callbacks, queued work, capabilities, or receipts.\n\nOnly the owner surface may release its own quarantine. Poolday release follows provider/policy evidence, X release follows governed promotion evidence with rollback available, and Zero release follows an explicit operator or runtime recovery decision. Do not use containment in one surface as authorization to release another."
+    },
+    {
+      "heading": "Preserve authority at boundaries",
+      "level": 3,
+      "body": "Trace authority rather than repairing a downstream symptom. At each boundary, ask:\n\n- What is allowed to decide this value?\n- Which exact record proves it?\n- What invalidates it?\n- Can an upstream side channel or mutable reference alter it after handoff?\n- Does missing evidence produce a blocked, unsupported, or failure record?\n\nRepair the owner boundary when a fallback, guessed field, unvalidated restored payload, or downstream read bypasses that authority."
+    },
+    {
+      "heading": "Test the old failure directly",
+      "level": 3,
+      "body": "Each repair needs a focused regression that fails on the old path. Useful fixtures include:\n\n| Failure class | Regression assertion |\n|---|---|\n| Stale async work | Pause an operation, invalidate its generation, release it, and assert it cannot publish state, evidence, or callbacks |\n| Duplicate terminal action | Race competing terminal calls and assert exactly one settlement, acceptance, or promotion commits |\n| Disposal race | Queue work, dispose the owner, and assert no work or publication starts |\n| Mutable handoff | Mutate the original nested input after handoff and assert retained evidence is unchanged |\n| Invalid resume | Corrupt the persisted envelope and assert it is cleared with a failure record |\n| Authority side channel | Poison a non-authoritative input and assert the consumer is unchanged or rejects the missing authoritative input |\n| Missing evidence | Remove a required provider, artifact, receipt, or validation result and assert a blocked or unsupported result |\n| Cache identity mismatch | Change a behavior-affecting identity and assert the cache is not reused |\n| Relay ordering and idempotency | Publish same-timestamp records and replay an ID with changed content; assert monotonic ordering and collision rejection |\n| Dispatch and cursor recovery | Make a consumer throw, then retry the record; assert it is dispatched again before the cursor advances |\n| Acknowledgement authority | Submit a wrong-recipient, wrong-sequence, unsigned, or forged acknowledgement and assert sender delivery state remains pending |\n| Deployment query contract | Exercise the deployed cursor query against the provisioned Firestore indexes and assert the affected route returns its expected HTTP result |\n\nRun this focused lane before broader checks. Treat broader suites as release evidence, not as a substitute for the boundary regression. If a wrapper is blocked by an external guard or unrelated dirty worktree, report that condition and the direct focused result separately."
+    },
+    {
+      "heading": "Make reuse and cleanup provable",
+      "level": 3,
+      "body": "Cache keys must include every identity that changes behavior: relevant model and artifact hashes, normalized input identity or hash, policy, provider, runtime, and construction mode. Reuse only proven-compatible handles or sessions. Dispose timers, workers, streams, WebRTC objects, and temporary GPU resources deterministically on teardown.\n\n---"
+    },
+    {
+      "heading": "Static Transport and Boundary Review Patterns",
+      "level": 2,
+      "body": "Source review is especially valuable at boundaries where a small default controls a large amount of authority or continuity. Review these invariants explicitly:\n\n- **Authorization fails closed.** Missing, malformed, or unverifiable identity must not satisfy a role, participant, provider, or coordinator check. Development exceptions must be explicit, disabled by default, and tied to a trustworthy local boundary.\n- **WebSocket upgrade is an authorization boundary.** Check the upgrade handler, not only message handlers. A remote bridge needs an authenticated connection before it can register an identity, enumerate peers, or delegate work. Origin policy is an additional browser control, not authentication for direct clients.\n- **Relay cursors form a total order.** A timestamp alone is not a durable cursor when multiple messages can share a millisecond. Use a transactionally assigned, monotonic sequence scoped to the room or signaling session. Treat client timestamps as evidence, not cursor authority. An idempotency ID must return its original record only for byte-equivalent content and reject conflicting reuse.\n- **Pagination cannot silently discard backlog.** A newest-N query paired with a cursor advanced to the newest result loses older unseen records under load. Page in stable sequence order until caught up. Deduplicate only after consumer dispatch succeeds, and never advance the cursor past an unprocessed record.\n- **Polling and connection attempts always settle.** Every initial-connect or poll promise must resolve or reject on open, error, close, timeout, and cancellation. Handle rejected retry promises, use deadlines and bounded exponential backoff, and expose failure, recovery, and circuit state. Explicit stop/disconnect must suppress retry scheduling.\n- **Ordering-sensitive WebRTC messages are buffered.** ICE received before a remote description should be queued per peer, bounded, expired, and drained after the description is applied. Treat overflow and expiry as observable transport failures, not silent drops.\n- **Receipts bind returned bytes, not only metadata.** Recompute canonical hashes for returned tensors or other raw result bodies and compare them to the signed record before making the body available to a caller.\n- **Input contracts enforce the actual boundary.** A declared public biological-input policy needs a canonical alphabet and an unconditional resource limit; model metadata may tighten the limit but must not be its only enforcement point.\n\nWhen two transports implement the same cursor, retry, ICE, or status concept, compare their negative behavior as well as their happy path. Prefer shared low-level contracts and regression vectors over merging surface-specific policy or authority.\n\n---"
+    },
+    {
+      "heading": "Decision Boundaries",
+      "level": 2,
+      "body": "| Evidence | Permitted conclusion | Not permitted |\n|---|---|---|\n| Poolday receipt, timeout, canary, or challenge record | Provider routing should be blocked or quarantined under policy | Browser hardware or GPU execution was dishonest |\n| X sandbox or verifier failure | Candidate must remain unpromoted or be rolled back | Candidate intent or root cause is known |\n| Zero tool error and retry trace | Retry is bounded or operator action is needed | A general code defect has been localized |\n| Static source review | A code path permits or fails to prevent the demonstrated condition | Production deployment has the same configuration or exposure |\n\n*Last updated: August 2026*"
+    }
+  ]
+}

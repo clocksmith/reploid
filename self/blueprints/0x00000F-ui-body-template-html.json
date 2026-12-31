@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00000F",
+  "title": "UI Body Template (HTML)",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00000F-ui-body-template-html.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/ui-body-template.html`, an HTML skeleton that the UI manager of [0x00000D](0x00000D-ui-manager.json) injected into the page. That file does not exist. Boot pages are plain HTML files in the served tree (for example `self/kernel/index.html`), and the boot UI is mounted from JavaScript by `self/host/start-app.js`, described in [0x000002](0x000002-application-orchestration.json)."
+    }
+  ]
+}

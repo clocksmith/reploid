@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000089",
+  "title": "Pool home view",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/ui/pool-home/ledger-store.js"
+  ],
+  "planned": [],
+  "files": [
+    "ui/pool-home/ledger-store.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000089-ui-pool-home-view.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Render Poolday routes, navigation, records, and room-scoped view state without moving execution authority into presentation code.\n\n**Target Upgrade:** ui/pool-home/view.js\n\n**Affected Artifacts:** /ui/pool-home/view.js, /ui/pool-home/ledger-store.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Present the public Poolday surface as ordinary software. Keep model execution,\npeer authorization, and receipt validation in their owning modules. The view\nrenders escaped state and emits controls that those modules bind."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "- `view.js` owns route markup, navigation markup, result presentation, and\n  receipt-ledger projection.\n- `ledger-store.js` owns one stable room-scoped collection set for receipts,\n  peer events, streams, and activity summaries.\n- Home renders one focused signed-Pack job. Model Pack, input, peer disclosure,\n  and Run model are the only default controls.\n- Share compute leads with Pack selection, provider state, and Start sharing.\n- Share compute exposes current limits and input handling before Start sharing,\n  and projects startup failures in the primary surface.\n- Recent jobs leads with the job ledger. Advanced details contain execution\n  receipts, comparison evidence, peer identities, retries, and recovery only.\n- Navigation is one compact horizontal shell: the brand link, the execution\n  ribbon and a Settings menu. `POOLDAY_NAV_ROUTES` in\n  [`constants.js`](../../apps/poolday/ui/pool-home/constants.js) holds one\n  primary route, Changes (`/improve`); React workspace navigation is rendered in\n  [`WorkspaceNavigation.tsx`](../../apps/poolday-react/src/app/WorkspaceNavigation.tsx)\n  (replacing the former `shell-view.js`)."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "- The focused task remains centered in the visible desktop region and fits a\n  320-pixel viewport without horizontal clipping.\n- Compatibility routes do not appear as additional navigation destinations.\n- Network state remains understandable without opening another surface."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Navigation routes and shell placement have DOM tests (`tests/unit/pool-home-nav.test.js`)\n- [x] Narrow mobile routes remain free of horizontal clipping\n- [x] Home exposes one Pack, one input, peer disclosure, and one Run action\n- [x] The VFS and blueprint registries cover both view-state artifacts\n\n*Last updated: August 2026*"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Agent Execution",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Pursue network objectives: divide work, select models, recruit complementary\nparticipants, inspect results and revise approaches through bounded agents."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns scheduling, provider fallback, cancellation, settlement, tool authorization,\nbatches, retries, events, response interpretation and checkpoints. Strategies\nsupply plans; adapters cannot introduce another execution loop."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: immutable policy, authorized subtask objectives, budgets, completion\ncriteria and explicit host ports.\nOutputs: bounded operations, subtask results, state, failures and attributed evidence.\n\nCompatibility entries runtime.js and legacy-loop.js forward exports. Task, lab\nand diagnostic strategies use engine.js. Lab formatting runs single attempts;\nthe engine owns retries and retains timed-out borrowed work until settlement.\nHosts supply diagnostic likelihood provenance, costs, tools and authorization."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- [Library invariants](../../catscan.json#invariants) apply.\n- Preferences cannot alter likelihoods. Completed observations update beliefs;\n  retain uncertainty, dependencies and provenance; duplicates count once.\n- Apply permissions and participant limits before ranking expected task value,\n  including completion, latency, transfer costs and approach effectiveness. Information\n  gain, calibration and actual outcome improvement remain distinct."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [lifecycle tests](../../../../tests/unit/agent-lifecycle.test.js).\nFrom repository root: tests/unit/execution-engine.test.js,\ntests/unit/self-runtime.test.js, tests/unit/agent-lifecycle.test.js,\ntests/unit/belief-planner.test.js, tests/unit/execution-route.test.js and\ntests/e2e/cuj-08-self-improvement.spec.js.\nSynthetic comparisons do not prove network benefit or successful repair."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Application catalogs, credentials, UI, scientific truth or deployment claims."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and executable acceptance.\n\n*Last updated: September 2026*"
+    }
+  ]
+}

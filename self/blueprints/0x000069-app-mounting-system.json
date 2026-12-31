@@ -1,0 +1,193 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000069",
+  "title": "App Mounting System",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [
+    "/apps/*/manifest.js",
+    "/core/app-bridge.js",
+    "/core/app-mount-manager.js",
+    "/ui/panels/apps-panel.js",
+    "app-bridge.js",
+    "app-mount-manager.js"
+  ],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000069-app-mounting-system.md"
+  ],
+  "intro": "**Target Upgrade:** APPM (`app-mount-manager.js`), APPB (`app-bridge.js`)\n\n**Objective:** Enable agents to create persistent UI applications that live in VFS and mount into the proto via sandboxed iframes with controlled API access.\n\n**Prerequisites:** 0x000041 (Module Widget Protocol), 0x000042 (Dependency Injection Container), 0x000040 (Verification Manager)\n\n**Affected Artifacts:** `/core/app-mount-manager.js`, `/core/app-bridge.js`, `/ui/panels/apps-panel.js`, `/apps/*/manifest.json`\n\n---",
+  "sections": [
+    {
+      "heading": "1. The Strategic Imperative",
+      "level": 2,
+      "body": "**The Problem:**\nREPLOID can generate tools and modify its own code, but lacks a first-class mechanism for agents to create persistent interactive UI applications. Current limitations:\n\n- Modules can only expose widgets via the fixed Module Widget Protocol\n- No way for agents to dynamically create rich, standalone UI experiences\n- Custom UI requires modifying core files (index.html, CSS)\n- No isolation between agent-created UI and core system\n- No permission model for what agent apps can access\n\n**The Solution:**\nA formal App Mounting System that:\n1. Defines a manifest format for apps stored in VFS at `/apps/{app-id}/`\n2. Auto-discovers and lists apps in a dedicated Apps panel\n3. Mounts apps in sandboxed iframes with CSP restrictions\n4. Provides a postMessage-based API bridge for controlled VFS/EventBus access\n5. Enforces a permission model (read, write, network, notifications)\n\nThis enables:\n- **Agent creativity** - Build custom dashboards, visualizations, games, utilities\n- **Isolation** - Apps cannot crash or corrupt the core system\n- **Persistence** - Apps survive reboots (stored in VFS)\n- **Security** - Explicit permission grants, audit logging\n\n---"
+    },
+    {
+      "heading": "2. App Manifest Format",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "2.1 Location and Structure",
+      "level": 3,
+      "body": "Apps live at `/apps/{app-id}/` with this structure:\n```\n/apps/\n  my-dashboard/\n    manifest.json\n    index.html\n    style.css\n    app.js\n    assets/\n      icon.svg\n```"
+    },
+    {
+      "heading": "2.2 Manifest Schema",
+      "level": 3,
+      "body": "```javascript\n{\n  // REQUIRED\n  \"id\": \"my-dashboard\",           // Unique identifier (kebab-case)\n  \"name\": \"My Dashboard\",         // Display name\n  \"version\": \"1.0.0\",             // Semantic version\n  \"entry\": \"index.html\",          // Entry point (relative to app dir)\n\n  // OPTIONAL\n  \"description\": \"A custom monitoring dashboard\",\n  \"icon\": \"assets/icon.svg\",      // 64x64 recommended\n  \"author\": \"Agent\",\n  \"created\": 1703500000000,       // Timestamp\n  \"updated\": 1703600000000,\n\n  // PERMISSIONS (default: none)\n  \"permissions\": {\n    \"vfs\": {\n      \"read\": [\"/docs/*\", \"/.memory/*\"],   // Glob patterns\n      \"write\": [\"/apps/my-dashboard/*\"]     // Usually only own directory\n    },\n    \"eventbus\": {\n      \"subscribe\": [\"agent:*\", \"artifact:*\"],\n      \"emit\": [\"app:my-dashboard:*\"]\n    },\n    \"network\": false,             // External fetch (default: false)\n    \"notifications\": false,       // Browser notifications\n    \"clipboard\": false,           // Clipboard access\n    \"storage\": \"1MB\"              // host-mediated per-app storage quota (the sandboxed frame has no localStorage)\n  },\n\n  // UI HINTS\n  \"display\": {\n    \"width\": \"800px\",             // Preferred width\n    \"height\": \"600px\",            // Preferred height\n    \"resizable\": true,\n    \"position\": \"center\"          // center, top-left, etc.\n  },\n\n  // LIFECYCLE\n  \"autoMount\": false              // Mount on boot (default: false)\n}\n```\n\n---"
+    },
+    {
+      "heading": "3. Dashboard Integration",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "3.1 Apps Panel",
+      "level": 3,
+      "body": "A new `apps-panel.js` in `/ui/panels/` provides:\n\n```\n+------------------------------------------------------------------+\n| APPS                                                    [+] [...]  |\n+------------------------------------------------------------------+\n| +----------------+  +----------------+  +----------------+        |\n| |   [icon]       |  |   [icon]       |  |   [icon]       |        |\n| | My Dashboard   |  | Task Tracker   |  | Code Metrics   |        |\n| | v1.0.0         |  | v2.1.0         |  | v1.2.3         |        |\n| |                |  |                |  |                |        |\n| | [Mount] [...]  |  | [Mounted]  [x] |  | [Mount] [...]  |        |\n| +----------------+  +----------------+  +----------------+        |\n+------------------------------------------------------------------+\n```\n\n**Features:**\n- Grid of app cards with icons, names, versions\n- Mount/Unmount buttons\n- Context menu: Edit, Delete, Export, Permissions\n- [+] button opens app creation wizard (or links to CreateApp tool)\n- [...] menu: Refresh, Import App, Settings"
+    },
+    {
+      "heading": "3.2 App Discovery",
+      "level": 3,
+      "body": "On boot and on-demand:\n```javascript\nconst discoverApps = async () => {\n  const apps = [];\n  const appDirs = await VFS.list('/apps/');\n\n  for (const dir of appDirs) {\n    const manifestPath = `${dir}/manifest.json`;\n    if (await VFS.exists(manifestPath)) {\n      try {\n        const manifest = JSON.parse(await VFS.read(manifestPath));\n        apps.push({ dir, manifest });\n      } catch (e) {\n        logger.warn(`Invalid manifest: ${manifestPath}`);\n      }\n    }\n  }\n\n  return apps;\n};\n```"
+    },
+    {
+      "heading": "3.3 Auto-Mount",
+      "level": 3,
+      "body": "Apps with `\"autoMount\": true` are mounted during boot:\n```javascript\n// In entry/start-app.js or AppMountManager.init()\nconst apps = await discoverApps();\nfor (const { manifest } of apps) {\n  if (manifest.autoMount) {\n    await mountApp(manifest.id);\n  }\n}\n```\n\n---"
+    },
+    {
+      "heading": "4. Sandbox API Bridge",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "4.1 Iframe Sandboxing",
+      "level": 3,
+      "body": "Apps mount in iframes sandboxed without `allow-same-origin`:\n\n```html\n<iframe\n  id=\"app-frame-my-dashboard\"\n  src=\"blob:...\"\n  sandbox=\"allow-scripts\"\n  csp=\"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';\"\n></iframe>\n```\n\n**Sandbox Restrictions:**\n- `allow-scripts` - Execute JavaScript\n- NO `allow-same-origin` - A blob URL inherits the origin of the document that created it. With `allow-same-origin`, the app would run in the host origin and could read the host's localStorage, IndexedDB, OPFS and cookies and script `parent` directly. Without it the frame gets an opaque origin: web storage is unavailable and all host access goes through the postMessage bridge.\n- NO `allow-top-navigation` - Cannot navigate parent\n- NO `allow-popups` - Cannot open new windows\n- NO `allow-forms` - Forms use API bridge instead"
+    },
+    {
+      "heading": "4.2 API Bridge Protocol",
+      "level": 3,
+      "body": "Communication via `postMessage`:\n\n**App to Host (Request):**\n```javascript\n// In app's app.js\nwindow.parent.postMessage({\n  type: 'REPLOID_API_REQUEST',\n  id: crypto.randomUUID(),\n  method: 'vfs.read',\n  args: ['/docs/README.md']\n}, '*');\n```\n\n**Host to App (Response):**\n```javascript\n// AppBridge handles and responds\nwindow.addEventListener('message', async (event) => {\n  if (event.data.type !== 'REPLOID_API_REQUEST') return;\n\n  const { id, method, args } = event.data;\n  const appId = getAppIdFromFrame(event.source);\n\n  // Permission check\n  if (!hasPermission(appId, method, args)) {\n    event.source.postMessage({\n      type: 'REPLOID_API_RESPONSE',\n      id,\n      error: 'Permission denied'\n    }, '*');\n    return;\n  }\n\n  try {\n    const result = await executeMethod(method, args);\n    event.source.postMessage({\n      type: 'REPLOID_API_RESPONSE',\n      id,\n      result\n    }, '*');\n  } catch (e) {\n    event.source.postMessage({\n      type: 'REPLOID_API_RESPONSE',\n      id,\n      error: e.message\n    }, '*');\n  }\n});\n```"
+    },
+    {
+      "heading": "4.3 API Methods",
+      "level": 3,
+      "body": "**VFS Operations:**\n- `vfs.read(path)` - Read file content\n- `vfs.write(path, content)` - Write file (permission required)\n- `vfs.list(path)` - List directory\n- `vfs.exists(path)` - Check existence\n- `vfs.delete(path)` - Delete file (permission required)\n\n**EventBus Operations:**\n- `eventbus.subscribe(eventName)` - Subscribe to event (returns subscription ID)\n- `eventbus.unsubscribe(subscriptionId)` - Unsubscribe\n- `eventbus.emit(eventName, data)` - Emit event (permission required)\n\n**System Operations:**\n- `system.getState()` - Get agent state (read-only)\n- `system.getConfig()` - Get relevant config\n- `system.notify(title, body)` - Show notification (permission required)"
+    },
+    {
+      "heading": "4.4 Client SDK",
+      "level": 3,
+      "body": "A minimal SDK for apps to include:\n\n```javascript\n// /apps/_sdk/reploid-app-sdk.js\nclass ReploidAppSDK {\n  constructor() {\n    this._pending = new Map();\n    this._subscriptions = new Map();\n    window.addEventListener('message', this._handleMessage.bind(this));\n  }\n\n  _handleMessage(event) {\n    const { type, id, result, error, eventName, data } = event.data;\n\n    if (type === 'REPLOID_API_RESPONSE') {\n      const pending = this._pending.get(id);\n      if (pending) {\n        this._pending.delete(id);\n        if (error) pending.reject(new Error(error));\n        else pending.resolve(result);\n      }\n    }\n\n    if (type === 'REPLOID_EVENT') {\n      const handlers = this._subscriptions.get(eventName) || [];\n      handlers.forEach(h => h(data));\n    }\n  }\n\n  async call(method, ...args) {\n    return new Promise((resolve, reject) => {\n      const id = crypto.randomUUID();\n      this._pending.set(id, { resolve, reject });\n\n      window.parent.postMessage({\n        type: 'REPLOID_API_REQUEST',\n        id,\n        method,\n        args\n      }, '*');\n\n      // Timeout after 30s\n      setTimeout(() => {\n        if (this._pending.has(id)) {\n          this._pending.delete(id);\n          reject(new Error('Request timeout'));\n        }\n      }, 30000);\n    });\n  }\n\n  // Convenience methods\n  vfs = {\n    read: (path) => this.call('vfs.read', path),\n    write: (path, content) => this.call('vfs.write', path, content),\n    list: (path) => this.call('vfs.list', path),\n    exists: (path) => this.call('vfs.exists', path),\n    delete: (path) => this.call('vfs.delete', path)\n  };\n\n  eventbus = {\n    subscribe: async (eventName, handler) => {\n      const subId = await this.call('eventbus.subscribe', eventName);\n      if (!this._subscriptions.has(eventName)) {\n        this._subscriptions.set(eventName, []);\n      }\n      this._subscriptions.get(eventName).push(handler);\n      return subId;\n    },\n    emit: (eventName, data) => this.call('eventbus.emit', eventName, data)\n  };\n\n  system = {\n    getState: () => this.call('system.getState'),\n    notify: (title, body) => this.call('system.notify', title, body)\n  };\n}\n\nwindow.reploid = new ReploidAppSDK();\n```\n\n---"
+    },
+    {
+      "heading": "5. Permission Model",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "5.1 Permission Checking",
+      "level": 3,
+      "body": "```javascript\nconst hasPermission = (appId, method, args) => {\n  const manifest = getManifest(appId);\n  const perms = manifest.permissions || {};\n\n  if (method.startsWith('vfs.')) {\n    const path = args[0];\n    const isWrite = ['vfs.write', 'vfs.delete'].includes(method);\n    const patterns = isWrite ? perms.vfs?.write : perms.vfs?.read;\n    return matchesAnyPattern(path, patterns || []);\n  }\n\n  if (method.startsWith('eventbus.')) {\n    const eventName = args[0];\n    if (method === 'eventbus.subscribe') {\n      return matchesAnyPattern(eventName, perms.eventbus?.subscribe || []);\n    }\n    if (method === 'eventbus.emit') {\n      return matchesAnyPattern(eventName, perms.eventbus?.emit || []);\n    }\n  }\n\n  if (method === 'system.notify') {\n    return perms.notifications === true;\n  }\n\n  return false;\n};\n\nconst matchesAnyPattern = (value, patterns) => {\n  return patterns.some(pattern => {\n    const regex = new RegExp('^' + pattern.replace(/\\*/g, '.*') + '$');\n    return regex.test(value);\n  });\n};\n```"
+    },
+    {
+      "heading": "5.2 Permission Prompts",
+      "level": 3,
+      "body": "When an app requests elevated permissions (first use):\n\n```\n+------------------------------------------+\n|  App Permission Request                   |\n+------------------------------------------+\n|  \"My Dashboard\" wants to:                 |\n|                                           |\n|  [x] Read files in /docs/*                |\n|  [x] Read files in /.memory/*             |\n|  [x] Write to its own directory           |\n|  [ ] Send browser notifications           |\n|                                           |\n|  [Deny]                    [Allow Once]   |\n|                            [Always Allow] |\n+------------------------------------------+\n```"
+    },
+    {
+      "heading": "5.3 Audit Logging",
+      "level": 3,
+      "body": "All API bridge calls are logged:\n\n```javascript\n// In AppBridge\nif (AuditLogger) {\n  await AuditLogger.logEvent('APP_API_CALL', {\n    appId,\n    method,\n    args: sanitizeArgs(args),\n    allowed: hasPermission(appId, method, args),\n    timestamp: Date.now()\n  }, hasPermission(...) ? 'INFO' : 'WARN');\n}\n```\n\n---"
+    },
+    {
+      "heading": "6. Integration requirements",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Phase 1: Static App Loading",
+      "level": 3,
+      "body": "1. Create manifest schema and validation\n2. Implement `discoverApps()` in AppMountManager\n3. Create apps-panel.js with grid display\n4. Basic iframe mounting (no API bridge yet)\n5. Add to genesis-levels.json under `full`"
+    },
+    {
+      "heading": "Phase 2: API Bridge",
+      "level": 3,
+      "body": "1. Create app-bridge.js with postMessage handler\n2. Implement VFS read-only methods\n3. Implement EventBus subscribe (receive only)\n4. Create reploid-app-sdk.js for apps to include\n5. Permission checking infrastructure"
+    },
+    {
+      "heading": "Phase 3: Write Permissions and Events",
+      "level": 3,
+      "body": "1. Add VFS write/delete with permission checks\n2. Add EventBus emit with permission checks\n3. Permission prompt UI\n4. Audit logging integration"
+    },
+    {
+      "heading": "Phase 4: Agent Tool Integration",
+      "level": 3,
+      "body": "1. CreateApp tool - scaffold new app from template\n2. UpdateApp tool - modify app files\n3. DeleteApp tool - remove app safely\n4. Integration with HITL for app creation approval"
+    },
+    {
+      "heading": "Phase 5: Advanced Features",
+      "level": 3,
+      "body": "1. App-to-app communication\n2. Shared SDK updates (hot reload SDK)\n3. App marketplace (export/import bundles)\n4. Performance monitoring per-app\n\n---"
+    },
+    {
+      "heading": "7. Security Considerations",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "7.1 Threat Model",
+      "level": 3,
+      "body": "| Threat | Mitigation |\n|--------|------------|\n| XSS in app affecting host | Iframe sandbox, separate origin |\n| App reading sensitive VFS paths | Permission whitelist, pattern matching |\n| App spamming EventBus | Rate limiting, permission restrictions |\n| App consuming excessive resources | Host-enforced storage quota through the bridge, CPU throttling |\n| Malicious app installation | HITL approval for CreateApp tool |\n| App phishing (fake REPLOID UI) | Visual indicator showing app boundaries |"
+    },
+    {
+      "heading": "7.2 CSP Policy",
+      "level": 3,
+      "body": "```\ndefault-src 'self';\nscript-src 'self' 'unsafe-inline';\nstyle-src 'self' 'unsafe-inline';\nimg-src 'self' data: blob:;\nconnect-src 'none';\nframe-ancestors 'none';\n```\n\nApps requesting `network: true` get a relaxed `connect-src`."
+    },
+    {
+      "heading": "7.3 Origin Isolation",
+      "level": 3,
+      "body": "A blob URL does not create a new origin; it inherits the origin of the document that called `URL.createObjectURL`. Isolation comes from the sandbox attribute, not from the URL:\n```javascript\nconst blob = new Blob([appHtml], { type: 'text/html' });\nconst blobUrl = URL.createObjectURL(blob);\niframe.src = blobUrl;\n```\n\nLoaded into an iframe with `sandbox=\"allow-scripts\"` and no `allow-same-origin`, each app runs in its own opaque origin and cannot read the host's or another app's storage. Adding `allow-same-origin` to a blob-URL frame removes that isolation, because the frame then shares the host origin. Per-app persistence must therefore be provided by the host through the bridge, keyed by app ID.\n\n---"
+    },
+    {
+      "heading": "8. Module Interface",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "8.1 AppMountManager API",
+      "level": 3,
+      "body": "```javascript\nconst AppMountManager = {\n  // Discovery\n  discoverApps: () => Promise<App[]>,\n  getApp: (appId) => Promise<App | null>,\n\n  // Lifecycle\n  mountApp: (appId, container?) => Promise<void>,\n  unmountApp: (appId) => Promise<void>,\n  isAppMounted: (appId) => boolean,\n  getMountedApps: () => string[],\n\n  // Management\n  createApp: (manifest, files) => Promise<string>,  // Returns appId\n  updateApp: (appId, changes) => Promise<void>,\n  deleteApp: (appId) => Promise<void>,\n  exportApp: (appId) => Promise<Blob>,              // ZIP bundle\n  importApp: (bundle) => Promise<string>,\n\n  // Events\n  // Emits: app:discovered, app:mounted, app:unmounted, app:error\n};\n```"
+    },
+    {
+      "heading": "8.2 AppBridge API (Internal)",
+      "level": 3,
+      "body": "```javascript\nconst AppBridge = {\n  registerApp: (appId, iframe) => void,\n  unregisterApp: (appId) => void,\n  handleMessage: (event) => Promise<void>,\n  getPermissions: (appId) => Permissions,\n  setPermissions: (appId, permissions) => void\n};\n```\n\n---"
+    },
+    {
+      "heading": "9. Example App",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "manifest.json",
+      "level": 3,
+      "body": "```json\n{\n  \"id\": \"vfs-usage-monitor\",\n  \"name\": \"VFS Usage Monitor\",\n  \"version\": \"1.0.0\",\n  \"entry\": \"index.html\",\n  \"description\": \"Real-time VFS storage visualization\",\n  \"permissions\": {\n    \"vfs\": {\n      \"read\": [\"/*\"]\n    },\n    \"eventbus\": {\n      \"subscribe\": [\"artifact:*\"]\n    }\n  },\n  \"display\": {\n    \"width\": \"600px\",\n    \"height\": \"400px\"\n  }\n}\n```"
+    },
+    {
+      "heading": "index.html",
+      "level": 3,
+      "body": "```html\n<!DOCTYPE html>\n<html>\n<head>\n  <title>VFS Usage Monitor</title>\n  <script src=\"../_sdk/reploid-app-sdk.js\"></script>\n  <style>\n    body { font-family: system-ui; padding: 16px; }\n    .bar { height: 20px; background: #4CAF50; margin: 4px 0; }\n  </style>\n</head>\n<body>\n  <h2>VFS Usage by Directory</h2>\n  <div id=\"chart\"></div>\n\n  <script>\n    async function refresh() {\n      const files = await reploid.vfs.list('/');\n      const usage = {};\n\n      for (const path of files) {\n        const dir = '/' + path.split('/')[1];\n        const content = await reploid.vfs.read(path);\n        usage[dir] = (usage[dir] || 0) + content.length;\n      }\n\n      const chart = document.getElementById('chart');\n      const max = Math.max(...Object.values(usage));\n\n      chart.innerHTML = Object.entries(usage)\n        .sort((a, b) => b[1] - a[1])\n        .map(([dir, bytes]) => `\n          <div>${dir}: ${(bytes / 1024).toFixed(1)} KB</div>\n          <div class=\"bar\" style=\"width: ${(bytes / max) * 100}%\"></div>\n        `).join('');\n    }\n\n    refresh();\n    reploid.eventbus.subscribe('artifact:*', refresh);\n  </script>\n</body>\n</html>\n```\n\n---"
+    },
+    {
+      "heading": "10. Success Criteria",
+      "level": 2,
+      "body": "**Functionality:**\n- Apps discoverable from `/apps/` directory\n- Apps mount in sandboxed iframes\n- API bridge enables VFS read/write\n- API bridge enables EventBus subscribe/emit\n- Permission model enforced\n\n**Security:**\n- Apps cannot access host DOM\n- Apps cannot read unauthorized VFS paths\n- All API calls audit logged\n- CSP prevents external resource loading\n\n**Integration:**\n- Apps panel in proto UI\n- CreateApp tool for agent use\n- Auto-mount on boot works\n- HITL approval for app creation\n\n---\n\n**See Also:**\n- [Blueprint 0x000041: Module Widget Protocol](0x000041-module-widget-protocol.json)\n- [Blueprint 0x000040: Verification Manager](0x000040-verification-manager.json)\n- Authority and permissions (private planning history)"
+    }
+  ]
+}

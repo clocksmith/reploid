@@ -1,0 +1,149 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00007C",
+  "title": "Hot-Swappable Neural Compiler",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/docs/trained-adapter-promotion.json",
+    "/self/experimental/intelligence/neural-compiler.js",
+    "/tests/unit/trained-adapter-admission.test.js"
+  ],
+  "planned": [
+    "/self/capabilities/validation/ui-validator.js"
+  ],
+  "files": [
+    "experimental/intelligence/neural-compiler.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00007C-hot-swappable-neural-compiler.md"
+  ],
+  "intro": "**Objective:** Define an architecture that treats a small LLM (FunctionGemma 270M) as a dynamic instruction set with hot-swappable LoRA adapters, enabling specialized code generation without full model reloading.\n\n**Target Upgrade:** HSNC (`neural-compiler.js`)\n\n**Prerequisites:**\n- 0x000007 (LLM Client Architecture)\n- 0x000066 (Arena Harness)\n- 0x000041 (Module Widget Protocol)\n- 0x00005F (Semantic Memory)\n\n**Affected Artifacts:** `/experimental/intelligence/neural-compiler.js`, `/core/llm-client.js`, `/capabilities/validation/ui-validator.js`\n\n---",
+  "sections": [
+    {
+      "heading": "1. The Strategic Imperative",
+      "level": 2,
+      "body": "Large LLMs are generalists - good at many things, expert at none. Small models (270M parameters) are typically too weak for complex tasks. However, a small model with a **specialized LoRA adapter** can match or exceed large model performance on narrow domains.\n\nThe challenge: swapping full models is slow (~2-5s). LoRA adapters are tiny (~2MB) and can be swapped in ~50-100ms. This enables a **pipelined architecture** where the base model stays loaded while adapters hot-swap based on task type.\n\n**Key Insight:** Treat the LLM not as a chatbot but as a **dynamic CPU** where LoRA adapters are the instruction sets.\n\n---"
+    },
+    {
+      "heading": "2. Architectural Overview",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "2.1 Core Components",
+      "level": 3,
+      "body": "```\n+------------------+     +-------------------+     +------------------+\n|   Main Brain     | --> |   Task Scheduler  | --> |  LoRA Dispatcher |\n| (GPT-4o/Claude)  |     | (Batch & Sort)    |     | (Adapter Loader) |\n+------------------+     +-------------------+     +------------------+\n        |                        |                         |\n        v                        v                         v\n+------------------+     +-------------------+     +------------------+\n| Neural Assembly  |     |  Embedding        |     |  FunctionGemma   |\n| Plan (JSON)      |     |  Classifier       |     |  + Active LoRA   |\n+------------------+     +-------------------+     +------------------+\n                                                           |\n                                                           v\n                                              +------------------------+\n                                              |  Schema Validator +    |\n                                              |  Arena Verification    |\n                                              +------------------------+\n```"
+    },
+    {
+      "heading": "2.2 Leveraging Existing Infrastructure",
+      "level": 3,
+      "body": "| Component | Existing Module | Integration Point |\n|-----------|-----------------|-------------------|\n| Task classification | `SemanticMemory` (MiniLM-L6-v2) | Embed task → find nearest LoRA |\n| Multi-variant testing | `ArenaHarness` | Generate N variants, select best |\n| Schema validation | `SchemaRegistry` | Validate JSON outputs |\n| Pattern learning | `ReflectionStore` | Record error → fix mappings |\n| Context injection | `SemanticMemory.enrich()` | Inject learned patterns |"
+    },
+    {
+      "heading": "2.3 Activation rule",
+      "level": 3,
+      "body": "Arena scores, schema pass rates and validator results rank candidate outputs for one task.\nThey never activate an adapter, promote generated code or UI, or change what loads on the\nnext boot. Any durable change (a newly loaded adapter, a generated module written under\n`/self`) needs operator adoption: a HITL approval for adapters, as in the governed path at\nthe end of this blueprint, and `Promote` for `/self` files (see\n[`promotion-contract.json`](promotion-contract.json)). This follows the repository rule that\nmodel or Arena scoring never grants activation permission.\n\n---"
+    },
+    {
+      "heading": "3. Implementation Pathway",
+      "level": 2,
+      "body": "The phase code below is a design sketch. The real module's dependencies are `Utils`,\n`EventBus?`, `VFS`, `LLMClient`, `DopplerToolbox?`, `SemanticMemory`, `IntentBundleGate?`\nand `HITLController?` (`self/experimental/intelligence/neural-compiler.js:274`); it does not\ncall `ArenaHarness`, `SchemaRegistry` or `ReflectionStore`."
+    },
+    {
+      "heading": "Phase 1: Pipelined LoRA Execution",
+      "level": 3,
+      "body": "**Problem:** Linear LoRA swaps cause latency thrashing.\n\n**Solution:** Batch tasks by adapter type, minimize swaps.\n\n```javascript\n// neural-compiler.js\nconst NeuralCompiler = {\n  metadata: {\n    id: 'NeuralCompiler',\n    version: '1.0.0',\n    dependencies: ['LLMClient', 'SemanticMemory', 'SchemaRegistry', 'ArenaHarness'],\n    type: 'capability'\n  },\n\n  factory: (deps) => {\n    const { LLMClient, SemanticMemory, SchemaRegistry, ArenaHarness } = deps;\n\n    // LoRA adapter registry\n    const _loraRegistry = new Map(); // adapterName → { path, embedding, metadata }\n    let _activeLoRA = null;\n    let _baseModelLoaded = false;\n\n    // Batch tasks by adapter type to minimize swaps\n    const scheduleTasks = async (tasks) => {\n      // 1. Classify each task using embedding similarity\n      const classified = await Promise.all(tasks.map(async (task) => {\n        const taskEmbed = await SemanticMemory.embed(task.description);\n        const bestAdapter = findNearestAdapter(taskEmbed);\n        return { ...task, adapter: bestAdapter.name, score: bestAdapter.score };\n      }));\n\n      // 2. Group by adapter type\n      const batches = new Map();\n      for (const task of classified) {\n        if (!batches.has(task.adapter)) batches.set(task.adapter, []);\n        batches.get(task.adapter).push(task);\n      }\n\n      // 3. Execute in batched order (minimizes swaps)\n      const results = [];\n      for (const [adapterName, batch] of batches) {\n        await loadLoRA(adapterName);\n        for (const task of batch) {\n          const result = await executeTask(task);\n          results.push({ taskId: task.id, result });\n        }\n      }\n\n      return results;\n    };\n\n    const findNearestAdapter = (queryEmbed) => {\n      let best = { name: 'default', score: 0 };\n      for (const [name, adapter] of _loraRegistry) {\n        const score = cosineSimilarity(queryEmbed, adapter.embedding);\n        if (score > best.score) best = { name, score };\n      }\n      return best;\n    };\n\n    const loadLoRA = async (adapterName) => {\n      if (_activeLoRA === adapterName) return; // Already loaded\n\n      const adapter = _loraRegistry.get(adapterName);\n      if (!adapter) throw new Error(`Unknown adapter: ${adapterName}`);\n\n      // Load via DOPPLER provider (requires kernel support)\n      await LLMClient.loadLoRAAdapter(adapter.path);\n      _activeLoRA = adapterName;\n    };\n\n    return {\n      api: {\n        registerAdapter: (name, path, metadata) => { /* ... */ },\n        scheduleTasks,\n        executeTask,\n        getActiveLoRA: () => _activeLoRA\n      },\n      widget: { /* ... */ }\n    };\n  }\n};\n```"
+    },
+    {
+      "heading": "Phase 2: Schema-Driven Generation",
+      "level": 3,
+      "body": "**Problem:** LLMs hallucinate syntax and structure.\n\n**Solution:** Use JSON Schema to constrain outputs, validate before use.\n\n```javascript\n// Template interface using SchemaRegistry\nconst defineTemplate = async (templateName, schema, templateCode) => {\n  // Register schema with SchemaRegistry\n  await SchemaRegistry.registerToolSchema(templateName, {\n    description: `Fill template: ${templateName}`,\n    parameters: schema\n  });\n\n  // Store template code\n  await VFS.write(`/.templates/${templateName}.hbs`, templateCode);\n};\n\n// Example: Login form template\nawait defineTemplate('login_form', {\n  type: 'object',\n  required: ['auth_url', 'error_message'],\n  properties: {\n    auth_url: { type: 'string', format: 'uri' },\n    error_message: { type: 'string', maxLength: 100 },\n    retry_count: { type: 'integer', minimum: 1, maximum: 5 }\n  }\n}, `\n<form action=\"{{auth_url}}\" method=\"POST\">\n  <input type=\"text\" name=\"username\" required />\n  <input type=\"password\" name=\"password\" required />\n  {{#if error_message}}\n    <div class=\"error\">{{error_message}}</div>\n  {{/if}}\n  <button type=\"submit\">Login</button>\n</form>\n`);\n\n// Execution: FunctionGemma fills the schema\nconst fillTemplate = async (templateName, context) => {\n  const schema = await SchemaRegistry.getToolSchema(templateName);\n\n  // Prompt FunctionGemma to generate JSON matching schema\n  const prompt = `Call function \"${templateName}\" with appropriate values.\nContext: ${context}\nSchema: ${JSON.stringify(schema.parameters)}`;\n\n  const response = await LLMClient.chat([{ role: 'user', content: prompt }]);\n  const params = JSON.parse(response.content);\n\n  // Validate against schema (throws on failure)\n  SchemaRegistry.validate(templateName, params);\n\n  // Apply to template\n  const template = await VFS.read(`/.templates/${templateName}.hbs`);\n  return Handlebars.compile(template)(params);\n};\n```"
+    },
+    {
+      "heading": "Phase 3: Constraint-Based UI Sampling",
+      "level": 3,
+      "body": "**Problem:** Generated UI may break layout or fail accessibility.\n\n**Solution:** Use rejection sampling with DOM validation.\n\n```javascript\n// ui-validator.js\nconst UIValidator = {\n  metadata: {\n    id: 'UIValidator',\n    version: '1.0.0',\n    dependencies: ['ArenaHarness'],\n    type: 'capability'\n  },\n\n  factory: (deps) => {\n    const { ArenaHarness } = deps;\n\n    // Create sandboxed iframe for rendering\n    const createSandbox = () => {\n      const iframe = document.createElement('iframe');\n      iframe.sandbox = 'allow-scripts';\n      iframe.style.cssText = 'position:absolute;left:-9999px;width:1024px;height:768px;';\n      document.body.appendChild(iframe);\n      return iframe;\n    };\n\n    // Validate rendered UI against constraints\n    const validateUI = async (html, css) => {\n      const sandbox = createSandbox();\n      const violations = [];\n\n      try {\n        // Inject content\n        sandbox.contentDocument.write(`\n          <style>${css}</style>\n          ${html}\n        `);\n        sandbox.contentDocument.close();\n\n        // Wait for render\n        await new Promise(r => setTimeout(r, 100));\n\n        const doc = sandbox.contentDocument;\n\n        // Check 1: No horizontal overflow\n        const body = doc.body;\n        if (body.scrollWidth > sandbox.clientWidth) {\n          violations.push({ type: 'overflow', message: 'Horizontal overflow detected' });\n        }\n\n        // Check 2: Contrast ratios (simplified WCAG AA check)\n        const elements = doc.querySelectorAll('*');\n        for (const el of elements) {\n          const style = sandbox.contentWindow.getComputedStyle(el);\n          const contrast = calculateContrast(style.color, style.backgroundColor);\n          if (contrast < 4.5) {\n            violations.push({\n              type: 'contrast',\n              element: el.tagName,\n              contrast,\n              message: `Low contrast: ${contrast.toFixed(2)} (min 4.5)`\n            });\n          }\n        }\n\n        // Check 3: Interactive elements have accessible names\n        const interactives = doc.querySelectorAll('button, a, input, select, textarea');\n        for (const el of interactives) {\n          const name = el.getAttribute('aria-label') ||\n                       el.getAttribute('title') ||\n                       el.textContent?.trim();\n          if (!name) {\n            violations.push({\n              type: 'accessibility',\n              element: el.tagName,\n              message: 'Missing accessible name'\n            });\n          }\n        }\n\n      } finally {\n        sandbox.remove();\n      }\n\n      return {\n        valid: violations.length === 0,\n        violations,\n        score: 1 - (violations.length / 10) // Normalized score\n      };\n    };\n\n    // Generate N variants, return best passing one\n    const sampleUI = async (prompt, count = 5) => {\n      const variants = await Promise.all(\n        Array(count).fill(null).map(() =>\n          LLMClient.chat([{ role: 'user', content: prompt }])\n        )\n      );\n\n      const results = await Promise.all(\n        variants.map(async (v) => {\n          const { html, css } = parseUIResponse(v.content);\n          const validation = await validateUI(html, css);\n          return { html, css, validation };\n        })\n      );\n\n      // Return first valid, or least violations\n      const valid = results.find(r => r.validation.valid);\n      if (valid) return valid;\n\n      return results.sort((a, b) =>\n        a.validation.violations.length - b.validation.violations.length\n      )[0];\n    };\n\n    return {\n      api: { validateUI, sampleUI },\n      widget: { /* ... */ }\n    };\n  }\n};\n```"
+    },
+    {
+      "heading": "Phase 4: RAG-Based Pattern Patching",
+      "level": 3,
+      "body": "**Problem:** Browser security policies cause runtime errors that require specific fixes.\n\n**Solution:** Store error → fix mappings, inject as context on retry.\n\n```javascript\n// Extend ReflectionStore with proven patterns\nconst ProvenPatterns = {\n  // Store: errorSignature → { fix, successCount, lastUsed }\n  _patterns: new Map(),\n\n  async recordFix(errorSignature, fix, context) {\n    const key = this.normalizeSignature(errorSignature);\n    const existing = this._patterns.get(key) || { fix, successCount: 0, lastUsed: 0 };\n\n    existing.successCount++;\n    existing.lastUsed = Date.now();\n    existing.fix = fix; // Update with latest working fix\n\n    this._patterns.set(key, existing);\n    await this.persist();\n  },\n\n  async getFix(errorSignature) {\n    const key = this.normalizeSignature(errorSignature);\n    return this._patterns.get(key)?.fix || null;\n  },\n\n  normalizeSignature(error) {\n    // Extract error type and key identifying info\n    // \"DOMException: play() failed because the user didn't interact\"\n    // → \"DOMException:play:user-gesture\"\n    const match = error.match(/^(\\w+Exception?):\\s*(.+)/);\n    if (!match) return error.slice(0, 100);\n\n    const [, type, message] = match;\n    const keywords = message.match(/\\b(play|audio|gesture|permission|secure|https)\\b/gi) || [];\n    return `${type}:${keywords.join(':')}`.toLowerCase();\n  },\n\n  async injectPatternContext(prompt, errorHistory) {\n    const fixes = [];\n\n    for (const error of errorHistory) {\n      const fix = await this.getFix(error);\n      if (fix) fixes.push(`- Error \"${error}\" is fixed by: ${fix}`);\n    }\n\n    if (fixes.length === 0) return prompt;\n\n    return `${prompt}\n\nIMPORTANT: Previous attempts encountered these errors. Apply the known fixes:\n${fixes.join('\\n')}`;\n  }\n};\n\n// Integration with agent loop\nconst executeWithRetry = async (task, maxRetries = 3) => {\n  const errorHistory = [];\n\n  for (let attempt = 0; attempt < maxRetries; attempt++) {\n    try {\n      // Inject known fixes into prompt\n      const enrichedPrompt = await ProvenPatterns.injectPatternContext(\n        task.prompt,\n        errorHistory\n      );\n\n      const result = await NeuralCompiler.executeTask({\n        ...task,\n        prompt: enrichedPrompt\n      });\n\n      // Success! Record if this was a retry\n      if (errorHistory.length > 0) {\n        await ProvenPatterns.recordFix(\n          errorHistory[errorHistory.length - 1],\n          `Use pattern from successful attempt: ${extractPattern(result)}`\n        );\n      }\n\n      return result;\n\n    } catch (error) {\n      errorHistory.push(error.message);\n\n      // Check if we have a known fix\n      const knownFix = await ProvenPatterns.getFix(error.message);\n      if (knownFix) {\n        console.log(`[HSNC] Applying known fix: ${knownFix}`);\n      }\n    }\n  }\n\n  throw new Error(`Failed after ${maxRetries} attempts: ${errorHistory.join(', ')}`);\n};\n```\n\n---"
+    },
+    {
+      "heading": "4. LoRA Adapter Management",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "4.1 Adapter Format",
+      "level": 3,
+      "body": "```javascript\n// LoRA adapter manifest\n{\n  \"name\": \"react-forms\",\n  \"version\": \"1.0.0\",\n  \"baseModel\": \"functiongemma-270m\",\n  \"rank\": 16,                    // LoRA rank\n  \"alpha\": 32,                   // LoRA alpha\n  \"targetModules\": [\"q_proj\", \"v_proj\", \"k_proj\", \"o_proj\"],\n  \"embedding\": [0.12, -0.34, ...], // 384-dim for routing\n  \"keywords\": [\"react\", \"form\", \"input\", \"validation\"],\n  \"shardPath\": \"/.lora/react-forms/weights.bin\",\n  \"sizeBytes\": 2097152           // ~2MB\n}\n```"
+    },
+    {
+      "heading": "4.2 VFS Storage (Mirror EmbeddingStore Pattern)",
+      "level": 3,
+      "body": "```javascript\nconst LoRACache = {\n  CACHE_DIR: '/.cache/lora',\n\n  async init(VFS) {\n    this.VFS = VFS;\n    const exists = await VFS.exists(this.CACHE_DIR);\n    if (!exists) await VFS.mkdir(this.CACHE_DIR);\n  },\n\n  async store(manifest, weights) {\n    const path = `${this.CACHE_DIR}/${manifest.name}.json`;\n    await this.VFS.write(path, JSON.stringify({ ...manifest, weights }));\n  },\n\n  async load(name) {\n    const path = `${this.CACHE_DIR}/${name}.json`;\n    try {\n      const content = await this.VFS.read(path);\n      return JSON.parse(content);\n    } catch {\n      return null;\n    }\n  },\n\n  async list() {\n    const files = await this.VFS.list(this.CACHE_DIR);\n    return files\n      .filter(f => f.endsWith('.json'))\n      .map(f => f.replace(`${this.CACHE_DIR}/`, '').replace('.json', ''));\n  }\n};\n```\n\n---"
+    },
+    {
+      "heading": "5. LLMClient Integration",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "5.1 Required Extensions to `/core/llm-client.js`",
+      "level": 3,
+      "body": "```javascript\n// New methods for DOPPLER provider\nconst _loadLoRAAdapter = async (adapterPath) => {\n  if (!_dopplerProvider) {\n    throw new Error('LoRA requires DOPPLER provider');\n  }\n\n  // Load adapter weights from IndexedDB or VFS\n  const adapter = await LoRACache.load(adapterPath) ||\n                  await VFS.read(adapterPath);\n\n  // Merge into base model (requires Doppler kernel support)\n  await _dopplerProvider.mergeLoRA(adapter.weights, {\n    rank: adapter.rank,\n    alpha: adapter.alpha,\n    targetModules: adapter.targetModules\n  });\n\n  _activeLoRA = adapter.name;\n};\n\nconst _unloadLoRAAdapter = async () => {\n  if (!_dopplerProvider || !_activeLoRA) return;\n\n  // Restore base model weights\n  await _dopplerProvider.unmergeLoRA();\n  _activeLoRA = null;\n};\n\n// Expose in API\nreturn {\n  // ... existing methods\n  loadLoRAAdapter: _loadLoRAAdapter,\n  unloadLoRAAdapter: _unloadLoRAAdapter,\n  getActiveLoRA: () => _activeLoRA\n};\n```\n\n---"
+    },
+    {
+      "heading": "6. Proto Widget",
+      "level": 2,
+      "body": "```javascript\nclass NeuralCompilerWidget extends HTMLElement {\n  constructor() {\n    super();\n    this.attachShadow({ mode: 'open' });\n  }\n\n  connectedCallback() {\n    this.render();\n    this._interval = setInterval(() => this.render(), 2000);\n  }\n\n  disconnectedCallback() {\n    if (this._interval) clearInterval(this._interval);\n  }\n\n  getStatus() {\n    return {\n      state: _activeLoRA ? 'active' : 'idle',\n      primaryMetric: _activeLoRA || 'No adapter',\n      secondaryMetric: `${_loraRegistry.size} adapters`,\n      lastActivity: _lastSwapTime,\n      message: `${_totalSwaps} swaps, ${_totalTasks} tasks`\n    };\n  }\n\n  render() {\n    this.shadowRoot.innerHTML = `\n      <style>\n        :host { display: block; font-family: monospace; font-size: 12px; }\n        .panel { background: #1a1a2e; padding: 12px; border-radius: 4px; }\n        .active { color: #0f0; }\n        .adapter-list { max-height: 150px; overflow-y: auto; }\n        .adapter { padding: 4px; border-bottom: 1px solid #333; }\n        .adapter.active { background: rgba(0,255,0,0.1); }\n      </style>\n      <div class=\"panel\">\n        <h4>Neural Compiler</h4>\n        <div>Active: <span class=\"active\">${_activeLoRA || 'None'}</span></div>\n        <div>Total Swaps: ${_totalSwaps}</div>\n        <div>Tasks Executed: ${_totalTasks}</div>\n        <h5>Registered Adapters (${_loraRegistry.size})</h5>\n        <div class=\"adapter-list\">\n          ${Array.from(_loraRegistry.entries()).map(([name, adapter]) => `\n            <div class=\"adapter ${name === _activeLoRA ? 'active' : ''}\">\n              ${name} (${(adapter.sizeBytes / 1024 / 1024).toFixed(1)}MB)\n            </div>\n          `).join('')}\n        </div>\n      </div>\n    `;\n  }\n}\n\nif (!customElements.get('neural-compiler-widget')) {\n  customElements.define('neural-compiler-widget', NeuralCompilerWidget);\n}\n\nconst widget = {\n  element: 'neural-compiler-widget',\n  displayName: 'Neural Compiler',\n  icon: '☖',\n  category: 'intelligence',\n  order: 50\n};\n```\n\n---"
+    },
+    {
+      "heading": "7. Integration requirements",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Phase 1: No LoRA (Use Existing Infrastructure)",
+      "level": 3,
+      "body": "- Embedding-based adapter routing with `SemanticMemory.embed` (in `neural-compiler.js`)\n- Schema-driven generation with `SchemaRegistry` (module exists; not wired to the compiler)\n- Multi-variant sampling with `ArenaHarness` (module exists; not wired to the compiler)\n- Pattern RAG with `ReflectionStore` and `SemanticMemory.enrich` (not wired to the compiler)"
+    },
+    {
+      "heading": "Phase 2: UI Validation",
+      "level": 3,
+      "body": "- Create `/capabilities/validation/ui-validator.js`\n- Sandboxed iframe renderer\n- WCAG contrast checks\n- Overflow detection\n- Report validator and Arena scores as evidence for operator review; a score never activates generated UI"
+    },
+    {
+      "heading": "Phase 3: LoRA Infrastructure",
+      "level": 3,
+      "body": "- LoRA adapter manifest format\n- IndexedDB LoRA cache\n- LLMClient.loadLoRAAdapter() / unloadLoRAAdapter()\n- Doppler kernel: weight merging support"
+    },
+    {
+      "heading": "Phase 4: Full Integration",
+      "level": 3,
+      "body": "- NeuralCompiler module with batched scheduling\n- Adapter download from a registry into Shadow staging; loading still requires operator approval\n- Performance benchmarks (swap latency, task throughput)\n- Proto widget\n\n---"
+    },
+    {
+      "heading": "8. Success Criteria",
+      "level": 2,
+      "body": "| Metric | Target |\n|--------|--------|\n| LoRA swap latency | <100ms |\n| Task batch efficiency | >70% tasks per swap |\n| Schema validation pass rate | >95% |\n| UI validation pass rate | >80% first attempt |\n| Pattern reuse rate | >50% on retries |\n\n---"
+    },
+    {
+      "heading": "9. Security Considerations",
+      "level": 2,
+      "body": "1. **LoRA Source Validation**: Only load adapters from trusted sources or with verified signatures\n2. **Sandbox Isolation**: UI validation uses `sandbox=\"allow-scripts\"` (no cookies, storage, or top-navigation)\n3. **Schema Enforcement**: All LLM outputs validated before use\n4. **Pattern Injection Sanitization**: Ensure injected patterns don't contain prompt injection attacks\n\n---"
+    },
+    {
+      "heading": "10. Optional contract extensions",
+      "level": 2,
+      "body": "1. **Adapter Fine-Tuning**: In-browser LoRA training on user patterns\n2. **Adapter Composition**: Merge multiple LoRAs for multi-domain tasks\n3. **Federated Adapters**: Share adapters across REPLOID instances; each receiving instance stages them and requires its own operator approval before load\n4. **WGSL Optimization**: Apply same pattern to WebGPU kernel generation\n\n---\n\n**Remember:** The key insight is treating the LLM as a **programmable instruction set** rather than a monolithic chatbot. LoRA adapters are the \"microcode\" that specializes the processor for different tasks."
+    },
+    {
+      "heading": "Governed externally trained adapter promotion",
+      "level": 2,
+      "body": "The compact `experimental/intelligence/neural-compiler.js` shell contained one\nunique implemented contract and is merged here rather than discarded.\nExternally trained adapters use a path separate from ordinary local adapter\nregistration:\n\n```text\nDoppler trainer identity and browser parity\n  + Gamma selection receipt\n  + exact base-model and adapter artifact identity\n  -> stageTrainedAdapter()\n  -> Shadow registry state\n  -> always-require-human HITL request\n  -> hash-bound approval receipt\n  -> promoted load eligibility\n```\n\nInvariants:\n\n- A staged trained adapter cannot load.\n- Doppler, Gamma, manifest, base-checkpoint, tokenizer, or human-approval hash\n  drift fails closed.\n- Human rejection leaves the adapter staged and inactive.\n- Promotion does not publish the adapter; publication is a separately signed\n  Poolday operation.\n- Every later activation revalidates the approval receipt against the admitted\n  artifact chain.\n\nThe implementation is in `/self/experimental/intelligence/neural-compiler.js`;\nits evidence and rejection behavior are covered by\n`/tests/unit/trained-adapter-admission.test.js` and\n`/docs/trained-adapter-promotion.json`."
+    }
+  ]
+}

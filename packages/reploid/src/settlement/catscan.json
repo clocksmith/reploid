@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Settlement Records",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "One owner for the signed records that decide what an attempt costs and who is paid."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns the signed formats and their signing and checking: terms, acceptances, stops and stage faults (`terms.js`);\nstage receipts, output acknowledgments and the output chain (`records.js`); one whole-model attempt's charge (`charge.js`).\nLedgers own holds, credits and replay; [partitions](../mesh/partitions/catscan.json) and mesh protocols own when records travel."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory. `index.js` is its entry."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: persistent participant identities, host clocks, public credit policies.\nOutputs: [settlement records](../../../../docs/settlement-replay.md), signed over canonical JSON under their schema."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Schemas, signing domains, canonical encodings, refusal codes and texts never change in place.\n- An attempt is acknowledged or stopped, never both; the acknowledgment is held and sent in one synchronous step.\n- A stage signs a close or a fault, never both.\n- Depends only on artifacts, contracts and the data-only receiver policy\n  ([partition-receiver-policy.json](../mesh/partitions/partition-receiver-policy.json), which publishes K);\n  `scripts/verify-layers.js` enforces this list. Framework-free, WebCrypto only.\n- Independent verifiers import nothing from here."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [golden bytes](../../../../tests/unit/settlement-golden-bytes.test.js), [boundary](../../../../tests/unit/settlement-package.test.js),\n[signed charge](../../../../tests/integration/whole-model-signed-charge.test.js), `npm run verify:fleet-receipts`."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Ledger policy, pricing, transport, payment."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and recorded contracts."
+    }
+  ]
+}

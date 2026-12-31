@@ -1,0 +1,41 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A0",
+  "title": "pool peer planning",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/peer-planning.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/peer-planning.js",
+    "pool/peer-capabilities.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A0-pool-peer-planning.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Isolate deterministic provider selection and ring-layout policy.\n\n**Target Upgrade:** pool/peer-planning.js\n\n**Affected Artifacts:** /pool/peer-planning.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Normalize provider limits, group compatible runtimes, derive stable sort keys, and build hash-bound ring layouts."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Planning consumes Pool policy, workload agreement, and canonical hash contracts. It returns data to assignment orchestration without signing, transport, or storage access.\n\nNormalized operation planning consumes an exact work requirement, verified\nprovider observations, resolved JSON capability/assignment policy, an explicit\nselection instant and a disabled historical projection. It returns an immutable\ncandidate assessment, rejection reasons, configured metric order, selected\nprovider, policy digest and requirement digest. It performs no live lookup,\nsignature verification, transport or execution. Identical inputs produce an\nidentical plan, independent of advertisement arrival order."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Provider ordering must be deterministic for the same intent and advert set. Homogeneous-runtime policies fail closed when the required group is unavailable.\n\n`pool-config.json.peerJobs` owns capability bounds and assignment preferences.\nProviders describe exact model, adapter and expert identities, operations,\npermitted input classes, GPU identity, budgets and observed load. Unknown free\nphysical memory is explicit null. Policy chooses rejection or admission against\ndeclared budgets; the plan preserves that uncertainty. Budgets are willingness,\nnot attested hardware capacity. Providers check advertised load against their\ncurrent executor and inbox state before signing.\n\n`peer-pack-job.js` verifies signed observations before invoking this planner.\nThe v3 signed intent retains every candidate advertisement, the plan and policy\nsnapshot. Providers recompute selection before accepting the job. Old v1/v2\narchives remain verifiable under their recorded protocol; they cannot start new\nexecution through the current admission path.\n\nThe room owner prepares a signed operation before establishing transport, then\ndelivers that exact job through `runPrepared`. Connection cancellation and late\nresource cleanup use the declared deadline. No new transport implementation or\nmodel-specific room scheduler is introduced."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Runtime grouping preserves deterministic precedence\n- [x] Ring quorum and layout hashes derive from policy\n- [x] Multi-provider and ring tests pass\n- [x] Four operations and a fifth adapter use the shared operation planner\n- [x] Configured residency/load ordering, stale observations, permissions,\n  memory uncertainty, duplicate ordering and immutable inputs have focused tests\n- [x] Real WebRTC exercises normalized room planning and durable execution;\n  model outputs in that browser test remain synthetic\n\n*Last updated: September 2026*"
+    }
+  ]
+}

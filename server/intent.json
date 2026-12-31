@@ -1,0 +1,27 @@
+{
+  "schema": "reploid.intent/v1",
+  "title": "INTENT: Hosted Services & Node Servers (`server`)",
+  "intro": "Parent: [Reploid INTENT](../intent.json) · Charter: [catscan.json](catscan.json)",
+  "sections": [
+    {
+      "heading": "Why this exists",
+      "level": 2,
+      "body": "Provide bounded discovery, signaling, non-cash credit accounting, and native\nGPU worker participation without turning a hosted service into a hidden\ncustodian of prompts, an unverified billing authority, or a silent model\nsubstituter."
+    },
+    {
+      "heading": "Intended outcome",
+      "level": 2,
+      "body": "Independently operated Node servers and browser tabs discover one another,\nsettle non-cash service credits cleanly across normal runs and disconnects, and\nserve exact verified models, while keeping directories, relays, and settlement\nreplaceable under portable keys and receipts."
+    },
+    {
+      "heading": "Invariants that must survive redesigns",
+      "level": 2,
+      "body": "- **Fail-closed readiness on native GPUs:** Never advertise a model as ready\n  after an async `GPUOutOfMemoryError` or partial load; verify allocation health\n  and weight hashes before admitting requests ([native-gpu-host.js](native-gpu-host.js),\n  [native-whole-model.js](native-whole-model.js)).\n- **Bounded, reproducible accounting:** Settlement finalizes across retries,\n  cancellations, and silent worker drops by a stated deadline with no double\n  charge, double reward, or stranded hold. Journals omit prompt text, and any\n  host cleanup the ledger could not verify is reported explicitly.\n- **Independent trades require independent operators:** Same-operator accounts\n  or self-checked trades never count as independent exchange proof, regardless\n  of valid signatures ([README.md#project-goals](../README.md#project-goals)).\n- **Strict authority separation:** Relay acknowledgement proves delivery, not\n  worker admission; serving free requests never enrolls a device in paid work;\n  auth and transport never establish model correctness.\n- **Verified content custody:** Every supplied model piece is hash-verified;\n  corrupted partials are quarantined rather than served."
+    },
+    {
+      "heading": "Verification",
+      "level": 2,
+      "body": "- Unit & integration checks: [native-participant.test.js](../tests/unit/native-participant.test.js), [generation-recovery.test.js](../tests/unit/generation-recovery.test.js), [text-accounting.test.js](../tests/integration/text-accounting.test.js), and [layer-verification.test.js](../tests/unit/layer-verification.test.js)."
+    }
+  ]
+}

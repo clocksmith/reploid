@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Checks a records-only trade export: signed settlement records and the publisher's stated amounts, with no prompt,
- * no answer text, no token IDs and no ledger journal (docs/verify-a-trade.md, "Records only").
+ * no answer text, no token IDs and no ledger journal (docs/verify-a-trade.json, "Records only").
  *
  *   node scripts/settlement/verify-records.js TRADE.json_or_DIRECTORY [--coordinator-key KEY.json [--coordinator-fingerprint FP]] [--at ISO_TIME] [--json]
  *   node scripts/settlement/verify-records.js --publication PUBLICATION.json

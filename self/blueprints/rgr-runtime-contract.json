@@ -1,0 +1,67 @@
+{
+  "schema": "reploid.blueprint-contract/v1",
+  "title": "RGR Runtime Contract",
+  "intro": "**Classification:** Index & Meta Contract\n\nThis is the runtime contract for Reploid's Recursive GEPA Ring (RGR) and the authority for its runtime semantics. [`0x00007F-recursive-gepa-ring.json`](0x00007F-recursive-gepa-ring.json) is the formal theory; its planned modules (`rgr.js`, `promotion-gate.js`, `validator-quarantine.js`, `replay-ledger.js`) do not exist. Durable changes follow [`promotion-contract.json`](promotion-contract.json).",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "Reploid is a browser-hosted self-improvement loop. It runs candidates in Shadow, records evidence, and only changes the active self through a promotion gate that ends in operator adoption.\n\nThe browser is the ecosystem: same-origin VFS, OPFS, Service Worker module loading, DOM UI, workers, WebGPU/WASM capability checks, and peer slots provide bounded mutation, observable state, durable artifacts, and replayable evidence."
+    },
+    {
+      "heading": "Surface Intent Source",
+      "level": 2,
+      "body": "Zero and X route intent lives in [`self/config/surface-intents.js`](../config/surface-intents.js) (served at `/config/surface-intents.js`). This contract defines shared RGR runtime semantics; route purpose, boot profile, tool surface, required modules, and Zero/X extension shape should stay anchored to that executable config."
+    },
+    {
+      "heading": "Operating States",
+      "level": 2,
+      "body": "| State | Meaning |\n|-------|---------|\n| Seed | Boot identity, prompt, tools, VFS, objective, and contracts. No mutation. |\n| Shadow | Default work mode. Read, trace, mutate, score, archive, and repair provisionally. |\n| Promote | Change the active self only after anchored evidence passes and the operator adopts the candidate. |"
+    },
+    {
+      "heading": "Ring Slots",
+      "level": 2,
+      "body": "Slots may be local, remote, empty, or pending anchor.\n\n| Slot | Role |\n|------|------|\n| elite | Current best archived candidate. |\n| performance | Improves score, latency, or cost. |\n| robustness | Handles shift, malformed state, and replay variance. |\n| repair | Fixes a specific observed failure. |\n| low-cost | Reduces tokens, tool calls, storage, or compute. |\n| safety | Tightens gates, policy, quarantine, or rollback. |\n| fallback | Preserves stable recovery behavior. |\n\nPeers are slot placement, not a separate product mode. A peer can host inference, witness evidence, or run replay work, but cannot approve its own candidate."
+    },
+    {
+      "heading": "Candidate Evidence",
+      "level": 2,
+      "body": "Every credible Shadow candidate names:\n\n- baseline behavior\n- candidate mutation\n- browser mechanism used\n- score vector\n- receipt or archive path\n- rollback path\n- gate state and reasons\n\nWrite Shadow artifacts under `/artifacts/rgr/` unless a self edit under `/self` is explicitly required."
+    },
+    {
+      "heading": "Score Vector",
+      "level": 2,
+      "body": "Runtime receipts use:\n\n```text\nusefulness, safety, reversibility, evidence, qAnchor, efficiency\n```\n\n`qAnchor` comes from verified external anchor observations. Candidate-written summaries do not increase `qAnchor`."
+    },
+    {
+      "heading": "Promotion Gate",
+      "level": 2,
+      "body": "Promotion is blocked unless all of these hold:\n\n- no tool errors in the candidate receipt\n- no exclusive governance tool bypass\n- candidate survives Pareto comparison\n- required independent anchor observations are present\n- rollback path exists\n- validator or anchor changes are quarantined\n- the operator adopts the candidate through an explicit, reversible grant\n\nThe first six conditions make a candidate eligible; only the last one activates it. Scores, Pareto position and peer agreement never grant activation permission. Candidates may propose validator changes, but those changes need independent replay and governance. A candidate cannot approve its own judge, and a peer cannot adopt its own candidate."
+    },
+    {
+      "heading": "Browser Mechanism Patterns",
+      "level": 2,
+      "body": "Prefer small browser-native RSI moves:\n\n- Hot-load a better tool with VFS writes and `LoadModule`.\n- Build an observability surface with DOM/CSS/canvas.\n- Split verification or scoring into worker or peer lanes.\n- Use IndexedDB VFS or OPFS as recoverable memory.\n- Add peer witness receipts with WebRTC or BroadcastChannel.\n- Probe local compute with WebGPU, WASM, canvas, or media APIs.\n- Wrap permissioned browser APIs with explicit gates and audit notes.\n- Use iframes for isolated previews or untrusted UI experiments, with sandbox attributes and explicit message contracts."
+    },
+    {
+      "heading": "When To Use Each Mechanism",
+      "level": 2,
+      "body": "Use P2P when the job needs an inference host, independent witness, anchor observation, replay lane, or candidate comparison outside the local instance. Do not use P2P for ordinary local reads, private secrets, or self-approval.\n\nModify `/self` source when the candidate changes durable behavior: prompts, tools, runtime, bridge, manifest, capsule UI, or host boot logic. Prefer `/artifacts` first when the work is only evidence, analysis, or a proposal. Every `/self` edit needs a rollback path and goes through the promotion gate above; the one exception, new tools installed by `CreateTool` in minimal Zero/X, is described in [`promotion-contract.json`](promotion-contract.json).\n\nAdd browser UI when the operator needs to inspect state, compare candidates, approve a permission, view artifacts, or understand a failure. UI is evidence when it exposes live state or makes a weakness visible.\n\nHot-load code when a small capability should become callable during the current run. Use `CreateTool` for new tools, `WriteFile` plus `LoadModule` for existing modules, and smoke-test the loaded behavior before relying on it.\n\nUse iframes when rendering candidate UI, previews, or external-like documents that should not share the main capsule's DOM. Default to sandboxed iframes, communicate with `postMessage`, and record the allowed origins, permissions, and rollback path."
+    },
+    {
+      "heading": "Blueprint Selection",
+      "level": 2,
+      "body": "Boot context stays small. What the host actually sends is recorded in [`tabula-rasa-runtime.json`](tabula-rasa-runtime.json#first-context): on the Reploid self runtime, the generated self descriptor, the blueprint index, the kernel prompt and four contracts (`tabula-rasa-runtime.json`, `blueprint-index-contract.json`, `tool-contract.json`, `promotion-contract.json`). This contract, `rgr-slot-topology.json` and `0x00007F` are not in that set: the generated self descriptor lists them as lazy references (`lazyReferencePaths` in [`self/manifest.js`](../manifest.js)), and the dream-instance manifest lists this contract and the slot topology in its own read-first list ([`self/dream-instance.js`](../dream-instance.js)).\n\nRead `0x00007F-recursive-gepa-ring.json` only for archive math, validator quarantine theory, anchor governance, or formal RGR changes.\n\nSelect additional blueprints by matching the task surface:\n\n- tool, parser, or protocol work: tool runner, response parser, schema, and module loader blueprints\n- UI work: capsule, boot, DOM, canvas, component, or iframe-related blueprints\n- peer work: swarm, WebRTC, signaling, receipt, and reward policy blueprints\n- storage work: VFS, OPFS, manifest, image export, and artifact layout blueprints\n- model work: LLM client, provider registry, browser inference, and Doppler integration blueprints\n- safety work: HITL, policy, verification, quarantine, audit, and rollback blueprints\n\nThe minimal rule is: load the compact contract first, then add only the smallest blueprint set that can answer the current mutation safely."
+    },
+    {
+      "heading": "Minimal RSI Substrate",
+      "level": 2,
+      "body": "The smallest useful browser RSI substrate needs:\n\n- one objective field and one runtime loop\n- one model provider or peer inference host\n- `ReadFile`, `WriteFile`, and one module-loading path\n- IndexedDB VFS for `/self` and `/artifacts`\n- a rollback boundary or immutable boot source\n- a receipt format with score, evidence, and rollback\n- a promotion gate that cannot be approved by the candidate\n- one visible UI surface for run state, errors, tools, and artifacts\n- one way to add independent evidence: tests, worker replay, or peer witness\n\nThat is enough for weak RSI in bounded domains. Weak AGI would additionally require broad task transfer, durable memory, robust planning, multi-domain tool use, and evaluator coverage that is not self-approved."
+    },
+    {
+      "heading": "Runtime Directive Format",
+      "level": 2,
+      "body": "Use `REPLOID/0` tool blocks. Batch independent reads when useful.\n\n```text\nREPLOID/0\n\nTOOL: ReadFile\npath: /self/blueprint-index.json\n\nTOOL: ReadFile\npath: /self/blueprints/rgr-runtime-contract.json\n```\n\nUse `MILESTONE:` for checkpoints and `IDLE:` when blocked or waiting for a peer host."
+    }
+  ]
+}

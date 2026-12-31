@@ -1,0 +1,45 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000023",
+  "title": "Performance Monitoring Stack",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/capabilities/performance/performance-monitor.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/performance/performance-monitor.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000023-performance-monitoring-stack.md"
+  ],
+  "intro": "**Objective:** Keep in-session counts of tool calls, model calls, tokens, latency, errors and heap use, so the agent and the operator can see where a run spends time.\n\n**Prerequisites:** [0x00004F](0x00004F-event-bus-infrastructure.json) (event bus), [0x000008](0x000008-agent-cognitive-cycle.json) (agent cycle)\n\nThis blueprint also covers the monitoring parts of the retired [0x000033](0x000033-tool-usage-analytics.json) (tool usage analytics) and [0x000034](0x000034-api-cost-tracker.json) (cost tracking). Token cost estimates are made by `self/infrastructure/observability.js` ([0x00006D](0x00006D-observability.json)); rate limits by [0x000029](0x000029-rate-limiting-strategies.json).\n\n---",
+  "sections": [
+    {
+      "heading": "1. Module",
+      "level": 3,
+      "body": "`self/capabilities/performance/performance-monitor.js` registers `PerformanceMonitor` (genesis level `substrate`, dependencies `Utils`, `EventBus`, optional `TelemetryTimeline`). Its factory returns `{ init, getMetrics, getMemoryStats, getLLMStats, getReport, generateReport, destroy }`. All data is in memory and lost on reload."
+    },
+    {
+      "heading": "2. Inputs",
+      "level": 3,
+      "body": "`init()` subscribes to three events:\n\n| Event | Emitted by | Recorded |\n| --- | --- | --- |\n| `agent:tool:end` | `self/infrastructure/tool-executor.js` with `{ tool, cycle, workerId, durationMs, success }` | per tool: `calls`, `totalTime`, `errors` (when `success === false`) |\n| `agent:error` | the agent loop | session error count |\n| `llm:complete` | `packages/reploid/src/agent/lab-strategy-generation.js` with `{ model, provider, latency, inputTokens, outputTokens, tokens, ... }` | call count, token totals, last 50 latencies, last call time |\n\nWhen `performance.memory` exists (Chromium), it samples heap size every 30 s and keeps the last 120 samples. Tool ends, errors and model completions are also written to `TelemetryTimeline` when that module is present."
+    },
+    {
+      "heading": "3. Outputs",
+      "level": 3,
+      "body": "- `getMetrics()` returns `{ session: { uptime }, tools, errors }`.\n- `getLLMStats()` returns `{ calls, tokens: { input, output, total }, avgLatency, errorRate, lastCall }`.\n- `getMemoryStats()` returns `{ current, history, max }`.\n- `getReport()` returns a short summary; `generateReport()` formats it as Markdown.\n- `destroy()` stops heap sampling."
+    },
+    {
+      "heading": "4. Known gaps",
+      "level": 3,
+      "body": "- Nothing increments the model error counter, so `errorRate` is always 0.\n- `destroy()` does not remove the event subscriptions made by `init()`; calling `init()` twice double-counts.\n- There is no charting view, no `tool:start` timing and no persistence. The metrics view of the retired [0x000024](0x000024-metrics-proto-visuals.json) does not exist."
+    },
+    {
+      "heading": "5. Verification conditions",
+      "level": 3,
+      "body": "- One `agent:tool:end` with `success: false` adds one call and one error to that tool.\n- `llm:complete` without `tokens` adds `inputTokens + outputTokens` to the total.\n- After `destroy()`, no further heap samples are taken."
+    }
+  ]
+}

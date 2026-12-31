@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Community Access",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Donor- and operator-funded service under funded, admitted capacity with fair queues, usage and abuse limits, and visible availability."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns funding records, queue entries, usage and rate windows, admission against pool funding and capacity evidence, and the ledger's `community_access` `issuanceAuthority`.\n- Excludes balances, settlement, prices, service terms, capacity production, identity and the guarantee decision."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Explicit policy including `guarantee.mode`, an account port, a funding-authority port and admitted-capacity evidence from execution owners.\n- Allocations from [registered](../ledger/funding/catscan.json) funding commitments, which name funder identity and a donor or operator kind.\n\nOutputs:\n- Operations in [store-contract.js](store-contract.js): available, queued or unavailable states; pool reservations in the [ledger](../ledger/catscan.json); subsidy reports."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Authority-approved funding issues `community_access` lots, consuming its allocation, into declared pool accounts only; registration and access issue members nothing.\n- No admission without fresh admitted capacity and pool funding.\n- Accounts take fair turns; per-account usage, queue, account and device rate limits apply.\n- Under `none`, requests queue or need explicit retry; neither position nor balance promises completion; overdue entries expire, balances never.\n- `funded_floor` declares allocation, funding, admission limits, reserved slots, coverage evidence and shortfall behavior.\n- Quotes carry policy evidence terms; consumption is disclosed as solvency subsidy."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Memory and Firestore pass identical scenarios.\n- Evidence: [Community Access tests](../../tests/unit/community-access.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Deciding the guarantee, funding or limits; producing capacity; trial or promotional credit."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

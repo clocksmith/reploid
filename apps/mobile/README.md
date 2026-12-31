@@ -25,7 +25,7 @@ against a computer serving a real model.
 This directory is a copy of
 [flutter-starter](https://github.com/clocksmith/flutter-starter) at the
 revision in `.starter-revision`, and it keeps that starter's rules. The
-ownership and lifecycle contract is [docs/architecture.md](docs/architecture.md);
+ownership and lifecycle contract is [docs/architecture.json](docs/architecture.json);
 `tool/architecture.json` is the checked dependency policy.
 
 | Location | Owns |

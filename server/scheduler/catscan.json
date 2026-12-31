@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Durable Scheduler",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Due resume, expiry, admission, challenge and probe work runs on an explicit schedule, once per item, across restarts and concurrent runners."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns job leases, pass records, schedule validation, contract obligation slots and the [operator entry point](operator.js).\n- Excludes the operations it calls and their rules, intervals and batch sizes, hosting triggers, routes and device transport."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- An explicit schedule: version, lease length, and per job an interval and batch limit.\n- Resume and expiry operations of the [ledger](../ledger/catscan.json), [rewards](../rewards/catscan.json), [Community Access](../community-access/catscan.json) and [payments](../payments/catscan.json); reward challenge and probe operations; transport and acquirer ports.\n\nOutputs:\n- Operations in [store-contract.js](store-contract.js); pass records with items, counts, backlog and next due time; obligation slots."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- One runner holds a job's lease; an expired lease's running pass is recorded abandoned.\n- Only the lease holder records completion; work re-derives from durable records, so repeats change nothing.\n- Each pass stays within its batch limit.\n- Sweeps expire only holds, allocations and queue entries, never balances.\n- Each contract interval holds at most one obligation per configured kind, issued at a stored unpredictable time; a missed window is recorded, never dropped or charged.\n- Probes settle on their own path."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Memory and Firestore stores pass identical scenarios.\n- Evidence: [sweep](../../tests/unit/scheduler-sweeps.test.js) and [obligation](../../tests/unit/scheduler-obligations.test.js) tests."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Hosting, cron triggers, routes, device transport, intervals or funding returns."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

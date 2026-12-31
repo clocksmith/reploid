@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Account Identity",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "One account per sign-in subject, usable from every registered device; keys count for it only while registered."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns accounts, sessions, device registration/revocation, recovery, owner grant records, account links, custody-key attribution.\n- Excludes sign-in providers, balances, rewards, payments, disclosure grants, HTTP routes."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory; [test-sign-in.js](test-sign-in.js) serves local runs and tests only."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Provider assertions through [sign-in](sign-in.js); device [proofs](../../packages/reploid/src/artifacts/participant-proofs.js) and [custody certificates](../../packages/reploid/src/artifacts/custody-certificate.js) signed by persistent identities.\n\nOutputs:\n- Operations in [store-contract.js](store-contract.js); ledger and reward identity ports and session guards in [compose.js](compose.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Accounts come only from verified provider subjects; each assertion is used once.\n- Registration needs an authenticated session and a signed, unexpired, unused challenge; binding that session, or later ones to an active registration, needs the device's signed binding.\n- A key belongs to at most one account; moving it needs revocation first and records a `shared_device` link.\n- Revocation refuses every later check, including ledger commits; history keeps provenance.\n- Recovery ends sessions and revokes devices; it never moves or mints credit.\n- Custody keys count only through an unexpired certificate issued after an active registration.\n- Owner grants and links are recorded declarations; a missing link never proves independence."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Memory and Firestore pass identical account scenarios.\n- Evidence: [account tests](../../tests/unit/account-identity.test.js) and [custody and port tests](../../tests/unit/account-custody-ports.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Real sign-in providers, routes, UI, hardware attestation or proving people independent."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

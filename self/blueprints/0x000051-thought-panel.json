@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000051",
+  "title": "Thought Panel Module",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000051-thought-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design reserved a thought-stream panel, to be split out of the UI manager of [0x00000D](0x00000D-ui-manager.json). Neither exists, and the test results the old text reported came from no test in this repository. The current UI lives under `self/ui/`; `self/ui/catscan.json` maps it."
+    }
+  ]
+}

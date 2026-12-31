@@ -10,8 +10,8 @@ describe('planning boundary', () => {
   });
 
   it('rejects normative text, register entries and prose in a compatibility file', () => {
-    const file = 'docs/poolday/product-intent.md';
-    expect(compatibilityProblems(file, '# Moved\n\nCompatibility links only. Read the [contract](../product-specification.md).\n\n<a id="x"></a>[X](../a.md#x)\n')).toEqual([]);
+    const file = 'docs/poolday/product-intent.json';
+    expect(compatibilityProblems(file, '# Moved\n\nCompatibility links only. Read the [contract](../product-specification.json).\n\n<a id="x"></a>[X](../a.md#x)\n')).toEqual([]);
     expect(compatibilityProblems(file, 'Contributors MUST disclose limits.\n')).toEqual([`${file}:1: compatibility files carry no normative requirements`]);
     expect(compatibilityProblems(file, '- [ ] **REP-8 — Search.** Retrieve sources.\n')).toEqual([`${file}:1: compatibility files carry no acceptance-register entries`]);
     expect(compatibilityProblems(file, 'Search runs through paid providers.\n')).toEqual([`${file}:1: compatibility files hold only headings, anchors and links`]);

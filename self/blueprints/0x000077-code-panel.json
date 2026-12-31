@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000077",
+  "title": "Code Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000077-code-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This blueprint described a code-editor panel at `/self/ui/panels/code-panel.js` with syntax\nhighlighting, a file tree and read-only protection for kernel files. No such file exists.\nBrowsing and editing VFS files is done by the proto VFS browser in `self/ui/proto/vfs.js`\n(`createVFSManager`: tree, filter, view, `startEditing`, `saveFile`), and the explorer\ndesign is kept in\n[`0x000020-vfs-explorer-interaction.json`](0x000020-vfs-explorer-interaction.json)."
+    }
+  ]
+}

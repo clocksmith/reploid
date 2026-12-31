@@ -1,0 +1,55 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00005D",
+  "title": "Transformers.js Client",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/core/transformers-client.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/transformers-client.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00005D-transformers-client.md"
+  ],
+  "intro": "**Module ID:** `TransformersClient` (version 1.0.0, genesis level `cognition`, type `service`; dependencies `Utils`, `EventBus`)\n\n**Source:** `self/core/transformers-client.js`\n\n---",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "`TransformersClient` runs a small text-generation model in the browser with Hugging Face Transformers.js, on WebGPU. It is one of the local providers behind `LLMClient` ([0x000007](0x000007-api-client-and-communication.json)); Doppler is the other local path and is not part of this module."
+    },
+    {
+      "heading": "Runtime loading",
+      "level": 2,
+      "body": "On first use the client imports `https://cdn.jsdelivr.net/npm/@huggingface/transformers@3` (`transformers-client.js:77`), stores `{ pipeline, env }` on `window.transformers`, and sets `env.backends.onnx.wasm.proxy = false`. A failed import clears the cached promise so a later call can retry, and throws `ConfigError('Failed to load Transformers.js runtime')`. Outside a browser it throws `ConfigError` immediately. The major version is pinned only to `3`, so the exact runtime build is whatever that CDN range serves."
+    },
+    {
+      "heading": "Models",
+      "level": 2,
+      "body": "Only these IDs load (`modelConfigs`, `:26`):\n\n| ID | Hugging Face model | dtype |\n| --- | --- | --- |\n| `qwen3-0.6b` | `onnx-community/Qwen3-0.6B-ONNX` | q4 |\n| `qwen3-1.7b` | `onnx-community/Qwen3-1.7B-ONNX` | q4 |\n| `gemma3-1b` | `onnx-community/gemma-3-1b-it-ONNX` | q4 |\n| `smollm2-360m` | `HuggingFaceTB/SmolLM2-360M-Instruct` | fp16 |\n| `smollm2-1.7b` | `HuggingFaceTB/SmolLM2-1.7B-Instruct` | q4 |\n| `deepseek-r1-1.5b` | `onnx-community/DeepSeek-R1-Distill-Qwen-1.5B-ONNX` | q4 |\n| `phi4-mini` | `onnx-community/Phi-4-mini-instruct-ONNX` | q4 |\n\nAll use `device: 'webgpu'`."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "| Export | Behavior |\n| --- | --- |\n| `loadModel(modelId)` | Loads the runtime, rejects an unknown ID with `ConfigError`, returns early if that model is already loaded, disposes the previous pipeline, and creates a `text-generation` pipeline. Emits `agent:status` `{ state: 'DOWNLOADING', activity, progress }` at start and on each 5% of download progress. On failure it clears state and throws `ApiError(..., 500)`. |\n| `chat(messages, modelConfig, onUpdate?)` | Uses `modelConfig.transformersModelId` or `modelConfig.id`, calls `loadModel`, joins messages into one prompt with `<|system|>`, `<|user|>`, `<|assistant|>` tags and a trailing `<|assistant|>`, and generates with `max_new_tokens: 2048`, `temperature: 0.7`, `do_sample: true`. With `onUpdate`, decoded tokens are streamed to the callback. Returns `{ requestId, content, raw, model, timestamp, provider: 'transformers' }`, where `content` has `<think>`/`<thinking>` blocks removed. |\n| `unload()` | Disposes the pipeline and clears the loaded model. |\n| `getStatus()` | `{ loaded, model, available }`; `available` is whether `navigator.gpu` exists. |\n| `getAvailableModels()` | `[{ id, hfId, dtype }]` from the table above. |\n| `isTransformersModel(id)` | `true` for a table ID or any ID starting with `transformers:`. |"
+    },
+    {
+      "heading": "Routing",
+      "level": 2,
+      "body": "`LLMClient` routes to this client when `modelConfig.provider === 'transformers'`, or when `isTransformersModel(modelConfig.id)` is true (`self/core/llm-client.js:929-936`), and calls `chat` at `:812`."
+    },
+    {
+      "heading": "Known gaps",
+      "level": 2,
+      "body": "- `isTransformersModel` accepts `transformers:<anything>`, but `loadModel` only accepts the table IDs, so such an ID routes here and then fails with `Unknown Transformers.js model`.\n- `LLMClient.releaseGPUMemory` calls `TransformersClient.unload`, which releases the loaded model.\n- The prompt template is generic rather than each model's own chat template.\n- No unit test for this module exists in `tests/`."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x000007 API Client and Communication](0x000007-api-client-and-communication.json): the caller and router.\n- [0x00003A Context Management](0x00003A-context-management.json): `MODEL_LIMITS` includes small-model limits such as `smollm` and `qwen`."
+    }
+  ]
+}

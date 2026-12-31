@@ -1,0 +1,41 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000029",
+  "title": "Rate Limiting Strategies",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/infrastructure/rate-limiter.js",
+    "/tests/unit/rate-limiter.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/rate-limiter.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000029-rate-limiting-strategies.md"
+  ],
+  "intro": "**Objective:** Throttle outgoing model requests from one page with a token bucket, so a looping agent cannot exceed a configured requests-per-minute rate.\n\n**Prerequisites:** [0x000003](0x000003-core-utilities-and-error-handling.json) (Utils)\n\n**Affected Artifacts:** `self/infrastructure/rate-limiter.js`, `self/core/llm-client.js` ([0x000007](0x000007-api-client-and-communication.json))\n\n---",
+  "sections": [
+    {
+      "heading": "1. Module",
+      "level": 3,
+      "body": "`RateLimiter` (`self/infrastructure/rate-limiter.js`), `genesis: { introduced: 'reflection' }`, dependency `Utils`. `factory` returns one function:\n\n```javascript\ncreateLimiter(tpm = 60) // => new TokenBucket(10, tpm / 60)\n```\n\nThe bucket holds at most 10 tokens and refills at `tpm / 60` tokens per second. There is no sliding-window limiter, no per-provider registry, no reset control and no persistence."
+    },
+    {
+      "heading": "2. `waitForToken()`",
+      "level": 3,
+      "body": "1. If another caller is already waiting, wait for that wait to finish and try again, so concurrent callers queue behind one timer.\n2. Refill by elapsed time, capped at capacity. If at least one token is available, take it and return `true`.\n3. Otherwise wait `(1 - tokens) / refillRate` seconds, refill, take a token if one is available, and return `true`.\n\nIt always resolves `true`; it delays, it never rejects. Because step 3 returns even if rounding left less than one token, the rate is approximate, not a hard cap. A `tpm` of 0 gives a refill rate of 0, so the computed wait is not finite; do not configure it."
+    },
+    {
+      "heading": "3. Use",
+      "level": 3,
+      "body": "`LLMClient` creates one limiter, `RateLimiter.createLimiter(60)`, when `RateLimiter` is registered, and awaits `waitForToken()` before every `chat` call. Without the module it uses a no-op limiter. Below the `reflection` genesis level requests are therefore not throttled.\n\nThe limiter is in-memory and per page: tabs, workers and peers do not share it, and it does not replace provider-side limits. The product's server-side limits (`tests/unit/pool-memory-rate-limit.test.js`, `tests/unit/pool-firestore-rate-limit.test.js`) are separate code."
+    },
+    {
+      "heading": "4. Verification",
+      "level": 3,
+      "body": "`tests/unit/rate-limiter.test.js` covers capacity, refill rate, token consumption, waiting, capacity cap, concurrent callers, fractional tokens and construction with zero TPM."
+    }
+  ]
+}

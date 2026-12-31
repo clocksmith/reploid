@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Hosted Poolday Services",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Authenticate immutable records; maintain rebuildable projections and bounded coordination."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns routes, validation, relay storage, scheduling and reputation projections.\nExcludes browser computation, biological truth and final room decisions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: [HTTP](routes.js), [persistence](store-contract.js).\nOutputs: [validated records and projections](firebase-store.js).\n[`peer-room-route.js`](peer-room-route.js) holds the rules every relay shares: which room a path names, and the floor its relay sequences start at. Paired computers use [no room](../jobs/direct-provider.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Delivery is bounded at-least-once; duplicate handling stays explicit.\n- Projections rebuild from accepted immutable records.\n- Server receipt never substitutes for provider execution evidence.\n- Acceptance/rejection atomically settle receipts, ledger and reputation.\n  Identical decisions replay persisted results; conflicts cannot overwrite them.\n  Legacy partial settlements require reconciliation, never blind replay.\n- Commit rechecks current evidence and reputation revisions. Transaction retries\n  have neither external effects nor unbounded history reads.\n- V2 signs closed current-attempt agreement terms. Member selectors/timestamps\n  remain signed but do not change semantic identity. Replay authenticates current\n  membership and returns original terms without repricing.\n- Existing v1 identities remain v1; peer/forecast retain explicit v1.\n- Deploy matching v2 server before browser. Retain v1 compatibility; verification\n  rejection never triggers downgrade."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Identity, immutability and policy boundaries hold.\nEvidence: [authentication](../../tests/unit/pool-firebase-auth.test.js),\n[settlement](../../tests/unit/pool-acceptance-settlement.test.js),\n[versioned replay](../../tests/unit/pool-acceptance-v2.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Authority over browser computation or scientific closure."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and acceptance."
+    }
+  ]
+}

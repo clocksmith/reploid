@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000036",
+  "title": "Tool Documentation Generator",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000036-tool-documentation-generator.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/tool-doc-generator.js`, which turned tool schemas into Markdown reference pages under `/docs/tools/`. That module does not exist. Tool schemas are held by `self/core/schema-registry.js` ([0x00006B](0x00006B-schema-registry.json)), and the agent lists them at run time with `self/tools/ListTools.js`. No current blueprint covers generated tool documentation."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000085",
+  "title": "pool model contract",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/model-contract.js",
+    "/self/pool/executable-pack.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/model-contract.js",
+    "pool/executable-pack.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000085-pool-model-contract.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Select only enabled, immutable model artifacts with an explicit workload contract.\n\n**Target Upgrade:** pool/model-contract.js\n\n**Affected Artifacts:** /pool/model-contract.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Keep model identity, supported workloads, execution modes, WebGPU requirements,\nsequence capabilities, and adapter compatibility in one catalog-owned\ncontract. Unknown identities and undeclared workloads fail closed.\nRequired WebGPU features are checked before artifact download or model load."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "A catalog model may support text generation, embedding,\n`sequence.embedding.v1`, or `sequence.masked_logits.v1`. Each workload maps to\none full-model browser execution mode. Sequence requests additionally bind an\nalphabet, input hash and length, disclosure class, sensitivity, and bounded\noutput selection.\n\nSigned executable Pack requirements bind schema, immutable root, envelope,\nartifact closure, operation, and accepted TargetPlans. Public Doppler sessions\nand receipts must match all fields. A caller-supplied Pack cannot self-admit an\nunqualified catalog entry. Legacy model contracts remain identifiable as legacy.\nThe execution-contract registry also admits exact Capsule v2/v3 bindings through\ntheir declared public API. Formats never alias identity fields or signed bytes.\nThe existing `executablePack` application field and peer protocol remain stable."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "A biological model enters the enabled catalog only after its exact Doppler\nrelease, hosted manifest, tokenizer, shards, hashes, and browser receipts are\nqualified. ESM-2 35M (`esm2-t12-35m-ur50d-f32-af32`) meets that bar: it is\nenabled and is the `launchModelId` in\n[`shared/pool/pool-config.json`](../../shared/pool/pool-config.json). AMPLIFY\n120M, ESM C 300M, and Nucleotide Transformer v2 50M remain disabled. Adding a\nworkload name without those artifacts is not support.\nEvery catalog workload maps to one full-model execution mode. Split routes,\nwhere peers run different layer ranges of one model, are not yet qualified for\npublic use (see the [README](../../README.md) and [intent.json](../../intent.json));\nKV sharding and distributed attention are outside this contract.\nGemma 3 270M requires `shader-f16` because its published kernel path has no\ndeclared f32 capability remap; incompatible browsers must choose another model\ninstead of downloading an artifact they cannot execute. Its catalog\n`artifactIdentity` mirrors only fields declared by the immutable hosted\nmanifest; richer provenance is not inferred at registration time."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Multi-workload capability checks are explicit\n- [x] Required WebGPU features block incompatible model loads before download\n- [x] Sequence execution mode is deterministic\n- [x] Sequence requests validate against model capability\n- [x] Adapter requirements bind the exact base model and manifest\n\n*Last updated: July 2026*"
+    }
+  ]
+}

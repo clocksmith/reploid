@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Genesis Kernel",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Provide the smallest immutable browser boot and recovery path from which the mutable runtime can be restored safely."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns kernel boot order, immutable recovery entrypoints, and failure containment before mutable startup.\n- Does not own product routing, agent policy, or application state."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- The kernel document in [index.html](index.html).\n- Host startup through [boot.js](boot.js).\n\nOutputs:\n- A verified handoff to the host runtime."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Mutable code cannot silently replace the recovery root.\n- Boot failure remains explicit and cannot masquerade as a successful application start."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- The boot shell and genesis integrity checks pass.\n- Evidence: [boot-shell test](../../tests/unit/self-boot-shell.test.js) and [genesis integrity test](../../tests/unit/genesis-integrity.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Implementing product features or mutable agent behavior."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

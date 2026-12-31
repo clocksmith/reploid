@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000053",
+  "title": "Sentinel Panel Module",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000053-sentinel-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design reserved an approval panel for the Sentinel state machine of [0x000050](0x000050-sentinel-fsm.json), to be split out of the UI manager of [0x00000D](0x00000D-ui-manager.json). None of these exist, and the test results the old text reported came from no test in this repository. The agent cycle is [0x000008](0x000008-agent-cognitive-cycle.json); approval gates are [0x000049](0x000049-hitl-controller.json)."
+    }
+  ]
+}

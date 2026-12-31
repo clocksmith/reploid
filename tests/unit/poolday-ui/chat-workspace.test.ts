@@ -179,7 +179,7 @@ describe('ChatWorkspace', () => {
     expect(queue).not.toBeNull();
     expect(queue.classList.contains('btn-primary')).toBe(false);
     await userEvent.click(queue);
-    // Type and send is the whole journey (FIRST-02, docs/critical-user-journeys.md): no sheet asks where this should run.
+    // Type and send is the whole journey (FIRST-02, docs/critical-user-journeys.json): no sheet asks where this should run.
     await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeTruthy());
     expect(sheet().hasAttribute('open')).toBe(false);
     expect(document.querySelectorAll('[data-model-status]')).toHaveLength(1);

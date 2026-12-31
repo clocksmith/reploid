@@ -24,5 +24,5 @@ README does not copy it.
 
 ## Related
 
-- [Blueprint 0x000010: Static Tool Manifest](../blueprints/0x000010-static-tool-manifest.md)
-- [Blueprint 0x000015: Dynamic Tool Creation](../blueprints/0x000015-dynamic-tool-creation.md)
+- [Blueprint 0x000010: Static Tool Manifest](../blueprints/0x000010-static-tool-manifest.json)
+- [Blueprint 0x000015: Dynamic Tool Creation](../blueprints/0x000015-dynamic-tool-creation.json)

@@ -95,7 +95,7 @@ describe.runIf(wrtc)('Stage 1 harness on three local processes', () => {
     expect(good.receipt.cancel.settlementReplay.stopSigned).toBe(true);
   });
 
-  it('passes the outsider\'s trade check (docs/verify-a-trade.md) from the receipt alone', async () => {
+  it('passes the outsider\'s trade check (docs/verify-a-trade.json) from the receipt alone', async () => {
     const verdict = await verifyTrade({ receipt: structuredClone(good.receipt), at: Date.now() + 24 * 3600 * 1000 });
     expect(verdict.attempts.flatMap(row => row.problems)).toEqual([]);
     expect(verdict).toMatchObject({ ok: true });

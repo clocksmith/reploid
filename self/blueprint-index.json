@@ -8,21 +8,21 @@
   "entries": [
     {
       "id": "tabula-rasa-runtime",
-      "path": "/self/blueprints/tabula-rasa-runtime.md",
+      "path": "/self/blueprints/tabula-rasa-runtime.json",
       "status": "active",
       "tags": ["runtime", "boot", "minimal"],
       "summary": "Defines the small live runtime and how it asks for blueprint context."
     },
     {
       "id": "blueprint-index-contract",
-      "path": "/self/blueprints/blueprint-index-contract.md",
+      "path": "/self/blueprints/blueprint-index-contract.json",
       "status": "active",
       "tags": ["blueprints", "context", "discovery"],
       "summary": "Defines how the runtime discovers and loads blueprint knowledge."
     },
     {
       "id": "tool-contract",
-      "path": "/self/blueprints/tool-contract.md",
+      "path": "/self/blueprints/tool-contract.json",
       "status": "active",
       "tags": ["tools", "shadow", "kernel"],
       "summary": "Defines the primitive tool surface for the tabula-rasa runtime."

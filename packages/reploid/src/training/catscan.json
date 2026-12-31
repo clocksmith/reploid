@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Bounded LoRA Training",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Coordinate explicitly authorized individual training and pooled gradient rounds with a fresh grant per round."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns grants, bounded orchestration, participant binding, cancellation and candidate export lifecycle. Doppler owns sample/round identities, gradient production, numerical validation and the shared optimizer update. Hosts own isolated execution, datasets, model preparation and publication decisions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: explicit host ports, immutable policy, selected samples and participants.\nOutputs: unapplied candidates and bounded training state. The dedicated training channel reuses authenticated binary framing; it is not model partition execution."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Discovery and inference contribution never grant training or gradient disclosure.\n- Gradients may disclose training data; no privacy-preserving aggregation claim.\n- One round binds all assignments and one checkpoint before gradient dispatch.\n- Missing/failed contributions never produce a partial optimizer update. No automatic retry of ambiguous work.\n- Stop waits for the active borrowed GPU command to settle. Transport cancellation is not GPU termination.\n- Training and export cannot evaluate, publish, activate or replace a serving adapter.\n- Coordinators explicitly resume session checkpoints containing adapter and optimizer state. Failed resumes preserve the checkpoint and candidate. Reload ends the session."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [lifecycle](../../../../tests/unit/lora-training.test.js), [transport](../../../../tests/unit/lora-training-network.test.js), [controls](../../../../tests/unit/lora-training-ui.test.js). Fixtures do not establish GPU or cross-machine qualification."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Model mathematics, arbitrary layer/model support, durable distributed optimization, adversarial gradient trust and automatic adapter adoption."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Reuse existing authenticated transport and Doppler public contracts without broadening grants."
+    }
+  ]
+}

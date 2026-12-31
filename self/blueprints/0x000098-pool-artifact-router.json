@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000098",
+  "title": "pool artifact router",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/artifact-router.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/artifact-router.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000098-pool-artifact-router.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Select an exact compatible provider and artifact source with a deterministic, receipt-bound verdict.\n\n**Target Upgrade:** pool/artifact-router.js\n\n**Affected Artifacts:** /pool/artifact-router.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Turn model and adapter selection into an inspectable eligibility and ranking\ndecision rather than opportunistic file transfer."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The router filters exact model, runtime, workload, adapter, policy, identity,\ncapacity, and resource constraints. It then ranks active, cached, and fetchable\nartifacts before evidence, transfer time, latency, cost, and deterministic tie."
+    },
+    {
+      "heading": "3. Constraints",
+      "level": 3,
+      "body": "Only fully promoted and published adapters are routable. Every provider still\nruns the full model: split routes, where peers run different layer ranges, are\nnot yet qualified for public use (see the [README](../../README.md) and\n[intent.json](../../intent.json)), and this router does not place them. Base-model\npeer shard relay is not part of this router's live path."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Rejected candidates retain stable reason codes\n- [x] Candidate order does not change the decision hash\n- [x] Assignment, acquisition, transfer, and receipt bind the route hash\n\n*Last updated: July 2026*"
+    }
+  ]
+}

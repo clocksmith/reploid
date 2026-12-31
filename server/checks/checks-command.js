@@ -1,5 +1,5 @@
 /**
- * @fileoverview `reploid checks`: one commit tested on the real hardware of paired computers (docs/native-participant.md#checks-of-one-commit), with
+ * @fileoverview `reploid checks`: one commit tested on the real hardware of paired computers (docs/native-participant.json#checks-of-one-commit), with
  * no coordinator and no hosted service. A run is one job for each computer it needs; its report is written once they end.
  *
  * As with `reploid jobs`, one process at a time holds the asking side's jobs, an interrupted run stays stored and signed,

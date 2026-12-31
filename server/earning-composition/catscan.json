@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Earning Composition",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Operators enable the earning routes from environment and one policy file kept outside the repository."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns [earning](../../docs/open-mesh-architecture.json#earning-vocabulary) wiring: store and provider selection, policy reading, quote and offer templates, conversion publication, operator digests, evidence files, scheduler hosting.\n- Excludes policy values, credentials, component rules, route behavior, capacity measurement."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- `REPLOID_EARNING_*` variables and the [provider variables](../providers/env.js); a `reploid.earning-policy/v1` file ([policy.js](policy.js)).\n\nOutputs:\n- `createEarningComposition` in [index.js](index.js) for [mount.js](../earning-routes/mount.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Files are absolute paths outside the repository, which ships no policy or credential.\n- No price, rate, budget, deadline or limit defaults; components validate their sections.\n- Real providers only when configured; test sign-in and processor only when enabled, outside production.\n- Production refuses memory stores; all stores share one database.\n- Quotes and offers come only from templates, naming their policy version.\n- Templates the ledger, reward store or Community Access would refuse refuse to start; their own validators decide.\n- Published conversion ids never change; conflicting policy, or policy before its `effectiveFrom`, refuses to start.\n- Deferred work runs through the in-process or external scheduler, which production requires with evidence terms or Community Access.\n- Operator tokens match by SHA-256 digest; the file holds none."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [execution](../../tests/integration/earning-execution.test.js) and [evidence](../../tests/integration/earning-evidence.test.js) tests.\n- Limits: operator-declared capacity evidence; live providers await acceptance."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Choosing prices, rewards, budgets, providers or intervals; cron triggers."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

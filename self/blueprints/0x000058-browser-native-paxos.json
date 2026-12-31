@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000058",
+  "title": "Browser-Native Multi-Model Arena",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000058-browser-native-paxos.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design, filed under the name \"browser-native paxos\", proposed `/capabilities/cognition/multi-model-paxos.js`: a browser-native Arena in which several models competed on a task and the best-scoring candidate moved forward. That module does not exist. Multi-model comparison is implemented in `self/testing/arena/`: competitors ([0x000064](0x000064-arena-competitor.json)), metrics ([0x000065](0x000065-arena-metrics.json)) and the harness ([0x000066](0x000066-arena-harness.json)). Arena scoring ranks candidates; it never grants activation or adoption, which remain the operator's (see [docs/SECURITY.json](../../docs/SECURITY.json))."
+    }
+  ]
+}

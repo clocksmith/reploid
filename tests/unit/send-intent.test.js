@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The Send intent of FIRST-02 (docs/critical-user-journeys.md): one versioned record, reploid.send-intent/1, for every
+// The Send intent of FIRST-02 (docs/critical-user-journeys.json): one versioned record, reploid.send-intent/1, for every
 // surface that can ask. The compatibility fixtures run through each surface's own parser: the browser host's held Send
 // (apps/poolday/host/send-intents.js), `reploid ask --send-intent` (server/native-node-ask.js) and the HTTP text API's
 // `reploid.sendIntent` (server/text-request-options.js). The host's store bounds a held Send at 30 s from the press,

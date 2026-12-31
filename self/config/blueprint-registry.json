@@ -9,7 +9,7 @@
       "blueprints": [
         {
           "id": "0x000002",
-          "path": "blueprints/0x000002-application-orchestration.md"
+          "path": "blueprints/0x000002-application-orchestration.json"
         }
       ],
       "files": [
@@ -23,7 +23,7 @@
       "blueprints": [
         {
           "id": "0x000003",
-          "path": "blueprints/0x000003-core-utilities-and-error-handling.md"
+          "path": "blueprints/0x000003-core-utilities-and-error-handling.json"
         }
       ],
       "files": [
@@ -37,7 +37,7 @@
       "blueprints": [
         {
           "id": "0x000005",
-          "path": "blueprints/0x000005-state-management-architecture.md"
+          "path": "blueprints/0x000005-state-management-architecture.json"
         }
       ],
       "files": [
@@ -51,7 +51,7 @@
       "blueprints": [
         {
           "id": "0x000006",
-          "path": "blueprints/0x000006-pure-state-helpers.md"
+          "path": "blueprints/0x000006-pure-state-helpers.json"
         }
       ],
       "files": [
@@ -65,7 +65,7 @@
       "blueprints": [
         {
           "id": "0x000007",
-          "path": "blueprints/0x000007-api-client-and-communication.md"
+          "path": "blueprints/0x000007-api-client-and-communication.json"
         }
       ],
       "files": [
@@ -79,7 +79,7 @@
       "blueprints": [
         {
           "id": "0x000008",
-          "path": "blueprints/0x000008-agent-cognitive-cycle.md"
+          "path": "blueprints/0x000008-agent-cognitive-cycle.json"
         }
       ],
       "files": [
@@ -93,7 +93,7 @@
       "blueprints": [
         {
           "id": "0x00000A",
-          "path": "blueprints/0x00000A-tool-runner-engine.md"
+          "path": "blueprints/0x00000A-tool-runner-engine.json"
         }
       ],
       "files": [
@@ -107,7 +107,7 @@
       "blueprints": [
         {
           "id": "0x000011",
-          "path": "blueprints/0x000011-advanced-storage-backend-indexeddb.md"
+          "path": "blueprints/0x000011-advanced-storage-backend-indexeddb.json"
         }
       ],
       "files": [
@@ -121,7 +121,7 @@
       "blueprints": [
         {
           "id": "0x000015",
-          "path": "blueprints/0x000015-dynamic-tool-creation.md"
+          "path": "blueprints/0x000015-dynamic-tool-creation.json"
         }
       ],
       "files": [
@@ -136,7 +136,7 @@
       "blueprints": [
         {
           "id": "0x000023",
-          "path": "blueprints/0x000023-performance-monitoring-stack.md"
+          "path": "blueprints/0x000023-performance-monitoring-stack.json"
         }
       ],
       "files": [
@@ -150,7 +150,7 @@
       "blueprints": [
         {
           "id": "0x000028",
-          "path": "blueprints/0x000028-toast-notification-system.md"
+          "path": "blueprints/0x000028-toast-notification-system.json"
         }
       ],
       "files": [
@@ -164,7 +164,7 @@
       "blueprints": [
         {
           "id": "0x000029",
-          "path": "blueprints/0x000029-rate-limiting-strategies.md"
+          "path": "blueprints/0x000029-rate-limiting-strategies.json"
         }
       ],
       "files": [
@@ -178,7 +178,7 @@
       "blueprints": [
         {
           "id": "0x00002A",
-          "path": "blueprints/0x00002A-module-integrity-verification.md"
+          "path": "blueprints/0x00002A-module-integrity-verification.json"
         }
       ],
       "files": [
@@ -193,7 +193,7 @@
       "blueprints": [
         {
           "id": "0x00002B",
-          "path": "blueprints/0x00002B-audit-logging-policy.md"
+          "path": "blueprints/0x00002B-audit-logging-policy.json"
         }
       ],
       "files": [
@@ -207,7 +207,7 @@
       "blueprints": [
         {
           "id": "0x000032",
-          "path": "blueprints/0x000032-reflection-store-architecture.md"
+          "path": "blueprints/0x000032-reflection-store-architecture.json"
         }
       ],
       "files": [
@@ -222,7 +222,7 @@
       "blueprints": [
         {
           "id": "0x000037",
-          "path": "blueprints/0x000037-browser-api-integration.md"
+          "path": "blueprints/0x000037-browser-api-integration.json"
         }
       ],
       "files": [
@@ -236,7 +236,7 @@
       "blueprints": [
         {
           "id": "0x000038",
-          "path": "blueprints/0x000038-webrtc-swarm-transport.md"
+          "path": "blueprints/0x000038-webrtc-swarm-transport.json"
         }
       ],
       "files": [
@@ -250,7 +250,7 @@
       "blueprints": [
         {
           "id": "0x000039",
-          "path": "blueprints/0x000039-streaming-response-handler.md"
+          "path": "blueprints/0x000039-streaming-response-handler.json"
         }
       ],
       "files": [
@@ -264,7 +264,7 @@
       "blueprints": [
         {
           "id": "0x00003A",
-          "path": "blueprints/0x00003A-context-management.md"
+          "path": "blueprints/0x00003A-context-management.json"
         }
       ],
       "files": [
@@ -279,7 +279,7 @@
       "blueprints": [
         {
           "id": "0x00003C",
-          "path": "blueprints/0x00003C-genesis-snapshot-system.md"
+          "path": "blueprints/0x00003C-genesis-snapshot-system.json"
         }
       ],
       "files": [
@@ -293,7 +293,7 @@
       "blueprints": [
         {
           "id": "0x000040",
-          "path": "blueprints/0x000040-verification-manager.md"
+          "path": "blueprints/0x000040-verification-manager.json"
         }
       ],
       "files": [
@@ -308,7 +308,7 @@
       "blueprints": [
         {
           "id": "0x000042",
-          "path": "blueprints/0x000042-dependency-injection-container.md"
+          "path": "blueprints/0x000042-dependency-injection-container.json"
         }
       ],
       "files": [
@@ -322,7 +322,7 @@
       "blueprints": [
         {
           "id": "0x000043",
-          "path": "blueprints/0x000043-persona-management-system.md"
+          "path": "blueprints/0x000043-persona-management-system.json"
         }
       ],
       "files": [
@@ -336,7 +336,7 @@
       "blueprints": [
         {
           "id": "0x000047",
-          "path": "blueprints/0x000047-worker-pool-parallelization.md"
+          "path": "blueprints/0x000047-worker-pool-parallelization.json"
         }
       ],
       "files": [
@@ -351,7 +351,7 @@
       "blueprints": [
         {
           "id": "0x000049",
-          "path": "blueprints/0x000049-hitl-controller.md"
+          "path": "blueprints/0x000049-hitl-controller.json"
         }
       ],
       "files": [
@@ -365,7 +365,7 @@
       "blueprints": [
         {
           "id": "0x00004F",
-          "path": "blueprints/0x00004F-event-bus-infrastructure.md"
+          "path": "blueprints/0x00004F-event-bus-infrastructure.json"
         }
       ],
       "files": [
@@ -379,7 +379,7 @@
       "blueprints": [
         {
           "id": "0x00005C",
-          "path": "blueprints/0x00005C-circuit-breaker-pattern.md"
+          "path": "blueprints/0x00005C-circuit-breaker-pattern.json"
         }
       ],
       "files": [
@@ -393,7 +393,7 @@
       "blueprints": [
         {
           "id": "0x00005D",
-          "path": "blueprints/0x00005D-transformers-client.md"
+          "path": "blueprints/0x00005D-transformers-client.json"
         }
       ],
       "files": [
@@ -407,7 +407,7 @@
       "blueprints": [
         {
           "id": "0x00005E",
-          "path": "blueprints/0x00005E-embedding-store.md"
+          "path": "blueprints/0x00005E-embedding-store.json"
         }
       ],
       "files": [
@@ -421,7 +421,7 @@
       "blueprints": [
         {
           "id": "0x00005F",
-          "path": "blueprints/0x00005F-semantic-memory.md"
+          "path": "blueprints/0x00005F-semantic-memory.json"
         }
       ],
       "files": [
@@ -435,7 +435,7 @@
       "blueprints": [
         {
           "id": "0x000060",
-          "path": "blueprints/0x000060-knowledge-graph.md"
+          "path": "blueprints/0x000060-knowledge-graph.json"
         }
       ],
       "files": [
@@ -449,7 +449,7 @@
       "blueprints": [
         {
           "id": "0x000061",
-          "path": "blueprints/0x000061-rule-engine.md"
+          "path": "blueprints/0x000061-rule-engine.json"
         }
       ],
       "files": [
@@ -463,7 +463,7 @@
       "blueprints": [
         {
           "id": "0x000062",
-          "path": "blueprints/0x000062-symbol-grounder.md"
+          "path": "blueprints/0x000062-symbol-grounder.json"
         }
       ],
       "files": [
@@ -477,7 +477,7 @@
       "blueprints": [
         {
           "id": "0x000063",
-          "path": "blueprints/0x000063-cognition-api.md"
+          "path": "blueprints/0x000063-cognition-api.json"
         }
       ],
       "files": [
@@ -491,7 +491,7 @@
       "blueprints": [
         {
           "id": "0x000064",
-          "path": "blueprints/0x000064-arena-competitor.md"
+          "path": "blueprints/0x000064-arena-competitor.json"
         }
       ],
       "files": [
@@ -505,7 +505,7 @@
       "blueprints": [
         {
           "id": "0x000065",
-          "path": "blueprints/0x000065-arena-metrics.md"
+          "path": "blueprints/0x000065-arena-metrics.json"
         }
       ],
       "files": [
@@ -519,7 +519,7 @@
       "blueprints": [
         {
           "id": "0x000066",
-          "path": "blueprints/0x000066-arena-harness.md"
+          "path": "blueprints/0x000066-arena-harness.json"
         }
       ],
       "files": [
@@ -533,7 +533,7 @@
       "blueprints": [
         {
           "id": "0x000067",
-          "path": "blueprints/0x000067-gepa-prompt-evolution.md"
+          "path": "blueprints/0x000067-gepa-prompt-evolution.json"
         }
       ],
       "files": [
@@ -547,7 +547,7 @@
       "blueprints": [
         {
           "id": "0x000068",
-          "path": "blueprints/0x000068-hierarchical-memory-architecture.md"
+          "path": "blueprints/0x000068-hierarchical-memory-architecture.json"
         }
       ],
       "files": [
@@ -562,7 +562,7 @@
       "blueprints": [
         {
           "id": "0x00006A",
-          "path": "blueprints/0x00006A-response-parser.md"
+          "path": "blueprints/0x00006A-response-parser.json"
         }
       ],
       "files": [
@@ -576,7 +576,7 @@
       "blueprints": [
         {
           "id": "0x00006B",
-          "path": "blueprints/0x00006B-schema-registry.md"
+          "path": "blueprints/0x00006B-schema-registry.json"
         }
       ],
       "files": [
@@ -590,7 +590,7 @@
       "blueprints": [
         {
           "id": "0x00006C",
-          "path": "blueprints/0x00006C-error-store.md"
+          "path": "blueprints/0x00006C-error-store.json"
         }
       ],
       "files": [
@@ -604,7 +604,7 @@
       "blueprints": [
         {
           "id": "0x00006D",
-          "path": "blueprints/0x00006D-observability.md"
+          "path": "blueprints/0x00006D-observability.json"
         }
       ],
       "files": [
@@ -618,7 +618,7 @@
       "blueprints": [
         {
           "id": "0x00006E",
-          "path": "blueprints/0x00006E-replay-engine.md"
+          "path": "blueprints/0x00006E-replay-engine.json"
         }
       ],
       "files": [
@@ -633,7 +633,7 @@
       "blueprints": [
         {
           "id": "0x00006F",
-          "path": "blueprints/0x00006F-telemetry-timeline.md"
+          "path": "blueprints/0x00006F-telemetry-timeline.json"
         }
       ],
       "files": [
@@ -647,7 +647,7 @@
       "blueprints": [
         {
           "id": "0x000070",
-          "path": "blueprints/0x000070-tool-executor.md"
+          "path": "blueprints/0x000070-tool-executor.json"
         }
       ],
       "files": [
@@ -661,7 +661,7 @@
       "blueprints": [
         {
           "id": "0x000071",
-          "path": "blueprints/0x000071-substrate-loader.md"
+          "path": "blueprints/0x000071-substrate-loader.json"
         }
       ],
       "files": [
@@ -676,7 +676,7 @@
       "blueprints": [
         {
           "id": "0x000075",
-          "path": "blueprints/0x000075-inline-chat.md"
+          "path": "blueprints/0x000075-inline-chat.json"
         }
       ],
       "files": [
@@ -690,7 +690,7 @@
       "blueprints": [
         {
           "id": "0x00007A",
-          "path": "blueprints/0x00007A-cognition-panel.md"
+          "path": "blueprints/0x00007A-cognition-panel.json"
         }
       ],
       "files": [
@@ -704,7 +704,7 @@
       "blueprints": [
         {
           "id": "0x00007C",
-          "path": "blueprints/0x00007C-hot-swappable-neural-compiler.md"
+          "path": "blueprints/0x00007C-hot-swappable-neural-compiler.json"
         }
       ],
       "files": [
@@ -718,7 +718,7 @@
       "blueprints": [
         {
           "id": "0x00007D",
-          "path": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.md"
+          "path": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.json"
         }
       ],
       "files": [
@@ -733,7 +733,7 @@
       "blueprints": [
         {
           "id": "0x000080",
-          "path": "blueprints/0x000080-core-promotion-policy.md"
+          "path": "blueprints/0x000080-core-promotion-policy.json"
         }
       ],
       "files": [
@@ -747,7 +747,7 @@
       "blueprints": [
         {
           "id": "0x000081",
-          "path": "blueprints/0x000081-pool-doppler-runtime.md"
+          "path": "blueprints/0x000081-pool-doppler-runtime.json"
         }
       ],
       "files": [
@@ -767,7 +767,7 @@
       "blueprints": [
         {
           "id": "0x000082",
-          "path": "blueprints/0x000082-pool-firebase-auth.md"
+          "path": "blueprints/0x000082-pool-firebase-auth.json"
         }
       ],
       "files": [
@@ -781,7 +781,7 @@
       "blueprints": [
         {
           "id": "0x000083",
-          "path": "blueprints/0x000083-pool-identity.md"
+          "path": "blueprints/0x000083-pool-identity.json"
         }
       ],
       "files": [
@@ -795,7 +795,7 @@
       "blueprints": [
         {
           "id": "0x000084",
-          "path": "blueprints/0x000084-pool-inference-receipt.md"
+          "path": "blueprints/0x000084-pool-inference-receipt.json"
         }
       ],
       "files": [
@@ -809,7 +809,7 @@
       "blueprints": [
         {
           "id": "0x000085",
-          "path": "blueprints/0x000085-pool-model-contract.md"
+          "path": "blueprints/0x000085-pool-model-contract.json"
         }
       ],
       "files": [
@@ -824,7 +824,7 @@
       "blueprints": [
         {
           "id": "0x000086",
-          "path": "blueprints/0x000086-pool-peer-control-plane.md"
+          "path": "blueprints/0x000086-pool-peer-control-plane.json"
         }
       ],
       "files": [
@@ -847,7 +847,7 @@
       "blueprints": [
         {
           "id": "0x000087",
-          "path": "blueprints/0x000087-ui-pool-home-contribution-state.md"
+          "path": "blueprints/0x000087-ui-pool-home-contribution-state.json"
         }
       ],
       "files": [
@@ -861,7 +861,7 @@
       "blueprints": [
         {
           "id": "0x000089",
-          "path": "blueprints/0x000089-ui-pool-home-view.md"
+          "path": "blueprints/0x000089-ui-pool-home-view.json"
         }
       ],
       "files": [
@@ -875,7 +875,7 @@
       "blueprints": [
         {
           "id": "0x00008A",
-          "path": "blueprints/0x00008A-capabilities-system-doppler-optimizer.md"
+          "path": "blueprints/0x00008A-capabilities-system-doppler-optimizer.json"
         }
       ],
       "files": [
@@ -889,7 +889,7 @@
       "blueprints": [
         {
           "id": "0x00008B",
-          "path": "blueprints/0x00008B-tools-doppleroptimize.md"
+          "path": "blueprints/0x00008B-tools-doppleroptimize.json"
         }
       ],
       "files": [
@@ -903,7 +903,7 @@
       "blueprints": [
         {
           "id": "0x00008C",
-          "path": "blueprints/0x00008C-ui-proto-optimization.md"
+          "path": "blueprints/0x00008C-ui-proto-optimization.json"
         }
       ],
       "files": [
@@ -917,7 +917,7 @@
       "blueprints": [
         {
           "id": "0x00008E",
-          "path": "blueprints/0x00008E-pool-adapter-pack.md"
+          "path": "blueprints/0x00008E-pool-adapter-pack.json"
         }
       ],
       "files": [
@@ -931,7 +931,7 @@
       "blueprints": [
         {
           "id": "0x00008F",
-          "path": "blueprints/0x00008F-pool-adapter-publication.md"
+          "path": "blueprints/0x00008F-pool-adapter-publication.json"
         }
       ],
       "files": [
@@ -945,7 +945,7 @@
       "blueprints": [
         {
           "id": "0x000091",
-          "path": "blueprints/0x000091-pool-adapter-registry.md"
+          "path": "blueprints/0x000091-pool-adapter-registry.json"
         }
       ],
       "files": [
@@ -962,7 +962,7 @@
       "blueprints": [
         {
           "id": "0x000093",
-          "path": "blueprints/0x000093-pool-sequence-workload.md"
+          "path": "blueprints/0x000093-pool-sequence-workload.json"
         }
       ],
       "files": [
@@ -976,7 +976,7 @@
       "blueprints": [
         {
           "id": "0x000094",
-          "path": "blueprints/0x000094-pool-sequence-result.md"
+          "path": "blueprints/0x000094-pool-sequence-result.json"
         }
       ],
       "files": [
@@ -990,7 +990,7 @@
       "blueprints": [
         {
           "id": "0x000095",
-          "path": "blueprints/0x000095-pool-participation-profile.md"
+          "path": "blueprints/0x000095-pool-participation-profile.json"
         }
       ],
       "files": [
@@ -1004,7 +1004,7 @@
       "blueprints": [
         {
           "id": "0x000096",
-          "path": "blueprints/0x000096-pool-device-identity.md"
+          "path": "blueprints/0x000096-pool-device-identity.json"
         }
       ],
       "files": [
@@ -1018,7 +1018,7 @@
       "blueprints": [
         {
           "id": "0x000097",
-          "path": "blueprints/0x000097-pool-identity-claims.md"
+          "path": "blueprints/0x000097-pool-identity-claims.json"
         }
       ],
       "files": [
@@ -1032,7 +1032,7 @@
       "blueprints": [
         {
           "id": "0x000098",
-          "path": "blueprints/0x000098-pool-artifact-router.md"
+          "path": "blueprints/0x000098-pool-artifact-router.json"
         }
       ],
       "files": [
@@ -1046,7 +1046,7 @@
       "blueprints": [
         {
           "id": "0x000099",
-          "path": "blueprints/0x000099-pool-adapter-canary-publication.md"
+          "path": "blueprints/0x000099-pool-adapter-canary-publication.json"
         }
       ],
       "files": [
@@ -1060,7 +1060,7 @@
       "blueprints": [
         {
           "id": "0x00009A",
-          "path": "blueprints/0x00009A-pool-artifact-origin.md"
+          "path": "blueprints/0x00009A-pool-artifact-origin.json"
         }
       ],
       "files": [
@@ -1074,7 +1074,7 @@
       "blueprints": [
         {
           "id": "0x00009B",
-          "path": "blueprints/0x00009B-pool-canonical-json.md"
+          "path": "blueprints/0x00009B-pool-canonical-json.json"
         }
       ],
       "files": [
@@ -1088,7 +1088,7 @@
       "blueprints": [
         {
           "id": "0x00009C",
-          "path": "blueprints/0x00009C-pool-config-contract.md"
+          "path": "blueprints/0x00009C-pool-config-contract.json"
         }
       ],
       "files": [
@@ -1102,7 +1102,7 @@
       "blueprints": [
         {
           "id": "0x00009D",
-          "path": "blueprints/0x00009D-pool-peer-agreement.md"
+          "path": "blueprints/0x00009D-pool-peer-agreement.json"
         }
       ],
       "files": [
@@ -1116,7 +1116,7 @@
       "blueprints": [
         {
           "id": "0x00009E",
-          "path": "blueprints/0x00009E-pool-peer-ledger.md"
+          "path": "blueprints/0x00009E-pool-peer-ledger.json"
         }
       ],
       "files": [
@@ -1130,7 +1130,7 @@
       "blueprints": [
         {
           "id": "0x00009F",
-          "path": "blueprints/0x00009F-pool-peer-payload.md"
+          "path": "blueprints/0x00009F-pool-peer-payload.json"
         }
       ],
       "files": [
@@ -1144,7 +1144,7 @@
       "blueprints": [
         {
           "id": "0x0000A0",
-          "path": "blueprints/0x0000A0-pool-peer-planning.md"
+          "path": "blueprints/0x0000A0-pool-peer-planning.json"
         }
       ],
       "files": [
@@ -1159,7 +1159,7 @@
       "blueprints": [
         {
           "id": "0x0000A1",
-          "path": "blueprints/0x0000A1-pool-peer-protocol.md"
+          "path": "blueprints/0x0000A1-pool-peer-protocol.json"
         }
       ],
       "files": [
@@ -1173,7 +1173,7 @@
       "blueprints": [
         {
           "id": "0x0000A2",
-          "path": "blueprints/0x0000A2-pool-peer-transport.md"
+          "path": "blueprints/0x0000A2-pool-peer-transport.json"
         }
       ],
       "files": [
@@ -1187,7 +1187,7 @@
       "blueprints": [
         {
           "id": "0x0000A3",
-          "path": "blueprints/0x0000A3-core-agent-loop-policies.md"
+          "path": "blueprints/0x0000A3-core-agent-loop-policies.json"
         }
       ],
       "files": [
@@ -1201,7 +1201,7 @@
       "blueprints": [
         {
           "id": "0x0000A5",
-          "path": "blueprints/0x0000A5-ui-pool-home-record-persistence.md"
+          "path": "blueprints/0x0000A5-ui-pool-home-record-persistence.json"
         }
       ],
       "files": [
@@ -1215,7 +1215,7 @@
       "blueprints": [
         {
           "id": "0x0000A6",
-          "path": "blueprints/0x0000A6-core-doppler-runtime-service.md"
+          "path": "blueprints/0x0000A6-core-doppler-runtime-service.json"
         }
       ],
       "files": [
@@ -1232,7 +1232,7 @@
       "blueprints": [
         {
           "id": "0x0000A7",
-          "path": "blueprints/0x0000A7-config-clockwork-gamma-receipts.md"
+          "path": "blueprints/0x0000A7-config-clockwork-gamma-receipts.json"
         }
       ],
       "files": [
@@ -1246,7 +1246,7 @@
       "blueprints": [
         {
           "id": "0x0000A8",
-          "path": "blueprints/0x0000A8-pool-evidence-network.md"
+          "path": "blueprints/0x0000A8-pool-evidence-network.json"
         }
       ],
       "files": [
@@ -1301,7 +1301,7 @@
       "blueprints": [
         {
           "id": "0x0000AA",
-          "path": "blueprints/0x0000AA-pool-retry-policy.md"
+          "path": "blueprints/0x0000AA-pool-retry-policy.json"
         }
       ],
       "files": [
@@ -1315,7 +1315,7 @@
       "blueprints": [
         {
           "id": "0x0000AB",
-          "path": "blueprints/0x0000AB-pool-rtc-config.md"
+          "path": "blueprints/0x0000AB-pool-rtc-config.json"
         }
       ],
       "files": [
@@ -1329,7 +1329,7 @@
       "blueprints": [
         {
           "id": "0x0000AC",
-          "path": "blueprints/0x0000AC-pool-browser-qualification.md"
+          "path": "blueprints/0x0000AC-pool-browser-qualification.json"
         }
       ],
       "files": [
@@ -1344,7 +1344,7 @@
       "blueprints": [
         {
           "id": "0x0000AD",
-          "path": "blueprints/0x0000AD-pool-scientific-fitness.md"
+          "path": "blueprints/0x0000AD-pool-scientific-fitness.json"
         }
       ],
       "files": [
@@ -1359,7 +1359,7 @@
       "blueprints": [
         {
           "id": "0x0000AE",
-          "path": "blueprints/0x0000AE-pool-model-promotion.md"
+          "path": "blueprints/0x0000AE-pool-model-promotion.json"
         }
       ],
       "files": [

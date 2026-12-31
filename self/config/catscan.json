@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Runtime Configuration",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Declare reproducible per-surface boot, route, module, environment and capability configuration."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns executable configuration schemas, defaults, registries, and surface profiles.\n- Does not own runtime behavior, user-facing strategy, or evidence admission decisions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Supported surface boundaries from [surface intents](./surface-intents.js).\n- Seed requirements from [boot-seed.js](boot-seed.js).\n\nOutputs:\n- Resolvable module declarations in the [module registry](module-registry.json).\n- Generated VFS declarations in the [VFS manifest](vfs-manifest.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Configuration must fail closed when required identity or policy is absent.\n- Shared discovery policy selects public rendezvous, not execution authority; private invitations require room-scoped capabilities.\n- Discovery may select authenticated RTC credentials, never reroute Poolday APIs or silently switch providers.\n- Doppler defaults are pinned origin-relative assets; Node synchronization never serializes file URLs.\n- Zero owns minimal complete self-source. Only `getSelectedLabUpgradeLevel` in [lab-upgrade-levels.js](lab-upgrade-levels.js) selects X upgrades ([lab-upgrades.js](lab-upgrades.js) and [host/boot-x.js](../host/boot-x.js) read it); neither auto-hydrates the repository or inherits legacy upgrade grants.\n- Poolday, Zero, and X profiles cannot silently inherit one another's authority.\n- Ordered route limits and requester-history bounds are versioned here and apply only to catalogs declaring an ordered plan. Stage assignment is per-instance operator storage, never a default, link or discovery result."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Surface intent and boot-seed contracts remain valid.\n- Evidence: [surface-intent tests](../../tests/unit/surface-intents.test.js) and [boot-seed tests](../../tests/unit/boot-seed.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Using configuration names as proof that a capability works."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

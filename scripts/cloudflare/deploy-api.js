@@ -5,7 +5,7 @@
  * the exact bundle uploaded.
  *
  * Each deploy opens a ten-minute drain window (PEER_ROOMS_DRAIN_UNTIL): a room whose own object starts in it first
- * takes over the room's pending messages from the coordinator (server/cloudflare/CATSCAN.md). Messages live two
+ * takes over the room's pending messages from the coordinator (server/cloudflare/catscan.json). Messages live two
  * minutes, so the window covers the switch with room to spare.
  *
  *   node scripts/cloudflare/deploy-api.js [--dry-run]

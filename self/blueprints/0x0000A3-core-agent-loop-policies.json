@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A3",
+  "title": "core agent loop policies",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/core/agent-loop-policies.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/agent-loop-policies.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A3-core-agent-loop-policies.md"
+  ],
+  "intro": "**Objective:** Separate deterministic AgentLoop limits, context, throttle, retry, and wait policy from orchestration.\n\n**Target Upgrade:** core/agent-loop-policies.js\n\n**Affected Artifacts:** /core/agent-loop-policies.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Normalize configuration aliases, enforce iteration and request envelopes, compact managed-provider context, and parse provider recovery signals."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "This dependency-free policy module accepts resolved values and returns data. AgentLoop owns storage, events, timers, model calls, and mutable run state."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Explicit sources use last-wins precedence before defaults. Context compaction retains system, goal, prior compaction, and recent-message anchors."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Legacy and canonical throttle keys resolve correctly\n- [x] Managed context and iteration caps fail within declared bounds\n- [x] AgentLoop integration and policy tests pass\n\n*Last updated: July 2026*"
+    }
+  ]
+}

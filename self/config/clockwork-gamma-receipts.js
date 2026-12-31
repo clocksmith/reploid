@@ -2,7 +2,7 @@
  * Trusted Gamma promotion receipts.
  *
  * Updating this registry changes which Gamma receipts Promote trusts. Zero and X may
- * change it inside their own instance (self/INTENT.md), so a pass recorded against an
+ * change it inside their own instance (self/intent.json), so a pass recorded against an
  * instance-edited registry is not outside evidence.
  */
 

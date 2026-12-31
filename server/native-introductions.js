@@ -1,5 +1,5 @@
 /**
- * How the owner's own computers find each other while the signaling server cannot be reached (docs/native-participant.md).
+ * How the owner's own computers find each other while the signaling server cannot be reached (docs/native-participant.json).
  * One file names who may enter the room through this computer, and through which computers this one may enter:
  *
  *   { "listen": { "host": "127.0.0.1", "port": 8790, "participants": ["peer:..."] },

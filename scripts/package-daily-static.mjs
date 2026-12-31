@@ -47,7 +47,7 @@ try {
     await copyFile(path.join(styles, file), target);
   }
   await copyFile(path.join(styles, 'tokens.css'), path.join(assets, 'pool-tokens.css'));
-  await copyFile(path.join(root, 'docs/daily-game.md'), path.join(assets, 'host-guide.txt'));
+  await copyFile(path.join(root, 'docs/daily-game.json'), path.join(assets, 'host-guide.txt'));
   await copyFile(path.join(root, 'shared/favicon.svg'), path.join(assets, 'favicon.svg'));
   await writeFile(path.join(assets, 'pool.css'), poolImports + '\n');
   await writeFile(path.join(assets, '_headers'), [

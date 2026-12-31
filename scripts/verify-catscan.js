@@ -5,11 +5,12 @@
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { documentText } from './document-text.js';
 import { fileURLToPath } from 'node:url';
 
 const SCRIPT_PATH = fileURLToPath(import.meta.url);
 export const PROJECT_ROOT = path.resolve(path.dirname(SCRIPT_PATH), '..');
-export const COMPONENT_INDEX_PATH = path.join(PROJECT_ROOT, 'docs', 'component-index.md');
+export const COMPONENT_INDEX_PATH = path.join(PROJECT_ROOT, 'docs', 'component-index.json');
 export const MAX_CATSCAN_WORDS = 250;
 
 const REQUIRED_FIELDS = Object.freeze([
@@ -60,7 +61,7 @@ const headingSlug = (heading) => heading.trim().toLowerCase().replace(/[^\w\s-]/
 async function markdownHeadings(filePath, cache) {
   const key = path.resolve(filePath);
   if (!cache.has(key)) {
-    const content = await fs.readFile(key, 'utf8');
+    const content = documentText(await fs.readFile(key, 'utf8'));
     cache.set(key, new Set([...content.matchAll(/^#{1,6}\s+(.+)$/gm)].map((match) => headingSlug(match[1]))));
   }
   return cache.get(key);
@@ -81,7 +82,7 @@ async function validateLocalTarget({ sourceFile, root, target, errors, label, an
     errors.push(`${label}: local link is missing: ${target}`);
     return;
   }
-  if (anchor && targetPath.endsWith('.md')) {
+  if (anchor && /\.(?:md|json)$/.test(targetPath)) {
     const headings = await markdownHeadings(targetPath, anchorCache);
     if (!headings.has(anchor)) errors.push(`${label}: broken section anchor: ${target}`);
   }
@@ -100,37 +101,26 @@ async function validatePlainTextTestPaths({ root, sourceText, errors, label }) {
   }
 }
 
-export function parseCatscan(source, { filePath = 'CATSCAN.md' } = {}) {
-  const lines = String(source || '').replace(/\r\n/g, '\n').split('\n');
-  const titleMatch = lines[0]?.match(/^# CATSCAN: (.+)$/);
-  const fields = Object.create(null);
-  let activeField = null;
-
-  for (const line of lines.slice(1)) {
-    if (line === 'Parent:' || line.startsWith('Parent: ')) {
-      fields.Parent = line.slice('Parent:'.length).trim();
-      activeField = null;
-      continue;
-    }
-    const sectionMatch = line.match(/^## (Target|Authority|Scope|Contracts|Invariants|Acceptance|Non-goals|Freedom)$/);
-    const marker = sectionMatch?.[1] || null;
-    if (marker) {
-      activeField = marker;
-      fields[marker] = '';
-      continue;
-    }
-    if (activeField) {
-      fields[activeField] = `${fields[activeField]}\n${line}`.trim();
-    }
+export function parseCatscan(source, { filePath = 'catscan.json' } = {}) {
+  const record = JSON.parse(source);
+  if (record?.schema !== 'deco.catscan/v1' || typeof record.title !== 'string' || !Array.isArray(record.sections)) {
+    throw new Error(filePath + ': expected a deco.catscan/v1 record');
   }
-
+  const fields = Object.create(null);
+  for (const { heading, level, body } of record.sections) {
+    if (typeof heading !== 'string' || !heading.trim() || level !== 2 || typeof body !== 'string' || heading in fields) {
+      throw new Error(filePath + ': invalid or duplicate section ' + heading);
+    }
+    fields[heading] = body.trim();
+  }
+  const text = documentText(record);
   return {
     filePath,
-    component: titleMatch?.[1]?.trim() || '',
+    component: record.title.trim(),
     fields,
-    links: extractLocalLinks(source),
-    source,
-    words: wordCount(source)
+    links: extractLocalLinks(text),
+    source: text,
+    words: wordCount(text)
   };
 }
 
@@ -148,7 +138,7 @@ async function findCatscanFiles(root) {
       if (directory === root && entry.isDirectory() && entry.name === 'output') continue;
       const resolved = path.join(directory, entry.name);
       if (entry.isDirectory()) await visit(resolved);
-      else if (entry.isFile() && entry.name === 'CATSCAN.md') found.push(resolved);
+      else if (entry.isFile() && entry.name === 'catscan.json') found.push(resolved);
     }
   };
   await visit(root);
@@ -160,7 +150,7 @@ const nearestParentCatscan = (filePath, root, catscanPaths) => {
   let directory = path.dirname(path.dirname(filePath));
   const resolvedRoot = path.resolve(root);
   while (directory === resolvedRoot || directory.startsWith(`${resolvedRoot}${path.sep}`)) {
-    const candidate = path.join(directory, 'CATSCAN.md');
+    const candidate = path.join(directory, 'catscan.json');
     if (candidates.has(candidate)) return candidate;
     if (directory === resolvedRoot) break;
     directory = path.dirname(directory);
@@ -172,8 +162,6 @@ const parentLinkTarget = (value) => {
   const match = String(value || '').match(/^\[[^\]]+\]\(([^)]+)\)$/);
   return match?.[1] || null;
 };
-
-const escapeTable = (value) => String(value || '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
 
 // Charter text is copied into docs/, so local links must be re-expressed relative to the
 // index; links with a scheme or a bare anchor are left unchanged.
@@ -193,22 +181,13 @@ export function renderComponentIndex(charters, { root = PROJECT_ROOT } = {}) {
   const rows = [...charters].sort((left, right) => {
     const leftPath = normalizeRelative(root, left.filePath);
     const rightPath = normalizeRelative(root, right.filePath);
-    if (leftPath === 'CATSCAN.md') return -1;
-    if (rightPath === 'CATSCAN.md') return 1;
+    if (leftPath === 'catscan.json') return -1;
+    if (rightPath === 'catscan.json') return 1;
     const depthDifference = leftPath.split('/').length - rightPath.split('/').length;
     if (depthDifference !== 0) return depthDifference;
     return leftPath.localeCompare(rightPath);
   });
-  const lines = [
-    '<!-- Generated by scripts/verify-catscan.js --write. Do not edit directly. -->',
-    '# Reploid Component Index',
-    '',
-    'Recursive authority charters discovered from the repository root.',
-    '',
-    '| Component | Charter | Parent | Target |',
-    '| --- | --- | --- | --- |'
-  ];
-
+  const components = [];
   for (const charter of rows) {
     const relative = normalizeRelative(root, charter.filePath);
     const linkFromIndex = path.relative(path.join(root, 'docs'), charter.filePath).split(path.sep).join('/');
@@ -218,11 +197,9 @@ export function renderComponentIndex(charters, { root = PROJECT_ROOT } = {}) {
       : null;
     const parent = parentPath ? byPath.get(parentPath)?.component || 'Invalid parent' : 'None';
     const target = rebaseLocalLinks(charter.fields.Target, path.dirname(charter.filePath), path.join(root, 'docs'));
-    lines.push(`| ${escapeTable(charter.component)} | [\`${relative}\`](${linkFromIndex}) | ${escapeTable(parent)} | ${escapeTable(target)} |`);
+    components.push({ component: charter.component, path: relative, link: linkFromIndex, parent, target });
   }
-
-  lines.push('', '*Generated from CATSCAN.md files.*', '');
-  return lines.join('\n');
+  return JSON.stringify({ schema: 'reploid.component-index/v1', components }, null, 2) + '\n';
 }
 
 export async function loadCatscans(root = PROJECT_ROOT) {
@@ -235,21 +212,21 @@ export async function loadCatscans(root = PROJECT_ROOT) {
 
 export async function validateCatscanRepository({
   root = PROJECT_ROOT,
-  indexPath = path.join(root, 'docs', 'component-index.md'),
+  indexPath = path.join(root, 'docs', 'component-index.json'),
   checkIndex = true
 } = {}) {
   const errors = [];
   const charters = await loadCatscans(root);
   const catscanPaths = charters.map((charter) => path.resolve(charter.filePath));
-  const rootCatscan = path.join(path.resolve(root), 'CATSCAN.md');
+  const rootCatscan = path.join(path.resolve(root), 'catscan.json');
 
-  if (!catscanPaths.includes(rootCatscan)) errors.push('repository root is missing CATSCAN.md');
+  if (!catscanPaths.includes(rootCatscan)) errors.push('repository root is missing catscan.json');
 
   const anchorCache = new Map();
   const seenComponents = new Map();
   for (const charter of charters) {
     const relative = normalizeRelative(root, charter.filePath);
-    if (!charter.component) errors.push(`${relative}: first line must be # CATSCAN: <Component>`);
+    if (!charter.component) errors.push(`${relative}: missing component title`);
     const componentKey = charter.component.toLowerCase();
     if (componentKey && seenComponents.has(componentKey)) {
       errors.push(`${relative}: component identifier duplicates ${seenComponents.get(componentKey)}`);
@@ -331,7 +308,7 @@ export function catscanChainForPath(targetPath, charters, { root = PROJECT_ROOT 
 
 export async function writeComponentIndex({
   root = PROJECT_ROOT,
-  indexPath = path.join(root, 'docs', 'component-index.md')
+  indexPath = path.join(root, 'docs', 'component-index.json')
 } = {}) {
   const charters = await loadCatscans(root);
   const content = renderComponentIndex(charters, { root });

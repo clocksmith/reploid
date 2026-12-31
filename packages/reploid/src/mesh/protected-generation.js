@@ -19,7 +19,7 @@
  *                   checked within the pinned tolerance BEFORE the real lane is decrypted. A public trap set (v1)
  *                   is broken by a perturbation that vanishes on it, and is accepted only for comparison tests.
  *
- * See docs/confidential-execution.md for the threat model and the limits of trap verification.
+ * See docs/confidential-execution.json for the threat model and the limits of trap verification.
  */
 import { canonicalize } from '../artifacts/canonical-json.js';
 import { hashJson, sha256Hex } from '../artifacts/signatures.js';

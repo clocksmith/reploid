@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Checks one published trade receipt from its signed records alone (docs/verify-a-trade.md).
+ * Checks one published trade receipt from its signed records alone (docs/verify-a-trade.json).
  *
  *   node scripts/settlement/verify-trade.js RECEIPT_DIRECTORY [--at ISO_TIME] [--json]
  *

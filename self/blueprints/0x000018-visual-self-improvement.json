@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000018",
+  "title": "Visual Self-Improvement Through Canvas Visualization",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000018-visual-self-improvement.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `visual-self-improvement.js`, a loop in which the agent drew its own state on a 2D canvas and used the picture to choose improvements. That module does not exist, nor do the canvas engine and data adapter it depended on ([0x000021](0x000021-canvas-visualization-engine.json), [0x000022](0x000022-visualization-data-adapter.json)). No current blueprint covers visualization for self-improvement."
+    }
+  ]
+}

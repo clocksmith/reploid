@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Change Passport Client (`@reploid/change-passport`)",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Purpose: not yet stated by owner. The product is an inactive alternative\n([product intent](../../docs/change-passport/product-intent.json)). What it does:\na typed HTTP client for the Change Control service (`ChangePassportClient`)."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns the client only. The service and its storage belong to\n[Change Control](../../server/change-control/catscan.json)."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "`src/index.ts`, committed `dist/`. Publishable despite the inactive status\n(MIT, not private): `prepack` runs\n[build-change-passport-sdk.js](../../scripts/build-change-passport-sdk.js).\nStill served: the server mounts `/change-control` unless\n`REPLOID_CHANGE_CONTROL_ENABLED=false`, and Hosting and the local server serve\nthe `/passports` page (`change-passport-entry.html`)."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: `baseUrl`, optional `fetchImpl` and access token.\nOutputs: typed service responses or `ChangePassportHttpError`.\nCalls the caller's `baseUrl` with the caller's `fetch` and optional bearer\ntoken. Data: passports, events, exports, principal and triggers; it can also\nrequest effect and rollback execution, which the service carries out. Money: none."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- No default service URL or credential; `baseUrl` is required.\n- `dist/` matches the source (`npm run verify:change-passport:sdk`, CI Smoke)."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [SDK](../../tests/unit/change-passport-sdk.test.js),\n[service](../../tests/unit/change-passport.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Deciding whether the product is active or published."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Change internals; keep the client API."
+    }
+  ]
+}

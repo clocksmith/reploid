@@ -48,11 +48,11 @@ describe('Self Runtime', () => {
     });
     mockHost.readBootstrapFiles.mockResolvedValue({
       '/self/blueprint-index.json': '{"activeBlueprints":["tabula-rasa-runtime"]}',
-      '/self/prompts/kernel.md': 'Kernel prompt',
-      '/self/blueprints/tabula-rasa-runtime.md': 'Tabula rasa runtime contract',
-      '/self/blueprints/blueprint-index-contract.md': 'Blueprint index contract',
-      '/self/blueprints/tool-contract.md': 'Tool contract',
-      '/self/blueprints/promotion-contract.md': 'Promotion contract'
+      '/self/prompts/kernel.json': 'Kernel prompt',
+      '/self/blueprints/tabula-rasa-runtime.json': 'Tabula rasa runtime contract',
+      '/self/blueprints/blueprint-index-contract.json': 'Blueprint index contract',
+      '/self/blueprints/tool-contract.json': 'Tool contract',
+      '/self/blueprints/promotion-contract.json': 'Promotion contract'
     });
     mockHost.executeTool.mockResolvedValue({ ok: true });
     mockHost.writeRuntimeArtifact.mockResolvedValue({ path: '/artifacts/rgr/test.json', written: true });
@@ -152,21 +152,21 @@ describe('Self Runtime', () => {
     const snapshot = runtime.getSnapshot();
     expect(mockHost.readBootstrapFiles).toHaveBeenCalledWith([
       '/self/blueprint-index.json',
-      '/self/prompts/kernel.md',
-      '/self/blueprints/tabula-rasa-runtime.md',
-      '/self/blueprints/blueprint-index-contract.md',
-      '/self/blueprints/tool-contract.md',
-      '/self/blueprints/promotion-contract.md'
+      '/self/prompts/kernel.json',
+      '/self/blueprints/tabula-rasa-runtime.json',
+      '/self/blueprints/blueprint-index-contract.json',
+      '/self/blueprints/tool-contract.json',
+      '/self/blueprints/promotion-contract.json'
     ]);
     expect(snapshot.renderedText).toContain('/self/blueprint-index.json');
-    expect(snapshot.renderedText).toContain('/self/prompts/kernel.md');
+    expect(snapshot.renderedText).toContain('/self/prompts/kernel.json');
     expect(snapshot.renderedText).toContain('Kernel prompt');
-    expect(snapshot.renderedText).toContain('/self/blueprints/tabula-rasa-runtime.md');
+    expect(snapshot.renderedText).toContain('/self/blueprints/tabula-rasa-runtime.json');
     expect(snapshot.renderedText).toContain('Tabula rasa runtime contract');
-    expect(snapshot.renderedText).toContain('/self/blueprints/blueprint-index-contract.md');
+    expect(snapshot.renderedText).toContain('/self/blueprints/blueprint-index-contract.json');
     expect(snapshot.renderedText).toContain('Blueprint index contract');
-    expect(snapshot.renderedText).toContain('/self/blueprints/tool-contract.md');
-    expect(snapshot.renderedText).toContain('/self/blueprints/promotion-contract.md');
+    expect(snapshot.renderedText).toContain('/self/blueprints/tool-contract.json');
+    expect(snapshot.renderedText).toContain('/self/blueprints/promotion-contract.json');
     expect(snapshot.renderedText).not.toContain('Dream');
     expect(snapshot.rgr.instances).toEqual([]);
   });

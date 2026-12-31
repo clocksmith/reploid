@@ -1,0 +1,38 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000016",
+  "title": "Safe Goal Modification Patterns",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [
+    "/core/goal-modifier.js"
+  ],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000016-goal-modification-safety.md"
+  ],
+  "intro": "**Objective:** Let the agent refine and decompose its goal during a run without changing what the operator asked for.\n\n**Prerequisites:** [0x000005](0x000005-state-management-architecture.json) (state), [0x000006](0x000006-pure-state-helpers.json) (pure state helpers), [0x000008](0x000008-agent-cognitive-cycle.json) (agent cycle)\n\nThis blueprint also holds the goal ideas of the retired [0x000052](0x000052-goal-panel.json) (goal panel) and [0x00005B](0x00005B-recursive-goal-decomposition.json) (recursive decomposition).\n\n---",
+  "sections": [
+    {
+      "heading": "1. What exists",
+      "level": 3,
+      "body": "`StateManager.setGoal(goalText)` (`self/core/state-manager.js`) applies `StateHelpersPure.pushGoal` (`self/core/state-helpers-pure.js`): the first goal becomes `currentGoal` (`{ id, text, created, subgoals: [] }`) and every later call appends a subgoal. It saves state, records `SET_GOAL` through the audit logger when present, and emits `goal:set`. Nothing checks whether a subgoal serves the goal, and nothing distinguishes a refinement from a change of direction.\n\n`goal-modifier.js` does not exist."
+    },
+    {
+      "heading": "2. Proposed goal record",
+      "level": 3,
+      "body": "```json\n{\n  \"seed\": \"the operator's goal, immutable for the run\",\n  \"working\": \"the seed plus refinements\",\n  \"subgoals\": [{ \"id\": \"...\", \"text\": \"...\", \"parent\": null }],\n  \"history\": [{ \"cycle\": 10, \"kind\": \"refine | subgoal | pivot\", \"from\": \"...\", \"to\": \"...\", \"reason\": \"...\" }]\n}\n```"
+    },
+    {
+      "heading": "3. Rules",
+      "level": 3,
+      "body": "1. The seed goal never changes during a run. Only the operator sets it.\n2. The agent may add refinements and subgoals. Each is logged in `history` with its reason.\n3. A pivot (a working goal that no longer follows from the seed) is a proposal. It takes effect only when the operator accepts it.\n4. A model may score how well a change fits the seed. The score is shown to the operator and can block a change; it never applies one.\n5. A reset returns the working goal to the seed and keeps the history.\n6. Decomposition into parallel subtasks uses typed sub-agents from `self/core/worker-manager.js` ([0x000047](0x000047-worker-pool-parallelization.json)). The agent does not rewrite its own decomposition method without the same operator adoption required for any other change."
+    },
+    {
+      "heading": "4. Verification conditions",
+      "level": 3,
+      "body": "- An attempt to change `seed` from agent code is refused.\n- A pivot is not applied until the operator accepts it.\n- Every refinement, subgoal and pivot appears in `history` with its cycle and reason."
+    }
+  ]
+}

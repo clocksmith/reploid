@@ -1,0 +1,49 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000081",
+  "title": "pool doppler runtime",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/doppler-runtime.js",
+    "/self/pool/executable-pack.js",
+    "/self/pool/pack-operation.js",
+    "/self/pool/pack-operation-adapters.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/doppler-runtime.js",
+    "pool/pack-operation.js",
+    "pool/pack-operation-adapters.js",
+    "pool/pack-operation-policy.js",
+    "pool/document-delegation.js",
+    "pool/document-search.js",
+    "pool/local-pack-executor.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000081-pool-doppler-runtime.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Execute one exact Poolday model contract through Doppler's public browser handle.\n\n**Target Upgrade:** pool/doppler-runtime.js\n\n**Affected Artifacts:** /pool/doppler-runtime.js, /pool/executable-pack.js, /pool/pack-operation.js, /pool/pack-operation-adapters.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Keep protocol decisions in Reploid and model numerics in Doppler. The adapter\nmay call public `generate`, `embed`, `encodeSequence`, `loadLoRA`, and unload\nsurfaces. It must not deep-import Doppler pipeline or kernel internals.\n\nAn `executablePack` descriptor requires public `openPack`, then validates session\nidentity, selected plan, artifacts, assignment, and operation receipt before\nreturning outputs. Transport and signer policy stay outside signed model metadata.\nNo legacy loader fallback is permitted for a signed Pack assignment.\n\nThe versioned Pack operation bridge consumes public `executeOperation` events\nwithout selecting model-specific behavior in its runner. Installed operation\nadapters validate inputs and output geometry and apply declared comparison\nrules. The initial adapters are `generate`, `embed`, `rerank`, and\n`encodeSequence`; unknown names and versions fail explicitly. Model admission\nand actual qualification remain separate from adapter availability.\n\n`pool-config.json.operations` owns each adapter binding, operation and contract\nversion, allowed and required fields, streaming permission, resource ceilings,\ncomparison policy IDs and input classes. `operationComparisonPolicies` owns\ncomparison parameter requirements. The registry resolves immutable definitions\nand binds implementation functions. Missing policy, unknown adapters and\nunsupported contract versions fail explicitly. A fifth operation adds JSON\nconfiguration and an implementation without networking changes. Public request,\nevent, result, definition and adapter contracts have declaration siblings."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The selected model contract determines the public method. Text generation is\nserialized and reset between assignments. The signed deterministic generation\ncontract explicitly disables speculative decoding, and the adapter always\npasses Doppler a boolean `useSpeculative` option. Embeddings are finite-checked\nand hashed. Biological sequence execution validates alphabet, length,\ndisclosure, and output request before calling `encodeSequence`; vectors are\nFloat32-hashed and masked logits are reduced with a bounded top-K heap.\nCataloged models load through their pinned public Doppler registry reference so\ngeneration evidence retains the canonical model ID; explicit URL/manifest\ninputs remain fallback surfaces for uncataloged handles.\n\nAdapter activation verifies a human-promoted AdapterPack, minimum Doppler\nversion, exact base identity, bytes, and acquisition evidence before\n`loadLoRA`. The active pack is returned to the receipt builder.\n\n`runPackOperation` snapshots the input and exact binding before asynchronous\nwork. Every partial and completed event binds the request, attempt, operation,\nevent index, and previous digest. Completion requires the exact Pack closure,\naccepted plan, requested runtime version, input/output hashes, completed\niterator cleanup, and a current-attempt check. Partial output is never accepted\nas completion. Byte limits and deadlines reject oversized or stale results;\nsignals are cooperative cancellation, not GPU preemption or remote termination.\n\n`assessPackOperation` requires a reference digest and comparison-policy digest\nfrozen in the assignment. Numerical comparison is explicit; generation's\nexact-text rule is only suitable for tasks with a frozen reference. A bounded\nreference comparison is not a scientific review. This local bridge neither\nsends inputs nor grants delegation. Existing peer authorization remains owner\nof remote participation; catalog and remote-job generalization are not implied."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "The runtime records hashes and bounded metadata in transcripts, not raw\nbiological sequences or full logits. The peer transport may return requested\nvectors to the requester. A provider cannot advertise a workload absent from\nthe loaded runtime model contract.\n\nThe document assistant resolves local retrieval and a separately reviewed public\ntask. Discovery receives only the public model identity. Approval binds exact\ntext, provider, model, limits and a short-lived preview; edits, expiry, cancellation\nand changed local inputs invalidate it. The returned signed ordinary-generation\nepisode is verified before local generation quotes its draft alongside private\npassages. Documents, names and the local question remain outside peer requests."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Text and embedding behavior remains covered\n- [x] Doppler generation receives an explicit speculative-decoding boolean\n- [x] Sequence embedding and masked-logit paths are covered\n- [x] Non-finite values and result-hash mismatches fail closed\n- [x] Adapter activation remains exact-model and evidence bound\n\nThe [operation tests](../../tests/unit/pool-pack-operation.test.js) cover four\nadapters, a fifth without networking edits, stale attempts, tampered receipts,\ncancellation, and policy binding. The retired paired handoff used injected\noutputs to check public Doppler interoperability. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/doppler-pack-handoff.test.js)\n\n*Last updated: September 2026*"
+    }
+  ]
+}

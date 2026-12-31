@@ -1,0 +1,55 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00006F",
+  "title": "Telemetry Timeline",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/infrastructure/telemetry-timeline.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/telemetry-timeline.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00006F-telemetry-timeline.md"
+  ],
+  "intro": "**Objective:** Append-only, date-partitioned event log for audit, performance and agent state changes, plus a bounded run-trace recorder for replay.\n\n**Target Module:** `TelemetryTimeline`\n\n**Implementation:** `/infrastructure/telemetry-timeline.js`\n\n**Prerequisites:** `0x000003` (Core Utilities), `0x000011` (VFS), `0x00004F` (Event Bus)\n\n**Category:** Infrastructure\n\n**Genesis Level:** reflection (`self/config/genesis-levels.json`, level `reflection`; module metadata `telemetry-timeline.js:121`)\n\n---",
+  "sections": [
+    {
+      "heading": "1. Purpose",
+      "level": 2,
+      "body": "The timeline is one append-only log of significant events, persisted to the VFS by day and kept in a small in-memory window for fast reads. A second export, the run-trace recorder, captures one agent run as a bounded `reploid.run-trace.v1` document that the Replay Engine (`0x00006E`) can import."
+    },
+    {
+      "heading": "2. Module exports",
+      "level": 2,
+      "body": "`TelemetryTimeline.factory(deps)` returns the object below (`telemetry-timeline.js:305-316`). Dependencies: `Utils`, `VFS`, optional `EventBus` (`:122`). There is no `queryByType` or `exportRun`; filter the result of `getRecent` or `getEntries`, and use the run-trace recorder for replay export.\n\n| Function | Behavior | Source |\n| --- | --- | --- |\n| `init()` | Loads up to the last 500 entries from today's file, then wires EventBus | `:306-311` |\n| `record(type, payload = {}, options = {})` | Builds `{ id, ts, type, severity, tags, payload }` (`severity` defaults to `info`), keeps it in the 500-entry window, queues it for a batched append, emits `telemetry:event`, returns the id | `:221-239` |\n| `flush()` | Waits until every queued entry has been appended | `:241-247` |\n| `getRecent(limit = 100)` | Newest entries from the in-memory window | `:249-253` |\n| `getEntries(startDate, endDate = startDate)` | Flushes, then reads each day file in the range; swaps inverted dates; skips malformed lines and unreadable files | `:255-287` |"
+    },
+    {
+      "heading": "3. Storage",
+      "level": 2,
+      "body": "| Item | Value | Source |\n| --- | --- | --- |\n| Path | `/.logs/timeline/YYYY-MM-DD.jsonl` (UTC date of `ts`) | `:131,149-150` |\n| Batching | Entries queued in one microtask are appended together, grouped by day file | `:146-197` |\n| Failure | Read and write errors are logged; `record` does not throw for them | `:162-172` |"
+    },
+    {
+      "heading": "4. Event subscriptions",
+      "level": 2,
+      "body": "Wired once by `init()` if EventBus exists (`:289-303`).\n\n| Event | Severity | Tags |\n| --- | --- | --- |\n| `agent:status` | info | `agent` |\n| `agent:warning` | warn | `agent` |\n| `tool:slow` | warn | `tool` |\n| `tool:timeout` | error | `tool` |\n| `tool:error` | error | `tool` |\n| `tool:circuit_skip` | warn | `tool` |\n\nOther modules write directly: `self/infrastructure/audit-logger.js:135` records `audit:<type>` entries and `self/capabilities/performance/performance-monitor.js:46` records performance events."
+    },
+    {
+      "heading": "5. Events emitted",
+      "level": 2,
+      "body": "| Event | Payload |\n| --- | --- |\n| `telemetry:event` | The new entry |"
+    },
+    {
+      "heading": "6. Run-trace recorder",
+      "level": 2,
+      "body": "Standalone exports used by `self/core/agent-loop.js` and `self/ui/zero/replay-panel.js`.\n\n| Export | Behavior | Source |\n| --- | --- | --- |\n| `SAVED_TRACE_ROOT`, `MAX_SAVED_TRACES` | `/.logs/recordings`, at most 8 saved recordings | `:8-9` |\n| `listSavedRunTraces(VFS)` | Newest valid recording paths, at most 8 | `:11-15` |\n| `readSavedRunTrace(VFS, path)` | Rejects paths outside the recordings pattern; validates the trace | `:16-19` |\n| `createRunTraceRecorder(options)` | Returns `{ reset, record, recordEvent, flush, snapshot, getPersistenceStatus, close }` | `:23-115` |\n\nRecorder rules:\n\n- Events are sanitized and bounded by `RUN_TRACE_LIMITS` from `self/core/run-replay-bundle.js:9`. Once one event is dropped, every later event is counted in `droppedEvents` instead of recorded, so the trace is always an ordered prefix (`:79-92`).\n- `recordEvent` maps `agent:history` model responses to `model_text`, tool results to `tool_observation`, `agent:status` to `status`, and `agent:error` / `agent:warning` to `error` (`:93-108`).\n- Saving is debounced by 250 ms and runs under the `reploid:recordings:write` Web Lock. It never overwrites an existing or externally changed recording and stops at the 8-recording limit; a failure blocks further saves for that session and is reported through `onPersistenceError` (`:23-72`)."
+    },
+    {
+      "heading": "7. Verification requirements",
+      "level": 2,
+      "body": "- `record()` returns an id, adds the entry to the 500-entry window and emits `telemetry:event`.\n- After `flush()`, entries appear in the day file as one JSON object per line.\n- `getEntries()` tolerates missing files and malformed lines, and handles inverted ranges.\n- The recorder never records an event after a dropped one, and never overwrites a recording it did not write.\n\n---\n\nMaintain this blueprint as the telemetry capabilities evolve or new event types are introduced."
+    }
+  ]
+}

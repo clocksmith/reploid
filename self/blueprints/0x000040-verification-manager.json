@@ -1,0 +1,66 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000040",
+  "title": "Verification Manager",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/core/verification-manager.js",
+    "/shared/core/verification-worker.js",
+    "/self/testing/arena/vfs-sandbox.js",
+    "/tests/unit/verification-worker-prototype.test.js",
+    "/tests/unit/write-file-verification.test.js",
+    "/tests/unit/tool-verification-gate.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/verification-manager.js",
+    "testing/arena/vfs-sandbox.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000040-verification-manager.md"
+  ],
+  "intro": "**Objective:** Check proposed source changes with static analysis in a disposable Web Worker before they are written or loaded, without executing the candidate code, and fail closed when the check cannot run.\n\n**Prerequisites:** [0x00000A](0x00000A-tool-runner-engine.json) (Tool Runner), [0x000011](0x000011-advanced-storage-backend-indexeddb.json) (VFS), [0x00004F](0x00004F-event-bus-infrastructure.json) (EventBus)\n\n**Affected Artifacts:** `self/core/verification-manager.js`, `shared/core/verification-worker.js` (served at `/self/core/verification-worker.js`), `self/testing/arena/vfs-sandbox.js`, `self/tools/WriteFile.js`, `self/core/tool-writer.js`, `self/core/vfs-module-loader.js`, `self/capabilities/system/substrate-loader.js`\n\n---",
+  "sections": [
+    {
+      "heading": "1. What it is and is not",
+      "level": 3,
+      "body": "`VerificationManager` (metadata `id: 'VerificationManager'`, `genesis: { introduced: 'spark' }`, dependencies `Utils`, `VFS`, optional `EventBus`) is a static pre-flight checker. It parses candidate JavaScript with the vendored Acorn parser inside a Worker, matches dangerous patterns, checks path capabilities and measures complexity. It does not run tests, lint or type checks, and it is not a runtime sandbox for arbitrary JavaScript (`verification-worker.js:1-4`).\n\nA pass is evidence that a change cleared these checks. It does not adopt or activate anything; adoption stays with the operator."
+    },
+    {
+      "heading": "2. Interface",
+      "level": 3,
+      "body": "`factory(deps)` returns four functions (`verification-manager.js:302`):\n\n| Function | Behavior |\n| --- | --- |\n| `verifyProposal(changes, options)` | `changes` is an array of `{ operation, file_path, new_content }` or a `{ path: content }` map (`null` content means delete). Options: `timeout` (default 10 000 ms), `quickMode` (default `true`: check only the changed files; `false` snapshots every `.js`/`.json` file in the VFS and overlays the changes), `requireVerification`, `toolCreation`. Resolves to `{ passed, skipped, reason, errors, warnings, events, details, verification }`. |\n| `verifyFile(path, content)` | `verifyProposal` of one write in quick mode |\n| `verifyFiles(filesMap)` | `verifyProposal` of several writes in quick mode |\n| `getCapabilitiesForPath(path)` | Main-thread copy of the path rules for `/tools/`, `/apps/`, `/core/`, `/infrastructure/`, `/.logs/`; any other path gets the restricted `/tools/` rule |"
+    },
+    {
+      "heading": "3. Fail-closed behavior",
+      "level": 3,
+      "body": "- With the optional security mode off (`REPLOID_SECURITY_MODE`, default off) and no `requireVerification`, `verifyProposal` returns `{ passed: true, skipped: true, reason: 'Security disabled' }` without starting a Worker. A skipped result is not a pass; gates must check `skipped`.\n- With `requireVerification: true` on the `x` or `zero` surface, the Worker URL is `/<surface>/__verifier__/worker.js` and the manager first checks that the controlling Service Worker is the matching active lab Service Worker; otherwise it fails with `VFS delivery unavailable`.\n- A Worker that cannot be created, cannot receive the message, crashes, or does not answer within the timeout yields `passed: false` (events `verification:worker_crash`, `verification:timeout`).\n- The manager hashes every snapshot file with SHA-256 and accepts the Worker's answer only if it reports `verification.kind === 'static-worker'` and the same hash for every file. Otherwise the result is `Worker source hash mismatch`."
+    },
+    {
+      "heading": "4. Worker checks",
+      "level": 3,
+      "body": "`shared/core/verification-worker.js` is a classic Worker. It loads `/core/vendor/acorn.js` (or `./acorn.js` under the lab verifier path) with `importScripts`; a missing parser is a failure, never a reason to execute the candidate. For each `.js` file it runs:\n\n1. Syntax parse (`verification:syntax_error`). With `toolCreation: true`, static `import` and re-export statements are errors: tools must use injected dependencies.\n2. 37 dangerous patterns in the categories injection, prototype, execution, filesystem, network, storage, DOM, process and loop, for example `eval`, `function_constructor`, `dynamic_import`, `proto_access`, `fetch`, `indexeddb`, `innerhtml_assign`, `child_process`, `while_true` (`verification:pattern_detected`). A pattern whose required capability the path holds is allowed; `/core/` and `/infrastructure/` files skip patterns that need no capability.\n3. Structural checks from the built-in `SimpleAST` scanner.\n4. Top-level `/tools/*.js` files must have `export default` or `export const tool`.\n5. Capability boundary: literal `VFS.write`, `VFS.delete`, `WriteFile` and `DeleteFile` targets must be allowed for the source path's prefix (`verification:capability_violation`). `/tools/` may write `/tools/`, `/apps/`, `/.logs/`, `/.memory/`; `/core/`, `/infrastructure/`, `/capabilities/` and `/testing/` may write anywhere.\n6. Complexity warnings for non-privileged files: more than 500 lines, 20 functions, nesting depth 5, cyclomatic complexity 15 or line length 200 (`verification:complexity_warning`).\n\n`passed` is true only when no check produced an error."
+    },
+    {
+      "heading": "5. VFS sandbox",
+      "level": 3,
+      "body": "`VFSSandbox` (`self/testing/arena/vfs-sandbox.js`, `genesis: { introduced: 'substrate' }`) returns `createSnapshot()`, `restoreSnapshot(snapshot)`, `applyChanges(changesMap)` and `diffSnapshot(snapshot)`. It is not a separate copy of the VFS: `applyChanges` writes to the live VFS and `restoreSnapshot` deletes added files and rewrites changed ones. Callers wrap a candidate as snapshot, apply, verify, restore."
+    },
+    {
+      "heading": "6. Callers",
+      "level": 3,
+      "body": "- `self/tools/WriteFile.js` contains a core-write gate for `/core/` and `/infrastructure/` paths when `REPLOID_ARENA_GATING` is `'true'` (a sandbox switch that runs no Arena competition): snapshot, apply, `verifyProposal(..., { requireVerification: true })` with a 30 s limit, restore. A missing verifier, error, timeout, restore failure, skipped result or any result other than an explicit pass blocks the write, audits `CORE_WRITE_BLOCKED` and emits `tool:core_blocked`. In the current policy the gate is not reached for VFS writes: `assertWritableVfsPath` (`self/config/vfs-policy.js`) allows only `/shadow`, `/artifacts` and `/cycles`, so `WriteFile` refuses core paths first.\n- `self/core/tool-writer.js` requires a passing, non-skipped `verifyProposal` before installing a tool ([0x000015](0x000015-dynamic-tool-creation.json)).\n- `self/capabilities/system/substrate-loader.js` verifies a critical-path module in the sandbox before loading it when the security mode and Arena gating are on. `self/core/vfs-module-loader.js` can verify before import, but only when a caller passes `verify: true`, and no current caller does.\n- `self/testing/arena/arena-harness.js` and `self/capabilities/cognition/symbolic/rule-engine.js` call `verifyProposal`. The arena harness passes `requireVerification: true` and counts a result as `PASS` only when it passed and was not skipped; the rule engine reads only `passed`. Arena results rank candidates and grant nothing ([0x000066](0x000066-arena-harness.json))."
+    },
+    {
+      "heading": "7. Related containment",
+      "level": 3,
+      "body": "| Layer | Blueprint |\n| --- | --- |\n| VFS in IndexedDB | [0x000011](0x000011-advanced-storage-backend-indexeddb.json) |\n| Service Worker module delivery | [0x000002](0x000002-application-orchestration.json) |\n| Genesis snapshots | [0x00003C](0x00003C-genesis-snapshot-system.json) |\n| Arena scoring (informs only) | [0x000064](0x000064-arena-competitor.json), [0x000065](0x000065-arena-metrics.json), [0x000066](0x000066-arena-harness.json) |\n| Circuit breaker | [0x00005C](0x00005C-circuit-breaker-pattern.json) |\n| HITL approval | [0x000049](0x000049-hitl-controller.json) |\n| Module integrity | [0x00002A](0x00002A-module-integrity-verification.json) |"
+    },
+    {
+      "heading": "8. Verification",
+      "level": 3,
+      "body": "- `tests/unit/tool-verification-gate.test.js` runs the real manager, tool writer and tool runner on the tool-creation gate.\n- `tests/unit/verification-worker-prototype.test.js` loads the real Worker source and checks its dangerous-pattern detection by path, capability write boundaries and complexity warnings.\n- `tests/unit/write-file-verification.test.js` exercises the `WriteFile` core gate with the VFS policy mocked open.\n- `tests/unit/verification-manager.test.js` checks the real module's metadata and path capabilities.\n- `tests/e2e/vfs-storage-contract.spec.js` runs the Worker in a browser for the storage-owner exception."
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Engine Interface",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Let Reploid use a model engine without knowing which one it is."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns the capability names and the functions each may carry. An adapter owns the\ntranslation to one engine. Doppler owns model computation."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: an adapter's lazy capability loaders.\n\nOutputs: frozen capability views, or a refusal with code `ENGINE_CAPABILITY_MISSING`."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Importing this module loads no engine, GPU or model.\n- A missing capability is refused, never replaced by another engine.\n- Names already sent to peers or signed keep their meaning; this interface renames none."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [engine tests](../../../../tests/unit/engine-interface.test.js) and\n[boundary check](../../../../scripts/verify-engine-boundary.mjs)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Model arithmetic, engine selection by peers, or claims that engines give equal results."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve the capability boundary."
+    }
+  ]
+}

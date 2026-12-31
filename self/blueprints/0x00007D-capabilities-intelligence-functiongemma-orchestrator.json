@@ -1,0 +1,48 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00007D",
+  "title": "FunctionGemma Orchestrator",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/core/functiongemma-orchestrator.js",
+    "/self/core/functiongemma-network.js",
+    "/tests/unit/functiongemma-orchestrator.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/functiongemma-orchestrator.js",
+    "core/functiongemma-network.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.md"
+  ],
+  "intro": "**Objective:** Orchestrate multi-expert code generation using FunctionGemma models with DOPPLER primitives.\n\n**Target:** `core/functiongemma-orchestrator.js`\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 2,
+      "body": "The FunctionGemma Orchestrator is the policy layer for multi-expert inference: expert\nrouting, topology execution and evolution, output scoring and the temporal self-ring loop.\nDoppler provides the mechanism (sessions, `generate()`, LoRA load and unload); model\narithmetic stays in Doppler.\n\n| Responsibility | Orchestrator (`core/functiongemma-orchestrator.js`) | Doppler |\n| --- | --- | --- |\n| Prompt templates | `buildTemporalSelfRingPrompt` (internal, :979) | - |\n| Loop logic | `executeTemporalSelfRing` (:865) | - |\n| Adapter selection | `selectAdapterUCB1` (:435), delegating to `ReflectionStore.selectAdapterUCB1` | - |\n| Evolution | `evolveTopology` (:410), `runArenaEvolution` (:651) | - |\n| Output scoring | `scoreCombinedOutput` (internal, :340) | - |\n| Inference execution | Select the configured expert and adapter | Scoped session `generate()` |\n| KV cache | Request only supported prefix operations | Session `advanced` capability |\n| Logit merging | No raw-logit combination | Model arithmetic remains in Doppler |\n\nThere is no `selectExpertUCB1` or `calculateFitness` function; earlier text used those\nnames."
+    },
+    {
+      "heading": "2. Interface",
+      "level": 2,
+      "body": "The module is a DI factory (`id: 'FunctionGemmaOrchestrator'`, genesis level `full`). Its\ndependencies are `Utils`, `EventBus?`, `SemanticMemory?`, `ArenaHarness?`,\n`ContextManager?`, `SchemaRegistry?`, `ReflectionStore?` and `VFS` (:14).\n\n| Member | Line | Behavior |\n| --- | --- | --- |\n| `initBase(options)` | :125 | Opens the Doppler network through `createFunctionGemmaNetwork` |\n| `registerExperts(experts)` | :138 | Registers experts and their adapters |\n| `selectExperts(task, topK)` | :207 | Embedding-ranked expert routing; records routing latency |\n| `executeExpert(expertId, prompt, options)` | :252 | One expert request with its context applied |\n| `executeTopology(genome, task)` | :261 | Runs a genome's nodes in topological order and combines outputs |\n| `runExpertPool(task, options)` | :355 | Delegates to `ArenaHarness.runExpertPool`; throws if absent |\n| `evolveTopology(tasks, options)` | :410 | Genetic search through `evolveFunctionGemmaNetwork` (`core/functiongemma-network.js:121`) |\n| `setCombiner`, `setSharedPrefix`, `setSharedPrefixFromContext`, `initExpertContext` | :163-:182 | Combination and shared-prefix setup |\n| `getCachedGenome`, `storeGenome` | :419, :427 | Read and write the best genome per task type in `ReflectionStore` |\n| `selectAdapterUCB1`, `updateAdapterStats` | :435, :445 | UCB1 adapter choice and success counts (`capabilities/reflection/reflection-store.js:403`) |\n| `benchmarkRoutingLatency`, `getRoutingStats` | :225, :247 | Routing latency samples |\n| `execute(task, options)` | :461 | Uses the cached genome for the task type if present, else routes and runs the expert pool, then stores the winner |\n| `runArenaEvolution`, `runHeadToHead` | :651, :798 | Tournament over genomes; head-to-head A/B |\n| `executeTemporalSelfRing`, `executeMobiusRing` | :865, :1037 | Seed, reflect, refine loop until convergence or the turn limit; Mobius adds shortcuts |\n| `close()` | :1046 | Closes the network and clears the shared prefix |\n\nEvents emitted on `EventBus`: `functiongemma:routing:latency`, `functiongemma:error`,\n`functiongemma:routing:benchmark`, `functiongemma:execute:cached`,\n`functiongemma:execute:pool`, `functiongemma:arena:start`, `functiongemma:arena:complete`,\n`functiongemma:headtohead:complete`, `functiongemma:temporal:complete`.\n\n`core/functiongemma-network.js` owns text combination, embedding ranking and topology\nevolution. One session serializes expert requests so adapter state cannot cross requests; it\ndoes not claim parallel GPU execution. Routing `topK` selects experts; sampling `topK` is\nsupplied in `generation`. Loading accepts an explicit public `source`, an inline\n`{ manifest, baseUrl, storageContext }`, an explicit URL, or a registry ID. An arbitrary OPFS\ndirectory name is not a public source contract, and the adapter does not import private\nDoppler storage, device, loader or pipeline classes. Shared KV prefix generation requires\nthe session's advanced capability; unsupported requests fail before context initialization."
+    },
+    {
+      "heading": "3. Scoring and authority",
+      "level": 2,
+      "body": "- `scoreCombinedOutput` returns 0.4 when the task has no schema, 0.7 for schema-valid JSON,\n  and 0 otherwise. It is a host heuristic.\n- `evolveFunctionGemmaNetwork` requires an explicit `random` function, bounded population,\n  elite and mutation settings, and finite fitness.\n- Stored genomes are per-task routing state inside `ReflectionStore`. A stored genome starts\n  unadopted; `storeGenome` queues an `approve_genome_reuse` request, and only after the operator\n  approves it (`ReflectionStore.adoptGenome`) does `getBestGenome` return it for reuse. They do not load new adapters, change files under\n  `/self`, or change boot. Any of those needs operator adoption through HITL or `Promote`\n  ([`promotion-contract.json`](promotion-contract.json)); a score never grants activation.\n\n---"
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 2,
+      "body": "- Focused tests exercise scoped-session wiring, adapter isolation, cancellation settlement, model-switch cleanup, text combination and topology scoring.\n- These use test sessions. Real model loading, shared-prefix compatibility and physical inference remain unqualified here.\n\n---"
+    },
+    {
+      "heading": "5. Cross-References",
+      "level": 2,
+      "body": "- [API overview](../../docs/API.json)\n- [FunctionGemma unit checks](../../tests/unit/functiongemma-orchestrator.test.js)\n\n---\n\n*Last updated: November 2026*"
+    }
+  ]
+}

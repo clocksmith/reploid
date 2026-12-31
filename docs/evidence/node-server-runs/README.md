@@ -1,6 +1,6 @@
 # Node server runs
 
-Dated runs of the [Node server](../../native-participant.md), newest first, as they were written at the time. Each says
+Dated runs of the [Node server](../../native-participant.json), newest first, as they were written at the time. Each says
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
@@ -231,7 +231,7 @@ The setup was `split 27b --plan three` under the same GPU limits as below: stage
 
 The GPU buffers peaked at 5.27, 6.35 and 4.54 GiB, and nothing was refused. Lowest available memory was 6.71 GiB on Linux, 3.72 GiB on Intel and 3.75 GiB on AMD.
 
-**What this means for NET-02.** Its three conditions in the [journeys](../../critical-user-journeys.md) have now each been shown on these three computers: the first two in the run below, the
+**What this means for NET-02.** Its three conditions in the [journeys](../../critical-user-journeys.json) have now each been shown on these three computers: the first two in the run below, the
 third here. Between the two commits, no server code that loads or runs a model changed.
 
 **Limits**
@@ -346,7 +346,7 @@ the same text.** Each version ran one session, one after the other. The runs wer
 
 Linux ran layers 0 to 13, Windows Intel 14 to 44 and Windows AMD 45 to 63, over Wi-Fi in a private room. Pack 37 used the published
 Doppler 0.3.0 and Pack 38 used commit `465771022`, which is 71 commits newer. Both used the same Reploid commit, plan, prompts, GPU limits and
-[experimental options](../../native-participant.md#noticing-lost-packets-sooner-experimental). Each session had one warm-up and one answer of 256
+[experimental options](../../native-participant.json#noticing-lost-packets-sooner-experimental). Each session had one warm-up and one answer of 256
 tokens. The table covers the 127 tokens after the first.
 
 | Mean per token | Doppler 0.3.0 | Doppler `465771022` |
@@ -410,7 +410,7 @@ the CPU took 258 ms per token.
 
 Pack 35 ran the full split over Wi-Fi: Linux with layers 0 to 13, Windows Intel with 14 to 28 and Windows AMD with 29 to 39.
 A browser asked the questions. In both settings all three servers sent
-[follow-ups](../../native-participant.md#noticing-lost-packets-sooner-experimental) and the AMD server kept its GPU awake every 50 ms.
+[follow-ups](../../native-participant.json#noticing-lost-packets-sooner-experimental) and the AMD server kept its GPU awake every 50 ms.
 Only the Intel signal changed. Every run used fresh servers, one warm-up and two answers of 128 tokens.
 
 | Pair | Ran first | Without | With | Change | Intel freezes, without / with |
@@ -505,7 +505,7 @@ The checks below had no rule set beforehand:
 - The cause of the freezes is still unknown.
 - One computer, one GPU driver and one part of one model were tested.
 
-Reploid's experimental [`--gpu-keep-awake`](../../native-participant.md#keeping-the-gpu-awake-between-steps-experimental)
+Reploid's experimental [`--gpu-keep-awake`](../../native-participant.json#keeping-the-gpu-awake-between-steps-experimental)
 sends the same empty signal every 50 ms. The new `--gpu-keep-awake-ms` option sets that time. It was not part of this test,
 which used a separate script.
 
@@ -587,7 +587,7 @@ The checks below had no rule set beforehand:
 **On the same two prompts and the same 128-token limit, one computer's CPU decoded at
 3.9 tok/s and the split at 1.64 tok/s.** A whole answer took 39.7 s against 84.0 s. The
 slowest CPU turn beat the fastest split turn on both. The split still misses the
-[goal of beating the best single-host CPU offload baseline](../../../GOALS.md).
+[goal of beating the best single-host CPU offload baseline](../../../README.md#project-goals).
 
 Earlier entries compared the split with Pack 16, which had other prompts and shorter
 answers. Pack 32 replaces that rough comparison. It ran the split's Linux computer alone,
@@ -712,7 +712,7 @@ The option stays off by default.
 when three 1-byte messages followed each send.** There were fewer in all 12 pairs of
 blocks. This was a network test with no model and no GPU work, so it does not show a
 faster split. The method is now the option
-[`--send-follow-ups`](../../native-participant.md#noticing-lost-packets-sooner-experimental),
+[`--send-follow-ups`](../../native-participant.json#noticing-lost-packets-sooner-experimental),
 off by default. It has not been run in a full split.
 
 **Why it was tested.** In the Pack 29 split below, 267 of 4,064 payloads
@@ -902,7 +902,7 @@ were slow and it had fewer than "nothing" in at least 10 of the 12 blocks.
 output: activations on Intel, in both runs, and full logits on AMD.
 
 Reploid's Node server now has the simple version as an experimental option,
-[`--gpu-keep-awake`](../../native-participant.md#keeping-the-gpu-awake-between-steps-experimental).
+[`--gpu-keep-awake`](../../native-participant.json#keeping-the-gpu-awake-between-steps-experimental).
 It is off by default and did not run in these tests, which used a separate script.
 
 **Limits**
@@ -1155,7 +1155,7 @@ table. Slow steps with no gap went from 12 of 695 to 5 of 590, but after a
 **The split ran for 640 tokens without a failure, and it is still slower than
 one CPU.** Pack 20 decoded five consecutive 128-token turns at 1.238 tok/s
 overall. Pack 16's solo CPU process decoded a 21-token answer at 4.3 tok/s,
-3.5 times as fast. The split has yet to [beat solo CPU offload](../../../GOALS.md).
+3.5 times as fast. The split has yet to [beat solo CPU offload](../../../README.md#project-goals).
 
 This entry covers two runs on the same three Node servers and browser as
 Pack 18 below. Pack 19 moved the layer cuts. Pack 20 returned to Pack 18's
@@ -1240,7 +1240,7 @@ process.** Pack 18 took 18,561 ms from approval to the final answer.
 Pack 16's `llama-cli` process took 18,872 ms including the cost of
 memory-mapping the model on each invocation. The CPU still decoded 3.02
 times as fast (4.3 versus 1.425 tok/s). The split has yet to
-[beat solo CPU offload](../../../GOALS.md) on sustained decode throughput.
+[beat solo CPU offload](../../../README.md#project-goals) on sustained decode throughput.
 
 Pack 18 used the same three Node servers, layer ranges and Doppler WS12b
 source as Pack 17 below. Both `model.loadOptions` and `partitionRuntime`
@@ -1323,7 +1323,7 @@ and 1.69 times as long to finish (35.95 s). Those waits fell by 65.8% and
 40.8% respectively. Delivered throughput rose 69.0% from 0.584 tok/s and
 decode throughput rose 34.1% from 0.899 tok/s.
 
-**The split still missed the [solo CPU offload goal](../../../GOALS.md).**
+**The split still missed the [solo CPU offload goal](../../../README.md#project-goals).**
 Pack 16's single CPU memory-mapped a local 20.84 GB GGUF on the 31.01 GiB
 Linux computer. Its process finished p2 in 18.87 s and decoded at 4.3 tok/s,
 3.57 times the split's rate. The browser's approval-to-completion time fell
@@ -1366,7 +1366,7 @@ three live servers reported the same extracted Doppler source digest.
 ## One CPU ran Qwen 3.6 35B faster than the three-server split, 2026-12-29
 
 The split missed the [goal of beating the best single-host CPU offload
-baseline](../../../GOALS.md). On the second prompt, the Linux stage 0
+baseline](../../../README.md#project-goals). On the second prompt, the Linux stage 0
 computer alone finished in 18.87 s at 4.3 decode tok/s. The warm Pack 15
 browser run took 35.95 s at 0.899 decode tok/s. The split took about 1.9
 times as long and the CPU decoded about 4.8 times as fast.
@@ -1532,7 +1532,7 @@ captured only visible text, so token-by-token agreement remains unverified.
 
 ## Three computers split the 27B, 2026-12-29
 
-Suby (Linux), Venus and Pluto (Windows) ran the [three-stage plan](../../native-participant.md#named-catalog-plans)
+Suby (Linux), Venus and Pluto (Windows) ran the [three-stage plan](../../native-participant.json#named-catalog-plans)
 with Doppler 0.3.0 in a private room with signaling. On `a4774a772` the three
 computers used the same catalog. Pluto set a four-token prefill cap and lowered
 its GPU buffer budget from 7 to 6 GiB. The answer gave both 315 and Rome in
@@ -1616,7 +1616,7 @@ the full logs. A verified report can contain a failed or incomplete result.
 ## Doe on four GPUs, 2026-12-27
 
 **All four providers passed in one signed report.** A browser started the
-[Doe checks](../../native-participant.md#qualify-doe-on-linux-and-windows)
+[Doe checks](../../native-participant.json#qualify-doe-on-linux-and-windows)
 at Fawn `78c34c5e8f` with Reploid `e2c950415`. Each provider used the same
 [policy](../../examples/fawn-gpu-suites.json). The results below count driver
 submissions observed complete in the parity, binding-range and pipeline tests.
@@ -1726,7 +1726,7 @@ pairing and the signed job worked, and the tab refused the model's first weight 
 the reason above. The job ended as failed, again with no answer.
 
 The reason it names is in the guide, under
-[Signed jobs between paired computers](../../native-participant.md#signed-jobs-between-paired-computers).
+[Signed jobs between paired computers](../../native-participant.json#signed-jobs-between-paired-computers).
 
 ## Flash-Next with worker gathering, 2026-11-19
 

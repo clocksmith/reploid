@@ -42,7 +42,7 @@ import { promoteShadowCandidate } from './tools/Promote.js';
 
 const RGR_ANCHOR_RECEIPT_ROOT = '/artifacts/rgr/anchor-receipts/';
 const PROTECTED_SYSTEM_PATHS = new Set(SELF_PROTECTED_PATHS);
-/** The Genesis snapshot, the audit log and their enforcing modules are never writable here (self/INTENT.md). */
+/** The Genesis snapshot, the audit log and their enforcing modules are never writable here (self/intent.json). */
 const isOutsideInstanceBoundary = (path) => !PROTECTED_SYSTEM_PATHS.has(path)
   && !isBoundarySourcePath(path)
   && !isImmutableVfsPath(path);

@@ -1,0 +1,61 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00002B",
+  "title": "Audit Logging Policy",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/infrastructure/audit-logger.js",
+    "/tests/unit/audit-logger.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/audit-logger.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00002B-audit-logging-policy.md"
+  ],
+  "intro": "**Module ID:** `AuditLogger` (version 1.1.0, genesis level `substrate`, type `infrastructure`, async; dependencies `Utils`, `VFS`, optional `EventBus`, optional `TelemetryTimeline`)\n\n**Source:** `self/infrastructure/audit-logger.js`\n\n---",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "`AuditLogger` keeps a durable, append-only record in the VFS of security-relevant agent actions: tool runs, substrate writes, blocked writes, policy decisions, tool creation and worker spawns. The record supports review after the fact; it does not block or approve anything.\n\nAn earlier version of this blueprint described `init()` returning `{ init, api, widget }`, a `logModuleLoad` call, a `/.audit/` directory and a status widget. None of those exist. This blueprint describes the current module."
+    },
+    {
+      "heading": "Storage",
+      "level": 2,
+      "body": "- Directory: `/.logs/audit` (`LOG_DIR`, `audit-logger.js:21`).\n- One file per UTC day: `/.logs/audit/YYYY-MM-DD.jsonl`, one JSON entry per line.\n- Entry shape: `{ id, ts, type, severity, data }`, where `id` comes from `generateId('log')` and `ts` is an ISO time. Severity is `INFO`, `WARN` or `ERROR`.\n- Each write reads the day's file, appends the line and writes it back. A failed write is retried once after 50 ms; a second failure is logged to the console as a lost audit event.\n- When `TelemetryTimeline` is present, each written entry is also recorded there as `audit:<type>` with tag `audit`.\n\nOrdinary VFS snapshots skip `/.logs/` unless asked to include it ([0x00003C](0x00003C-genesis-snapshot-system.json))."
+    },
+    {
+      "heading": "Interface",
+      "level": 2,
+      "body": "| Export | Behavior |\n| --- | --- |\n| `init()` | Returns `true`; nothing to set up. |\n| `logEvent(type, data, severity = 'INFO')` | Writes one entry. `WARN` and `ERROR` are also echoed to the console. `data` is stored as given. |\n| `logToolExec({ tool, args, durationMs, success, error?, workerId? })` | `TOOL_EXEC` with sanitized `args`; severity `INFO` on success, `ERROR` on failure. |\n| `logCoreWrite({ path, operation, existed, bytesWritten?, arenaVerified? })` | `CORE_WRITE` at `WARN` with `isSubstrate: true`. |\n| `logAgentAction(action, tool, args)` | `AGENT_ACTION` with sanitized `args`. |\n| `logSecurity(type, details)` | `SECURITY` at `ERROR` with sanitized details. |\n| `getEntries(startDate?, endDate?)` | Reads the daily files in the range (default today) and skips malformed lines. |\n| `exportJSON` / `exportCSV` / `download(format, start?, end?)` | Export a range; `download` saves a file in the browser. |\n| `getStats(start?, end?)` | `{ total, byType, bySeverity, timeRange }`. |\n| `sanitizeArgs` / `sanitizeValue` | Redaction helpers (below). |\n| `isSubstratePath(path)` | `true` for paths starting with `/core/` or `/infrastructure/`. |"
+    },
+    {
+      "heading": "Sanitization",
+      "level": 2,
+      "body": "`sanitizeValue` replaces with `[REDACTED]` any value whose key contains a listed sensitive name (`apiKey`, `token`, `password`, `secret`, `credential`, `authorization`, `auth`, `bearer`, `privateKey`, `key`, provider key names and their variants) and any string starting with `sk-`, `pk-`, `api-`, `key-`, `token-` or `bearer `. Other strings longer than 500 characters are truncated with a note. It recurses through arrays and objects."
+    },
+    {
+      "heading": "Events",
+      "level": 2,
+      "body": "When `EventBus` is present: `audit:tool_exec` for `TOOL_EXEC`; `audit:core_write` for `CORE_WRITE` and `CORE_WRITE_BLOCKED`; `audit:warning` for any `WARN` or `ERROR` entry."
+    },
+    {
+      "heading": "Writers",
+      "level": 2,
+      "body": "Current callers include `self/core/tool-runner.js` (`TOOL_EXEC`, `TOOL_REJECTED`, `TOOL_PERMISSION_DENIED`, `TOOL_POLICY_BLOCKED`, `TOOL_POLICY_WARNING`, `TOOL_OUTPUT_VALIDATION_FAILED`), `self/tools/WriteFile.js:105` (`CORE_WRITE_BLOCKED` when the sandbox gate does not pass), `self/tools/EditFile.js` (`logCoreWrite`), `self/tools/CopyFile.js` and `DeleteFile.js`, `self/core/create-tool.js` (candidate, quarantine and activation events), `self/core/worker-manager.js` (`WORKER_SPAWN`), `self/core/state-manager.js` (`SET_GOAL`), `self/infrastructure/policy-engine.js` (`POLICY_VIOLATION`), `self/infrastructure/intent-bundle-gate.js`, `self/capabilities/system/doppler-optimizer.js` and `packages/reploid/src/improvement/episodes.js`. `self/infrastructure/replay-engine.js` reads entries back.\n\nThe file is on the validator quarantine list in `self/core/promotion-policy.js`, so a candidate change cannot rewrite the logger."
+    },
+    {
+      "heading": "Boundaries and gaps",
+      "level": 2,
+      "body": "- The log is not tamper-evident. Entries are not chained or signed, and any code with VFS write access can change or delete them.\n- `logEvent` does not sanitize `data`; only `logToolExec`, `logAgentAction` and `logSecurity` do. Callers of `logEvent` must not pass secrets.\n- Appending rewrites the whole day's file, so concurrent writers in different tabs can lose a line.\n- An audit entry records that something happened. It is not an approval and grants nothing."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x00000A Tool Runner Engine](0x00000A-tool-runner-engine.json): main writer.\n- [0x000040 Verification Manager](0x000040-verification-manager.json): the gate whose blocked writes are audited.\n- [0x000049 HITL Controller](0x000049-hitl-controller.json): operator approval, which this log records but does not replace."
+    }
+  ]
+}

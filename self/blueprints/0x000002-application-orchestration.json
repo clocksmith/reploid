@@ -1,0 +1,63 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000002",
+  "title": "Application Orchestration",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/entry/start-app.js",
+    "/self/host/start-app.js",
+    "/self/host/reploid-launch.js",
+    "/self/host/start-reploid.js",
+    "/self/host/seed-vfs.js",
+    "/self/boot-helpers/index.js",
+    "/self/boot-spec.js",
+    "/tests/e2e/cuj-08-self-improvement.spec.js",
+    "/tests/unit/boot-services.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "entry/start-app.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000002-application-orchestration.md"
+  ],
+  "intro": "**Objective:** Define how a page reaches a running agent: seed the VFS, choose the launcher for the boot profile, show the route's home, and on the operator's Awaken either start the Reploid runtime or run the genesis boot that registers modules in the DI container.\n\n**Prerequisites:** [0x000042](0x000042-dependency-injection-container.json) (DI Container), [0x000011](0x000011-advanced-storage-backend-indexeddb.json) (VFS), [0x00003C](0x00003C-genesis-snapshot-system.json) (Genesis Snapshot)\n\n**Affected Artifacts:** `self/host/*.js`, `self/entry/*.js`, `self/boot-helpers/*.js`, `self/boot-spec.js`, `self/config/genesis-levels.json`, `self/config/module-resolution.js`\n\n---",
+  "sections": [
+    {
+      "heading": "1. Files",
+      "level": 3,
+      "body": "There is no `app-logic.js` orchestrator. Orchestration is split across:\n\n| File | Role |\n| --- | --- |\n| `self/boot-spec.js` | `SELF_BOOT_SPEC`: host entries (`seedEntry`, `startEntry`, `reploidStartEntry`, `vfsBootstrapEntry`, `serviceWorkerEntry`), runtime entries (`/self/runtime.js`, `/self/capsule/index.js`, `styles/capsule.css`) and writable roots |\n| `self/host/seed-vfs.js` (`self/entry/seed-vfs.js` forwards to it) | Registers the VFS Service Worker, seeds or hydrates the IndexedDB VFS for the boot profile, then imports the launcher |\n| `self/host/start-app.js` | Host launcher for the legacy and lab boots (Zero, X, wizard, locked homes) |\n| `self/entry/start-app.js` | One line: `import '../host/start-app.js';` kept as a stable entry and fallback path |\n| `self/host/start-reploid.js` | Minimal launcher for the primary Reploid route |\n| `self/host/reploid-launch.js` | `createReploidLauncher(options)`: imports the Reploid runtime and capsule UI, mounts and reloads the UI, starts the runtime |\n| `self/boot-helpers/index.js` | `boot(Utils, DIContainer)`: genesis-level module boot for Zero and X |"
+    },
+    {
+      "heading": "2. Launcher choice",
+      "level": 3,
+      "body": "`loadStartApp` in `self/host/seed-vfs.js` imports `SELF_BOOT_SPEC.host.reploidStartEntry` (`start-reploid.js`) for the `pool_home`, `reploid_home` and `substrate_console` boot profiles and `SELF_BOOT_SPEC.host.startEntry` (`host/start-app.js`) otherwise, falling back to `/entry/start-app.js` if the first import fails."
+    },
+    {
+      "heading": "3. `host/start-app.js`",
+      "level": 3,
+      "body": "On load it removes the seed progress loader and reads the runtime mode, route mode and boot profile from globals set by the seed step. Unless the profile is `wizard`, it shows a locked home:\n\n- `pool`: redirect to the product entry; the substrate never loads product modules;\n- `reploid`: `/ui/reploid-home/index.js`, and prewarm the Reploid modules;\n- `zero` or `x`: `/ui/zero-home/index.js`, and prewarm `boot-helpers` and the DI container;\n- otherwise `/ui/boot-home/index.js`.\n\nWith the `wizard` profile it shows `/ui/boot-wizard/index.js`.\n\nIt then defines `window.triggerAwaken(goal)`, which the home or wizard calls when the operator awakens the agent:\n\n- `reploid` mode: `launcher.awaken(goal, wizardContainer)` from `reploid-launch.js`.\n- other modes: stop boot backgrounds, wait for `window.REPLOID_VFS_FULL_SEED_PROMISE`, run `boot(Utils, DIContainer)`, then `completeAwaken`, which resolves `EventBus`, optional `ErrorStore`, `WorkerManager`, `ArenaHarness` and `HITLController`, and `StateManager`, mounts the UI and calls `agent.run(goal)`.\n\nIf awaken fails after a container exists, it disposes the `ToolRunner` (or unloads its tools), runs UI cleanup, closes the `AgentLoop`, clears container instances and restores the window globals it had replaced. Saved files are never deleted. The error is rendered with `renderErrorUI`, or an inline box if that import fails."
+    },
+    {
+      "heading": "4. `boot(Utils, DIContainer)`",
+      "level": 3,
+      "body": "`self/boot-helpers/index.js:27`, in order:\n\n1. Initialize the iframe bridge.\n2. Load `genesis-levels.json`, pick the genesis level (the lab route's level, else a valid stored `REPLOID_GENESIS_LEVEL`, else the default for the stored `REPLOID_MODE` or `defaultLevel`), load the module registry and overrides, and resolve the module list.\n3. Fail if any of `AWAKEN_REQUIRED_MODULES` (`self/config/module-resolution.js`) is missing.\n4. Create the DI container with `Utils`, load external dependencies (for example Transformers.js), and register the resolved modules.\n5. Resolve `VFS`, reset session artifacts, create the genesis snapshot, initialize the swarm if enabled, resolve core services and install export helpers.\n6. Return `{ container, genesisConfig, genesisLevel, resolvedModules, ...services }`."
+    },
+    {
+      "heading": "5. Reploid launcher",
+      "level": 3,
+      "body": "`createReploidLauncher({ prepareInput, getLogger, reloadInitialUi, handleReloadErrors })` returns `{ awaken, loadModules, rotateIdentity }`. `awaken` removes the home, imports `createSelfRuntime` and the capsule UI, creates the runtime with the instance label, goal, environment, swarm flag, model config and seed overrides, mounts the capsule, and starts the runtime. A VFS change to the UI entry or `/self/capsule/` remounts the UI from the VFS after a 150 ms debounce. It exposes `window.REPLOID` (`mode`, `instanceId`, `runtime`) and `window.REPLOID_UI` (`reload`, `getVersion`)."
+    },
+    {
+      "heading": "6. Authority",
+      "level": 3,
+      "body": "Boot starts the agent only from the operator's Awaken. Loading a module or starting the runtime grants no permission beyond the grants the modules themselves enforce."
+    },
+    {
+      "heading": "7. Verification",
+      "level": 3,
+      "body": "`tests/e2e/cuj-08-self-improvement.spec.js`, `tests/e2e/cuj-08-self-improvement.spec.js` and `tests/e2e/cuj-08-self-improvement.spec.js` drive the real boot in a browser; `tests/unit/boot-services.test.js`, `tests/unit/boot-seed.test.js` and `tests/unit/boot-library-loading.test.js` cover the boot helpers."
+    }
+  ]
+}

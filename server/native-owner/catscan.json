@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Native Owner Controls",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Native contribution stays within the owner's approved schedule, memory,\nbandwidth, power, temperature and foreground limits."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns the owner policy file, host sensor detection, the admission gate and\n  custody rate pacing for the Node server.\n- Excludes cumulative REP-5 allowances, attempt settlement, stopping, rewards\n  and wall-power accounting."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: an explicit [owner policy](policy.js) file, the\n[custody policy](../../shared/config/chat-files.json) and host sensors.\n\nOutputs: admission decisions for preparation, new stage attempts and piece\nsupply; paced custody channels; declared controls, readings and measurements in\nnative status lines."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Without a policy no gate exists; behavior is unchanged and logs say \"no owner policy\".\n- Fields have no code defaults; unknown keys fail; equipment and network grants\n  are explicit, with workplace approval where applicable.\n- A requested control without a readable source rejects new work; a setting\n  never claims enforcement.\n- Gates refuse only new work. Admitted attempts and granted transfers finish or\n  settle; nothing cancels conversations or holds the host awake.\n- Missing or stale readings defer.\n- Rates start empty, burst at most one custody chunk and stay above the protocol deadline floor."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [owner control tests](../../tests/unit/native-owner-controls.test.js).\nInstalled and physical qualification remain separate."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Wall power, GPU termination, wake locks, physical VRAM accounting or UI."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve these boundaries and acceptance."
+    }
+  ]
+}

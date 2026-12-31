@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Only an engine adapter may load Doppler (INTENT.md, Nodes). This check fails when
+ * Only an engine adapter may load Doppler (intent.json, Nodes). This check fails when
  *   - a file outside ADAPTERS names a `dopplerx` module in an import, import() or resolve(), or
  *   - a file outside ADAPTERS and ADDRESSES reads a browser URL of a Doppler module and is not in the frozen list, or
  *   - the frozen list names a file that no longer does, so the list only shrinks.

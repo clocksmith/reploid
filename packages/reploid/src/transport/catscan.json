@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Peer Transport",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Provide authorized WebRTC exchange."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns bounded setup/delivery/recovery, not models/UI/evaluation/adoption. Legacy swarm and complete-job protocols remain distinct."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Subtree."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: immutable policy/ports; `getRtcConfig` supplies ICE. Never issue/persist credentials.\nOutputs: bounded delivery evidence.\nPartitions pipeline authorized requests/bounded replies under receiver credit; receipt/cancellation proves no GPU settlement."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Introduction availability is separate from established direct channel liveness.\n- Introductions authenticate contacts, encrypt negotiation and bound separately authorized forwarding.\n- Replaceable bootstrap ports grant no admission/compute/disclosure. Qualify WebRTC Direct separately.\n- [Library invariants](../../catscan.json#invariants) apply.\n- Discovery joins only after matching acknowledgement; peer counts require open channels. Disconnect cancels joins and reconnects.\n- WebRTC-only callers never silently fall back to BroadcastChannel.\n- Reconnection honors trusted host retry deadlines; disconnect cancels that wait.\n- Custody/partitions/training use separate reliable ordered channels; framing grants no execution. Reject unknown/post-disconnect channels.\n- Send follow-ups (experimental, off by default) use one unreliable, unannounced channel per connection. They carry no information and change no other channel; the peer need not know them.\n- Shards, jobs, tensors/continuations and subtasks retain distinct contracts. Transfers authorize no execution/compatibility.\n- Candidate transfers bind endpoints, room, contract, bytes and expiry. Retried delivery is bounded at-least-once, any path, same connection; acknowledgements establish retained preview only."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [contract tests](../../../../tests/unit/p2p-transport-lifecycle.test.js).\nRun tests/e2e/cuj-05-multi-peer-and-split.spec.js, tests/unit/partition-data-channel.test.js, tests/unit/send-follow-ups.test.js and tests/integration/send-follow-ups-webrtc.test.js.\nAccount for bytes, retries, cancellation and peer loss."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Catalogs, credentials, UI, scientific truth or deployment claims."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve contracts.\n\n*Last updated: October 2026*"
+    }
+  ]
+}

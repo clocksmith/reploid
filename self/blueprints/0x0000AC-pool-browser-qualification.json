@@ -1,0 +1,43 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000AC",
+  "title": "Pool Browser Qualification",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/pool/browser-qualification.js",
+    "/self/pool/browser-release-identity.js",
+    "/self/config/browser-bundle-manifest.json"
+  ],
+  "planned": [],
+  "files": [
+    "pool/browser-qualification.js",
+    "pool/browser-release-identity.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000AC-pool-browser-qualification.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Bind an authentic browser model-qualification journey to one\nexact Poolday model contract without promoting a model from Node WebGPU parity\nor a catalog declaration.\n\n**Target Upgrade:** pool/browser-qualification.js\n\n**Affected Artifacts:** /pool/browser-qualification.js,\n/pool/browser-release-identity.js, /config/browser-bundle-manifest.json,\n/pool/config-contract.js, scripts/verify-browser-bundle.js,\nscripts/verify-pool-release.js, tests/unit/pool-browser-qualification.test.js,\ntests/unit/pool-browser-release-identity.test.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Browser qualification is a release-evidence gate. It requires immutable artifact\ndelivery, complete hash verification, WebGPU execution, OPFS persistence and\nrestoration, receipt integrity, cancellation, stale-result rejection, corruption\nrejection, interruption recovery, and independent reproduction. Node WebGPU\nparity is useful provenance but is not browser qualification."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The qualification record binds model, model bytes, manifest, tokenizer, runtime,\nbackend, and exact model-contract key. It also binds the source revision,\nbrowser identity, GPU adapter identity, policy hash, output hash, and receipt\nhash. The two reproduction records must agree on the declared output hash while\nretaining distinct participant, browser-run, browser, and provider-bound receipt\nidentities. The parent receipt anchors one reproduction; it is not reused as\nthe receipt identity of every provider.\n\nQualification requires an explicitly clean source state. Missing or placeholder\nbrowser, GPU, and release identities remain incomplete evidence; non-empty\nplaceholder strings cannot satisfy the gate.\n\nThe release identity has three separately checked projections. A clean Git source\nidentity binds the exact commit and the raw tracked-tree listing. A deterministic\nbrowser-bundle manifest binds the byte length and SHA-256 digest of every file\nunder the Firebase `self/` public root, except the manifest descriptor itself.\nThe Cloud Run coordinator reports a commit-tagged image plus a deterministic\nruntime bundle over `server/`, `self/`, the Dockerfile, and locked package inputs.\nThe release verifier requires the deployed descriptor to match and fetches every\ndeclared path, and it requires the live coordinator commit and runtime hash to\nmatch the same clean checkout before starting browser lanes.\nRebuilding unchanged generated inputs produces the same bundle hash.\nEach lane's Playwright JSON and embedded attachments are copied and hashed before\nthe next lane overwrites the shared reporter path. The resulting release-evidence\nindex binds all nine lane records to the clean source, browser bundle, deployment,\nand Poolday config. Every required JSON attachment repeats that release identity,\nand aggregation rejects a transplanted or mismatched attachment. The index is\nexplicitly non-promotable and does not reinterpret\nsame-operator provider tabs as independently operated reproductions.\n\nThe record contract validates evidence shape and identity. Every passed check\nmust include a hash-addressed browser-run observation with a check identifier,\nbrowser-run identity, timestamp, observed-result hash, and artifact hash. Each\ncheck repeats the parent record's exact model/artifact set, release,\nbrowser/GPU, policy, output, and receipt bindings, preventing a check from one\nrelease from qualifying another. Each independent reproduction separately binds\nthe exact model contract, artifact set, release, policy, output, receipt,\nbrowser-run identity, and browser/GPU identity. A\nharness begins with an explicitly incomplete observation and cannot finalize it\nunless every governed check is both passed and evidenced. The actual ESM-2\nbrowser journey attaches an incomplete observation for the checks it has\nexecuted. A dirty or incompletely identified smoke run records those checks as\n`observed`, never `passed`; that attachment is not a persisted qualification\nreceipt.\n\nA qualified catalog entry also requires a persisted qualification receipt path\nbefore it can be enabled. This is not evidence that a GPU was honest or that a\nmodel output is biologically true.\n\nThe Playwright harness may target an already-running, separately inspected\nlocal server with `REPLOID_E2E_SKIP_LOCAL_SERVER=1`. This only suppresses its\nsecond local-server launch. It does not suppress artifact preflight, browser\nchecks, OPFS recovery, or promotion validation."
+    },
+    {
+      "heading": "3. Promotion Boundary",
+      "level": 3,
+      "body": "Qualification evidence remains model-specific. A passing ESM-2 journey cannot\nqualify AMPLIFY, ESMC, or Nucleotide Transformer. Scientific fitness and license\nadmission remain separate gates. A candidate stays disabled until every required\ngate has evidence."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Exact model-contract identity binds qualification evidence\n- [x] Required browser recovery and integrity checks are explicit\n- [x] Independent reproduction requires distinct identities and matching output\n- [x] Browser-qualified catalog state requires a persisted receipt reference\n- [x] Passed checks require hash-addressed browser-run observations\n- [x] Passed checks bind the same release, artifacts, browser/GPU, policy, output, and receipt as the qualification record\n- [x] Runtime cancellation invalidates late sequence output before receipt construction\n- [x] Deterministic manifest binds every Firebase-served browser file byte\n- [x] Release verification rejects dirty Git state and deployed browser-byte drift\n- [x] Hosted readiness and release verification bind Cloud Run commit, image, platform revision, and runtime bytes\n- [x] Release verification preserves every lane report and attachment in one bound evidence index\n- [ ] Persist clean-release browser evidence for ESM-2\n- [ ] Run authentic browser qualification for each candidate\n\nThe two open items are declared verification boundaries: no clean-release\nreceipt for them exists under `docs/status/`, so the status is In-Progress.\n\n*Last updated: August 2026*"
+    }
+  ]
+}

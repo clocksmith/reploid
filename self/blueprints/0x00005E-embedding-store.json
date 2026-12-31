@@ -1,0 +1,45 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00005E",
+  "title": "Embedding Store",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/capabilities/cognition/semantic/embedding-store.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/cognition/semantic/embedding-store.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00005E-embedding-store.md"
+  ],
+  "intro": "**Module:** `EmbeddingStore` (version 3.0.0, type `service`)\n**File:** `self/capabilities/cognition/semantic/embedding-store.js`\n**Genesis level:** `cognition` (`self/config/genesis-levels.json`)\n**Dependencies:** `Utils`, `VFS`\n**Purpose:** VFS-backed storage and vector search for memory records that already carry an embedding.",
+  "sections": [
+    {
+      "heading": "Contract",
+      "level": 2,
+      "body": "EmbeddingStore stores and searches vectors; it does not compute them. Callers pass `memory.embedding` into `addMemory` and a query vector into the search functions. Query vectors in the current code come from `SemanticMemory.embed` (see [0x00005F](0x00005F-semantic-memory.json)), which returns a 384-slot tag-hash vector, not a learned embedding.\n\nKnown gap: the only writer, `MemoryManager.indexForRetrieval` (`core/memory-manager.js:434-452`), calls `addMemory` without an `embedding` field. The vector searches skip records without an embedding, so those records are reachable only through the listing functions (`getRecentMemories`, `searchByTimeRange`, `getSessionMemories`) until a writer supplies vectors.\n\nCallers include `core/memory-manager.js` (`addMemory`, `searchSimilar`, `getAllMemories`, `deleteMemory`, `getStats`), `capabilities/cognition/hybrid-retrieval.js` (`searchWithRetention`, `getRecentMemories`) and `capabilities/cognition/prompt-memory.js` (`getMemory`, `updateMemory`).\n\nThe module emits no EventBus events."
+    },
+    {
+      "heading": "Storage layout",
+      "level": 2,
+      "body": "| Path | Content | Source |\n| --- | --- | --- |\n| `/.memory/embeddings/{id}.json` | One memory record: `id`, `content`, `embedding`, `domain`, `timestamp`, `accessCount`, `source`, `metadata` | `embedding-store.js:27`, `:82-100` |\n| `/.memory/vocab.json` | Token map: `token`, `frequency`, `lastSeen`, `domains` | `embedding-store.js:28`, `:179-193` |\n\nEvery search reads every record file through `getAllMemories` (`:107`). There is no index; cost grows linearly with the number of records."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "Returned object at `embedding-store.js:524-549`.\n\n| Export | Line | Behavior |\n| --- | --- | --- |\n| `init()` | 74 | Creates the memory directory once. |\n| `addMemory(memory)` | 82 | Writes a record; ID from `memory.id` or `generateId('mem')`; `accessCount` starts at 0. |\n| `addMemoryWithSession(memory, sessionId)` | 333 | `addMemory` with `metadata.sessionId` and `metadata.timestamp`. |\n| `getMemory(id)`, `getAllMemories()` | 102, 107 | Read one or all records; read failures return `null` / `[]`. |\n| `deleteMemory(id)`, `updateMemory(id, updates)` | 135, 474 | Delete; shallow `Object.assign` update. |\n| `searchSimilar(vector, topK = 5, minSimilarity = 0.5)` | 150 | Cosine similarity over all records with a non-empty embedding; returns `{ memory, similarity }` and increments `accessCount` of each hit. |\n| `searchWithRetention(vector, { topK = 10, minSimilarity = 0.3, retentionWeight = 0.3 })` | 381 | Score = `similarity × (1 − w) + retention × w`; also increments `accessCount`. |\n| `searchWithContiguity(vector, { topK, minSimilarity, contiguityWindowMs = 60000, contiguityBoost = 0.15 })` | 275 | Adds `contiguityBoost` to hits that have another hit within the time window. |\n| `searchByTimeRange(start, end, { limit = 100, domain })` | 261 | Time and domain filter, newest first. |\n| `getRecentMemories(count = 20, domain)`, `getSessionMemories(sessionId)` | 317, 326 | Recency and session listings. |\n| `updateVocabulary(tokens)`, `getVocabulary()` | 179, 195 | Token frequency map. |\n| `pruneOldMemories(maxAge = 7 days)` | 203 | Deletes only the excess above `MAX_MEMORIES` (10,000), choosing records older than `maxAge` with the lowest `accessCount`. Below the cap it deletes nothing. |\n| `pruneByRetention()` | 430 | Deletes records whose retention has reached `minRetentionScore`. |\n| `computeRetentionScore(memory)` | 353 | See below. |\n| `updateAccessCount(id)`, `updateImportance(id, importance)` | 126, 456 | Importance is clamped to 0–1 in `metadata.importance`. |\n| `getMemoriesByRetention()` | 488 | Buckets: strong ≥ 0.7, moderate ≥ 0.4, weak ≥ 0.2, fading below. |\n| `configureForgetting(config)` | 519 | Merges into the forgetting configuration. |\n| `getStats()`, `clear()` | 229, 243 | Counts and full wipe of records and vocabulary. |"
+    },
+    {
+      "heading": "Retention score",
+      "level": 2,
+      "body": "`embedding-store.js:32-37`, `:353-371`:\n\n- `strength = decayHalfLifeMs × (1 + accessCount × accessBoostFactor + importance × importanceBoostFactor)`\n- `retention = max(minRetentionScore, e^(−age / strength))`\n- Defaults: `decayHalfLifeMs` 7 days, `accessBoostFactor` 0.15, `importanceBoostFactor` 0.25, `minRetentionScore` 0.1.\n\nDespite its name, `decayHalfLifeMs` is the exponential time constant, not a half-life: an unaccessed record with no importance has retention e^−1 ≈ 0.37 after 7 days. Because the score is clamped to the floor, `pruneByRetention` removes every record whose decay has reached the floor."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x00005F Semantic Memory](0x00005F-semantic-memory.json): produces the vectors this store holds.\n- [0x000068 Hierarchical Memory Architecture](0x000068-hierarchical-memory-architecture.json): `MemoryManager`, the main caller."
+    }
+  ]
+}

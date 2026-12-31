@@ -1,0 +1,62 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "REPLOID Substrate Architecture",
+  "intro": "The Zero/X boot sequence, genesis levels, core modules, infrastructure, safety stack, tools and\nfile layout are in [system-architecture.json](system-architecture.json). This page keeps what is\nspecific to the substrate: the Doppler contract, HITL modes, capability modules, proxy CORS,\nblueprints and the module pattern.\n\nThe VFS root `/` maps to `self/` on disk: `/core/agent-loop.js` is `self/core/agent-loop.js`.\n\n---",
+  "sections": [
+    {
+      "heading": "Ouroboros Contract (Doppler Integration)",
+      "level": 2,
+      "body": "Reploid (driver) and Doppler (engine) are documented against a minimal substrate contract:\nSharedArrayBuffer for control flags plus VFS files for payload exchange. This keeps the\nAPI surface tiny and auditable. Parts of this contract remain research-facing until the\nruntime wires the full exchange end-to-end."
+    },
+    {
+      "heading": "Contract Surface",
+      "level": 3,
+      "body": "```\n/.system/\n├── substrate.bin      # SharedArrayBuffer pointer\n├── inference.rdrr     # Reploid -> Doppler (plan + inputs)\n├── evolution.trace    # Doppler -> Reploid (results + metrics)\n└── kernel.wgsl        # Reploid-authored kernel overrides (optional)\n```\n\nCoordination uses a single flag in the SharedArrayBuffer:\n\n```javascript\nconst substrate = new SharedArrayBuffer(16);\nconst flag = new Int32Array(substrate, 0, 1);\n\n// Reploid (driver) signals work, then waits.\nAtomics.store(flag, 0, 1);\nAtomics.wait(flag, 0, 1);\n\n// Doppler (engine) waits for work, then signals completion.\nAtomics.wait(flag, 0, 0);\nAtomics.store(flag, 0, 0);\nAtomics.notify(flag, 0);\n```"
+    },
+    {
+      "heading": "Kernel Evolution",
+      "level": 3,
+      "body": "Reploid can evolve Doppler kernels by writing a replacement WGSL file to\n`/.system/kernel.wgsl` and updating the inference plan to reference the new hash.\nDoppler validates the hash and recompiles only when it changes. This path is\ngated by verification and rollback logic in Reploid.\n\nSee `../../doppler/docs/architecture.json` for Doppler's engine design details.\n\n---"
+    },
+    {
+      "heading": "HITL Modes",
+      "level": 2,
+      "body": "`self/infrastructure/hitl-controller.js` defines these modes:\n\n| Mode | Behavior |\n|------|----------|\n| **AUTONOMOUS** | No approval required (the default) |\n| **HITL** | Queue actions for approval |\n| **EVERY_N** | Checkpoint every N steps |\n| **INHERIT** | A per-module override that follows the global mode |\n\n---"
+    },
+    {
+      "heading": "Capabilities",
+      "level": 2,
+      "body": "Under `self/capabilities/`:"
+    },
+    {
+      "heading": "Reflection (`reflection/`)",
+      "level": 3,
+      "body": "- `reflection-store.js` - Persistent storage for insights, errors, success patterns\n- `reflection-analyzer.js` - Analyzes history to detect failure patterns\n- Hypothesis reflections separate observation, suspected cause, alternatives,\n  diagnostic, intervention, expected result, and falsifier. Saving text alone\n  is not evidence that behavior improved."
+    },
+    {
+      "heading": "Cognition (`cognition/`)",
+      "level": 3,
+      "body": "- `semantic/` - Vector-based semantic search\n- `symbolic/` - Entity-relationship storage and symbolic reasoning\n- `episodic-memory.js`, `hybrid-retrieval.js`, `knowledge-tree.js`, and the GEPA modules"
+    },
+    {
+      "heading": "Communication (`communication/`, multi-tab coordination)",
+      "level": 3,
+      "body": "- `webrtc-swarm.js` - WebRTC P2P transport with session-scoped rooms\n- `swarm-sync.js` - LWW state synchronization with Lamport clocks\n\n---"
+    },
+    {
+      "heading": "Proxy CORS",
+      "level": 2,
+      "body": "`server/proxy-app.js` takes allowed origins from `server.corsOrigins` in the app config, then\nthe comma-separated `CORS_ORIGINS` environment variable, then its defaults:\n\n```json\n{\n  \"server\": {\n    \"corsOrigins\": [\"http://localhost:8080\", \"https://your-domain.example\"]\n  }\n}\n```\n\n---"
+    },
+    {
+      "heading": "Blueprints",
+      "level": 2,
+      "body": "`self/blueprints/` (VFS path `/blueprints/`) holds maintained architectural decisions, not one\ndocument per module; generated stubs were removed and the verifier forbids them. See the\n[blueprint atlas](../self/blueprints/README.md) and\n[canonical inventory](../self/blueprints/canonical-inventory.json).\n`self/config/module-inventory.json` is the generated inventory for source paths, ownership,\nimports and hashes.\n\nKey blueprints:\n- `0x000008` - Agent Cognitive Cycle\n- `0x000032` - Reflection Store Architecture\n- `0x000038` - WebRTC Swarm Transport\n- `0x000040` - Verification Manager\n\n---"
+    },
+    {
+      "heading": "Adding New Modules",
+      "level": 2,
+      "body": "Use the [module factory pattern](API.json#module-conventions).\n\nWhich genesis level loads a module is set in\n[`self/config/genesis-levels.json`](../self/config/genesis-levels.json); see\n[system-architecture.json](system-architecture.json#3-genesis-levels-configgenesis-levelsjson).\nTests are described in [TESTING.json](TESTING.json)."
+    }
+  ]
+}

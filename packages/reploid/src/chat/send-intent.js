@@ -1,5 +1,5 @@
 /**
- * A Send that waits for a route (FIRST-02, docs/critical-user-journeys.md), as one versioned record every surface that
+ * A Send that waits for a route (FIRST-02, docs/critical-user-journeys.json), as one versioned record every surface that
  * can ask reads the same way: the browser host's held Send, `reploid ask --send-intent` and the HTTP text API's
  * `reploid.sendIntent`. It is an intent, not an attempt: holding one creates no thread, attempt, grant or disclosure.
  *

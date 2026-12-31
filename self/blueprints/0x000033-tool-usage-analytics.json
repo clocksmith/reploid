@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000033",
+  "title": "Tool Usage Analytics",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000033-tool-usage-analytics.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/tool-analytics.js`, a module that tracked per-tool call counts, durations and failure rates. That module does not exist; the tool runner and stylesheet the old metadata cited do not implement it. Per-tool calls, time and errors are counted by `self/capabilities/performance/performance-monitor.js` from `agent:tool:end` events, described in [0x000023](0x000023-performance-monitoring-stack.json)."
+    }
+  ]
+}

@@ -98,7 +98,7 @@ describe('Zero and X critical user journey registries', () => {
     const xDoc = readFileSync(path.join(PROJECT_ROOT, JOURNEY_DOCS.x), 'utf8');
     expect(replaceJourneyStatusTable(zeroDoc, renderJourneyStatusTable(zeroRegistry))).toBe(zeroDoc);
     expect(replaceJourneyStatusTable(xDoc, renderJourneyStatusTable(xRegistry, {
-      base: zeroRegistry, baseDoc: '../zero/critical-user-journeys.md'
+      base: zeroRegistry, baseDoc: '../zero/README.md'
     }))).toBe(xDoc);
 
     const stale = clone(zeroRegistry);

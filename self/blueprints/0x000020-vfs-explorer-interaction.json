@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000020",
+  "title": "VFS Explorer & Artifact Navigation",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000020-vfs-explorer-interaction.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/vfs-explorer.js`, a tree explorer for navigating VFS files. That module does not exist. The proto UI's VFS browser is `self/ui/proto/vfs.js`, and a VFS panel is proposed in [0x00007B](0x00007B-vfs-panel.json)."
+    }
+  ]
+}

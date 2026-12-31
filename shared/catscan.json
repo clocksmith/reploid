@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Shared Browser Code",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Serve, from one owner, browser files shared by Poolday and the agent substrate, and environment-neutral bridges used by browser tabs and Node servers."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns files referenced from both the product and the substrate, as the [ownership inventory](../docs/ownership-inventory.json) assigns them from references.\n- Each file names one owning node from intent.json (Browser tab host, Engine adapter, Library, Hosted services, Zero or Poolday UI); other sides consume it. A file reached from several sides needs a row in `SHARED_NODES` (scripts/build-ownership-inventory.js), or `verify:ownership-inventory` fails.\n- Does not own product presentation, substrate behavior, or package implementations; `packages/reploid/src` and Doppler own those and `vendor/` delivers them."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- References from the [browser runtime](../self/catscan.json) and the Poolday product.\n\nOutputs:\n- Files served at their paths in the one browser URL namespace composed by [the browser tree](../server/browser-tree.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Shared files load only shared files.\n- `engine/` is the browser tab's [engine](../packages/reploid/src/engine/catscan.json): code that needs Doppler asks it for a capability instead of naming a Doppler file.\n- Host bridges accept runtime and policy ports; reusable execution lifecycle and device admission belong to `packages/reploid/src`, while browser storage and native filesystem decisions stay with their hosts.\n- A file keeps its served path and bytes when it moves between source roots.\n- A file used by only one side belongs to that side.\n- Modules under `pool/` keep the [Poolday Evidence Runtime](../apps/poolday/pool/catscan.json) contracts. The signed Pack job, acceptance, planning and adapter checks ([pack-operation-checks.js](pool/pack-operation-checks.js), [peer-pack-job.js](pool/peer-pack-job.js)) load no engine and no Poolday code, so a Node server composes the library requester from them ([the graph test](../tests/unit/pack-checks-node-graph.test.js))."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [boundary check](../scripts/verify-browser-boundaries.js), its [tests](../tests/unit/browser-boundaries.test.js) and `npm run verify:ownership-inventory`."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Collecting general utilities that only one side uses."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

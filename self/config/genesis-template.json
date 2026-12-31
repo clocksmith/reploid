@@ -207,41 +207,41 @@
       "name": "Path to Reflection",
       "description": "Zero \u2192 Reflection: +6 modules for self-awareness and streaming",
       "modules": {
-        "RateLimiter": "blueprints/0x000029-rate-limiting-strategies.md",
-        "StreamParser": "blueprints/0x000039-streaming-response-handler.md",
-        "ReflectionStore": "blueprints/0x000032-reflection-store-architecture.md",
-        "ReflectionAnalyzer": "blueprints/0x000032-reflection-store-architecture.md",
-        "VerificationManager": "blueprints/0x000040-verification-manager.md",
-        "HITLController": "blueprints/0x000049-hitl-controller.md"
+        "RateLimiter": "blueprints/0x000029-rate-limiting-strategies.json",
+        "StreamParser": "blueprints/0x000039-streaming-response-handler.json",
+        "ReflectionStore": "blueprints/0x000032-reflection-store-architecture.json",
+        "ReflectionAnalyzer": "blueprints/0x000032-reflection-store-architecture.json",
+        "VerificationManager": "blueprints/0x000040-verification-manager.json",
+        "HITLController": "blueprints/0x000049-hitl-controller.json"
       }
     },
     "full": {
       "name": "Path to Full Substrate",
       "description": "Reflection \u2192 Full: +13 modules for cognition and infrastructure",
       "modules": {
-        "GenesisSnapshot": "blueprints/0x00003C-genesis-snapshot-system.md",
-        "AuditLogger": "blueprints/0x00002B-audit-logging-policy.md",
-        "PerformanceMonitor": "blueprints/0x000023-performance-monitoring-stack.md",
-        "TransformersClient": "blueprints/0x00005D-transformers-client.md",
-        "EmbeddingStore": "blueprints/0x00005E-embedding-store.md",
-        "SemanticMemory": "blueprints/0x00005F-semantic-memory.md",
-        "KnowledgeGraph": "blueprints/0x000060-knowledge-graph.md",
-        "RuleEngine": "blueprints/0x000061-rule-engine.md",
-        "SymbolGrounder": "blueprints/0x000062-symbol-grounder.md",
-        "CognitionAPI": "blueprints/0x000063-cognition-api.md",
-        "GEPAOptimizer": "blueprints/0x000067-gepa-prompt-evolution.md"
+        "GenesisSnapshot": "blueprints/0x00003C-genesis-snapshot-system.json",
+        "AuditLogger": "blueprints/0x00002B-audit-logging-policy.json",
+        "PerformanceMonitor": "blueprints/0x000023-performance-monitoring-stack.json",
+        "TransformersClient": "blueprints/0x00005D-transformers-client.json",
+        "EmbeddingStore": "blueprints/0x00005E-embedding-store.json",
+        "SemanticMemory": "blueprints/0x00005F-semantic-memory.json",
+        "KnowledgeGraph": "blueprints/0x000060-knowledge-graph.json",
+        "RuleEngine": "blueprints/0x000061-rule-engine.json",
+        "SymbolGrounder": "blueprints/0x000062-symbol-grounder.json",
+        "CognitionAPI": "blueprints/0x000063-cognition-api.json",
+        "GEPAOptimizer": "blueprints/0x000067-gepa-prompt-evolution.json"
       }
     },
     "beyond": {
       "name": "Path Beyond",
       "description": "Ideas for novel capabilities not in any genesis level",
       "modules": {
-        "ToolWriter": "blueprints/0x000015-dynamic-tool-creation.md",
-        "SubstrateLoader": "blueprints/0x000071-substrate-loader.md",
-        "VFSSandbox": "blueprints/0x000040-verification-manager.md",
-        "ArenaCompetitor": "blueprints/0x000064-arena-competitor.md",
-        "ArenaMetrics": "blueprints/0x000065-arena-metrics.md",
-        "ArenaHarness": "blueprints/0x000066-arena-harness.md"
+        "ToolWriter": "blueprints/0x000015-dynamic-tool-creation.json",
+        "SubstrateLoader": "blueprints/0x000071-substrate-loader.json",
+        "VFSSandbox": "blueprints/0x000040-verification-manager.json",
+        "ArenaCompetitor": "blueprints/0x000064-arena-competitor.json",
+        "ArenaMetrics": "blueprints/0x000065-arena-metrics.json",
+        "ArenaHarness": "blueprints/0x000066-arena-harness.json"
       }
     }
   },

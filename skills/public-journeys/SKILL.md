@@ -9,11 +9,11 @@ description: Run and record Reploid public-page journeys against a pinned build 
 
 This skill runs the public-page procedures in [`journeys.json`](journeys.json) against a real browser.
 What each journey must achieve is defined only in the
-[journey catalogue](../../docs/critical-user-journeys.md): each procedure lists the catalogue
+[journey catalogue](../../docs/critical-user-journeys.json): each procedure lists the catalogue
 journeys it exercises (`journeys`), and each step lists the criteria it checks (`checks`, such
 as `REQ-01#7`, criterion 7 of REQ-01). The procedure file owns only devices, scenarios, budgets
 and steps; run evidence stays separate in `reports/public-journeys/runs.jsonl`, and
-`reports/public-journeys/scoreboard.md` is generated from it. Before a run, read the procedure and
+`reports/public-journeys/README.md` is generated from it. Before a run, read the procedure and
 the cited criteria in the catalogue; judge each step against those criteria. Ensure you have a real browser (or physical phone paired as required by `PJ-05` / `PJ-06`) and the target Reploid URL and tested build `releaseSha` (7-40 hex characters; a run without a tested build SHA cannot record `status: "pass"`).
 
 ## Procedure
@@ -107,9 +107,9 @@ screenshots are saved for any `fail` or visual discrepancy.
 ## Outputs
 
 Structured JSON run report, appended record in `reports/public-journeys/runs.jsonl`,
-updated `reports/public-journeys/scoreboard.md`, and screenshot paths for any failures.
+updated `reports/public-journeys/README.md`, and screenshot paths for any failures.
 
 ## Side Effects
 
 Drives browser sessions against the target Reploid URL, appends run records to
-`reports/public-journeys/runs.jsonl`, and rebuilds `reports/public-journeys/scoreboard.md`.
+`reports/public-journeys/runs.jsonl`, and rebuilds `reports/public-journeys/README.md`.

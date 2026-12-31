@@ -1,3 +1,4 @@
+import { documentText } from '../../scripts/document-text.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { PROJECT_ROOT } from '../../scripts/critical-user-journey-contract.js';
@@ -8,7 +9,7 @@ import {
   validateReploidCriticalUserJourneys
 } from '../../scripts/verify-reploid-critical-user-journeys.js';
 
-const catalogue = readFileSync(`${PROJECT_ROOT}/docs/critical-user-journeys.md`, 'utf8');
+const catalogue = documentText(readFileSync(`${PROJECT_ROOT}/docs/critical-user-journeys.json`, 'utf8'));
 const validate = validateReploidCriticalUserJourneys;
 const entryOf = (id) => catalogue.match(new RegExp(`### ${id}[^]*?(?=\\n#{2,3} )`))[0];
 

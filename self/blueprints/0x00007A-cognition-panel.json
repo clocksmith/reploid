@@ -1,0 +1,60 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00007A",
+  "title": "Cognition Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/ui/panels/cognition-panel.js"
+  ],
+  "planned": [],
+  "files": [
+    "ui/panels/cognition-panel.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00007A-cognition-panel.md"
+  ],
+  "intro": "**Objective:** Visual knowledge graph explorer and semantic memory dashboard.\n\n**Target Module:** `CognitionPanel`\n\n**Implementation:** `/ui/panels/cognition-panel.js`\n\n**Prerequisites:** `0x000003` (Core Utilities), `0x00004F` (Event Bus Infrastructure), `0x000060` (Knowledge Graph), `0x00005F` (Semantic Memory), `0x000063` (Cognition API)\n\n**Category:** UI\n\n---",
+  "sections": [
+    {
+      "heading": "Overview",
+      "level": 2,
+      "body": "The Cognition Panel visualizes the agent's knowledge graph and semantic memory state. It renders an interactive force-directed graph of entities and relations, with search and detail inspection."
+    },
+    {
+      "heading": "Key Features",
+      "level": 2,
+      "body": "1. **Force-Directed Graph** - Interactive canvas visualization\n2. **Entity Types** - Color-coded by type (Tool, File, Error, etc.)\n3. **Relation Display** - Edges show predicate relationships\n4. **Search** - Filter entities by name\n5. **Stats Dashboard** - Entity, relation, memory, rule counts\n6. **Inference Trigger** - Run symbolic reasoning on demand"
+    },
+    {
+      "heading": "Interface",
+      "level": 2,
+      "body": "Source: `self/ui/panels/cognition-panel.js`. Dependencies are `Utils`, `EventBus` and the\noptional `CognitionAPI?`, `KnowledgeGraph?` and `SemanticMemory?` (:10); the panel renders\nan empty graph when they are absent.\n\n| Member | Behavior |\n| --- | --- |\n| `init(containerId)` | Builds the canvas and controls, loads the graph, starts the animation |\n| `dispose()` | Cancels the animation frame and removes the resize and event-bus listeners |\n| `refresh()` | `loadGraphData`: reads `KnowledgeGraph.getAllEntities()` and `KnowledgeGraph.query({})` triples |\n\n| Control or event | Effect |\n| --- | --- |\n| Infer button | `CognitionAPI.symbolic.infer()`, then reload |\n| Clear button | `KnowledgeGraph.clear()` and `SemanticMemory.clear()` |\n| `cognition:symbolic:add`, `cognition:learning:extract` | Reload the graph |\n| Stats | `KnowledgeGraph.getStats()` and `SemanticMemory.getStats()` |"
+    },
+    {
+      "heading": "Graph Visualization",
+      "level": 2,
+      "body": "```\n   [Entity A]----predicate---->[Entity B]\n        |                           |\n     predicate                   predicate\n        |                           |\n        v                           v\n   [Entity C]<--predicate---[Entity D]\n```"
+    },
+    {
+      "heading": "Entity Colors",
+      "level": 2,
+      "body": "Node colors come from the page's `--fg` CSS variable at different opacities (`getColors`,\n:32); there are no per-type hues. `Error` nodes use full opacity with a dashed outline."
+    },
+    {
+      "heading": "Stats Display",
+      "level": 2,
+      "body": "```\nEntities:  42\nRelations: 156\nMemories:  23\nRules:     8\n```"
+    },
+    {
+      "heading": "Interaction",
+      "level": 2,
+      "body": "- **Hover** - Highlight node, show cursor\n- **Click** - Select node, show details panel\n- **Scroll** - Zoom in/out (0.5x - 2x)\n- **Search** - Filter by entity name/ID"
+    },
+    {
+      "heading": "Force Simulation",
+      "level": 2,
+      "body": "```javascript\nCONFIG = {\n  nodeRadius: 15,\n  repulsion: 300,      // Node-node repulsion\n  attraction: 0.03,    // Edge spring force\n  damping: 0.85        // Velocity decay\n}\n```\n\n---"
+    }
+  ]
+}

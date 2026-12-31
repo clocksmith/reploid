@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Builds a package an outside person can check trade receipts with, on their own computer, with Node alone
- * (docs/verify-a-trade.md): no clone, no npm, no keys, no network and no access to the coordinator's ledger.
+ * (docs/verify-a-trade.json): no clone, no npm, no keys, no network and no access to the coordinator's ledger.
  *
  *   node scripts/settlement/outsider-package.js --manifest MANIFEST.json --out NEW_DIRECTORY
  *

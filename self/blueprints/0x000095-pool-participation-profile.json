@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000095",
+  "title": "pool participation profile",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/participation-profile.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/participation-profile.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000095-pool-participation-profile.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Persist and sign Request, Contribute, or Both consent with explicit capabilities and resource limits.\n\n**Target Upgrade:** pool/participation-profile.js\n\n**Affected Artifacts:** /pool/participation-profile.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Make network participation explicit, portable across Poolday routes, and\nverifiable by peers and the hosted coordinator."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Preferences map deterministically to capabilities. The device root signs the\nnormalized mode, permissions, limits, revision, and public identity."
+    },
+    {
+      "heading": "3. Constraints",
+      "level": 3,
+      "body": "Contribution does not grant publisher or adapter-creation authority. Numeric\nlimits are bounded before signing. Capability escalation invalidates the\nprofile."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Three modes map to explicit role capabilities\n- [x] Preferences persist locally and normalize deterministically\n- [x] Signature and hash verification fail closed\n\n*Last updated: July 2026*"
+    }
+  ]
+}

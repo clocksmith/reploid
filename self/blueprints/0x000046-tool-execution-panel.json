@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000046",
+  "title": "Tool Execution Visual Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000046-tool-execution-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/tool-execution-panel.js`, live cards showing each tool call's status, progress and result inside the UI manager of [0x00000D](0x00000D-ui-manager.json). Neither exists, and the old text's completed checklist and production-ready status described no code in this repository. Tool activity is shown by the current UI under `self/ui/` (for example the Zero trace view in `self/ui/zero/trace-view.js`)."
+    }
+  ]
+}

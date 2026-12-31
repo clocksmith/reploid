@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Poolday Forecast SDK (`@reploid/poolday-forecast`)",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Purpose: not yet stated by owner. What it does: re-exports the complete-forecast\ncontracts (provider adverts, intents, assignments, receipts, agreements,\nepisodes) over Poolday's signed peer records as one bundled ESM package."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns only the package entry and its declarations. Behavior is owned by the\nre-exported sources:\n[complete-forecast.js](../../apps/poolday/pool/complete-forecast.js),\n[forecast-workload.js](../../shared/pool/forecast-workload.js),\n[peer-protocol.js](../../shared/pool/peer-protocol.js) and\n[executable-pack.js](../../shared/pool/executable-pack.js)."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "`index.js`, `index.d.ts`, `package.json`. Publishable (MIT, not private):\n`prepack` runs [build-poolday-forecast-sdk.js](../../scripts/build-poolday-forecast-sdk.js),\nwhich writes `dist/` and `provenance.json`; neither is committed."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: forecast intents, adverts, assignments and receipts.\nOutputs: signed or verified forecast records.\nData: signed forecast records, model contracts, costs and Doppler evidence\nhashes. Money: none moved; cost fields are validated only. Network: none."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- The package adds no logic of its own; it bundles the sources above.\n- Provenance lists every bundled source hash."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [pool-complete-forecast.test.js](../../tests/unit/pool-complete-forecast.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Running forecasts, payment, publication decisions."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Change the bundling; keep the exported names."
+    }
+  ]
+}

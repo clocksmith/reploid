@@ -2,7 +2,7 @@
 
 > **Historical and unqualified.** These are write-ups of past Reploid agent sessions.
 > None was independently evaluated, most run files were not kept, and the levels
-> below are how each run was labelled, capped by [the RSI ladder](../../docs/RSI-LEVELS.md): no run here
+> below are how each run was labelled, capped by [the RSI ladder](../../docs/RSI-LEVELS.json): no run here
 > carries the signed improvement episode that `L3` requires. Read them as
 > examples of attempts, not as evidence of capability.
 
@@ -26,16 +26,16 @@ The runs below showcase this **polymorphism**: the ability to act as an Optimize
 
 We have organized the most insightful runs into a narrative arc that demonstrates the agent's growth from a naive intern to a self-improving scientist.
 
-[See Capability Levels Definition](../../docs/RSI-LEVELS.md)
+[See Capability Levels Definition](../../docs/RSI-LEVELS.json)
 
-### 1. The Intern: [REAR Sort](rear-sort-novelty.md) (L0)
+### 1. The Intern: [REAR Sort](rear-sort-novelty.json) (L0)
 
 _Technically competent, but lacks wisdom._
 The agent tried to invent a "novel" algorithm but got lost in unnecessary complexity. It took a human mentor (HITL) to guide it back to first principles.
 
 > **Insight:** Novelty is a trap. With guidance, the agent stripped away the complexity to build "The Steamroller," a simple engineering solution that **outperformed the browser's native sort** on large arrays.
 
-### 2. The Student: [WebGL Shader Tool](webgl-shader-tool.md) (L1)
+### 2. The Student: [WebGL Shader Tool](webgl-shader-tool.json) (L1)
 
 _Learning the rules of the system._
 When the agent's code failed with a platform syntax error, it didn't guess blindly. It read the source code of its own runtime (`tool-runner.js`) to learn the correct way to build tools, then unblocked itself.
@@ -49,14 +49,14 @@ The agent successfully attacked itself, identified 4 security vulnerabilities, a
 
 > **Insight:** Use the agent to secure the agent. A closed loop of Red Team (Attack) -> Blue Team (Patch) -> Verification.
 
-### 4. The Manager: [Three-Persona Debate](three-persona-debate.md) (L2 at most)
+### 4. The Manager: [Three-Persona Debate](three-persona-debate.json) (L2 at most)
 
 _Setting policy and governance._
 The agent built a "committee" (DebateLoop) to resolve a difficult policy decision: "Should we auto-rollback on failure?" It decided **NO**, prioritizing learning opportunities over stability.
 
 > **Insight:** Governance as Code. The agent can build structures to make better decisions than it could make alone.
 
-### 5. The Scientist: [Persona Tuner](persona-tuner-optimization.md) (L2 at most)
+### 5. The Scientist: [Persona Tuner](persona-tuner-optimization.json) (L2 at most)
 
 _Discovering new knowledge._
 The agent built an evolutionary feedback loop to empirically optimize sub-agent prompts. It found that "skepticism" improved performance by 15%, a counter-intuitive discovery found through data, not intuition.
@@ -72,15 +72,15 @@ The agent built an evolutionary feedback loop to empirically optimize sub-agent 
 
 ### ☖ Substrate & Security
 
-- **[GEPA Security](gepa-security-hardening.md) - L2:** Autonomous debugging of an infinite loop in `gepa-optimizer.js`.
-- **[Quine](quine-self-replication.md) - L2:** Serialized its entire state into a self-replicating seed.
+- **[GEPA Security](gepa-security-hardening.json) - L2:** Autonomous debugging of an infinite loop in `gepa-optimizer.js`.
+- **[Quine](quine-self-replication.json) - L2:** Serialized its entire state into a self-replicating seed.
 
 ### ✓ Standard Tools (L0/L1)
 
-- **[Agent Loop Self-Description](self-study-report.md) - L0:** Two runs in which the agent read and summarized its own loop; nothing was changed.
-- **[RSI Blocker Refactor](rsi-blocker-refactor.md) - L1:** Created `code_intel.js` to optimize token usage.
-- **[Iframe Inception](iframe-inception.md) - L0:** Spawned child instances via iframes.
-- **[Neural Interface](neural-interface-rebuild.md) - L0:** A cautionary failure case where it broke its own UI.
+- **[Agent Loop Self-Description](self-study-report.json) - L0:** Two runs in which the agent read and summarized its own loop; nothing was changed.
+- **[RSI Blocker Refactor](rsi-blocker-refactor.json) - L1:** Created `code_intel.js` to optimize token usage.
+- **[Iframe Inception](iframe-inception.json) - L0:** Spawned child instances via iframes.
+- **[Neural Interface](neural-interface-rebuild.json) - L0:** A cautionary failure case where it broke its own UI.
 
 </details>
 
@@ -104,17 +104,17 @@ replayable. See [the publication check](runs/README.md).
 ```
 showcase/
 ├── README.md                    # This file (Curated)
-├── persona-tuner-optimization.md
-├── three-persona-debate.md
-├── webgl-shader-tool.md
+├── persona-tuner-optimization.json
+├── three-persona-debate.json
+├── webgl-shader-tool.json
 ├── prompt-injection-audit.md
-├── rear-sort-novelty.md
-├── gepa-security-hardening.md
-├── quine-self-replication.md
-├── self-study-report.md         # Agent loop self-description (two runs)
-├── rsi-blocker-refactor.md
-├── iframe-inception.md
-├── neural-interface-rebuild.md
+├── rear-sort-novelty.json
+├── gepa-security-hardening.json
+├── quine-self-replication.json
+├── self-study-report.json         # Agent loop self-description (two runs)
+├── rsi-blocker-refactor.json
+├── iframe-inception.json
+├── neural-interface-rebuild.json
 ├── prime-visualizer.html        # Standalone page; no write-up
 └── runs/                        # Privacy-curated summaries
 ```

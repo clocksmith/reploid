@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00000E",
+  "title": "UI Styling (CSS)",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00000E-ui-styling-css.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/ui-style.css`, the stylesheet for the developer console of [0x00000D](0x00000D-ui-manager.json). That file does not exist. The current proto UI styles are in `self/styles/proto/` and the capsule's in `self/styles/capsule.css`; they belong to the current UI and do not implement this design."
+    }
+  ]
+}

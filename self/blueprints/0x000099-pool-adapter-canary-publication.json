@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000099",
+  "title": "pool adapter canary publication",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/adapter-canary-publication.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/adapter-canary-publication.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000099-pool-adapter-canary-publication.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Publish signed adapter runtime evidence without making an unpromoted adapter routable.\n\n**Target Upgrade:** `pool/adapter-canary-publication.js`\n\n**Affected Artifacts:** `/pool/adapter-canary-publication.js`, `/pool/adapter-canaries`\n\n---",
+  "sections": [
+    {
+      "heading": "1. Contract",
+      "level": 3,
+      "body": "`reploid.pool.adapter-canary-publication/v1` binds:\n\n- the immutable custody registry and artifact bytes;\n- the exact base-model and conversion identity;\n- the Doppler package version and npm integrity;\n- one Chromium/WebGPU runtime receipt;\n- the publisher identity and signature;\n- a claim boundary that excludes model quality and promotion.\n\nThe schema requires `routable: false` and `promotion.state: canary_only`. It\nforbids `pack`, `packHash`, and `adapterRequirement`. No function converts a\ncanary publication into a provider advertisement or assignment requirement."
+    },
+    {
+      "heading": "2. Storage And Routes",
+      "level": 3,
+      "body": "Canaries use the separate `adapter_canary_publications` collection.\n\n| Method | Route | Purpose |\n|--------|-------|---------|\n| `POST` | `/pool/adapter-canaries` | Verify signature and publisher role, then store immutable evidence |\n| `GET` | `/pool/adapter-canaries` | List public canary evidence |\n| `GET` | `/pool/adapter-canaries/:publicationHash` | Read one immutable publication |\n\nNormal `/pool/adapters` routes continue to require a promoted AdapterPack and\nhuman promotion receipt."
+    },
+    {
+      "heading": "3. Runtime Gate",
+      "level": 3,
+      "body": "`scripts/run-adapter-runtime-canary.js` loads the exact hosted Qwen artifact in\nChromium, captures base logits, activates the exact NER adapter, proves changed\nfinite logits and valid structured output, unloads the adapter, unloads the\nmodel, and writes a receipt. This proves runtime interoperability only."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Contract rejects routable fields and quality promotion\n- [x] Store and routes remain separate from AdapterPack routing\n- [x] Publisher signature and exact artifact identities are verified\n- [x] Focused contract, route, and SDK tests cover the boundary\n\n*Last updated: July 2026*"
+    }
+  ]
+}

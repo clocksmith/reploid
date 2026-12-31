@@ -1,0 +1,42 @@
+{
+  "schema": "reploid.blueprint-contract/v1",
+  "title": "RGR Slot Topology Support Blueprint",
+  "intro": "**Classification:** Index & Meta Contract\n\nPurpose: Keep peer transport as optional slot placement for Blueprint `0x00007F`, not a separate operating model.\n\nCore invariant:\n\n```text\nRing slots can be local or remote.\n```",
+  "sections": [
+    {
+      "heading": "Shape",
+      "level": 2,
+      "body": "| Layer | Responsibility |\n|-------|----------------|\n| Kernel | On `/zero` and `/x`, install route globals and load the host seed entry. |\n| Boot UI | Collect objective, executor state, slot topology, and awaken. |\n| Runtime | Maintain Seed, Shadow, and Promote state, context, directive parsing, tool execution, and parking. |\n| Bridge | Expose files, tools, local generation, and remote peer generation. |\n| Swarm | Advertise local executors and remote slot capacity, route generation requests, stream results. |\n| Capsule | Render current state, transcript, peer status, and basic controls. |\n| Blueprints | Carry Blueprint `0x00007F`, slot topology notes, prompts, traces, receipts, and improvement plans. |"
+    },
+    {
+      "heading": "Route Policy",
+      "level": 2,
+      "body": "- `/` is the Poolday product path. It does not boot the RGR runtime: `server/proxy-static.js` serves it, with the other product routes, from `pool-entry.html` (source `apps/poolday/pool-entry.html`).\n- `/zero` and `/x` are the lab paths where the ring runs. `server/proxy-static.js` serves them from their own pages, `zero.html` and `x.html` (sources `self/zero.html`, `self/x.html`), which import `/zero/boot.js` and `/host/boot-x.js`. There is no `self/index.html`.\n- Lab boot stays compact: identity, executor state, ring topology, objective, awaken.\n- Lab boot must not require local inference. Remote slots are a valid awaken state.\n- Lab boot does not expose dashboards, arenas, GEPA, or full VFS controls by default."
+    },
+    {
+      "heading": "Operating States",
+      "level": 2,
+      "body": "| State | Behavior |\n|-------|----------|\n| `Seed` | Load identity, prompt, tools, VFS, objective, and Blueprint `0x00007F`. No mutation. No promotion. |\n| `Shadow` | Run the RGR loop provisionally: execute, trace, reflect, mutate, score, archive. |\n| `Promote` | Change the active self only after the anchored promotion gate passes and the operator adopts the candidate ([`rgr-runtime-contract.json`](rgr-runtime-contract.json#promotion-gate)). |\n\nCandidate rings, anchor gates, validators, and promotion checks are phases inside the loop. They are not user-selectable peer modes."
+    },
+    {
+      "heading": "Slot Topology",
+      "level": 2,
+      "body": "| Topology | Slot placement | Behavior |\n|----------|----------------|----------|\n| `local` | all runnable slots local | One browser executes the ring when local inference is available. |\n| `peer-assisted` | local and remote slots | Peers may execute candidate slots or contribute anchor observations. |\n| `remote-wait` | remote slots pending | The browser parks until a remote host can run a requested slot. |\n| `empty` | no runnable slots | Seed remains loaded, but Shadow cannot advance. |\n\nThe archive format, score vector, lineage, validator quarantine, and merge rule stay identical in every topology."
+    },
+    {
+      "heading": "Self-Improvement Loop",
+      "level": 2,
+      "body": "1. Use the self descriptor the host provides: `/config/genesis-levels.json` on Zero and X, or the generated `/self/self.json` content in the first message on the Reploid self runtime ([`tabula-rasa-runtime.json`](tabula-rasa-runtime.json)).\n2. Read `/self/prompts/kernel.json` if it is not already in context.\n3. Read `/self/blueprints/rgr-runtime-contract.json` for boot rules, then `/self/blueprints/0x00007F-recursive-gepa-ring.json` only for formal promotion or archive changes.\n4. Read this support blueprint.\n5. Enter Shadow. Promotion happens only through the promotion gate and operator adoption.\n6. Choose the smallest reversible prompt, blueprint, trace, receipt, artifact, or self edit that advances the objective.\n7. Use `ReadFile` before `WriteFile`.\n8. Write blueprints, prompts, traces, receipts, or artifacts first when code is not required.\n9. Use `CreateTool` only when a reusable capability is missing.\n10. Use `MILESTONE:` for verified progress.\n11. Use `IDLE:` when blocked or waiting.\n\nAn RSI demonstration is valid only when it records:\n\n- baseline\n- reversible candidate\n- score vector including `Q_anchor`\n- receipt or archive path\n- rollback path\n- gate result and reasons\n\nFeature ideas without this evidence are only ideas, not Shadow RSI results."
+    },
+    {
+      "heading": "Served Contract",
+      "level": 2,
+      "body": "The server routes `/zero` to `zero.html`, `/x` to `x.html` and `/` to `pool-entry.html` (`PRODUCT_ROUTES` and `SUBSTRATE_ROUTES` in [`server/proxy-static.js`](../../server/proxy-static.js)). The two lab pages are titled `Zero` and `X`; product routes use `Reploid`.\n\nThe generated self descriptor (`buildSelfManifest` in [`self/manifest.js`](../manifest.js)) lists the kernel prompt under `promptPaths` and these lazy references under `blueprints.lazyReferencePaths`:\n\n```text\n/self/blueprints/0x00007F-recursive-gepa-ring.json\n/self/blueprints/rgr-runtime-contract.json\n/self/blueprints/rgr-slot-topology.json\n```"
+    },
+    {
+      "heading": "Promotion Rule",
+      "level": 2,
+      "body": "A `/zero` or `/x` route change is valid only if:\n\n- the boot UI still awakens with remote slots and no local inference\n- the runtime still receives the kernel prompt in bootstrap context, and on the Reploid self runtime the generated self descriptor still lists Blueprint `0x00007F` and this support blueprint as lazy references\n- `ReadFile` can read those files from the awakened self\n- the operator adopts the change; a passing check list does not activate it\n- `/zero` and `/x` still route to their lab modes\n- the product model remains: ring slots can be local or remote\n\n*Last updated: November 2026*"
+    }
+  ]
+}

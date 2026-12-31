@@ -1,0 +1,35 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000064",
+  "title": "Arena Competitor",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/testing/arena/competitor.js"
+  ],
+  "planned": [],
+  "files": [
+    "testing/arena/competitor.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000064-arena-competitor.md"
+  ],
+  "intro": "**Module:** `ArenaCompetitor` (version 1.0.0, type `utility`)\n**File:** `self/testing/arena/competitor.js`\n**Genesis level:** `full` (`self/config/genesis-levels.json`)\n**Dependencies:** `LLMClient`, `Utils`\n**Purpose:** Wrap one model configuration as an Arena competitor that returns a proposal with timing and an approximate token count.",
+  "sections": [
+    {
+      "heading": "Contract",
+      "level": 2,
+      "body": "A competitor is a model call, not an agent instance. It has no VFS sandbox, no `AgentLoop`, no `run(challenge)` and no `cleanup()`. Sandboxing and verification belong to the harness ([0x000066](0x000066-arena-harness.json)).\n\n`createCompetitor(config)` (`competitor.js:28-79`) takes `{ name, modelConfig, systemPrompt, temperature = 0.7 }`. The default system prompt is \"You are a code assistant. Output only the modified code.\" The returned object has `name`, `modelConfig` (with `temperature` merged in) and one method:\n\n`propose(task, context)` (`:46-77`) sends a system message and a user message (`task`, then `## Context`, then `context`) through `LLMClient.chat(messages, modelConfig)` and returns:\n\n| Field | Meaning |\n| --- | --- |\n| `competitorName` | `config.name` |\n| `solution` | `response.content` |\n| `tokenCount` | `ceil(length / 4)` of `response.raw` or `response.content`; an estimate, not a provider count |\n| `executionMs` | Wall time of the call |\n| `model`, `provider` | `modelConfig.id`, `modelConfig.provider` |\n\nErrors are logged and rethrown; the harness records them as `ERROR` results."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "| Export | Line | Behavior |\n| --- | --- | --- |\n| `createCompetitor(config)` | 28 | One competitor. |\n| `createCompetitors(configs)` | 86 | `configs.map(createCompetitor)`. |\n\nThe module emits no events."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x000066 Arena Harness](0x000066-arena-harness.json): runs proposals and verification.\n- [0x000065 Arena Metrics](0x000065-arena-metrics.json): result records and ranking.\n- [0x000058 Browser-Native Multi-Model Arena](0x000058-browser-native-paxos.json): the broader Arena design."
+    }
+  ]
+}

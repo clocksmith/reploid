@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000056",
+  "title": "Log Panel",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000056-log-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/log-panel.js`, a filterable log panel split out of the UI manager of [0x00000D](0x00000D-ui-manager.json). Neither exists, nor does the test the old metadata planned, and the test results the old text reported came from no test in this repository. The current UI lives under `self/ui/`; `self/ui/catscan.json` maps it."
+    }
+  ]
+}

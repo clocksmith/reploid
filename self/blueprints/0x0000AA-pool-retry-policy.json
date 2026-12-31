@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000AA",
+  "title": "pool retry policy",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/retry-policy.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/retry-policy.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000AA-pool-retry-policy.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The owned file `apps/poolday/pool/retry-policy.js` (served at `/self/pool/retry-policy.js`) is a one-line re-export of `boundedRetryDelay`, `retryAfterMsFromError` and the default `retryPolicy` from `packages/reploid/src/transport/index.js`. The real implementation is [`packages/reploid/src/transport/retry-policy.js`](../../packages/reploid/src/transport/retry-policy.js); see the [transport CATSCAN](../../packages/reploid/src/transport/catscan.json).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Keep Poolday browser transport retries bounded while respecting coordinator retry guidance.\n\n**Target Upgrade:** pool/retry-policy.js\n\n**Affected Artifacts:** /pool/retry-policy.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Normalize retry delay hints from errors and calculate bounded exponential backoff for consecutive transport failures."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The pure helper converts milliseconds or seconds into a non-negative delay, clamps every value to the caller's maximum, and chooses the greater of exponential backoff and server guidance. A zero-failure state returns no delay unless the server asks for one."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Invalid, negative, or non-finite inputs become zero. Base and maximum delays remain at least one millisecond. The policy owns delay calculation only; callers own attempt limits, cancellation, and parked/resumable state."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Explicit retry hints are bounded\n- [x] Consecutive failures use bounded exponential backoff\n- [x] Invalid numeric inputs fail to safe finite values\n- [x] Unit tests cover delay precedence and bounds\n\n*Last updated: August 2026*"
+    }
+  ]
+}

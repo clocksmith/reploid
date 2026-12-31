@@ -23,7 +23,8 @@ describe('emoji policy check', () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-emoji-'));
     try {
       const files = {
-        'docs/EMOJI.md': POLICY,
+        'docs/EMOJI.json': JSON.stringify({ schema: 'reploid.document/v1', title: 'Symbols',
+          sections: [{ heading: 'Allowed', level: 2, body: POLICY }] }),
         'src/approved.js': "const icons = { ok: '\u2713', keys: '\u2328' };\n",
         'src/emoji.js': "const icon = '\u{1F504}';\n",
         'docs/selector.md': '# Heading\n\n\u2713\uFE0F Note\n',

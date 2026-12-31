@@ -9,7 +9,7 @@
 // It parses every source file and checks each import, re-export, dynamic import, require and
 // import type. These are syntactic checks, not a security sandbox; review owns business meaning
 // and behaviour tests own observable correctness. Do not add exemptions to accommodate misplaced
-// code: change the policy, AGENTS.md and the architecture section of docs/style-guide.md together.
+// code: change the policy, AGENTS.md and the architecture section of docs/style-guide.json together.
 import { parse } from '@babel/parser';
 import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';

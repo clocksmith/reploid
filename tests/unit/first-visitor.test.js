@@ -187,7 +187,7 @@ it('only offers a switch for a reachable shared provider with capacity', () => {
   expect(offered()).toBe(false);
 });
 
-// One recovery surface (docs/critical-user-journeys.md, recovery): the failed turn says what happened and carries the
+// One recovery surface (docs/critical-user-journeys.json, recovery): the failed turn says what happened and carries the
 // one way on. The composer repeats neither, and nothing changes the model or its readers until the person chooses.
 it('keeps a capacity refusal distinct from interruption and only offers executable recovery', () => {
   const [requested, other] = CANONICAL_CHAT_MODELS;

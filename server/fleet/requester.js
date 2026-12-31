@@ -11,7 +11,7 @@ import { isCompletedOutcome, isUnfinishedOutcome } from './outcomes.js';
 export const VERIFIABLE_CHARGE_LABELS = Object.freeze({ signed: 'signed-records', none: 'no-verifiable-receipt' });
 
 /**
- * One whole-model request's signed settlement records as this requester holds them now (docs/verify-a-trade.md).
+ * One whole-model request's signed settlement records as this requester holds them now (docs/verify-a-trade.json).
  * `label` is `signed-records` only when the requester's terms, the provider's acceptance and closing receipt, and the
  * requester's acknowledgment or stop are all held; anything less is `no-verifiable-receipt` with what is missing.
  */

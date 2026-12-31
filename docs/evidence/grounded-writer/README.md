@@ -30,9 +30,9 @@ cmp /tmp/grounded-receipt.json "$r"
 node scripts/adapter-evaluation.js verify --spec "$s" --adapter grounded-writer --receipt "$r"
 ```
 
-The last command reports `verdict: failed` and exits 1 because the valid receipt records a missed threshold. The generated prompts have SHA-256 `41c008b67018a365bc1c8c8965921af37e5d1264ec375edbfeeffaafbba88c11`. To repeat inference, run each arm using the native runner in [the adapter guide](../../adapters.md).
+The last command reports `verdict: failed` and exits 1 because the valid receipt records a missed threshold. The generated prompts have SHA-256 `41c008b67018a365bc1c8c8965921af37e5d1264ec375edbfeeffaafbba88c11`. To repeat inference, run each arm using the native runner in [the adapter guide](../../adapters.json).
 
-[The publication draft](pack-draft.json) records the pinned origin, observed byte and chunk digests, adapter manifest, tokenizer and converted weight identity. It is outside the served catalog. Sealing a promoted publication requires qualifying evidence and the [promotion approvals](../../trained-adapter-promotion.md).
+[The publication draft](pack-draft.json) records the pinned origin, observed byte and chunk digests, adapter manifest, tokenizer and converted weight identity. It is outside the served catalog. Sealing a promoted publication requires qualifying evidence and the [promotion approvals](../../trained-adapter-promotion.json).
 
 ## Private mesh run on Jupiter
 

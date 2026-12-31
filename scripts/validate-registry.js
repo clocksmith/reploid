@@ -185,7 +185,7 @@ export async function auditRegistry({ selfDir = SELF_DIR, hostingFiles } = {}) {
     declared = await buildBlueprintRegistry({ selfDir, inventory: actual });
     const { generatedAt, ...recorded } = blueprints;
     if (!isDeepStrictEqual(recorded, declared.registry)) add('stale_blueprint_registry', {});
-    const sitemap = await fs.readFile(path.join(selfDir, 'blueprints/canonical-inventory.md'), 'utf8');
+    const sitemap = await fs.readFile(path.join(selfDir, 'blueprints/canonical-inventory.json'), 'utf8');
     if (sitemap !== renderBlueprintInventory(declared.declarations)) add('stale_blueprint_inventory', {});
   } catch (error) {
     add('invalid_blueprint_declaration', { message: error.message });

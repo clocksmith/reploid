@@ -1,0 +1,54 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000074",
+  "title": "Model Configuration UI",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/ui/boot-wizard/state.js",
+    "/self/ui/boot-wizard/detection.js",
+    "/self/ui/boot-wizard/connection-tests.js",
+    "/self/ui/boot-wizard/steps/choose.js",
+    "/self/ui/boot-wizard/steps/direct.js",
+    "/self/ui/boot-wizard/steps/proxy.js",
+    "/self/ui/boot-wizard/steps/browser.js"
+  ],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000074-model-config-ui.md"
+  ],
+  "intro": "**Objective:** Choose and verify the inference connection for Zero and X before the agent starts.\n\n**Related:** `0x000073` (Proxy Server) for the proxy health and chat endpoints the wizard probes.\n\n**Category:** UI\n\n---",
+  "sections": [
+    {
+      "heading": "1. Scope",
+      "level": 2,
+      "body": "Model configuration is part of the boot wizard in `self/ui/boot-wizard/`. There is no\nseparate `model-config/` directory; an earlier version of this blueprint planned one. The\nwizard state lives in one module-level object in `state.js`, the step renderers in `steps/`\nreturn HTML strings, and `index.js` wires them to the container. The wizard uses its own\n`subscribe` listener list, not the event bus."
+    },
+    {
+      "heading": "2. Steps",
+      "level": 2,
+      "body": "`STEPS` (`state.js:31`) is the step order:\n\n| Step | Purpose |\n| --- | --- |\n| `start` | Check for a saved configuration that can be resumed |\n| `detect` | Probe WebGPU, Doppler, Ollama and the proxy |\n| `choose` | Pick the connection type (`steps/choose.js`) |\n| `direct_config` | Cloud API with the key held in the browser (`steps/direct.js`) |\n| `proxy_config` | Reploid proxy or Ollama server (`steps/proxy.js`) |\n| `doppler_config` | Local Doppler model over WebGPU (`steps/browser.js`) |\n| `goal` | Goal selection |\n| `awaken` | Final initialization |"
+    },
+    {
+      "heading": "3. Connection types",
+      "level": 2,
+      "body": "`connectionType` is one of `direct`, `proxy`, `browser` or `external`. `external` (a\nconnected agent) is only offered in X mode on a loopback host (`isExternalBrainAvailable`,\n`state.js:50`).\n\n| Type | Saved `hostType` | Provider |\n| --- | --- | --- |\n| `direct` | `browser-cloud` | `anthropic`, `openai`, `gemini` or `other` with a base URL; model lists in `CLOUD_MODELS` (`steps/direct.js:8`) |\n| `proxy` | `proxy-cloud`, or `proxy-local` for Ollama | Reploid proxy (`serverType: 'reploid'`), Ollama, or the managed Zero server proxy |\n| `browser` | from `buildLocalDopplerModelConfig` | Local Doppler model, `queryMethod: 'browser'` |\n| `external` | `direct` | `external-brain` |\n\nEach connection carries a `verifyState` from `VERIFY_STATE` (`state.js:43`): `unverified`,\n`testing`, `verified`, `failed`."
+    },
+    {
+      "heading": "4. Detection and tests",
+      "level": 2,
+      "body": "| Export (`detection.js`) | Behavior |\n| --- | --- |\n| `runDetection(options)` (:799) | Sets HTTPS and WebGPU state, then runs the Doppler, Ollama and proxy probes in parallel. `skipLocalScan` and `skipDoppler` skip them. |\n| `checkWebGPU()` (:533) | Browser WebGPU capability check |\n| `checkDoppler()` (:736) | Preflights the Doppler provider URL, then initializes `DopplerProvider` |\n| `probeOllama()` (:651) | `localhost:11434/api/tags` |\n| `probeProxy()` (:690) | Same origin, then `localhost:8000` or `8080`, at `/api/health` |\n| `testApiKey`, `testDirectModel` (:859, :1064) | Minimal provider request with the entered key |\n| `testProxyConnection`, `testLocalConnection`, `testProxyModel` (:977, :1003, :1030) | Proxy health, Ollama tags, and a one-message chat through the proxy |\n\n`createConnectionTestHandlers` (`connection-tests.js:6`) binds these tests to the step\nbuttons and writes the resulting `verifyState`."
+    },
+    {
+      "heading": "5. Persistence",
+      "level": 2,
+      "body": "All keys go through the instance storage from `shared/instance.js`.\n\n| Function (`state.js`) | Behavior |\n| --- | --- |\n| `checkSavedConfig()` (:408) | Reads `SELECTED_MODELS` and the primary provider's `REPLOID_KEY_<PROVIDER>` |\n| `hydrateSavedConfig(saved, apiKey)` (:441) | Restores the connection type and its config; restored connections start `unverified` |\n| `saveConfig()` (:506) | Writes `REPLOID_MODE`, `SELECTED_MODELS`, goal, environment and cycle interval. A direct API key is written to browser storage. |\n| `forgetDevice()` (:616) | Removes the saved models, keys, mode, genesis level, HITL and security settings, then resets the wizard |\n| `canAwaken()` (:623) | Requires a complete config for the chosen connection type; the route-locked Reploid mode uses `getReploidLaunchState` from `reploid-inference.js` |"
+    },
+    {
+      "heading": "6. Invariants",
+      "level": 2,
+      "body": "- A saved configuration is never treated as verified on resume.\n- An API key entered in `direct` mode stays in this browser's storage; the page states this\n  in the step copy.\n- `forgetDevice()` is the one path that clears stored keys.\n- The wizard selects inference only. It does not grant tool, VFS or promotion authority.\n\n*Last updated: November 2026*"
+    }
+  ]
+}

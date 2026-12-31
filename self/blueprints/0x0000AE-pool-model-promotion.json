@@ -1,0 +1,37 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000AE",
+  "title": "Pool Model Promotion Evidence",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/pool/dna-lane-admission.js",
+    "/self/pool/model-promotion.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/dna-lane-admission.js",
+    "pool/model-promotion.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000AE-pool-model-promotion.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Verify the content of persisted browser-qualification and\nscientific-fitness evidence before a qualified Poolday model can enter a\nrelease.\n\n**Target Upgrade:** pool/model-promotion.js\n\n**Affected Artifacts:** /pool/model-promotion.js,\n/scripts/verify-pool-production.js, tests/unit/pool-model-promotion.test.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "A receipt filename is not promotion proof. The release verifier must read the\nimmutable persisted record and bind it to the exact enabled model contract.\nIt must not enable candidates, infer scientific value, or allow a candidate to\nreuse a different model's browser evidence."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The promotion validator checks browser evidence only for catalog entries marked\nbrowser-qualified. It checks scientific evidence only for entries marked\nscientifically qualified. Scientific evidence resolves each baseline from the\ngoverned catalog and requires the enabled ESM-2 exact contract as a baseline.\nUnknown, disabled, or self-declared baseline identities fail closed. The DNA\nlane additionally requires one hash-addressed, exact-contract admission record\nfor privacy, reference coordinates, DNA scientific fitness, licensing, and\nproduct use. Admission strings and filenames alone cannot satisfy that gate.\n\nThe production verifier accepts receipt paths only beneath `docs/status`, parses\nthem as JSON, and sends the records through the validator. Baseline-release\nstates remain distinct from qualified candidate promotion until clean-release\nevidence is published."
+    },
+    {
+      "heading": "3. Verification requirements",
+      "level": 3,
+      "body": "- [x] Qualified browser state reads and validates persisted record content\n- [x] Qualified scientific state resolves governed exact baseline contracts\n- [x] ESM-2 baseline identity is required for candidate scientific value claims\n- [x] DNA qualification requires hash-addressed exact-contract admission records\n- [x] Receipt paths are constrained to durable status records\n- [ ] Persist clean-release ESM-2 browser and baseline-evaluation evidence\n- [ ] Validate each candidate's browser and scientific record before promotion\n\nThe two open items are declared verification boundaries: no clean-release\nreceipt for them exists under `docs/status/`, so the status is In-Progress.\n\n*Last updated: August 2026*"
+    }
+  ]
+}

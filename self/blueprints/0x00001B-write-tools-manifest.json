@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00001B",
+  "title": "Write Tools Manifest",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00001B-write-tools-manifest.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/tools/tools-write.js`, a JSON manifest of the agent's write-capable tools. That file does not exist. Write tools such as `WriteFile.js`, `EditFile.js` and `CreateTool.js` are individual modules in `self/tools/`, loaded by the tool runner ([0x00000A](0x00000A-tool-runner-engine.json)). Tool creation is [0x000015](0x000015-dynamic-tool-creation.json), and the use of tools within a cycle is [0x000008](0x000008-agent-cognitive-cycle.json)."
+    }
+  ]
+}

@@ -14,7 +14,7 @@ import { memoryStorage } from '../helpers/memory-storage.js';
 const OPEN_POLICY = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
 
 // Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
-// checked in; docs/partition-releases.md). The injected ordered route is approved so the host offers and admits it.
+// checked in; docs/partition-releases.json). The injected ordered route is approved so the host offers and admits it.
 const releases = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 

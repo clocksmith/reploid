@@ -18,7 +18,7 @@ import { memoryStorage } from '../helpers/memory-storage.js';
 
 const ports = vi.hoisted(() => ({ identity: null, partitions: null, bound: [], peers: [] }));
 // Public partition routes need an owner-reviewed release (shared/config/partition-releases.json, empty when
-// checked in; docs/partition-releases.md). Each test approves the exact fixture route it sends on.
+// checked in; docs/partition-releases.json). Each test approves the exact fixture route it sends on.
 const releases = vi.hoisted(() => []);
 vi.mock('../../shared/config/partition-releases.json', () => ({ default: { approvals: releases } }));
 vi.mock('../../shared/identity.js', async original => ({ ...await original(), ensureIdentityBundle: async () => ports.identity }));

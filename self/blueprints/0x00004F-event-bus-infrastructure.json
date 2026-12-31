@@ -1,0 +1,46 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00004F",
+  "title": "Event Bus Infrastructure",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/shared/infrastructure/event-bus.js",
+    "/tests/unit/event-bus.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/event-bus.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00004F-event-bus-infrastructure.md"
+  ],
+  "intro": "**Objective:** Provide one in-page publish/subscribe channel so modules can react to each other without holding direct references.\n\n**Prerequisites:** [0x000003](0x000003-core-utilities-and-error-handling.json) (Core Utilities, for `logger` and `createSubscriptionTracker`)\n\n**Affected Artifacts:** `shared/infrastructure/event-bus.js` (served at `/self/infrastructure/event-bus.js`)\n\n---",
+  "sections": [
+    {
+      "heading": "1. Location",
+      "level": 3,
+      "body": "The source file is `shared/infrastructure/event-bus.js`. It moved from `self/` to `shared/` so that the substrate and the product share one copy; the served tree still exposes it at `/self/infrastructure/event-bus.js` and the module inventory still lists it as `infrastructure/event-bus.js`.\n\nModule metadata: `id: 'EventBus'`, `genesis: { introduced: 'tabula' }` (loaded at every genesis level), `dependencies: ['Utils']`, `type: 'infrastructure'`."
+    },
+    {
+      "heading": "2. Interface",
+      "level": 3,
+      "body": "`EventBus.factory({ Utils })` returns exactly three functions:\n\n| Function | Behavior |\n| --- | --- |\n| `on(event, fn, ownerId = null)` | Adds `fn` to the listener set for `event` and returns an unsubscribe function. When `ownerId` is given, the unsubscribe function is also recorded under that owner. |\n| `emit(event, data)` | Calls every listener for `event` synchronously with `data`. A listener that throws is logged through `logger.error` and does not stop the remaining listeners. Returns nothing. |\n| `unsubscribeModule(moduleId)` | Calls every unsubscribe function recorded for `moduleId`, then forgets that owner. |\n\nThere is no `off`, `once`, wildcard matching, priority, event history or statistics API."
+    },
+    {
+      "heading": "3. Unsubscribing",
+      "level": 3,
+      "body": "A subscriber removes one listener by calling the function that `on` returned:\n\n```javascript\nconst unsubscribe = EventBus.on('agent:status', handleStatus);\n// later\nunsubscribe();\n```\n\nA module that registers many listeners passes its ID as `ownerId` and calls `EventBus.unsubscribeModule(id)` when it unloads. Removing the last listener for an event deletes that event's entry, so empty sets do not accumulate.\n\nThere is no `EventBus.off`. Callers keep the unsubscribe function `on` returns and call it on dispose (as `semantic-memory-llm.js` and `cognition-panel.js` do), instead."
+    },
+    {
+      "heading": "4. Delivery semantics",
+      "level": 3,
+      "body": "- Delivery is synchronous and in insertion order of the listener set.\n- A listener added during an `emit` of the same event may run in that same pass, because iteration is over the live `Set`.\n- The bus is in-memory and per page. It does not cross workers, tabs or peers; swarm and worker messages use their own transports.\n- Events carry no schema. Names in use follow `domain:action`, for example `agent:history`, `agent:status`, `agent:error`, `progress:update`, `swarm:peer-joined`, `vfs:module_loaded`, `tool:core_write` and `hitl:approval-pending`."
+    },
+    {
+      "heading": "5. Verification",
+      "level": 3,
+      "body": "`tests/unit/event-bus.test.js` covers registration, multiple listeners, unsubscribe functions, owner-scoped cleanup and listener error isolation."
+    }
+  ]
+}

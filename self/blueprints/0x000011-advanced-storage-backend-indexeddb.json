@@ -1,0 +1,49 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000011",
+  "title": "Advanced Storage Backend (IndexedDB)",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/core/vfs.js",
+    "/packages/reploid/src/artifacts/store.js",
+    "/packages/reploid/src/adapters/browser.js",
+    "/tests/integration/vfs.test.js",
+    "/tests/e2e/cuj-08-self-improvement.spec.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/vfs.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000011-advanced-storage-backend-indexeddb.md"
+  ],
+  "intro": "**Objective:** Persist the agent's virtual file system (its source, configuration, state and artifacts) as text files in one IndexedDB object store per instance and surface, behind an asynchronous path-based API.\n\n**Prerequisites:** [0x000003](0x000003-core-utilities-and-error-handling.json) (Utils), [0x00004F](0x00004F-event-bus-infrastructure.json) (EventBus, optional)\n\n**Affected Artifacts:** `self/core/vfs.js`, `packages/reploid/src/artifacts/store.js`, `packages/reploid/src/adapters/browser.js`, `shared/config/reploid-library.json`, `shared/instance.js`\n\n---",
+  "sections": [
+    {
+      "heading": "1. Layers",
+      "level": 3,
+      "body": "There is no `storage-indexeddb.js` and no localStorage backend. The `VFS` DI module (`self/core/vfs.js`, `genesis: { introduced: 'tabula' }`, dependencies `Utils`, optional `EventBus`) composes two library functions, imported from `packages/reploid/src/adapters/browser.js`:\n\n- `createIndexedDbStore({ databaseName, storeName, version, keyPath, openTimeoutMs })` (`packages/reploid/src/adapters/browser.js`): a key-value store port (`init`, `get`, `set`, `delete`, `keys`, `close`) over one object store. All four options are required; open fails after `openTimeoutMs`, and a `versionchange` closes the connection.\n- `createVfs({ store, ownsStore, now, emit })` (`packages/reploid/src/artifacts/store.js`): the file API over any store port. `createMemoryStore()` provides the same port in memory for tests.\n\nThe persistence options come from `shared/config/reploid-library.json`: store `files`, version 1, key path `path`, open timeout 10 000 ms. The database name is `getScopedReploidVfsDbName()` from `shared/instance.js`: `reploid-vfs-v0--<surface>` or `reploid-vfs-v0--<surface>--<instance>`, so each surface and instance has its own database."
+    },
+    {
+      "heading": "2. Interface",
+      "level": 3,
+      "body": "The module returns the frozen VFS operations plus wrappers for `init` (logs once on connect), `mkdir` and `close`:\n\n| Operation | Behavior |\n| --- | --- |\n| `read(path)` | Returns the text content; throws `File not found` |\n| `write(path, content)` | Text only (binary belongs in an artifact store); records `{ path, content, size, updated, type: 'file' }` |\n| `list(path = '/')` | Sorted keys under the prefix |\n| `stat(path)` | `{ path, size, updated, type }` or `null` |\n| `exists(path)` | `!!stat(path)` |\n| `delete(path)` | Removes the entry |\n| `isEmpty()`, `clear()` | Whole-store helpers |\n| `mkdir(path)` | Validates the path only; directories are virtual |\n| `exportAll()` | `{ files: { path: { content, size, updated } }, meta: { exportedAt, version: '2.0', fileCount } }` |\n| `importAll(data, clearFirst = false)` | Writes each file and returns the count |\n| `close()` | Closes the VFS and, because `ownsStore` is true, the IndexedDB connection |\n\nPaths are normalized to one leading `/` with `/` separators. Empty paths and any `.` or `..` segment are rejected. Every operation fails after `close()`."
+    },
+    {
+      "heading": "3. Change events",
+      "level": 3,
+      "body": "`write` and `delete` emit `vfs:file_changed` and `vfs:file-changed` with `{ path, operation: 'write' | 'update' | 'delete', size, beforeSize, afterSize, timestamp }` through the EventBus. The host launchers use these to invalidate modules and reload the UI ([0x000002](0x000002-application-orchestration.json))."
+    },
+    {
+      "heading": "4. Writable roots",
+      "level": 3,
+      "body": "The VFS itself does not restrict paths. Tool-level write policy lives in `self/config/vfs-policy.js`: `WriteFile` and similar tools may write only under `/shadow`, `/artifacts` and `/cycles`, and the OPFS backend only under `/artifacts`. Changes to `/self` source go through promotion ([0x000080](0x000080-core-promotion-policy.json))."
+    },
+    {
+      "heading": "5. Verification",
+      "level": 3,
+      "body": "`tests/integration/vfs.test.js` exercises the module against an IndexedDB implementation. `tests/e2e/cuj-08-self-improvement.spec.js` checks persistence in a real browser."
+    }
+  ]
+}

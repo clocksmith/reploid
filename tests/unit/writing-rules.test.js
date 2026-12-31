@@ -1,5 +1,6 @@
 // @vitest-environment node
-// docs/style-guide.md (no em dashes) and deploy/CATSCAN.md (secrets are never committed).
+// docs/style-guide.json (no em dashes) and deploy/catscan.json (secrets are never committed).
+import { documentPaths } from '../../scripts/document-text.js';
 import { describe, expect, it } from 'vitest';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -29,8 +30,8 @@ function filesWithSecrets() {
 }
 
 describe('written rules', () => {
-  it('no Markdown file has an em dash', () => {
-    const files = names(git('ls-files', '-z', '--', '*.md', ':(exclude,glob)**/vendor/**'));
+  it('no document has an em dash', () => {
+    const files = documentPaths(root);
     expect(files.length).toBeGreaterThan(100);
     expect(files.filter((file) => readFileSync(path.join(root, file), 'utf8').includes('\u2014'))).toEqual([]);
   });

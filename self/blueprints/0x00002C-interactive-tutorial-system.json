@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00002C",
+  "title": "Interactive Tutorial System",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00002C-interactive-tutorial-system.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/components/tutorial-system.js`, a step-by-step in-app guide for new operators. That module does not exist; the event bus and stylesheet the old metadata cited do not implement it. The boot wizard in `self/ui/boot-wizard/` is the closest current flow. No current blueprint covers tutorials."
+    }
+  ]
+}

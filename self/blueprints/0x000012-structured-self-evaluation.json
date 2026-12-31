@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000012",
+  "title": "Structured Self-Evaluation",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000012-structured-self-evaluation.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/tool-evaluator.js`, a tool through which the model scored its own output against a rubric during each cycle. That module does not exist. Self-evaluation designs are consolidated in the Proposed [0x00003E](0x00003E-meta-cognitive-coordination.json). A model's score of its own work informs a decision; it never grants adoption (see [intent.json](../../intent.json))."
+    }
+  ]
+}

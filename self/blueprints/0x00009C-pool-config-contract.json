@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00009C",
+  "title": "pool config contract",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/config-contract.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/config-contract.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00009C-pool-config-contract.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Own Pool config validation and derived constants independently of the loading environment.\n\n**Target Upgrade:** pool/config-contract.js\n\n**Affected Artifacts:** /pool/config-contract.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Validate one Pool config value, freeze an isolated copy, and derive policy/model/runtime accessors from that copy."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Browser and server adapters load JSON differently, then call this pure factory with their environment-specific hash function. The returned aliases preserve the existing public API."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Never mutate imported JSON. Keep aliases referentially consistent and reject incomplete launch, policy, transport, and deployment contracts before use."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Browser and server adapters share one validator\n- [x] Returned config and policy values are deeply frozen\n- [x] Cross-environment config tests pass\n\n*Last updated: July 2026*"
+    }
+  ]
+}

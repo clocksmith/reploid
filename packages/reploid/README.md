@@ -14,42 +14,42 @@ charter states what it owns and guarantees; the table only says where to look.
 
 | Entry | Owns | Charter |
 | --- | --- | --- |
-| @reploid/core | Compatibility root, including the legacy export | [library](CATSCAN.md) |
-| @reploid/core/agent | Minimal task agent entry and shared execution lifecycle | [agent](src/agent/CATSCAN.md) |
-| @reploid/core/agent-loop | The execution engine, tool exchange and retry rules, for a host that runs its own loop (Zero) | [agent](src/agent/CATSCAN.md) |
+| @reploid/core | Compatibility root, including the legacy export | [library](catscan.json) |
+| @reploid/core/agent | Minimal task agent entry and shared execution lifecycle | [agent](src/agent/catscan.json) |
+| @reploid/core/agent-loop | The execution engine, tool exchange and retry rules, for a host that runs its own loop (Zero) | [agent](src/agent/catscan.json) |
 | @reploid/core/diagnostics | Optional finite belief model, diagnostic action selection and shared-engine investigation |  |
-| @reploid/core/engine | The engine interface: named capabilities an adapter provides, refused when missing | [engine](src/engine/CATSCAN.md) |
+| @reploid/core/engine | The engine interface: named capabilities an adapter provides, refused when missing | [engine](src/engine/catscan.json) |
 | @reploid/core/legacy | Lab strategy compatibility adapter |  |
 | @reploid/core/tool-runner | Minimal tool execution for the agent loop and its hosts |  |
 | @reploid/core/tools | Tool activity rows, and the timeout and retry of one operation |  |
 | @reploid/core/response-parser | Tool-call extraction from model text using the REPLOID/0 line protocol |  |
 | @reploid/core/cycle-artifacts | Recursive GEPA Ring cycle artifact writer |  |
-| @reploid/core/jobs | Complete-job contracts, requester, provider, verification, durable journals and independent embedding units | [jobs](src/mesh/jobs/CATSCAN.md) |
-| @reploid/core/custody | Authorized artifact transfer and reconstruction | [custody](src/artifacts/custody/CATSCAN.md) |
+| @reploid/core/jobs | Complete-job contracts, requester, provider, verification, durable journals and independent embedding units | [jobs](src/mesh/jobs/catscan.json) |
+| @reploid/core/custody | Authorized artifact transfer and reconstruction | [custody](src/artifacts/custody/catscan.json) |
 | @reploid/core/artifacts | Canonical JSON, digests, signing identities and the signed records computers exchange |  |
 | @reploid/core/execution | The contracts of one request: policy, offers, generation settings, split stages and the peer operation envelope |  |
-| @reploid/core/settlement | Signed terms, stage receipts, acknowledgments and the charge of one attempt | [settlement](src/settlement/CATSCAN.md) |
+| @reploid/core/settlement | Signed terms, stage receipts, acknowledgments and the charge of one attempt | [settlement](src/settlement/catscan.json) |
 | @reploid/core/errors | Shared local operational error identity; domain codes and wire validation remain owned by their components |  |
 | @reploid/core/cancellation | The one abort race: stop awaiting borrowed work on abort or deadline; the work itself keeps running until its owner settles it |  |
 | @reploid/core/contracts | Canonical computer, offer, connection-assistance and operation-role records, their identifiers and older wire forms |  |
 | @reploid/core/config | Immutable configuration resolution and provenance |  |
 | @reploid/core/config/schema.json | Executed structural configuration schema |  |
 | @reploid/core/config/profiles/local.json | Explicit local-only profile asset |  |
-| @reploid/core/webrtc | Assignment signaling/WebRTC and separate legacy swarm transport | [transport](src/transport/CATSCAN.md) |
-| @reploid/core/public-mesh | The public room policy and neighbor sample the rendezvous server and every client share, with no WebRTC | [transport](src/transport/CATSCAN.md) |
-| @reploid/core/mesh | Placement policy, whole-request peer generation and partition coordination | [partitions](src/mesh/partitions/CATSCAN.md) |
+| @reploid/core/webrtc | Assignment signaling/WebRTC and separate legacy swarm transport | [transport](src/transport/catscan.json) |
+| @reploid/core/public-mesh | The public room policy and neighbor sample the rendezvous server and every client share, with no WebRTC | [transport](src/transport/catscan.json) |
+| @reploid/core/mesh | Placement policy, whole-request peer generation and partition coordination | [partitions](src/mesh/partitions/catscan.json) |
 | @reploid/core/browser | Explicit IndexedDB, memory stores and VFS adapters |  |
 | @reploid/core/resident | Scoped resident model execution adapter |  |
 | @reploid/core/improve | Existing signed improvement episode ledger and promotion-readiness checks |  |
-| @reploid/core/inference | Requester-side inference API shared by the browser, the CLI and the SDK | [inference](src/inference/CATSCAN.md) |
-| @reploid/core/inference/network | The same API for a page that only asks other computers and never answers for them | [inference](src/inference/CATSCAN.md) |
-| @reploid/core/inference/homomorphic | Unreviewed execution port for encrypted inputs; off unless a host passes it and the flag | [inference](src/inference/CATSCAN.md) |
-| @reploid/core/inference/secret-sharing | Unreviewed execution port for secret-shared splits; off unless a host passes it and the flag | [inference](src/inference/CATSCAN.md) |
-| @reploid/core/retrieval | Search provider, passage extractor and support checker interfaces; provenance records and citation checks | [retrieval](src/retrieval/CATSCAN.md) |
-| @reploid/core/chat | Conversations, threads, attempts and grants | [chat](src/chat/CATSCAN.md) |
-| @reploid/core/training | Individual and pooled training | [training](src/training/CATSCAN.md) |
-| @reploid/core/plugins | Research and game sessions | [plugins](src/plugins/CATSCAN.md) |
-| @reploid/core/measurement | Readiness utilization from exported records | [measurement](src/measurement/CATSCAN.md) |
+| @reploid/core/inference | Requester-side inference API shared by the browser, the CLI and the SDK | [inference](src/inference/catscan.json) |
+| @reploid/core/inference/network | The same API for a page that only asks other computers and never answers for them | [inference](src/inference/catscan.json) |
+| @reploid/core/inference/homomorphic | Unreviewed execution port for encrypted inputs; off unless a host passes it and the flag | [inference](src/inference/catscan.json) |
+| @reploid/core/inference/secret-sharing | Unreviewed execution port for secret-shared splits; off unless a host passes it and the flag | [inference](src/inference/catscan.json) |
+| @reploid/core/retrieval | Search provider, passage extractor and support checker interfaces; provenance records and citation checks | [retrieval](src/retrieval/catscan.json) |
+| @reploid/core/chat | Conversations, threads, attempts and grants | [chat](src/chat/catscan.json) |
+| @reploid/core/training | Individual and pooled training | [training](src/training/catscan.json) |
+| @reploid/core/plugins | Research and game sessions | [plugins](src/plugins/catscan.json) |
+| @reploid/core/measurement | Readiness utilization from exported records | [measurement](src/measurement/catscan.json) |
 
 `@reploid/core/retrieval` includes no search provider. Its fixed-document provider and
 lexical-overlap checker are deterministic test doubles. Whether a cited source
@@ -151,7 +151,7 @@ are validated JSON; likelihoods and costs are host-supplied. The investigation
 uses the same execution engine and authorization gates. It returns a terminal
 decision recommendation, not permission to execute a repair. The comparison
 fixture is synthetic and does not establish GPU diagnosis or calibration.
-The repository's `docs/diagnostic-planning.md` documents the full contract,
+The repository's `docs/diagnostic-planning.json` documents the full contract,
 example composition and retained comparison evidence.
 
 Precedence: schema defaults -> configuration chain -> selected profile ->
@@ -277,6 +277,6 @@ tested subset and exact archives in
 [the integration record](https://github.com/clocksmith/reploid/blob/242764831d21d79d89b4a90c54c9b24f93e3d45e/artifacts/reusable-products-2026-09-14/README.md)
 (pinned to the last revision before it left the current tree).
 The current ownership and reproduction commands are in
-[AGENTS.md](../../AGENTS.md#run-and-verify) and [CATSCAN.md](../../CATSCAN.md)
-(superseding the historical [architecture stabilization](../../docs/architecture-stabilization.md) baseline).
+[AGENTS.md](../../AGENTS.md#run-and-verify) and [catscan.json](../../catscan.json)
+(superseding the historical [architecture stabilization](../../docs/architecture-stabilization.json) baseline).
 Package existence does not establish publication or deployment readiness.

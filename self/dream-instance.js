@@ -161,10 +161,10 @@ export function buildDreamInstanceManifest(options = {}) {
       ],
       readFirst: [
         DREAM_INSTANCE_MANIFEST_PATH,
-        '/self/blueprints/rgr-dream-instance-manifest.md',
-        '/self/prompts/kernel.md',
-        '/self/blueprints/rgr-runtime-contract.md',
-        '/self/blueprints/rgr-slot-topology.md'
+        '/self/blueprints/rgr-dream-instance-manifest.json',
+        '/self/prompts/kernel.json',
+        '/self/blueprints/rgr-runtime-contract.json',
+        '/self/blueprints/rgr-slot-topology.json'
       ],
       launch: {
         swarmEnabled,

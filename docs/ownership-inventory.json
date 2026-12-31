@@ -40,1022 +40,1022 @@
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/0x000000-reploid-genesis.md",
-      "source": "self/blueprints/0x000000-reploid-genesis.md",
+      "served": "blueprints/0x000000-reploid-genesis.json",
+      "source": "self/blueprints/0x000000-reploid-genesis.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000001-system-prompt-architecture.md",
-      "source": "self/blueprints/0x000001-system-prompt-architecture.md",
+      "served": "blueprints/0x000001-system-prompt-architecture.json",
+      "source": "self/blueprints/0x000001-system-prompt-architecture.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000002-application-orchestration.md",
-      "source": "self/blueprints/0x000002-application-orchestration.md",
+      "served": "blueprints/0x000002-application-orchestration.json",
+      "source": "self/blueprints/0x000002-application-orchestration.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000003-core-utilities-and-error-handling.md",
-      "source": "self/blueprints/0x000003-core-utilities-and-error-handling.md",
+      "served": "blueprints/0x000003-core-utilities-and-error-handling.json",
+      "source": "self/blueprints/0x000003-core-utilities-and-error-handling.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000004-default-storage-backend-localstorage.md",
-      "source": "self/blueprints/0x000004-default-storage-backend-localstorage.md",
+      "served": "blueprints/0x000004-default-storage-backend-localstorage.json",
+      "source": "self/blueprints/0x000004-default-storage-backend-localstorage.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000005-state-management-architecture.md",
-      "source": "self/blueprints/0x000005-state-management-architecture.md",
+      "served": "blueprints/0x000005-state-management-architecture.json",
+      "source": "self/blueprints/0x000005-state-management-architecture.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000006-pure-state-helpers.md",
-      "source": "self/blueprints/0x000006-pure-state-helpers.md",
+      "served": "blueprints/0x000006-pure-state-helpers.json",
+      "source": "self/blueprints/0x000006-pure-state-helpers.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000007-api-client-and-communication.md",
-      "source": "self/blueprints/0x000007-api-client-and-communication.md",
+      "served": "blueprints/0x000007-api-client-and-communication.json",
+      "source": "self/blueprints/0x000007-api-client-and-communication.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000008-agent-cognitive-cycle.md",
-      "source": "self/blueprints/0x000008-agent-cognitive-cycle.md",
+      "served": "blueprints/0x000008-agent-cognitive-cycle.json",
+      "source": "self/blueprints/0x000008-agent-cognitive-cycle.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000009-pure-agent-logic-helpers.md",
-      "source": "self/blueprints/0x000009-pure-agent-logic-helpers.md",
+      "served": "blueprints/0x000009-pure-agent-logic-helpers.json",
+      "source": "self/blueprints/0x000009-pure-agent-logic-helpers.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00000A-tool-runner-engine.md",
-      "source": "self/blueprints/0x00000A-tool-runner-engine.md",
+      "served": "blueprints/0x00000A-tool-runner-engine.json",
+      "source": "self/blueprints/0x00000A-tool-runner-engine.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00000B-pure-tool-logic-helpers.md",
-      "source": "self/blueprints/0x00000B-pure-tool-logic-helpers.md",
+      "served": "blueprints/0x00000B-pure-tool-logic-helpers.json",
+      "source": "self/blueprints/0x00000B-pure-tool-logic-helpers.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00000C-sandboxed-tool-worker.md",
-      "source": "self/blueprints/0x00000C-sandboxed-tool-worker.md",
+      "served": "blueprints/0x00000C-sandboxed-tool-worker.json",
+      "source": "self/blueprints/0x00000C-sandboxed-tool-worker.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00000D-ui-manager.md",
-      "source": "self/blueprints/0x00000D-ui-manager.md",
+      "served": "blueprints/0x00000D-ui-manager.json",
+      "source": "self/blueprints/0x00000D-ui-manager.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00000E-ui-styling-css.md",
-      "source": "self/blueprints/0x00000E-ui-styling-css.md",
+      "served": "blueprints/0x00000E-ui-styling-css.json",
+      "source": "self/blueprints/0x00000E-ui-styling-css.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00000F-ui-body-template-html.md",
-      "source": "self/blueprints/0x00000F-ui-body-template-html.md",
+      "served": "blueprints/0x00000F-ui-body-template-html.json",
+      "source": "self/blueprints/0x00000F-ui-body-template-html.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000010-static-tool-manifest.md",
-      "source": "self/blueprints/0x000010-static-tool-manifest.md",
+      "served": "blueprints/0x000010-static-tool-manifest.json",
+      "source": "self/blueprints/0x000010-static-tool-manifest.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000011-advanced-storage-backend-indexeddb.md",
-      "source": "self/blueprints/0x000011-advanced-storage-backend-indexeddb.md",
+      "served": "blueprints/0x000011-advanced-storage-backend-indexeddb.json",
+      "source": "self/blueprints/0x000011-advanced-storage-backend-indexeddb.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000012-structured-self-evaluation.md",
-      "source": "self/blueprints/0x000012-structured-self-evaluation.md",
+      "served": "blueprints/0x000012-structured-self-evaluation.json",
+      "source": "self/blueprints/0x000012-structured-self-evaluation.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000013-system-configuration-structure.md",
-      "source": "self/blueprints/0x000013-system-configuration-structure.md",
+      "served": "blueprints/0x000013-system-configuration-structure.json",
+      "source": "self/blueprints/0x000013-system-configuration-structure.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000014-working-memory-scratchpad.md",
-      "source": "self/blueprints/0x000014-working-memory-scratchpad.md",
+      "served": "blueprints/0x000014-working-memory-scratchpad.json",
+      "source": "self/blueprints/0x000014-working-memory-scratchpad.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000015-dynamic-tool-creation.md",
-      "source": "self/blueprints/0x000015-dynamic-tool-creation.md",
+      "served": "blueprints/0x000015-dynamic-tool-creation.json",
+      "source": "self/blueprints/0x000015-dynamic-tool-creation.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000016-goal-modification-safety.md",
-      "source": "self/blueprints/0x000016-goal-modification-safety.md",
+      "served": "blueprints/0x000016-goal-modification-safety.json",
+      "source": "self/blueprints/0x000016-goal-modification-safety.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000017-blueprint-creation-meta.md",
-      "source": "self/blueprints/0x000017-blueprint-creation-meta.md",
+      "served": "blueprints/0x000017-blueprint-creation-meta.json",
+      "source": "self/blueprints/0x000017-blueprint-creation-meta.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000018-visual-self-improvement.md",
-      "source": "self/blueprints/0x000018-visual-self-improvement.md",
+      "served": "blueprints/0x000018-visual-self-improvement.json",
+      "source": "self/blueprints/0x000018-visual-self-improvement.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000019-rfc-authoring.md",
-      "source": "self/blueprints/0x000019-rfc-authoring.md",
+      "served": "blueprints/0x000019-rfc-authoring.json",
+      "source": "self/blueprints/0x000019-rfc-authoring.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00001A-code-introspection-self-analysis.md",
-      "source": "self/blueprints/0x00001A-code-introspection-self-analysis.md",
+      "served": "blueprints/0x00001A-code-introspection-self-analysis.json",
+      "source": "self/blueprints/0x00001A-code-introspection-self-analysis.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00001B-write-tools-manifest.md",
-      "source": "self/blueprints/0x00001B-write-tools-manifest.md",
+      "served": "blueprints/0x00001B-write-tools-manifest.json",
+      "source": "self/blueprints/0x00001B-write-tools-manifest.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00001C-autonomous-orchestrator-curator-mode.md",
-      "source": "self/blueprints/0x00001C-autonomous-orchestrator-curator-mode.md",
+      "served": "blueprints/0x00001C-autonomous-orchestrator-curator-mode.json",
+      "source": "self/blueprints/0x00001C-autonomous-orchestrator-curator-mode.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00001D-penteract-analytics-and-visualization.md",
-      "source": "self/blueprints/0x00001D-penteract-analytics-and-visualization.md",
+      "served": "blueprints/0x00001D-penteract-analytics-and-visualization.json",
+      "source": "self/blueprints/0x00001D-penteract-analytics-and-visualization.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00001E-multi-provider-api-gateway.md",
-      "source": "self/blueprints/0x00001E-multi-provider-api-gateway.md",
+      "served": "blueprints/0x00001E-multi-provider-api-gateway.json",
+      "source": "self/blueprints/0x00001E-multi-provider-api-gateway.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00001F-confirmation-modal-safety.md",
-      "source": "self/blueprints/0x00001F-confirmation-modal-safety.md",
+      "served": "blueprints/0x00001F-confirmation-modal-safety.json",
+      "source": "self/blueprints/0x00001F-confirmation-modal-safety.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000020-vfs-explorer-interaction.md",
-      "source": "self/blueprints/0x000020-vfs-explorer-interaction.md",
+      "served": "blueprints/0x000020-vfs-explorer-interaction.json",
+      "source": "self/blueprints/0x000020-vfs-explorer-interaction.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000021-canvas-visualization-engine.md",
-      "source": "self/blueprints/0x000021-canvas-visualization-engine.md",
+      "served": "blueprints/0x000021-canvas-visualization-engine.json",
+      "source": "self/blueprints/0x000021-canvas-visualization-engine.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000022-visualization-data-adapter.md",
-      "source": "self/blueprints/0x000022-visualization-data-adapter.md",
+      "served": "blueprints/0x000022-visualization-data-adapter.json",
+      "source": "self/blueprints/0x000022-visualization-data-adapter.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000023-performance-monitoring-stack.md",
-      "source": "self/blueprints/0x000023-performance-monitoring-stack.md",
+      "served": "blueprints/0x000023-performance-monitoring-stack.json",
+      "source": "self/blueprints/0x000023-performance-monitoring-stack.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000024-metrics-proto-visuals.md",
-      "source": "self/blueprints/0x000024-metrics-proto-visuals.md",
+      "served": "blueprints/0x000024-metrics-proto-visuals.json",
+      "source": "self/blueprints/0x000024-metrics-proto-visuals.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000025-agent-fsm-visualizer.md",
-      "source": "self/blueprints/0x000025-agent-fsm-visualizer.md",
+      "served": "blueprints/0x000025-agent-fsm-visualizer.json",
+      "source": "self/blueprints/0x000025-agent-fsm-visualizer.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000026-ast-visualization-framework.md",
-      "source": "self/blueprints/0x000026-ast-visualization-framework.md",
+      "served": "blueprints/0x000026-ast-visualization-framework.json",
+      "source": "self/blueprints/0x000026-ast-visualization-framework.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000027-module-graph-visualizer.md",
-      "source": "self/blueprints/0x000027-module-graph-visualizer.md",
+      "served": "blueprints/0x000027-module-graph-visualizer.json",
+      "source": "self/blueprints/0x000027-module-graph-visualizer.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000028-toast-notification-system.md",
-      "source": "self/blueprints/0x000028-toast-notification-system.md",
+      "served": "blueprints/0x000028-toast-notification-system.json",
+      "source": "self/blueprints/0x000028-toast-notification-system.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000029-rate-limiting-strategies.md",
-      "source": "self/blueprints/0x000029-rate-limiting-strategies.md",
+      "served": "blueprints/0x000029-rate-limiting-strategies.json",
+      "source": "self/blueprints/0x000029-rate-limiting-strategies.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00002A-module-integrity-verification.md",
-      "source": "self/blueprints/0x00002A-module-integrity-verification.md",
+      "served": "blueprints/0x00002A-module-integrity-verification.json",
+      "source": "self/blueprints/0x00002A-module-integrity-verification.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00002B-audit-logging-policy.md",
-      "source": "self/blueprints/0x00002B-audit-logging-policy.md",
+      "served": "blueprints/0x00002B-audit-logging-policy.json",
+      "source": "self/blueprints/0x00002B-audit-logging-policy.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00002C-interactive-tutorial-system.md",
-      "source": "self/blueprints/0x00002C-interactive-tutorial-system.md",
+      "served": "blueprints/0x00002C-interactive-tutorial-system.json",
+      "source": "self/blueprints/0x00002C-interactive-tutorial-system.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00002D-pyodide-runtime-orchestration.md",
-      "source": "self/blueprints/0x00002D-pyodide-runtime-orchestration.md",
+      "served": "blueprints/0x00002D-pyodide-runtime-orchestration.json",
+      "source": "self/blueprints/0x00002D-pyodide-runtime-orchestration.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00002E-python-tool-interface.md",
-      "source": "self/blueprints/0x00002E-python-tool-interface.md",
+      "served": "blueprints/0x00002E-python-tool-interface.json",
+      "source": "self/blueprints/0x00002E-python-tool-interface.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00002F-local-llm-runtime.md",
-      "source": "self/blueprints/0x00002F-local-llm-runtime.md",
+      "served": "blueprints/0x00002F-local-llm-runtime.json",
+      "source": "self/blueprints/0x00002F-local-llm-runtime.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000030-hybrid-llm-orchestration.md",
-      "source": "self/blueprints/0x000030-hybrid-llm-orchestration.md",
+      "served": "blueprints/0x000030-hybrid-llm-orchestration.json",
+      "source": "self/blueprints/0x000030-hybrid-llm-orchestration.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000031-swarm-orchestration.md",
-      "source": "self/blueprints/0x000031-swarm-orchestration.md",
+      "served": "blueprints/0x000031-swarm-orchestration.json",
+      "source": "self/blueprints/0x000031-swarm-orchestration.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000032-reflection-store-architecture.md",
-      "source": "self/blueprints/0x000032-reflection-store-architecture.md",
+      "served": "blueprints/0x000032-reflection-store-architecture.json",
+      "source": "self/blueprints/0x000032-reflection-store-architecture.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000033-tool-usage-analytics.md",
-      "source": "self/blueprints/0x000033-tool-usage-analytics.md",
+      "served": "blueprints/0x000033-tool-usage-analytics.json",
+      "source": "self/blueprints/0x000033-tool-usage-analytics.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000034-api-cost-tracker.md",
-      "source": "self/blueprints/0x000034-api-cost-tracker.md",
+      "served": "blueprints/0x000034-api-cost-tracker.json",
+      "source": "self/blueprints/0x000034-api-cost-tracker.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000035-tab-coordination.md",
-      "source": "self/blueprints/0x000035-tab-coordination.md",
+      "served": "blueprints/0x000035-tab-coordination.json",
+      "source": "self/blueprints/0x000035-tab-coordination.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000036-tool-documentation-generator.md",
-      "source": "self/blueprints/0x000036-tool-documentation-generator.md",
+      "served": "blueprints/0x000036-tool-documentation-generator.json",
+      "source": "self/blueprints/0x000036-tool-documentation-generator.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000037-browser-api-integration.md",
-      "source": "self/blueprints/0x000037-browser-api-integration.md",
+      "served": "blueprints/0x000037-browser-api-integration.json",
+      "source": "self/blueprints/0x000037-browser-api-integration.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000038-webrtc-swarm-transport.md",
-      "source": "self/blueprints/0x000038-webrtc-swarm-transport.md",
+      "served": "blueprints/0x000038-webrtc-swarm-transport.json",
+      "source": "self/blueprints/0x000038-webrtc-swarm-transport.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000039-streaming-response-handler.md",
-      "source": "self/blueprints/0x000039-streaming-response-handler.md",
+      "served": "blueprints/0x000039-streaming-response-handler.json",
+      "source": "self/blueprints/0x000039-streaming-response-handler.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00003A-context-management.md",
-      "source": "self/blueprints/0x00003A-context-management.md",
+      "served": "blueprints/0x00003A-context-management.json",
+      "source": "self/blueprints/0x00003A-context-management.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00003B-dogs-cats-browser-parser.md",
-      "source": "self/blueprints/0x00003B-dogs-cats-browser-parser.md",
+      "served": "blueprints/0x00003B-dogs-cats-browser-parser.json",
+      "source": "self/blueprints/0x00003B-dogs-cats-browser-parser.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00003C-genesis-snapshot-system.md",
-      "source": "self/blueprints/0x00003C-genesis-snapshot-system.md",
+      "served": "blueprints/0x00003C-genesis-snapshot-system.json",
+      "source": "self/blueprints/0x00003C-genesis-snapshot-system.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00003D-deja-vu-pattern-detection.md",
-      "source": "self/blueprints/0x00003D-deja-vu-pattern-detection.md",
+      "served": "blueprints/0x00003D-deja-vu-pattern-detection.json",
+      "source": "self/blueprints/0x00003D-deja-vu-pattern-detection.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00003E-meta-cognitive-coordination.md",
-      "source": "self/blueprints/0x00003E-meta-cognitive-coordination.md",
+      "served": "blueprints/0x00003E-meta-cognitive-coordination.json",
+      "source": "self/blueprints/0x00003E-meta-cognitive-coordination.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00003F-diff-utilities.md",
-      "source": "self/blueprints/0x00003F-diff-utilities.md",
+      "served": "blueprints/0x00003F-diff-utilities.json",
+      "source": "self/blueprints/0x00003F-diff-utilities.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000040-verification-manager.md",
-      "source": "self/blueprints/0x000040-verification-manager.md",
+      "served": "blueprints/0x000040-verification-manager.json",
+      "source": "self/blueprints/0x000040-verification-manager.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000041-module-widget-protocol.md",
-      "source": "self/blueprints/0x000041-module-widget-protocol.md",
+      "served": "blueprints/0x000041-module-widget-protocol.json",
+      "source": "self/blueprints/0x000041-module-widget-protocol.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000042-dependency-injection-container.md",
-      "source": "self/blueprints/0x000042-dependency-injection-container.md",
+      "served": "blueprints/0x000042-dependency-injection-container.json",
+      "source": "self/blueprints/0x000042-dependency-injection-container.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000043-persona-management-system.md",
-      "source": "self/blueprints/0x000043-persona-management-system.md",
+      "served": "blueprints/0x000043-persona-management-system.json",
+      "source": "self/blueprints/0x000043-persona-management-system.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000044-hitl-control-panel-ui.md",
-      "source": "self/blueprints/0x000044-hitl-control-panel-ui.md",
+      "served": "blueprints/0x000044-hitl-control-panel-ui.json",
+      "source": "self/blueprints/0x000044-hitl-control-panel-ui.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000045-sentinel-tools-library.md",
-      "source": "self/blueprints/0x000045-sentinel-tools-library.md",
+      "served": "blueprints/0x000045-sentinel-tools-library.json",
+      "source": "self/blueprints/0x000045-sentinel-tools-library.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000046-tool-execution-panel.md",
-      "source": "self/blueprints/0x000046-tool-execution-panel.md",
+      "served": "blueprints/0x000046-tool-execution-panel.json",
+      "source": "self/blueprints/0x000046-tool-execution-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000047-worker-pool-parallelization.md",
-      "source": "self/blueprints/0x000047-worker-pool-parallelization.md",
+      "served": "blueprints/0x000047-worker-pool-parallelization.json",
+      "source": "self/blueprints/0x000047-worker-pool-parallelization.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000048-diff-viewer-ui.md",
-      "source": "self/blueprints/0x000048-diff-viewer-ui.md",
+      "served": "blueprints/0x000048-diff-viewer-ui.json",
+      "source": "self/blueprints/0x000048-diff-viewer-ui.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000049-hitl-controller.md",
-      "source": "self/blueprints/0x000049-hitl-controller.md",
+      "served": "blueprints/0x000049-hitl-controller.json",
+      "source": "self/blueprints/0x000049-hitl-controller.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00004A-hot-module-reload.md",
-      "source": "self/blueprints/0x00004A-hot-module-reload.md",
+      "served": "blueprints/0x00004A-hot-module-reload.json",
+      "source": "self/blueprints/0x00004A-hot-module-reload.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00004B-git-vfs-version-control.md",
-      "source": "self/blueprints/0x00004B-git-vfs-version-control.md",
+      "served": "blueprints/0x00004B-git-vfs-version-control.json",
+      "source": "self/blueprints/0x00004B-git-vfs-version-control.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00004C-module-proto-orchestration.md",
-      "source": "self/blueprints/0x00004C-module-proto-orchestration.md",
+      "served": "blueprints/0x00004C-module-proto-orchestration.json",
+      "source": "self/blueprints/0x00004C-module-proto-orchestration.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00004D-pyodide-worker-visualization.md",
-      "source": "self/blueprints/0x00004D-pyodide-worker-visualization.md",
+      "served": "blueprints/0x00004D-pyodide-worker-visualization.json",
+      "source": "self/blueprints/0x00004D-pyodide-worker-visualization.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00004E-penteract-visualizer.md",
-      "source": "self/blueprints/0x00004E-penteract-visualizer.md",
+      "served": "blueprints/0x00004E-penteract-visualizer.json",
+      "source": "self/blueprints/0x00004E-penteract-visualizer.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00004F-event-bus-infrastructure.md",
-      "source": "self/blueprints/0x00004F-event-bus-infrastructure.md",
+      "served": "blueprints/0x00004F-event-bus-infrastructure.json",
+      "source": "self/blueprints/0x00004F-event-bus-infrastructure.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000050-sentinel-fsm.md",
-      "source": "self/blueprints/0x000050-sentinel-fsm.md",
+      "served": "blueprints/0x000050-sentinel-fsm.json",
+      "source": "self/blueprints/0x000050-sentinel-fsm.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000051-thought-panel.md",
-      "source": "self/blueprints/0x000051-thought-panel.md",
+      "served": "blueprints/0x000051-thought-panel.json",
+      "source": "self/blueprints/0x000051-thought-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000052-goal-panel.md",
-      "source": "self/blueprints/0x000052-goal-panel.md",
+      "served": "blueprints/0x000052-goal-panel.json",
+      "source": "self/blueprints/0x000052-goal-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000053-sentinel-panel.md",
-      "source": "self/blueprints/0x000053-sentinel-panel.md",
+      "served": "blueprints/0x000053-sentinel-panel.json",
+      "source": "self/blueprints/0x000053-sentinel-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000054-progress-tracker.md",
-      "source": "self/blueprints/0x000054-progress-tracker.md",
+      "served": "blueprints/0x000054-progress-tracker.json",
+      "source": "self/blueprints/0x000054-progress-tracker.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000055-status-bar.md",
-      "source": "self/blueprints/0x000055-status-bar.md",
+      "served": "blueprints/0x000055-status-bar.json",
+      "source": "self/blueprints/0x000055-status-bar.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000056-log-panel.md",
-      "source": "self/blueprints/0x000056-log-panel.md",
+      "served": "blueprints/0x000056-log-panel.json",
+      "source": "self/blueprints/0x000056-log-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000057-internal-patch-format.md",
-      "source": "self/blueprints/0x000057-internal-patch-format.md",
+      "served": "blueprints/0x000057-internal-patch-format.json",
+      "source": "self/blueprints/0x000057-internal-patch-format.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000058-browser-native-paxos.md",
-      "source": "self/blueprints/0x000058-browser-native-paxos.md",
+      "served": "blueprints/0x000058-browser-native-paxos.json",
+      "source": "self/blueprints/0x000058-browser-native-paxos.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000059-recursive-prompt-engineering.md",
-      "source": "self/blueprints/0x000059-recursive-prompt-engineering.md",
+      "served": "blueprints/0x000059-recursive-prompt-engineering.json",
+      "source": "self/blueprints/0x000059-recursive-prompt-engineering.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00005A-meta-cognitive-evaluator.md",
-      "source": "self/blueprints/0x00005A-meta-cognitive-evaluator.md",
+      "served": "blueprints/0x00005A-meta-cognitive-evaluator.json",
+      "source": "self/blueprints/0x00005A-meta-cognitive-evaluator.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00005B-recursive-goal-decomposition.md",
-      "source": "self/blueprints/0x00005B-recursive-goal-decomposition.md",
+      "served": "blueprints/0x00005B-recursive-goal-decomposition.json",
+      "source": "self/blueprints/0x00005B-recursive-goal-decomposition.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00005C-circuit-breaker-pattern.md",
-      "source": "self/blueprints/0x00005C-circuit-breaker-pattern.md",
+      "served": "blueprints/0x00005C-circuit-breaker-pattern.json",
+      "source": "self/blueprints/0x00005C-circuit-breaker-pattern.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00005D-transformers-client.md",
-      "source": "self/blueprints/0x00005D-transformers-client.md",
+      "served": "blueprints/0x00005D-transformers-client.json",
+      "source": "self/blueprints/0x00005D-transformers-client.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00005E-embedding-store.md",
-      "source": "self/blueprints/0x00005E-embedding-store.md",
+      "served": "blueprints/0x00005E-embedding-store.json",
+      "source": "self/blueprints/0x00005E-embedding-store.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00005F-semantic-memory.md",
-      "source": "self/blueprints/0x00005F-semantic-memory.md",
+      "served": "blueprints/0x00005F-semantic-memory.json",
+      "source": "self/blueprints/0x00005F-semantic-memory.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000060-knowledge-graph.md",
-      "source": "self/blueprints/0x000060-knowledge-graph.md",
+      "served": "blueprints/0x000060-knowledge-graph.json",
+      "source": "self/blueprints/0x000060-knowledge-graph.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000061-rule-engine.md",
-      "source": "self/blueprints/0x000061-rule-engine.md",
+      "served": "blueprints/0x000061-rule-engine.json",
+      "source": "self/blueprints/0x000061-rule-engine.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000062-symbol-grounder.md",
-      "source": "self/blueprints/0x000062-symbol-grounder.md",
+      "served": "blueprints/0x000062-symbol-grounder.json",
+      "source": "self/blueprints/0x000062-symbol-grounder.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000063-cognition-api.md",
-      "source": "self/blueprints/0x000063-cognition-api.md",
+      "served": "blueprints/0x000063-cognition-api.json",
+      "source": "self/blueprints/0x000063-cognition-api.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000064-arena-competitor.md",
-      "source": "self/blueprints/0x000064-arena-competitor.md",
+      "served": "blueprints/0x000064-arena-competitor.json",
+      "source": "self/blueprints/0x000064-arena-competitor.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000065-arena-metrics.md",
-      "source": "self/blueprints/0x000065-arena-metrics.md",
+      "served": "blueprints/0x000065-arena-metrics.json",
+      "source": "self/blueprints/0x000065-arena-metrics.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000066-arena-harness.md",
-      "source": "self/blueprints/0x000066-arena-harness.md",
+      "served": "blueprints/0x000066-arena-harness.json",
+      "source": "self/blueprints/0x000066-arena-harness.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000067-gepa-prompt-evolution.md",
-      "source": "self/blueprints/0x000067-gepa-prompt-evolution.md",
+      "served": "blueprints/0x000067-gepa-prompt-evolution.json",
+      "source": "self/blueprints/0x000067-gepa-prompt-evolution.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000068-hierarchical-memory-architecture.md",
-      "source": "self/blueprints/0x000068-hierarchical-memory-architecture.md",
+      "served": "blueprints/0x000068-hierarchical-memory-architecture.json",
+      "source": "self/blueprints/0x000068-hierarchical-memory-architecture.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000069-app-mounting-system.md",
-      "source": "self/blueprints/0x000069-app-mounting-system.md",
+      "served": "blueprints/0x000069-app-mounting-system.json",
+      "source": "self/blueprints/0x000069-app-mounting-system.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00006A-response-parser.md",
-      "source": "self/blueprints/0x00006A-response-parser.md",
+      "served": "blueprints/0x00006A-response-parser.json",
+      "source": "self/blueprints/0x00006A-response-parser.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00006B-schema-registry.md",
-      "source": "self/blueprints/0x00006B-schema-registry.md",
+      "served": "blueprints/0x00006B-schema-registry.json",
+      "source": "self/blueprints/0x00006B-schema-registry.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00006C-error-store.md",
-      "source": "self/blueprints/0x00006C-error-store.md",
+      "served": "blueprints/0x00006C-error-store.json",
+      "source": "self/blueprints/0x00006C-error-store.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00006D-observability.md",
-      "source": "self/blueprints/0x00006D-observability.md",
+      "served": "blueprints/0x00006D-observability.json",
+      "source": "self/blueprints/0x00006D-observability.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00006E-replay-engine.md",
-      "source": "self/blueprints/0x00006E-replay-engine.md",
+      "served": "blueprints/0x00006E-replay-engine.json",
+      "source": "self/blueprints/0x00006E-replay-engine.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00006F-telemetry-timeline.md",
-      "source": "self/blueprints/0x00006F-telemetry-timeline.md",
+      "served": "blueprints/0x00006F-telemetry-timeline.json",
+      "source": "self/blueprints/0x00006F-telemetry-timeline.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000070-tool-executor.md",
-      "source": "self/blueprints/0x000070-tool-executor.md",
+      "served": "blueprints/0x000070-tool-executor.json",
+      "source": "self/blueprints/0x000070-tool-executor.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000071-substrate-loader.md",
-      "source": "self/blueprints/0x000071-substrate-loader.md",
+      "served": "blueprints/0x000071-substrate-loader.json",
+      "source": "self/blueprints/0x000071-substrate-loader.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000072-agent-bridge.md",
-      "source": "self/blueprints/0x000072-agent-bridge.md",
+      "served": "blueprints/0x000072-agent-bridge.json",
+      "source": "self/blueprints/0x000072-agent-bridge.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000073-proxy-server.md",
-      "source": "self/blueprints/0x000073-proxy-server.md",
+      "served": "blueprints/0x000073-proxy-server.json",
+      "source": "self/blueprints/0x000073-proxy-server.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000074-model-config-ui.md",
-      "source": "self/blueprints/0x000074-model-config-ui.md",
+      "served": "blueprints/0x000074-model-config-ui.json",
+      "source": "self/blueprints/0x000074-model-config-ui.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000075-inline-chat.md",
-      "source": "self/blueprints/0x000075-inline-chat.md",
+      "served": "blueprints/0x000075-inline-chat.json",
+      "source": "self/blueprints/0x000075-inline-chat.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000076-chat-panel.md",
-      "source": "self/blueprints/0x000076-chat-panel.md",
+      "served": "blueprints/0x000076-chat-panel.json",
+      "source": "self/blueprints/0x000076-chat-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000077-code-panel.md",
-      "source": "self/blueprints/0x000077-code-panel.md",
+      "served": "blueprints/0x000077-code-panel.json",
+      "source": "self/blueprints/0x000077-code-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000078-llm-config-panel.md",
-      "source": "self/blueprints/0x000078-llm-config-panel.md",
+      "served": "blueprints/0x000078-llm-config-panel.json",
+      "source": "self/blueprints/0x000078-llm-config-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000079-python-repl-panel.md",
-      "source": "self/blueprints/0x000079-python-repl-panel.md",
+      "served": "blueprints/0x000079-python-repl-panel.json",
+      "source": "self/blueprints/0x000079-python-repl-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00007A-cognition-panel.md",
-      "source": "self/blueprints/0x00007A-cognition-panel.md",
+      "served": "blueprints/0x00007A-cognition-panel.json",
+      "source": "self/blueprints/0x00007A-cognition-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00007B-vfs-panel.md",
-      "source": "self/blueprints/0x00007B-vfs-panel.md",
+      "served": "blueprints/0x00007B-vfs-panel.json",
+      "source": "self/blueprints/0x00007B-vfs-panel.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00007C-hot-swappable-neural-compiler.md",
-      "source": "self/blueprints/0x00007C-hot-swappable-neural-compiler.md",
+      "served": "blueprints/0x00007C-hot-swappable-neural-compiler.json",
+      "source": "self/blueprints/0x00007C-hot-swappable-neural-compiler.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.md",
-      "source": "self/blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.md",
+      "served": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.json",
+      "source": "self/blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00007E-sponsor-peer-protocol.md",
-      "source": "self/blueprints/0x00007E-sponsor-peer-protocol.md",
+      "served": "blueprints/0x00007E-sponsor-peer-protocol.json",
+      "source": "self/blueprints/0x00007E-sponsor-peer-protocol.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00007F-recursive-gepa-ring.md",
-      "source": "self/blueprints/0x00007F-recursive-gepa-ring.md",
+      "served": "blueprints/0x00007F-recursive-gepa-ring.json",
+      "source": "self/blueprints/0x00007F-recursive-gepa-ring.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000080-core-promotion-policy.md",
-      "source": "self/blueprints/0x000080-core-promotion-policy.md",
+      "served": "blueprints/0x000080-core-promotion-policy.json",
+      "source": "self/blueprints/0x000080-core-promotion-policy.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000081-pool-doppler-runtime.md",
-      "source": "self/blueprints/0x000081-pool-doppler-runtime.md",
+      "served": "blueprints/0x000081-pool-doppler-runtime.json",
+      "source": "self/blueprints/0x000081-pool-doppler-runtime.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000082-pool-firebase-auth.md",
-      "source": "self/blueprints/0x000082-pool-firebase-auth.md",
+      "served": "blueprints/0x000082-pool-firebase-auth.json",
+      "source": "self/blueprints/0x000082-pool-firebase-auth.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000083-pool-identity.md",
-      "source": "self/blueprints/0x000083-pool-identity.md",
+      "served": "blueprints/0x000083-pool-identity.json",
+      "source": "self/blueprints/0x000083-pool-identity.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000084-pool-inference-receipt.md",
-      "source": "self/blueprints/0x000084-pool-inference-receipt.md",
+      "served": "blueprints/0x000084-pool-inference-receipt.json",
+      "source": "self/blueprints/0x000084-pool-inference-receipt.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000085-pool-model-contract.md",
-      "source": "self/blueprints/0x000085-pool-model-contract.md",
+      "served": "blueprints/0x000085-pool-model-contract.json",
+      "source": "self/blueprints/0x000085-pool-model-contract.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000086-pool-peer-control-plane.md",
-      "source": "self/blueprints/0x000086-pool-peer-control-plane.md",
+      "served": "blueprints/0x000086-pool-peer-control-plane.json",
+      "source": "self/blueprints/0x000086-pool-peer-control-plane.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000087-ui-pool-home-contribution-state.md",
-      "source": "self/blueprints/0x000087-ui-pool-home-contribution-state.md",
+      "served": "blueprints/0x000087-ui-pool-home-contribution-state.json",
+      "source": "self/blueprints/0x000087-ui-pool-home-contribution-state.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000089-ui-pool-home-view.md",
-      "source": "self/blueprints/0x000089-ui-pool-home-view.md",
+      "served": "blueprints/0x000089-ui-pool-home-view.json",
+      "source": "self/blueprints/0x000089-ui-pool-home-view.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00008A-capabilities-system-doppler-optimizer.md",
-      "source": "self/blueprints/0x00008A-capabilities-system-doppler-optimizer.md",
+      "served": "blueprints/0x00008A-capabilities-system-doppler-optimizer.json",
+      "source": "self/blueprints/0x00008A-capabilities-system-doppler-optimizer.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00008B-tools-doppleroptimize.md",
-      "source": "self/blueprints/0x00008B-tools-doppleroptimize.md",
+      "served": "blueprints/0x00008B-tools-doppleroptimize.json",
+      "source": "self/blueprints/0x00008B-tools-doppleroptimize.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00008C-ui-proto-optimization.md",
-      "source": "self/blueprints/0x00008C-ui-proto-optimization.md",
+      "served": "blueprints/0x00008C-ui-proto-optimization.json",
+      "source": "self/blueprints/0x00008C-ui-proto-optimization.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00008E-pool-adapter-pack.md",
-      "source": "self/blueprints/0x00008E-pool-adapter-pack.md",
+      "served": "blueprints/0x00008E-pool-adapter-pack.json",
+      "source": "self/blueprints/0x00008E-pool-adapter-pack.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00008F-pool-adapter-publication.md",
-      "source": "self/blueprints/0x00008F-pool-adapter-publication.md",
+      "served": "blueprints/0x00008F-pool-adapter-publication.json",
+      "source": "self/blueprints/0x00008F-pool-adapter-publication.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000091-pool-adapter-registry.md",
-      "source": "self/blueprints/0x000091-pool-adapter-registry.md",
+      "served": "blueprints/0x000091-pool-adapter-registry.json",
+      "source": "self/blueprints/0x000091-pool-adapter-registry.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000093-pool-sequence-workload.md",
-      "source": "self/blueprints/0x000093-pool-sequence-workload.md",
+      "served": "blueprints/0x000093-pool-sequence-workload.json",
+      "source": "self/blueprints/0x000093-pool-sequence-workload.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000094-pool-sequence-result.md",
-      "source": "self/blueprints/0x000094-pool-sequence-result.md",
+      "served": "blueprints/0x000094-pool-sequence-result.json",
+      "source": "self/blueprints/0x000094-pool-sequence-result.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000095-pool-participation-profile.md",
-      "source": "self/blueprints/0x000095-pool-participation-profile.md",
+      "served": "blueprints/0x000095-pool-participation-profile.json",
+      "source": "self/blueprints/0x000095-pool-participation-profile.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000096-pool-device-identity.md",
-      "source": "self/blueprints/0x000096-pool-device-identity.md",
+      "served": "blueprints/0x000096-pool-device-identity.json",
+      "source": "self/blueprints/0x000096-pool-device-identity.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000097-pool-identity-claims.md",
-      "source": "self/blueprints/0x000097-pool-identity-claims.md",
+      "served": "blueprints/0x000097-pool-identity-claims.json",
+      "source": "self/blueprints/0x000097-pool-identity-claims.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000098-pool-artifact-router.md",
-      "source": "self/blueprints/0x000098-pool-artifact-router.md",
+      "served": "blueprints/0x000098-pool-artifact-router.json",
+      "source": "self/blueprints/0x000098-pool-artifact-router.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x000099-pool-adapter-canary-publication.md",
-      "source": "self/blueprints/0x000099-pool-adapter-canary-publication.md",
+      "served": "blueprints/0x000099-pool-adapter-canary-publication.json",
+      "source": "self/blueprints/0x000099-pool-adapter-canary-publication.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00009A-pool-artifact-origin.md",
-      "source": "self/blueprints/0x00009A-pool-artifact-origin.md",
+      "served": "blueprints/0x00009A-pool-artifact-origin.json",
+      "source": "self/blueprints/0x00009A-pool-artifact-origin.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00009B-pool-canonical-json.md",
-      "source": "self/blueprints/0x00009B-pool-canonical-json.md",
+      "served": "blueprints/0x00009B-pool-canonical-json.json",
+      "source": "self/blueprints/0x00009B-pool-canonical-json.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00009C-pool-config-contract.md",
-      "source": "self/blueprints/0x00009C-pool-config-contract.md",
+      "served": "blueprints/0x00009C-pool-config-contract.json",
+      "source": "self/blueprints/0x00009C-pool-config-contract.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00009D-pool-peer-agreement.md",
-      "source": "self/blueprints/0x00009D-pool-peer-agreement.md",
+      "served": "blueprints/0x00009D-pool-peer-agreement.json",
+      "source": "self/blueprints/0x00009D-pool-peer-agreement.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00009E-pool-peer-ledger.md",
-      "source": "self/blueprints/0x00009E-pool-peer-ledger.md",
+      "served": "blueprints/0x00009E-pool-peer-ledger.json",
+      "source": "self/blueprints/0x00009E-pool-peer-ledger.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x00009F-pool-peer-payload.md",
-      "source": "self/blueprints/0x00009F-pool-peer-payload.md",
+      "served": "blueprints/0x00009F-pool-peer-payload.json",
+      "source": "self/blueprints/0x00009F-pool-peer-payload.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A0-pool-peer-planning.md",
-      "source": "self/blueprints/0x0000A0-pool-peer-planning.md",
+      "served": "blueprints/0x0000A0-pool-peer-planning.json",
+      "source": "self/blueprints/0x0000A0-pool-peer-planning.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A1-pool-peer-protocol.md",
-      "source": "self/blueprints/0x0000A1-pool-peer-protocol.md",
+      "served": "blueprints/0x0000A1-pool-peer-protocol.json",
+      "source": "self/blueprints/0x0000A1-pool-peer-protocol.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A2-pool-peer-transport.md",
-      "source": "self/blueprints/0x0000A2-pool-peer-transport.md",
+      "served": "blueprints/0x0000A2-pool-peer-transport.json",
+      "source": "self/blueprints/0x0000A2-pool-peer-transport.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A3-core-agent-loop-policies.md",
-      "source": "self/blueprints/0x0000A3-core-agent-loop-policies.md",
+      "served": "blueprints/0x0000A3-core-agent-loop-policies.json",
+      "source": "self/blueprints/0x0000A3-core-agent-loop-policies.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A5-ui-pool-home-record-persistence.md",
-      "source": "self/blueprints/0x0000A5-ui-pool-home-record-persistence.md",
+      "served": "blueprints/0x0000A5-ui-pool-home-record-persistence.json",
+      "source": "self/blueprints/0x0000A5-ui-pool-home-record-persistence.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A6-core-doppler-runtime-service.md",
-      "source": "self/blueprints/0x0000A6-core-doppler-runtime-service.md",
+      "served": "blueprints/0x0000A6-core-doppler-runtime-service.json",
+      "source": "self/blueprints/0x0000A6-core-doppler-runtime-service.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A7-config-clockwork-gamma-receipts.md",
-      "source": "self/blueprints/0x0000A7-config-clockwork-gamma-receipts.md",
+      "served": "blueprints/0x0000A7-config-clockwork-gamma-receipts.json",
+      "source": "self/blueprints/0x0000A7-config-clockwork-gamma-receipts.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000A8-pool-evidence-network.md",
-      "source": "self/blueprints/0x0000A8-pool-evidence-network.md",
+      "served": "blueprints/0x0000A8-pool-evidence-network.json",
+      "source": "self/blueprints/0x0000A8-pool-evidence-network.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000AA-pool-retry-policy.md",
-      "source": "self/blueprints/0x0000AA-pool-retry-policy.md",
+      "served": "blueprints/0x0000AA-pool-retry-policy.json",
+      "source": "self/blueprints/0x0000AA-pool-retry-policy.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000AB-pool-rtc-config.md",
-      "source": "self/blueprints/0x0000AB-pool-rtc-config.md",
+      "served": "blueprints/0x0000AB-pool-rtc-config.json",
+      "source": "self/blueprints/0x0000AB-pool-rtc-config.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000AC-pool-browser-qualification.md",
-      "source": "self/blueprints/0x0000AC-pool-browser-qualification.md",
+      "served": "blueprints/0x0000AC-pool-browser-qualification.json",
+      "source": "self/blueprints/0x0000AC-pool-browser-qualification.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000AD-pool-scientific-fitness.md",
-      "source": "self/blueprints/0x0000AD-pool-scientific-fitness.md",
+      "served": "blueprints/0x0000AD-pool-scientific-fitness.json",
+      "source": "self/blueprints/0x0000AD-pool-scientific-fitness.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000AE-pool-model-promotion.md",
-      "source": "self/blueprints/0x0000AE-pool-model-promotion.md",
+      "served": "blueprints/0x0000AE-pool-model-promotion.json",
+      "source": "self/blueprints/0x0000AE-pool-model-promotion.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/0x0000AF-reploid-rooms-distributed-cognition.md",
-      "source": "self/blueprints/0x0000AF-reploid-rooms-distributed-cognition.md",
+      "served": "blueprints/0x0000AF-reploid-rooms-distributed-cognition.json",
+      "source": "self/blueprints/0x0000AF-reploid-rooms-distributed-cognition.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
@@ -1066,62 +1066,62 @@
       "basis": "Note of a directory with one owner."
     },
     {
-      "served": "blueprints/blueprint-index-contract.md",
-      "source": "self/blueprints/blueprint-index-contract.md",
+      "served": "blueprints/blueprint-index-contract.json",
+      "source": "self/blueprints/blueprint-index-contract.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/canonical-inventory.md",
-      "source": "self/blueprints/canonical-inventory.md",
+      "served": "blueprints/canonical-inventory.json",
+      "source": "self/blueprints/canonical-inventory.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/deduplication-audit.md",
-      "source": "self/blueprints/deduplication-audit.md",
+      "served": "blueprints/deduplication-audit.json",
+      "source": "self/blueprints/deduplication-audit.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/implementation-status.md",
-      "source": "self/blueprints/implementation-status.md",
+      "served": "blueprints/implementation-status.json",
+      "source": "self/blueprints/implementation-status.json",
       "owner": "self",
       "basis": "Substrate design records and their index."
     },
     {
-      "served": "blueprints/promotion-contract.md",
-      "source": "self/blueprints/promotion-contract.md",
+      "served": "blueprints/promotion-contract.json",
+      "source": "self/blueprints/promotion-contract.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/rgr-dream-instance-manifest.md",
-      "source": "self/blueprints/rgr-dream-instance-manifest.md",
+      "served": "blueprints/rgr-dream-instance-manifest.json",
+      "source": "self/blueprints/rgr-dream-instance-manifest.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/rgr-runtime-contract.md",
-      "source": "self/blueprints/rgr-runtime-contract.md",
+      "served": "blueprints/rgr-runtime-contract.json",
+      "source": "self/blueprints/rgr-runtime-contract.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/rgr-slot-topology.md",
-      "source": "self/blueprints/rgr-slot-topology.md",
+      "served": "blueprints/rgr-slot-topology.json",
+      "source": "self/blueprints/rgr-slot-topology.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/tabula-rasa-runtime.md",
-      "source": "self/blueprints/tabula-rasa-runtime.md",
+      "served": "blueprints/tabula-rasa-runtime.json",
+      "source": "self/blueprints/tabula-rasa-runtime.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
     {
-      "served": "blueprints/tool-contract.md",
-      "source": "self/blueprints/tool-contract.md",
+      "served": "blueprints/tool-contract.json",
+      "source": "self/blueprints/tool-contract.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
@@ -1327,13 +1327,13 @@
       "served": "capabilities/communication/library-adapter.js",
       "source": "shared/capabilities/communication/library-adapter.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "capabilities/communication/swarm-join-policy.js",
       "source": "shared/capabilities/communication/swarm-join-policy.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "capabilities/communication/swarm-sync.js",
@@ -1441,37 +1441,37 @@
       "served": "config/adapter-evaluations/grounded-writer-briefs-v1.json",
       "source": "shared/config/adapter-evaluations/grounded-writer-briefs-v1.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/grounded-writer-receipt-v1.json",
       "source": "shared/config/adapter-evaluations/grounded-writer-receipt-v1.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-strict-range-string-answers-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-strict-range-string-answers-v1.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-strict-range-string-spec-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-strict-range-string-spec-v1.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-tensor-byte-range-answers-v1.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json",
       "source": "shared/config/adapter-evaluations/inkling-tensor-byte-range-spec-v1.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/adapter-evaluations/ner-json-people-places-dates-v1.json",
@@ -1525,19 +1525,19 @@
       "served": "config/chat-execution-policy.json",
       "source": "shared/config/chat-execution-policy.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/chat-files.json",
       "source": "shared/config/chat-files.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/chat-models.json",
       "source": "shared/config/chat-models.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/chat-prompts.json",
@@ -1579,43 +1579,43 @@
       "served": "config/doppler-execution-contracts.d.ts",
       "source": "shared/config/doppler-execution-contracts.d.ts",
       "owner": "shared",
-      "basis": "Describes config/doppler-execution-contracts.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes config/doppler-execution-contracts.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-execution-contracts.js",
       "source": "shared/config/doppler-execution-contracts.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-execution-contracts.json",
       "source": "shared/config/doppler-execution-contracts.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-generation-contract.d.ts",
       "source": "shared/config/doppler-generation-contract.d.ts",
       "owner": "shared",
-      "basis": "Describes config/doppler-generation-contract.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes config/doppler-generation-contract.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-generation-contract.js",
       "source": "shared/config/doppler-generation-contract.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-generation-contract.provenance.json",
       "source": "shared/config/doppler-generation-contract.provenance.json",
       "owner": "shared",
-      "basis": "Describes config/doppler-generation-contract.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes config/doppler-generation-contract.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-local-models.js",
       "source": "shared/config/doppler-local-models.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/doppler-metadata-contract.js",
@@ -1633,7 +1633,7 @@
       "served": "config/doppler-package.json",
       "source": "shared/config/doppler-package.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/file-tool-schemas.json",
@@ -1645,7 +1645,7 @@
       "served": "config/firebase-public.json",
       "source": "shared/config/firebase-public.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/genesis-levels.json",
@@ -1663,13 +1663,13 @@
       "served": "config/hosted-api.js",
       "source": "shared/config/hosted-api.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/hosted-api.json",
       "source": "shared/config/hosted-api.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/immutability.js",
@@ -1729,43 +1729,43 @@
       "served": "config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json",
       "source": "shared/config/model-manifests/74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json",
       "source": "shared/config/model-manifests/93d77c81915f85217dc1e4a62637cd7844d3713b6dfa8b32973992d1ecf3358d.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2.json",
       "source": "shared/config/model-manifests/a42cfea31d6974b2ead8a97d6a4dfd13c7eaeab35aa6480d2d9d8418d91637f2.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
       "source": "shared/config/model-manifests/cdda7ddc748f581e3c79b5067fc8647a20d43c7030644e0c48b1560a1ac30d7d.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
       "source": "shared/config/model-manifests/ddc09c8c476cdecd9959c531842907f43f02a7c7db65f2e2fe6f3b522bcead17.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe.json",
       "source": "shared/config/model-manifests/df67273388a99e3e36830d31288bcff8f983c913d96c7ccfac5ad196f2f2a8fe.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
       "source": "shared/config/model-manifests/eb2a48400c975389a4ed8a166228cdc0feeca8c56bc85f36604e26c18e303541.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-manifests/fa6eb7bbc3ba63571f8cede780b877d9272bde948697af93dd3d33837cb46137.json",
@@ -1777,55 +1777,55 @@
       "served": "config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
       "source": "shared/config/model-manifests/ff94371d6acb342ffdfd6c78b2d30379d30124ac3684a4fcbf05db6c328ddfe2.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/inkling-2-mini-pieces.json",
       "source": "shared/config/model-pieces/inkling-2-mini-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen-0-8b-pieces.json",
       "source": "shared/config/model-pieces/qwen-0-8b-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen-0-8b-text-pieces.json",
       "source": "shared/config/model-pieces/qwen-0-8b-text-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen-2b-pieces.json",
       "source": "shared/config/model-pieces/qwen-2b-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen27b-q4-pieces.json",
       "source": "shared/config/model-pieces/qwen27b-q4-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen35b-q4_0-pieces.json",
       "source": "shared/config/model-pieces/qwen35b-q4_0-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-pieces/qwen4-35b-q4k-q40ple-pieces.json",
       "source": "shared/config/model-pieces/qwen4-35b-q4k-q40ple-pieces.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/model-release.js",
       "source": "shared/config/model-release.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/module-inventory.json",
@@ -1855,19 +1855,19 @@
       "served": "config/partition-generation.js",
       "source": "shared/config/partition-generation.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/partition-policy.json",
       "source": "shared/config/partition-policy.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/partition-releases.json",
       "source": "shared/config/partition-releases.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/peer-timing.json",
@@ -1885,7 +1885,7 @@
       "served": "config/reploid-library.json",
       "source": "shared/config/reploid-library.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/requester-weights.json",
@@ -1933,7 +1933,7 @@
       "served": "config/swarm-bootstrap.json",
       "source": "shared/config/swarm-bootstrap.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/tool-surfaces.js",
@@ -1975,7 +1975,7 @@
       "served": "config/work-profile.json",
       "source": "shared/config/work-profile.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "config/zero-goals.js",
@@ -2185,7 +2185,7 @@
       "served": "core/utils.js",
       "source": "shared/core/utils.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "core/vendor/ACORN-LICENSE.txt",
@@ -2269,49 +2269,49 @@
       "served": "engine/browser.js",
       "source": "shared/engine/browser.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/doppler-asset-base.js",
       "source": "shared/engine/doppler-asset-base.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/doppler-browser.js",
       "source": "shared/engine/doppler-browser.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/doppler-loader.js",
       "source": "shared/engine/doppler-loader.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/doppler-page.js",
       "source": "shared/engine/doppler-page.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/doppler-pool-loader.js",
       "source": "shared/engine/doppler-pool-loader.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/doppler-urls.js",
       "source": "shared/engine/doppler-urls.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "engine/page.js",
       "source": "shared/engine/page.js",
       "owner": "shared",
-      "basis": "Engine adapter: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Engine adapter: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "entry/seed-vfs.js",
@@ -2371,19 +2371,19 @@
       "served": "host/adapter-evidence.js",
       "source": "shared/host/adapter-evidence.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/blake3-file-digest.js",
       "source": "shared/host/blake3-file-digest.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/blake3-file-worker.js",
       "source": "shared/host/blake3-file-worker.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/boot-x.js",
@@ -2413,19 +2413,19 @@
       "served": "host/browser-tab.js",
       "source": "shared/host/browser-tab.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/byte-size.d.ts",
       "source": "shared/host/byte-size.d.ts",
       "owner": "shared",
-      "basis": "Describes host/byte-size.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes host/byte-size.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/byte-size.js",
       "source": "shared/host/byte-size.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/chat-context.js",
@@ -2443,7 +2443,7 @@
       "served": "host/chat-execution.js",
       "source": "shared/host/chat-execution.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/chat-history.js",
@@ -2473,7 +2473,7 @@
       "served": "host/checked-files.js",
       "source": "shared/host/checked-files.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/circle-http-client.js",
@@ -2503,7 +2503,7 @@
       "served": "host/contribution-history.js",
       "source": "shared/host/contribution-history.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/contribution-resume.js",
@@ -2515,7 +2515,7 @@
       "served": "host/contributor-identity.js",
       "source": "shared/host/contributor-identity.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/contributor-search.js",
@@ -2851,13 +2851,13 @@
       "served": "host/fleet-browser-computer.js",
       "source": "shared/host/fleet-browser-computer.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/governed-chat-adapters.js",
       "source": "shared/host/governed-chat-adapters.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/guest-join.js",
@@ -2869,7 +2869,7 @@
       "served": "host/held-models.js",
       "source": "shared/host/held-models.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/history-handover.js",
@@ -2887,7 +2887,7 @@
       "served": "host/local-graphics.js",
       "source": "shared/host/local-graphics.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/lora-training-executor.js",
@@ -2917,7 +2917,7 @@
       "served": "host/model-acquisition.js",
       "source": "shared/host/model-acquisition.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/model-artifact-probe.js",
@@ -2935,13 +2935,13 @@
       "served": "host/model-providers.js",
       "source": "shared/host/model-providers.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/model-selection.js",
       "source": "shared/host/model-selection.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/model-storage.js",
@@ -2953,7 +2953,7 @@
       "served": "host/network-choices.js",
       "source": "shared/host/network-choices.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/open-product-host.js",
@@ -2971,7 +2971,7 @@
       "served": "host/partition-release.js",
       "source": "shared/host/partition-release.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/peer-execution-config.js",
@@ -3085,13 +3085,13 @@
       "served": "host/tab-inference.js",
       "source": "shared/host/tab-inference.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/tab-model.js",
       "source": "shared/host/tab-model.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/tool-transport.js",
@@ -3109,7 +3109,7 @@
       "served": "host/verified-inkling-cache.js",
       "source": "shared/host/verified-inkling-cache.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/vfs-bootstrap.js",
@@ -3145,13 +3145,13 @@
       "served": "host/weight-supply-host.js",
       "source": "shared/host/weight-supply-host.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-capability-discovery.js",
       "source": "shared/host/work-capability-discovery.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-evolution.js",
@@ -3175,49 +3175,49 @@
       "served": "host/work-model-cache.js",
       "source": "shared/host/work-model-cache.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-model-files.js",
       "source": "shared/host/work-model-files.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-partition-artifact-source.js",
       "source": "shared/host/work-partition-artifact-source.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-partition-capsule.js",
       "source": "shared/host/work-partition-capsule.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-partition-networks.js",
       "source": "shared/host/work-partition-networks.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-partition-plan.js",
       "source": "shared/host/work-partition-plan.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-partition-tokenizer-guard.js",
       "source": "shared/host/work-partition-tokenizer-guard.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-partitions.js",
       "source": "shared/host/work-partitions.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-peer-jobs.js",
@@ -3235,7 +3235,7 @@
       "served": "host/work-peer-result.js",
       "source": "shared/host/work-peer-result.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-repository.js",
@@ -3253,13 +3253,13 @@
       "served": "host/work-swarm.d.ts",
       "source": "shared/host/work-swarm.d.ts",
       "owner": "shared",
-      "basis": "Describes host/work-swarm.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes host/work-swarm.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-swarm.js",
       "source": "shared/host/work-swarm.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "host/work-task.js",
@@ -3277,7 +3277,7 @@
       "served": "identity.js",
       "source": "shared/identity.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "image/export.js",
@@ -3337,7 +3337,7 @@
       "served": "infrastructure/custody-supply-budget.js",
       "source": "shared/infrastructure/custody-supply-budget.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/di-container.js",
@@ -3355,13 +3355,13 @@
       "served": "infrastructure/doppler-runtime-service.d.ts",
       "source": "shared/infrastructure/doppler-runtime-service.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/doppler-runtime-service.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes infrastructure/doppler-runtime-service.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/doppler-runtime-service.js",
       "source": "shared/infrastructure/doppler-runtime-service.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/error-store.js",
@@ -3373,13 +3373,13 @@
       "served": "infrastructure/event-bus.js",
       "source": "shared/infrastructure/event-bus.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/generation-completion.js",
       "source": "shared/infrastructure/generation-completion.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/genesis-snapshot.js",
@@ -3403,7 +3403,7 @@
       "served": "infrastructure/model-storage-lock.js",
       "source": "shared/infrastructure/model-storage-lock.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/observability.js",
@@ -3415,25 +3415,25 @@
       "served": "infrastructure/output-constraint.d.ts",
       "source": "shared/infrastructure/output-constraint.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/output-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes infrastructure/output-constraint.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/output-constraint.js",
       "source": "shared/infrastructure/output-constraint.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/pack-release-storage.js",
       "source": "shared/infrastructure/pack-release-storage.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/pack-transfer-storage.js",
       "source": "shared/infrastructure/pack-transfer-storage.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/policy-engine.js",
@@ -3445,13 +3445,13 @@
       "served": "infrastructure/qwen-tool-format.js",
       "source": "shared/infrastructure/qwen-tool-format.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/qwen-tool-grammar.js",
       "source": "shared/infrastructure/qwen-tool-grammar.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/rate-limiter.js",
@@ -3469,13 +3469,13 @@
       "served": "infrastructure/reverse-prompt-profile.js",
       "source": "shared/infrastructure/reverse-prompt-profile.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/scoped-model-provider.js",
       "source": "shared/infrastructure/scoped-model-provider.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/search-response.js",
@@ -3499,25 +3499,25 @@
       "served": "infrastructure/tool-call-constraint.d.ts",
       "source": "shared/infrastructure/tool-call-constraint.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/tool-call-constraint.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes infrastructure/tool-call-constraint.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-call-constraint.js",
       "source": "shared/infrastructure/tool-call-constraint.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-call-format.d.ts",
       "source": "shared/infrastructure/tool-call-format.d.ts",
       "owner": "shared",
-      "basis": "Describes infrastructure/tool-call-format.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes infrastructure/tool-call-format.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-call-format.js",
       "source": "shared/infrastructure/tool-call-format.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "infrastructure/tool-executor.js",
@@ -3535,7 +3535,7 @@
       "served": "instance.js",
       "source": "shared/instance.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "kernel/boot.js",
@@ -3619,13 +3619,13 @@
       "served": "pool/acceptance-pricing.js",
       "source": "shared/pool/acceptance-pricing.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/account-root-proof.js",
       "source": "shared/pool/account-root-proof.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-canary-publication.js",
@@ -3637,19 +3637,19 @@
       "served": "pool/adapter-evaluation.js",
       "source": "shared/pool/adapter-evaluation.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-execution-policy.d.ts",
       "source": "shared/pool/adapter-execution-policy.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/adapter-execution-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/adapter-execution-policy.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-execution-policy.js",
       "source": "shared/pool/adapter-execution-policy.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-execution.d.ts",
@@ -3667,25 +3667,25 @@
       "served": "pool/adapter-pack.js",
       "source": "shared/pool/adapter-pack.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-publication-proof.js",
       "source": "shared/pool/adapter-publication-proof.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-publication.js",
       "source": "shared/pool/adapter-publication.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adapter-registry.js",
       "source": "shared/pool/adapter-registry.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/adjudication-north-star.js",
@@ -3697,7 +3697,7 @@
       "served": "pool/artifact-origin.js",
       "source": "shared/pool/artifact-origin.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/artifact-router.js",
@@ -3721,7 +3721,7 @@
       "served": "pool/canonical-json.js",
       "source": "shared/pool/canonical-json.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/capsule-artifact-cache.js",
@@ -3739,19 +3739,19 @@
       "served": "pool/config-contract.js",
       "source": "shared/pool/config-contract.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/config.js",
       "source": "shared/pool/config.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/device-identity.js",
       "source": "shared/pool/device-identity.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/discovery-action-value.js",
@@ -3835,13 +3835,13 @@
       "served": "pool/enrolled-relay-proof.js",
       "source": "shared/pool/enrolled-relay-proof.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/enrolled-rtc-config.js",
       "source": "shared/pool/enrolled-rtc-config.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/evidence-admission.js",
@@ -4075,13 +4075,13 @@
       "served": "pool/executable-pack.d.ts",
       "source": "shared/pool/executable-pack.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/executable-pack.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/executable-pack.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/executable-pack.js",
       "source": "shared/pool/executable-pack.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/failure-capture.js",
@@ -4093,37 +4093,37 @@
       "served": "pool/firebase-auth.js",
       "source": "shared/pool/firebase-auth.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/fleet-execution-admission.js",
       "source": "shared/pool/fleet-execution-admission.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/fleet-pairing-records.js",
       "source": "shared/pool/fleet-pairing-records.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/fleet-presence.js",
       "source": "shared/pool/fleet-presence.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/fleet-service-client.js",
       "source": "shared/pool/fleet-service-client.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/forecast-workload.js",
       "source": "shared/pool/forecast-workload.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/identity-claims.js",
@@ -4135,13 +4135,13 @@
       "served": "pool/identity.js",
       "source": "shared/pool/identity.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/inference-receipt.js",
       "source": "shared/pool/inference-receipt.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/local-pack-executor.d.ts",
@@ -4165,7 +4165,7 @@
       "served": "pool/model-artifacts.js",
       "source": "shared/pool/model-artifacts.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/model-cache-integrity.js",
@@ -4177,7 +4177,7 @@
       "served": "pool/model-contract.js",
       "source": "shared/pool/model-contract.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/model-evidence-view.js",
@@ -4213,7 +4213,7 @@
       "served": "pool/operation-model.js",
       "source": "shared/pool/operation-model.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/operation-participation.d.ts",
@@ -4255,19 +4255,19 @@
       "served": "pool/p2p-transport.js",
       "source": "shared/pool/p2p-transport.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-adapters.d.ts",
       "source": "shared/pool/pack-operation-adapters.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/pack-operation-adapters.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/pack-operation-adapters.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-adapters.js",
       "source": "shared/pool/pack-operation-adapters.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-checks.d.ts",
@@ -4285,19 +4285,19 @@
       "served": "pool/pack-operation-data.js",
       "source": "shared/pool/pack-operation-data.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-policy.d.ts",
       "source": "shared/pool/pack-operation-policy.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/pack-operation-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/pack-operation-policy.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation-policy.js",
       "source": "shared/pool/pack-operation-policy.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/pack-operation.d.ts",
@@ -4315,19 +4315,19 @@
       "served": "pool/pack-release-policy.js",
       "source": "shared/pool/pack-release-policy.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/paired-exact-study.js",
       "source": "shared/pool/paired-exact-study.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/participation-profile.js",
       "source": "shared/pool/participation-profile.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-adapter-execution.d.ts",
@@ -4363,13 +4363,13 @@
       "served": "pool/peer-capabilities.d.ts",
       "source": "shared/pool/peer-capabilities.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/peer-capabilities.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/peer-capabilities.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-capabilities.js",
       "source": "shared/pool/peer-capabilities.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-control-plane.js",
@@ -4411,19 +4411,19 @@
       "served": "pool/peer-pack-custody.d.ts",
       "source": "shared/pool/peer-pack-custody.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/peer-pack-custody.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/peer-pack-custody.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-custody.js",
       "source": "shared/pool/peer-pack-custody.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-data-channel.js",
       "source": "shared/pool/peer-pack-data-channel.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-episode.js",
@@ -4441,13 +4441,13 @@
       "served": "pool/peer-pack-job-policy.d.ts",
       "source": "shared/pool/peer-pack-job-policy.d.ts",
       "owner": "shared",
-      "basis": "Describes pool/peer-pack-job-policy.js. Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Describes pool/peer-pack-job-policy.js. Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-job-policy.js",
       "source": "shared/pool/peer-pack-job-policy.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-pack-job.d.ts",
@@ -4549,7 +4549,7 @@
       "served": "pool/peer-room-wake.js",
       "source": "shared/pool/peer-room-wake.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/peer-room.d.ts",
@@ -4591,7 +4591,7 @@
       "served": "pool/pool-config.json",
       "source": "shared/pool/pool-config.json",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/protein-uncertainty-campaign.js",
@@ -4609,7 +4609,7 @@
       "served": "pool/public-relay-proof.js",
       "source": "shared/pool/public-relay-proof.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/realized-action-value.js",
@@ -4651,7 +4651,7 @@
       "served": "pool/rtc-config.js",
       "source": "shared/pool/rtc-config.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/runtime-profile.js",
@@ -4681,7 +4681,7 @@
       "served": "pool/sdk.js",
       "source": "shared/pool/sdk.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "pool/sequence-result.js",
@@ -4693,11 +4693,11 @@
       "served": "pool/sequence-workload.js",
       "source": "shared/pool/sequence-workload.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
-      "served": "prompts/kernel.md",
-      "source": "self/prompts/kernel.md",
+      "served": "prompts/kernel.json",
+      "source": "self/prompts/kernel.json",
       "owner": "self",
       "basis": "Reached only from substrate entries."
     },
@@ -4723,7 +4723,7 @@
       "served": "providers/peer-inference.js",
       "source": "shared/providers/peer-inference.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "providers/reploid-mesh.js",
@@ -4741,13 +4741,13 @@
       "served": "providers/work-provider.js",
       "source": "shared/providers/work-provider.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "providers/work-resident-provider.js",
       "source": "shared/providers/work-resident-provider.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "receipt.js",
@@ -4771,7 +4771,7 @@
       "served": "reward-policy.js",
       "source": "shared/reward-policy.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "robots.txt",
@@ -5005,7 +5005,7 @@
       "served": "swarm.js",
       "source": "shared/swarm.js",
       "owner": "shared",
-      "basis": "Browser tab host: its own node (INTENT.md), whichever surface loads it."
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
       "served": "testing/arena/README.md",
@@ -5638,8 +5638,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExamplesRoute-WNMWMBKU.js",
-      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-WNMWMBKU.js",
+      "served": "ui/react/chunks/ExamplesRoute-L5YPGNRH.js",
+      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-L5YPGNRH.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5656,14 +5656,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ModelsRoute-GPAZHQLU.js",
-      "source": "apps/poolday/ui/react/chunks/ModelsRoute-GPAZHQLU.js",
+      "served": "ui/react/chunks/ModelsRoute-GZUYBRK7.js",
+      "source": "apps/poolday/ui/react/chunks/ModelsRoute-GZUYBRK7.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/OperatorRoute-DQVBS6DF.js",
-      "source": "apps/poolday/ui/react/chunks/OperatorRoute-DQVBS6DF.js",
+      "served": "ui/react/chunks/OperatorRoute-2EDNILBM.js",
+      "source": "apps/poolday/ui/react/chunks/OperatorRoute-2EDNILBM.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5704,14 +5704,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-AJOZVEOV.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-AJOZVEOV.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-BYVDAK77.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-BYVDAK77.js",
+      "served": "ui/react/chunks/chunk-A6D7YQD5.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-A6D7YQD5.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5800,12 +5794,6 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-LHYECQ7F.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-LHYECQ7F.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
       "served": "ui/react/chunks/chunk-MMNJDP56.js",
       "source": "apps/poolday/ui/react/chunks/chunk-MMNJDP56.js",
       "owner": "apps/poolday",
@@ -5844,6 +5832,12 @@
     {
       "served": "ui/react/chunks/chunk-QCI7NC2Q.js",
       "source": "apps/poolday/ui/react/chunks/chunk-QCI7NC2Q.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-RYQ2HUTA.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-RYQ2HUTA.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5910,6 +5904,12 @@
     {
       "served": "ui/react/chunks/chunk-XAF6HSTT.js",
       "source": "apps/poolday/ui/react/chunks/chunk-XAF6HSTT.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-XOBMCMQY.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-XOBMCMQY.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },

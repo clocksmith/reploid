@@ -8,7 +8,7 @@ import { TURNS_PER_DAY, dayUTC, judgePrompt, scoreOutput } from './rules.js';
 const COOKIE = 'reploid_daily_guest';
 const commonTokens = resolveServedFile('/styles/poolday/tokens.css');
 const siteIcon = resolveServedFile('/favicon.svg');
-const hostGuide = fileURLToPath(new URL('../../docs/daily-game.md', import.meta.url));
+const hostGuide = fileURLToPath(new URL('../../docs/daily-game.json', import.meta.url));
 const problems = {
   'needs-invite': [403, 'Open the circle link from its host to play.'],
   'invalid-invite': [403, 'This circle invitation has expired or was revoked. Ask its host for a new link.'],

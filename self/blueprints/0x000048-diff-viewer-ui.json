@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000048",
+  "title": "Interactive Diff Viewer UI",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000048-diff-viewer-ui.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed an interactive diff viewer with syntax highlighting and approval controls, built on Sentinel tools and the DOGS parser. None of these exist. Change representation is consolidated in the Proposed [0x00003F](0x00003F-diff-utilities.json), and approval in [0x000049](0x000049-hitl-controller.json)."
+    }
+  ]
+}

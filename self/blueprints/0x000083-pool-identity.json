@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000083",
+  "title": "pool identity",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/identity.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/identity.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000083-pool-identity.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Derive scoped requester and provider role keys from one browser device root, without a unique-human or hardware-attestation claim.\n\n**Target Upgrade:** pool/identity.js\n\n**Affected Artifacts:** /pool/identity.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Expose requester and provider roles derived from one browser device root without\nmaking a unique-human or hardware-attestation claim."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "`device-identity.js` owns the P-256 root and optional passkey binding.\n`participation-profile.js` owns mode, capability, and resource consent.\n`identity.js` creates scoped role keys and root-signed delegations bound to the\nactive profile hash."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "IndexedDB stores a non-exportable root when supported. The labeled localStorage\nfallback is exportable. Passkeys prove credential possession and continuity,\nnot one-person identity or Sybil resistance."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Requester and provider roles share one root\n- [x] Delegations cannot exceed signed participation capabilities\n- [x] Passkey and fallback protection levels remain receipt-visible\n\n*Last updated: July 2026*"
+    }
+  ]
+}

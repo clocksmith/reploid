@@ -69,4 +69,4 @@ export function projectModelRoutes(state, selected) {
   });
 }
 
-export const ADAPTER_GUIDE_URL = 'https://github.com/clocksmith/reploid/blob/main/docs/adapters.md';
+export const ADAPTER_GUIDE_URL = 'https://github.com/clocksmith/reploid/blob/main/docs/adapters.json';

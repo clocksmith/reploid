@@ -1,0 +1,82 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Emoji Policy: STRICT NO EMOJIS",
+  "intro": "This codebase follows a **strict no-emoji policy**. Use Unicode symbols for visual indicators.\n`npm run verify:emoji` fails on emoji, and on pictographic symbols missing from these tables, in tracked source and documentation; retained evidence and the Doppler mirror are records, not authored here.",
+  "sections": [
+    {
+      "heading": "Approved Unicode Symbols",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Status & System",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ● | U+25CF | `&#9679;` | Ready, success, completed, active, stake backed |\n| ★ | U+2605 | `&#9733;` | Achievement, verified, highlight |\n| ○ | U+25CB | `&#9675;` | Pending, in progress, unverified |\n| ◐ | U+25D0 | `&#9680;` | Partial, source verified, mixing |\n| ◑ | U+25D1 | `&#9681;` | Community confirmed |\n| ☒ | U+2612 | `&#9746;` | Error, failure |\n| ▲ | U+25B2 | `&#9650;` | Warning, caution |\n| ☡ | U+2621 | `&#9761;` | Attention, danger |\n| ☛ | U+261B | `&#9755;` | Info, pointer |\n| ☍ | U+260D | `&#9741;` | Sync, connection |\n| ☖ | U+2616 | `&#9750;` | Build |\n| ☁ | U+2601 | `&#9729;` | Cloud, network |\n| ☨ | U+2628 | `&#9768;` | Debug |"
+    },
+    {
+      "heading": "File System & Data",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ☗ | U+2617 | `&#9751;` | Folder |\n| ☐ | U+2610 | `&#9744;` | Document, file |\n| ☑ | U+2611 | `&#9745;` | Checked |\n| ⎈ | U+2388 | `&#9096;` | Settings, helm |\n| ☰ | U+2630 | `&#9776;` | Code file |\n| ƒ | U+0192 | `&#402;` | Function, script |\n| ☷ | U+2637 | `&#9783;` | Data, JSON, inventory |\n| ☊ | U+260A | `&#9738;` | HTML |\n| ☲ | U+2632 | `&#9778;` | CSS |\n| ☻ | U+263B | `&#9787;` | Media |\n| ⛝ | U+26DD | `&#9949;` | Package |\n| ☙ | U+2619 | `&#9753;` | Text, log |"
+    },
+    {
+      "heading": "Actions & Controls",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ⚲ | U+26B2 | `&#9906;` | Search |\n| ✎ | U+270E | `&#9998;` | Edit |\n| ✄ | U+2704 | `&#9988;` | Delete |\n| ⎘ | U+2398 | `&#9112;` | Copy |\n| ☩ | U+2629 | `&#9769;` | Add, create |\n| ☇ | U+2607 | `&#9735;` | Execute |\n| ♺ | U+267A | `&#9850;` | Refresh, retry |\n| ✓ | U+2713 | `&#10003;` | Confirm, approve |\n| ✗ | U+2717 | `&#10007;` | Cancel, reject |\n| ⚑ | U+2691 | `&#9873;` | HITL gate, flag |\n| ⚿ | U+26BF | `&#9919;` | Lock, auth |\n| ☈ | U+2608 | `&#9736;` | Clear, reset, dismiss |\n| ↑ | U+2191 | `&#8593;` | Sort ascending |\n| ↓ | U+2193 | `&#8595;` | Sort descending |\n| ▼ | U+25BC | `&#9660;` | Disclosure |\n| ▶ | U+25B6 | `&#9654;` | Start, begin, play |\n| ■ | U+25A0 | `&#9632;` | Stop, halt |\n| ⏎ | U+23CE | `&#9166;` | Submit, enter, return |\n| ⎋ | U+238B | `&#9099;` | Escape, back |"
+    },
+    {
+      "heading": "Hardware & Facility",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ⚙ | U+2699 | `&#9881;` | Machine, settings |\n| ⬡ | U+2B21 | `&#11041;` | Slot, pump, dispenser |\n| ◎ | U+25CE | `&#9678;` | Camera, video |\n| ◉ | U+25C9 | `&#9673;` | Recording active |\n| ▣ | U+25A3 | `&#9635;` | Printer, label |\n| ⌂ | U+2302 | `&#8962;` | Facility, storage, home |\n| ⚗ | U+2697 | `&#9879;` | Formula, concentrate |\n| ⚖ | U+2696 | `&#9878;` | Cost, pricing, scales |"
+    },
+    {
+      "heading": "Brackets & Delimiters",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| « » | U+00AB U+00BB | `&#171;` `&#187;` | Double angle quotes, breadcrumbs |\n| ‹ › | U+2039 U+203A | `&#8249;` `&#8250;` | Single angle quotes, prev/next |\n| ⟨ ⟩ | U+27E8 U+27E9 | `&#10216;` `&#10217;` | Math angle brackets |\n| ⌈ ⌉ | U+2308 U+2309 | `&#8968;` `&#8969;` | Ceiling |\n| ⌊ ⌋ | U+230A U+230B | `&#8970;` `&#8971;` | Floor |\n| ⸢ ⸣ | U+2E22 U+2E23 | `&#11810;` `&#11811;` | Top half brackets |\n| ⸤ ⸥ | U+2E24 U+2E25 | `&#11812;` `&#11813;` | Bottom half brackets |"
+    },
+    {
+      "heading": "Mathematical & Logic",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ∈ | U+2208 | `&#8712;` | Element of, membership |\n| ∉ | U+2209 | `&#8713;` | Not element of |\n| ⊂ | U+2282 | `&#8834;` | Subset of |\n| ⊃ | U+2283 | `&#8835;` | Superset of |\n| ∑ | U+2211 | `&#8721;` | Summation, aggregate |\n| ∂ | U+2202 | `&#8706;` | Partial, differential |\n| √ | U+221A | `&#8730;` | Root, derived |\n| ∝ | U+221D | `&#8733;` | Proportional to |\n| ≈ | U+2248 | `&#8776;` | Approximately equal |\n| ≠ | U+2260 | `&#8800;` | Not equal |\n| ≤ | U+2264 | `&#8804;` | Less than or equal |\n| ≥ | U+2265 | `&#8805;` | Greater than or equal |\n| ⊢ | U+22A2 | `&#8866;` | Proves, entails |\n| ⊨ | U+22A8 | `&#8872;` | Models, satisfies |"
+    },
+    {
+      "heading": "Block Elements & Shading",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ░ | U+2591 | `&#9617;` | Light shade, low intensity |\n| ▒ | U+2592 | `&#9618;` | Medium shade, mid intensity |\n| ▓ | U+2593 | `&#9619;` | Dark shade, high intensity |\n| █ | U+2588 | `&#9608;` | Full block, bar fill |\n| ▏ | U+258F | `&#9615;` | ⅛ block |\n| ▎ | U+258E | `&#9614;` | ¼ block |\n| ▍ | U+258D | `&#9613;` | ⅜ block |\n| ▌ | U+258C | `&#9612;` | ½ block |\n| ▋ | U+258B | `&#9611;` | ⅝ block |\n| ▊ | U+258A | `&#9610;` | ¾ block |\n| ▉ | U+2589 | `&#9609;` | ⅞ block |"
+    },
+    {
+      "heading": "Keyboard & Technical",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ⏻ | U+23FB | `&#9211;` | Power |\n| ⏾ | U+23FE | `&#9214;` | Sleep |\n| ⏏ | U+23CF | `&#9167;` | Eject |\n| ⌘ | U+2318 | `&#8984;` | Command, place of interest |\n| ⌥ | U+2325 | `&#8997;` | Option, alt |\n| ⇧ | U+21E7 | `&#8679;` | Shift |\n| ⌫ | U+232B | `&#9003;` | Backspace, erase left |\n| ⌦ | U+2326 | `&#8998;` | Delete forward, erase right |\n| ⌨ | U+2328 | `&#9000;` | Keyboard |"
+    },
+    {
+      "heading": "Arrows",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ↩ | U+21A9 | `&#8617;` | Undo, return |\n| ↪ | U+21AA | `&#8618;` | Redo, forward |\n| ⇄ | U+21C4 | `&#8644;` | Swap, bidirectional |\n| ↕ | U+2195 | `&#8597;` | Resize vertical, up-down |"
+    },
+    {
+      "heading": "Legal & Identity",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| © | U+00A9 | `&#169;` | Copyright |\n| ® | U+00AE | `&#174;` | Registered |\n| ™ | U+2122 | `&#8482;` | Trademark |\n| № | U+2116 | `&#8470;` | Numero |\n| ° | U+00B0 | `&#176;` | Degree |"
+    },
+    {
+      "heading": "Geometric",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ◆ | U+25C6 | `&#9670;` | Black diamond, bullet alt |\n| ◇ | U+25C7 | `&#9671;` | White diamond, option |\n| ◊ | U+25CA | `&#9674;` | Lozenge, parameter |"
+    },
+    {
+      "heading": "Diagrams",
+      "level": 3,
+      "body": "| Symbol | Code | HTML Entity | Usage |\n|--------|------|-------------|-------|\n| ┌ | U+250C | `&#9484;` | Box top-left |\n| ┐ | U+2510 | `&#9488;` | Box top-right |\n| └ | U+2514 | `&#9492;` | Box bottom-left |\n| ┘ | U+2518 | `&#9496;` | Box bottom-right |\n| ├ | U+251C | `&#9500;` | Box left-tee |\n| ┤ | U+2524 | `&#9508;` | Box right-tee |\n| ┬ | U+252C | `&#9516;` | Box top-tee |\n| ┴ | U+2534 | `&#9524;` | Box bottom-tee |\n| ┼ | U+253C | `&#9532;` | Box cross |\n| ─ | U+2500 | `&#9472;` | Box horizontal |\n| │ | U+2502 | `&#9474;` | Box vertical |"
+    },
+    {
+      "heading": "Checkboxes",
+      "level": 2,
+      "body": "```markdown\n- [x] Completed\n- [ ] Pending\n```\n\nIn UI:\n\n```\n[✓] Completed\n[ ] Pending\n[●] In progress\n```"
+    },
+    {
+      "heading": "Why No Emojis?",
+      "level": 2,
+      "body": "1. **Terminal compatibility** - Unicode symbols render consistently\n2. **Professional appearance** - Cleaner, more technical aesthetic\n3. **Accessibility** - Better screen reader support\n4. **Consistency** - Same symbols across all platforms"
+    }
+  ]
+}

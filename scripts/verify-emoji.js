@@ -1,4 +1,5 @@
-/** Enforce docs/EMOJI.md: no emoji, and only approved pictographic symbols, in tracked source and documentation. */
+/** Enforce docs/EMOJI.json: no emoji, and only approved pictographic symbols, in tracked source and documentation. */
+import { documentText } from './document-text.js';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,7 @@ const TEXT = /\.(?:[cm]?js|ts|css|html|md|json|txt|ya?ml|sh|svg)$/;
 const RECORDS = /^(?:artifacts|docs\/status|reports|shared\/vendor\/doppler)\//;
 // Files where an emoji code point is data rather than decoration, with the reason.
 const DATA = Object.freeze({
-  'self/blueprints/0x00003B-dogs-cats-browser-parser.md': 'DOGS/CATS bundle markers are part of the bundle format this blueprint specifies'
+  'self/blueprints/0x00003B-dogs-cats-browser-parser.json': 'DOGS/CATS bundle markers are part of the bundle format this blueprint specifies'
 });
 // Unicode properties change between Node releases, so the ranges are pinned in JSON.
 const RANGES = JSON.parse(readFileSync(path.join(ROOT, 'scripts/symbol-ranges.json'), 'utf8'));
@@ -34,7 +35,7 @@ export function approvedSymbols(policy) {
 }
 
 export function findEmoji({ root = ROOT, files } = {}) {
-  const approved = approvedSymbols(readFileSync(path.join(root, 'docs/EMOJI.md'), 'utf8'));
+  const approved = approvedSymbols(documentText(readFileSync(path.join(root, 'docs/EMOJI.json'), 'utf8')));
   const listed = files || execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0');
   const violations = [];
   for (const file of listed) {
@@ -57,7 +58,7 @@ export function findEmoji({ root = ROOT, files } = {}) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const violations = findEmoji();
   if (violations.length) {
-    console.error('[emoji] Use an approved symbol from docs/EMOJI.md instead of:');
+    console.error('[emoji] Use an approved symbol from docs/EMOJI.json instead of:');
     for (const { file, line, symbol, kind } of violations) {
       console.error(`- ${file}:${line} U+${symbol.codePointAt(0).toString(16).toUpperCase()} (${kind})`);
     }

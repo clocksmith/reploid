@@ -1,0 +1,22 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Anonymous Shared Inference",
+  "intro": "`POST /api/chat` is the shared boot-shell gateway for anonymous browser inference. It does not grant access to provider-specific proxy routes, VFS backup, Agent Bridge, Poolday, Zero, or X.\n\nThe endpoint is disabled unless deployment configuration explicitly enables it and defines every public provider/model pair. This avoids turning newly added provider credentials into public spend by default.",
+  "sections": [
+    {
+      "heading": "Required Configuration",
+      "level": 2,
+      "body": "```bash\nREPLOID_PUBLIC_INFERENCE_ENABLED=true\nREPLOID_PUBLIC_INFERENCE_MODEL_POLICIES='{\n  \"gemini\": {\n    \"gemini-3.5-flash\": {\n      \"maxInputTokens\": 4096,\n      \"maxOutputTokens\": 512,\n      \"maxEstimatedCostUsd\": 0.01,\n      \"inputUsdPerMillionTokens\": 0.10,\n      \"outputUsdPerMillionTokens\": 0.40,\n      \"maxDailyCostUsd\": 0.10\n    }\n  }\n}'\n```\n\nThe model policy is an allowlist. A request for any provider or model absent from this object is rejected before the server uses a provider credential. Keep unit prices current with the provider's billing configuration and set `maxEstimatedCostUsd` below the intended maximum for one request."
+    },
+    {
+      "heading": "Per-Client Limits",
+      "level": 2,
+      "body": "```bash\nREPLOID_PUBLIC_INFERENCE_MAX_INPUT_CHARS=16000\nREPLOID_PUBLIC_INFERENCE_REQUESTS_PER_MINUTE=5\nREPLOID_PUBLIC_INFERENCE_REQUESTS_PER_DAY=40\nREPLOID_PUBLIC_INFERENCE_MAX_CONCURRENT_REQUESTS=1\n```\n\nThe gateway keys anonymous quotas to the server-observed client address. It does not use `X-Reploid-Client-Id` for admission because callers can forge that header. Deployments behind a known reverse proxy must set the exact trusted hop count:\n\n```bash\nREPLOID_TRUST_PROXY_HOPS=1\n```\n\nThe gateway reserves the maximum configured cost at admission, based on estimated input tokens and the capped output token count. Reservations are not refunded on provider failure. This deliberately favors a hard public-spend bound over allowing retries to evade the daily cap."
+    },
+    {
+      "heading": "Enforcement",
+      "level": 2,
+      "body": "- Direct provider proxies require protected server access.\n- The anonymous route accepts only plain text `system`, `user`, and `assistant` messages.\n- Each provider request receives the admitted output-token cap.\n- Prompt bodies are not logged by the anonymous admission path.\n- Prompts are plaintext to this gateway and to the configured cloud provider. The gateway takes no execution requirements; [confidential execution](confidential-execution.json) is not available here.\n\n*Last updated: July 2026*"
+    }
+  ]
+}

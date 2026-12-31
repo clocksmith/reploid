@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Compact X/Zero Interface",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Interfaces](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Give X/Zero operators a focused interface for objectives, tool-growing experiments, and candidate proposals."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns shared compact X/Zero presentation, explicit export and operator interactions.\n- Does not own evaluation, promotion, Poolday evidence, or Research Room navigation."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- X/Zero runtime state through [index.js](index.js).\n- X/Zero surface boundaries from [surface intents](../../config/surface-intents.js).\n\nOutputs:\n- Explicit operator requests and visible X/Zero state."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Proposal status cannot be displayed as evaluation or promotion.\n- Failures and suspended state remain visible and resumable where supported.\n\n- Conversation, prompt, state, Stop, errors and approval requests stay accessible; technical details use disclosure."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- The compact interface renders the declared surface and survives state refresh without authority leakage.\n- Evidence: [Zero UI tests](../../../tests/unit/zero-ui.test.js) and [Zero refresh journey](../../../tests/e2e/cuj-08-self-improvement.spec.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Presenting Zero as the Research Room or as proof of recursive improvement."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

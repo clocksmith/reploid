@@ -78,7 +78,7 @@ const createScopedToolVfs = (VFS, toolName, { allowSelfWrite = false } = {}) => 
     const path = normalizeVfsPath(rawPath);
     assertNoPathTraversal(path);
     // Every grant, self:write included, stops at the Genesis snapshot, the audit log
-    // and the modules that enforce them (self/INTENT.md). Fail closed before any grant check.
+    // and the modules that enforce them (self/intent.json). Fail closed before any grant check.
     assertOutsideInstanceBoundary(path, operation);
     if (PROTECTED_VFS_ARTIFACT_ROOTS.some((root) => isWithinRoot(path, root))) {
       throw new Error(`Promotion receipts under /artifacts/promotions are protected: ${path}`);

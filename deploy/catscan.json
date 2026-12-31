@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Deployment Configuration",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Declare reproducible deployment inputs and service boundaries."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns build, service, environment, and artifact-origin configuration.\n- Does not own live status, secrets, application semantics, or scientific claims."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Production environment declarations from [env.production.json](env.production.json).\n- Worker bindings and runtime from [the API Worker configuration](cloudflare/wrangler.api.jsonc).\n\nOutputs:\n- Coordinator bundle published by [the Worker release command](../scripts/cloudflare/deploy-api.js).\n- Firebase surface configuration in [firebase.json](../firebase.json).\n- Hosting output from [asset selection](../scripts/hosting-file-set.js) and [packaging](../scripts/package-hosting.js).\n- Discovery and temporary TURN issuance in [Cloudflare configuration](cloudflare/wrangler.jsonc)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Secrets are referenced, never committed as configuration values.\n- Checked-in configuration is not proof that a matching revision is live.\n- Runtime/build identities remain verifiable.\n- No in-process rendezvous remains: the Cloud Run backend was retired on 2026-11-30 (a656bb0af). API paths are served by the `reploid-api` Worker and discovery by `reploid-swarm`; Hosting carries no Cloud Run or Functions rewrites ([scripts/deploy.js](../scripts/deploy.js) refuses them). [Dockerfile](Dockerfile) is the retired image, kept but unused.\n- Cloudflare discovery uses one hibernating object per namespace and bounded admission; inference executes on peers and coordinator records live in Durable Object SQLite.\n- Hosting publishes only the integrity-verified Doppler package pinned in [doppler-package.json](../shared/config/doppler-package.json) ([packaging](../scripts/package-hosting.js) checks it), never an unpinned replacement; the API Worker's Doppler URLs name that hosted version.\n- Hosting publishes a byte-preserving runtime projection, not every retained package. Its byte descriptor and VFS manifest must describe the same selected assets."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Runtime configuration and cloud-access generation remain synchronized with declared sources.\n- Evidence: [runtime config tests](../tests/unit/runtime-config-sync.test.js) and [cloud access build tests](../tests/unit/cloud-access-build.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Deployment claims without URL, revision, traffic, and bundle evidence."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and acceptance."
+    }
+  ]
+}

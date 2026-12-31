@@ -1,0 +1,41 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000003",
+  "title": "Core Utilities and Error Handling",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/shared/core/utils.js",
+    "/tests/unit/utils-core.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/utils.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000003-core-utilities-and-error-handling.md"
+  ],
+  "intro": "**Objective:** Provide the dependency-free base module every other module receives as `Utils`: typed errors, a logger with recent history, ID and string helpers, a tolerant JSON extractor for model output, and the subscription tracker the event bus uses.\n\n**Prerequisites:** None\n\n**Affected Artifacts:** `shared/core/utils.js` (served at `/self/core/utils.js`)\n\n---",
+  "sections": [
+    {
+      "heading": "1. Location",
+      "level": 3,
+      "body": "The source file is `shared/core/utils.js`. It moved from `self/core/` to `shared/` (commit `3d8f2a118`) because both the substrate and the product load it; the served tree still exposes it at `/self/core/utils.js`, and the module inventory lists it as `core/utils.js`. Host files import it directly, for example `self/host/start-app.js` imports `../../shared/core/utils.js`.\n\nModule metadata: `id: 'Utils'`, `genesis: { introduced: 'tabula' }`, no dependencies, `type: 'pure'`. The DI container is created with `Utils.factory()` ([0x000042](0x000042-dependency-injection-container.json))."
+    },
+    {
+      "heading": "2. Interface",
+      "level": 3,
+      "body": "`Utils.factory()` returns:\n\n| Member | Behavior |\n| --- | --- |\n| `Errors` | `ApplicationError` (sets `name`, `details`, `timestamp`) and its subclasses `ApiError` (adds `status`), `StateError`, `ArtifactError`, `ValidationError`, `AbortError`, `ToolError`, `ConfigError` |\n| `logger` | `debug`, `info`, `warn`, `error` write to the matching `console` method with a `[LEVEL]` prefix and keep the last 100 entries `{ ts, level, msg, data }`; `getStats()`, `getHistory()`, `clearHistory()` |\n| `generateId(prefix = 'id')` | `<prefix>_<base36 time>_<8 random base36 chars>`; not cryptographically random |\n| `trunc(str, len)` | Truncates with `...` inside `len` |\n| `kabobToCamel(s)` | `kebab-case` to `camelCase` |\n| `escapeHtml(text)` | Escapes `& < > \" '` |\n| `sanitizeLlmJsonRespPure(text)` | Returns `{ json, method }`, trying in order: direct parse, backtick-string conversion, a fenced code block, the outermost `{...}`, and that span with backtick conversion. On failure `{ json: '{}', method: 'failed' }`. |\n| `createSubscriptionTracker()` | `{ track(id, unsubscribe), unsubscribeAll(id) }`, used by [0x00004F](0x00004F-event-bus-infrastructure.json) |\n| `parseCatsBundle`, `generateCatsBundle`, `parseDogsBundle`, `generateDogsBundle` | Read and write the older Markdown context-bundle (`vfs-file` blocks) and change-proposal (`paws-change` blocks) formats. No current module calls them. |\n\nEach `factory()` call creates its own logger state, so two `Utils` instances do not share log history."
+    },
+    {
+      "heading": "3. Rules",
+      "level": 3,
+      "body": "- No I/O other than `console` output.\n- Error classes are created per factory call; compare errors by `name`, not with `instanceof` across instances."
+    },
+    {
+      "heading": "4. Verification",
+      "level": 3,
+      "body": "`tests/unit/utils-core.test.js` covers the errors, logger, helpers, JSON extraction and bundle parsers."
+    }
+  ]
+}

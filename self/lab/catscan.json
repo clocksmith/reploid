@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Lab Surface Composition",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Compose minimal Zero and optional X upgrades from explicit profiles; assign experimental authority separately."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns lab route profiles, mirrors, runtime surface assembly, and operator-facing lab selection.\n- Does not grant Poolday policy authority through a route or merge lab records with research evidence. Self-approval inside an instance is the instance's own ([INTENT](../intent.json)); a route adds no approval of its own."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Route profiles from [profiles.js](profiles.js).\n- Surface boundaries from [surface intents](../config/surface-intents.js).\n\nOutputs:\n- Composed lab surfaces through [surface.js](surface.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- X extends Zero only with operator-selected executable features and resources from one resolved surface; [zero-extension.json](../../docs/x/zero-extension.json) records where X's runtime still differs from Zero's.\n- A route grants no evaluation authority: evaluator ports, protected suites and host authorization establish separation.\n- Feature exclusions and immutable authority ceilings are separate; extensions cannot relax the ceiling.\n- Lab availability is not evidence of prospective product improvement."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Route profiles resolve to the correct isolated surface intent.\n- Evidence: [surface-intent tests](../../tests/unit/surface-intents.test.js) and [browser boot test](../../tests/e2e/cuj-08-self-improvement.spec.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Presenting Zero or X as ordinary Research Room navigation before prospective proof."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

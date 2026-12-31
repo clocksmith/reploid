@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00009E",
+  "title": "pool peer ledger",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/peer-ledger.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/peer-ledger.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00009E-pool-peer-ledger.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Own signed peer ledger event creation and deterministic local projection.\n\n**Target Upgrade:** pool/peer-ledger.js\n\n**Affected Artifacts:** /pool/peer-ledger.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Create credit, debit, and reputation messages only for accepted agreements and reduce an unordered event set without double counting."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Ledger reason policy comes from Pool config; signing comes from the peer protocol. The reducer sorts and deduplicates before projecting points and reputation."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Event identity prefers the signed message hash and uses a stable semantic fallback only for legacy local records."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Accepted agreements create balanced provider/requester events\n- [x] Duplicate events do not change projection\n- [x] Local ledger UI and peer tests pass\n\n*Last updated: July 2026*"
+    }
+  ]
+}

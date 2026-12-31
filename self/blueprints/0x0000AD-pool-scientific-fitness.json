@@ -1,0 +1,42 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000AD",
+  "title": "Pool Scientific Fitness",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/pool/scientific-evaluation.js",
+    "/self/pool/scientific-fitness.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/scientific-evaluation.js",
+    "pool/scientific-fitness.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000AD-pool-scientific-fitness.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Require frozen, adjudicated, family-disjoint evidence of\nmodel-specific scientific value before a Poolday model can be promoted.\n\n**Target Upgrade:** pool/scientific-fitness.js, pool/scientific-evaluation.js\n\n**Affected Artifacts:** /pool/scientific-fitness.js, /pool/scientific-evaluation.js,\n/pool/config-contract.js, tests/unit/pool-scientific-fitness.test.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Technical parity and browser execution do not establish scientific value. A\ncandidate must compare against an exact baseline on a frozen family-disjoint\ncohort with independent adjudication. The evidence may support only its declared\nclaim boundary. It does not establish protein function, mutation fitness, or\nbiological truth."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The frozen evaluation manifest binds public cohort member hashes, source and\ncohort hashes, candidate and baseline exact-model identities, protocol/run/\nresult-set hashes, family partition definition and disjoint hashed memberships,\nindependent adjudication protocol and outcome hashes, exact model result sets,\nand measured metric deltas. The scientific-fitness receipt must reference that\npersisted manifest by path and canonical hash, then repeat its identities,\npartition, adjudication, and metrics exactly. Each metric binds its own\ndefinition/result hash, the frozen evaluation run, and an exact baseline contract. At least\none declared metric must show candidate improvement, with an improvement flag\nconsistent with its direction and frozen values. The record repeats the\ncandidate's frozen claim boundary; it cannot relabel residue plausibility as\nmutation fitness. A configuration state of `qualified` also requires a\npersisted scientific-fitness receipt reference."
+    },
+    {
+      "heading": "3. Promotion Boundary",
+      "level": 3,
+      "body": "ESM-2 remains a baseline-release candidate until persisted clean-release\nevidence exists. AMPLIFY, ESMC, and Nucleotide Transformer remain disabled.\nTheir scientific-fitness records cannot share model authority, coordinate spaces,\nor licensing decisions."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Candidate and baseline bind exact model contracts\n- [x] Family partition requires frozen, disjoint holdout and development sets\n- [x] Independent adjudication and measured value are required\n- [x] Metric improvement flags and candidate claim boundaries are fail-closed\n- [x] Qualified config state requires a persisted receipt reference\n- [x] Qualified fitness receipts require a matching persisted frozen-evaluation manifest\n- [ ] Publish an adjudicated family-disjoint ESM-2 baseline evaluation\n- [ ] Publish candidate evaluations before promotion\n\nThe two open items are declared verification boundaries: no published evaluation\nrecord for them exists under `docs/status/`, so the status is In-Progress.\n\n*Last updated: August 2026*"
+    }
+  ]
+}

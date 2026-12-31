@@ -252,7 +252,7 @@ export class DopplerSingleMachine extends Target {
 // ---- (c) installed route through the chat request API ---------------------------------------------
 
 /**
- * An installed native participant's mounted text API (docs/native-participant.md, 'Opt-in text HTTP APIs').
+ * An installed native participant's mounted text API (docs/native-participant.json, 'Opt-in text HTTP APIs').
  *
  * The API takes no sampling overrides: the route's prepared generation policy applies and is recorded from the
  * installed catalog. Credentials come from an environment variable named in the configuration.

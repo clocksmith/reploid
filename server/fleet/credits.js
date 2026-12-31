@@ -381,7 +381,7 @@ export async function openFleetCredits({ file, computers, policy: supplied, now 
     /**
      * The ledger's own record of one reservation, for its participants: the outcome, the payouts, and the journal rows it
      * posted, per computer and per owner account, with the account each party's key is enrolled under. It is what
-     * scripts/settlement/verify-trade.js compares the signed records with (docs/verify-a-trade.md).
+     * scripts/settlement/verify-trade.js compares the signed records with (docs/verify-a-trade.json).
      */
     trace(id) {
       recovery.expire();

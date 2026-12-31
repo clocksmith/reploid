@@ -47,7 +47,7 @@ export const examples = {
     trust: 'I trust these publishers to supply model files.',
     useModels: 'Use models',
     whereSettings: 'Where to get model settings',
-    settingsHelp: 'https://github.com/clocksmith/reploid/blob/main/docs/poolday/document-search.md',
+    settingsHelp: 'https://github.com/clocksmith/reploid/blob/main/docs/poolday/document-search.json',
     files: 'Documents (.txt, .md)',
     chooseFiles: 'Choose documents',
     question: 'Question',

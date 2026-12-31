@@ -11,10 +11,10 @@ import { SHARED_BOOT_UI_PREFIXES } from './surface-resources.js';
 
 const REPLOID_MINIMAL_HOME_BOOT_SEED_PREFIXES = Object.freeze([
   'blueprint-index.json',
-  'blueprints/blueprint-index-contract.md',
-  'blueprints/promotion-contract.md',
-  'blueprints/tabula-rasa-runtime.md',
-  'blueprints/tool-contract.md',
+  'blueprints/blueprint-index-contract.json',
+  'blueprints/promotion-contract.json',
+  'blueprints/tabula-rasa-runtime.json',
+  'blueprints/tool-contract.json',
   'capabilities/communication/swarm-transport.js',
   'capabilities/communication/webrtc-swarm.js',
   'config/boot-seed.js',
@@ -31,7 +31,7 @@ const REPLOID_MINIMAL_HOME_BOOT_SEED_PREFIXES = Object.freeze([
   'core/vfs-module-loader.js',
   'infrastructure/event-bus.js',
   'infrastructure/stream-parser.js',
-  'prompts/kernel.md',
+  'prompts/kernel.json',
   'self/boot-spec.js',
   'self/bridge.js',
   'self/capsule/index.js',

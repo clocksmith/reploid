@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000093",
+  "title": "pool sequence workload",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/sequence-workload.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/sequence-workload.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000093-pool-sequence-workload.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Define privacy-bounded protein sequence inputs and result agreement for Poolday.\n\n**Target Upgrade:** pool/sequence-workload.js\n\n**Affected Artifacts:** /pool/sequence-workload.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Represent protein sequence work without leaking raw sequence data into peer\ndiscovery, coordinator jobs, signed intents, receipts, or quorum records."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The contract normalizes amino-acid text and exposes two workloads:\npooled/token embeddings and bounded masked-token logits. A request binds the\nalphabet, sequence hash and length, sensitivity, disclosure rule, requested\noutputs, token positions, and top-K bound. The agreement field for both\nworkloads is `sequenceResultHash`."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Public Poolday accepts only sequences explicitly classified as public. Raw\nsequence bytes travel through the selected provider's WebRTC DataChannel. A\ndifferent governed contract is required for private, medical, or proprietary\nsequence data."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Normalization and alphabet validation fail closed\n- [x] Sequence requests contain no raw input\n- [x] Masked-logit output is bounded\n- [x] Coordinator prompt submission rejects sequence workloads\n\n*Last updated: July 2026*"
+    }
+  ]
+}

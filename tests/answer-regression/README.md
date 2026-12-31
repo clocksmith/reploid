@@ -140,7 +140,7 @@ npx vitest run --config tests/vitest.config.js tests/unit/answer-regression-harn
 
 ### Pointing it at the installed route later (c)
 
-1. Mount the adapters as `docs/native-participant.md` describes.
+1. Mount the adapters as `docs/native-participant.json` describes.
 2. Copy `targets/installed-route.example.json` and set:
    - `REPLOID_ARX_ROUTE_URL`;
    - `REPLOID_ARX_ROUTE_TOKEN`, a credential your `authenticate` port accepts;

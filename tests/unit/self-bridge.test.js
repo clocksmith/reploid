@@ -243,14 +243,14 @@ describe('Self Bridge', () => {
     });
 
     const context = await host.readBootstrapFiles([
-      '/self/prompts/kernel.md',
-      '/self/blueprints/rgr-runtime-contract.md',
-      '/self/blueprints/rgr-slot-topology.md'
+      '/self/prompts/kernel.json',
+      '/self/blueprints/rgr-runtime-contract.json',
+      '/self/blueprints/rgr-slot-topology.json'
     ]);
 
-    expect(context['/self/prompts/kernel.md']).toBe('source:/prompts/kernel.md');
-    expect(context['/self/blueprints/rgr-runtime-contract.md']).toBe('source:/blueprints/rgr-runtime-contract.md');
-    expect(context['/self/blueprints/rgr-slot-topology.md']).toBe('source:/blueprints/rgr-slot-topology.md');
+    expect(context['/self/prompts/kernel.json']).toBe('source:/prompts/kernel.json');
+    expect(context['/self/blueprints/rgr-runtime-contract.json']).toBe('source:/blueprints/rgr-runtime-contract.json');
+    expect(context['/self/blueprints/rgr-slot-topology.json']).toBe('source:/blueprints/rgr-slot-topology.json');
   });
 
   it('writes runtime receipts only under artifacts', async () => {

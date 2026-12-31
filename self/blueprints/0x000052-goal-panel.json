@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000052",
+  "title": "Goal Panel Module",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000052-goal-panel.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design reserved a goal-editing panel, to be split out of the UI manager of [0x00000D](0x00000D-ui-manager.json). Neither exists, and the test results the old text reported came from no test in this repository. Goal handling is consolidated in the Proposed [0x000016](0x000016-goal-modification-safety.json); the current goal presets are in `self/ui/boot-wizard/goals.js` and `self/config/zero-goals.js`."
+    }
+  ]
+}

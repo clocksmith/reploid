@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Pool Evidence Records",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Poolday Evidence Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Implement signed research evidence behind its stable entries: normalization, records, verification, admission and queries."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns signed record construction, verification, link admission, accepted memory and read-only projections.\n- The parent's `evidence-*.js` entries keep the public names; callers import entries or [the facade](../evidence-network.js), never these modules.\n- Cannot grant disclosure, adoption, closure or execution."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: [record contract](../evidence-record-contract.js); [evidence policy](policy.json) for author roles, limits, thresholds and reward points.\n\nOutputs: implementations re-exported by the parent's evidence entries."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- One owner per helper: [primitives](primitives.js) holds text, hash, list, ordering, consent and content-hash helpers.\n- JSON owns policy; JavaScript orchestrates.\n- Every record kind signs through [record signing](record-signing.js); record hashes exclude only the signature.\n- Modules import the record contract and each other, never the entries or the facade; the graph stays acyclic.\n- Verification is not review; records change projections only through admission.\n- Record shapes, hashes, reasons and error messages stay stable when modules move."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [facade](../../../../tests/unit/evidence-facade.test.js), [network](../../../../tests/unit/pool-evidence-network.test.js), [lifecycle](../../../../tests/unit/pool-research-lifecycle.test.js) pass."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "A second evidence store, biological truth, model arithmetic."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any module split that preserves these boundaries and passes acceptance."
+    }
+  ]
+}

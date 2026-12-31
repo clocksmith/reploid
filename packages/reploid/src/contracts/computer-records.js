@@ -3,7 +3,7 @@
  * concept: this module defines each record, validates it and reads the older wire forms into it; the browser, the
  * native hosts and the HTTP services import it and never restate it. Pure: no dependencies beyond identifiers.js, no clock unless one is passed.
  *
- * Model (docs/open-mesh-architecture.md): consumer and provider are roles in one operation, never kinds of account
+ * Model (docs/open-mesh-architecture.json): consumer and provider are roles in one operation, never kinds of account
  * or computer. A computer has two independent offers, weight supply (serves verified model files and pieces; never
  * runs inference or reads prompts) and inference (runs a model to answer requests), each with its own readiness,
  * scope, expiry and pause. Connection assistance is separate from both. A provider is available only through an

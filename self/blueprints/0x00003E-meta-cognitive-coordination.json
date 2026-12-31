@@ -1,0 +1,38 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00003E",
+  "title": "Meta-Cognitive Coordination Layer",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [
+    "/capabilities/cognition/meta-cognitive-layer.js"
+  ],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00003E-meta-cognitive-coordination.md"
+  ],
+  "intro": "**Objective:** Let the agent notice inefficiencies in its own behavior and turn them into improvement proposals that go through the same evaluation and operator adoption as any other change.\n\n**Prerequisites:** [0x000015](0x000015-dynamic-tool-creation.json) (tool creation), [0x000032](0x000032-reflection-store-architecture.json) (reflections), [0x000067](0x000067-gepa-prompt-evolution.json) (prompt evolution)\n\nThis blueprint also holds the self-analysis ideas of the retired [0x000012](0x000012-structured-self-evaluation.json) (structured self-evaluation), [0x00003D](0x00003D-deja-vu-pattern-detection.json) (repeated-pattern detection) and [0x00005A](0x00005A-meta-cognitive-evaluator.json) (reasoning-quality scoring).\n\n---",
+  "sections": [
+    {
+      "heading": "1. What exists",
+      "level": 3,
+      "body": "- `self/capabilities/reflection/reflection-store.js` stores tool and cycle outcomes; `self/capabilities/reflection/reflection-analyzer.js` exposes `detectFailurePatterns` ([0x000032](0x000032-reflection-store-architecture.json)).\n- `self/core/improvement-episode.js` implements the `rsi.improvement-episode/v1` record that binds a candidate to a frozen baseline, a protected evaluator, paired evaluation and a terminal decision ([docs/rsi-improvement-episodes.json](../../docs/rsi-improvement-episodes.json)).\n- GEPA prompt evolution is [0x000067](0x000067-gepa-prompt-evolution.json); promotion rules are `self/core/promotion-policy.js` ([0x000080](0x000080-core-promotion-policy.json)).\n\n`meta-cognitive-layer.js` does not exist. Nothing watches the agent's behavior across runs and proposes improvements to it."
+    },
+    {
+      "heading": "2. Proposed design",
+      "level": 3,
+      "body": "The layer runs between runs, or on request, and does three things:\n\n1. **Detect.** Read reflections and run traces and find repeated action sequences, repeated failures and slow steps. A finding records its evidence (the trace and reflection entries it was drawn from) and counts duplicated evidence once.\n2. **Propose.** Turn a finding into a candidate: a new tool through CreateTool, a prompt change through GEPA, or a source patch under `/shadow`. Each candidate opens an improvement episode with a declared metric and a frozen baseline.\n3. **Report.** Show the operator the finding, the candidate, the paired evaluation result and the rollback pointer."
+    },
+    {
+      "heading": "3. Authority",
+      "level": 3,
+      "body": "- The layer never applies a change. There is no auto-apply setting.\n- Confidence in a pattern, a model's self-evaluation, an evaluator score or an Arena ranking decides whether a candidate is worth showing. None of them adopts it. Adoption is the operator's, within an explicit and reversible grant ([intent.json](../../intent.json)).\n- The layer cannot change its own evaluator, metric or thresholds; those belong to the episode contract.\n- A per-session cap limits how many candidates it opens."
+    },
+    {
+      "heading": "4. Verification conditions",
+      "level": 3,
+      "body": "- With the layer enabled, no file outside `/shadow` and `/artifacts` changes until the operator adopts a candidate.\n- Every candidate has an improvement episode with a frozen baseline and a terminal decision (adopted, rejected or rolled back).\n- A finding drawn from the same evidence twice counts once."
+    }
+  ]
+}

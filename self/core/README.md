@@ -12,8 +12,8 @@ Purpose: Foundational runtime modules for bootstrap storage, agent loop, and sha
 ## Modules and genesis levels
 
 Which module loads at which level, and where each file lives:
-[genesis levels](../../docs/system-architecture.md#3-genesis-levels-configgenesis-levelsjson).
+[genesis levels](../../docs/system-architecture.json#3-genesis-levels-configgenesis-levelsjson).
 
 ## Related
 
-- [Blueprint 0x000002: Application Orchestration](../blueprints/0x000002-application-orchestration.md)
+- [Blueprint 0x000002: Application Orchestration](../blueprints/0x000002-application-orchestration.json)

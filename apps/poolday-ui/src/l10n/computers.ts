@@ -64,7 +64,7 @@ export const computers = {
     install: 'Install Reploid on your desktop.',
     getReploid: 'Get Reploid',
     /** The install and run instructions for Reploid on a desktop (the native program). */
-    getReploidUrl: 'https://github.com/clocksmith/reploid/blob/main/docs/native-participant.md',
+    getReploidUrl: 'https://github.com/clocksmith/reploid/blob/main/docs/native-participant.json',
     scan: 'Scan its pairing code with your camera or paste its link here.',
     ask: 'Ask it something',
     link: 'Pairing link',

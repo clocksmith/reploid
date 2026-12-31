@@ -1,0 +1,49 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000086",
+  "title": "pool peer control plane",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/peer-control-plane.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/peer-control-plane.js",
+    "pool/peer-pack-job.js",
+    "pool/peer-pack-job-policy.js",
+    "pool/peer-pack-provider.js",
+    "pool/peer-pack-requester.js",
+    "pool/peer-pack-job-channel.js",
+    "pool/peer-pack-episode.js",
+    "pool/operation-acceptance.js",
+    "pool/operation-room-network.js",
+    "pool/operation-participation.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000086-pool-peer-control-plane.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Sign and verify peer intents, adverts, route-bound assignments, receipts, agreement and ledger events, and run complete Pack jobs over that envelope.\n\n**Target Upgrade:** pool/peer-control-plane.js\n\n**Affected Artifacts:** /pool/peer-control-plane.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Create and verify signed peer intents, provider adverts, route-bound assignments,\nreceipts, agreement, and ledger events without exposing prompt text during\ndiscovery."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The planner verifies participation roles, exact runtime and artifact identity,\nprovider limits, and policy eligibility. `artifact-router.js` returns a\ndeterministic route decision. Its hash and the provider advert/profile identity\nare included in every assignment and receipt."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Legacy unsigned participation claims are accepted only by explicitly compatible\npeer message fixtures. Hosted provider and requester routes require signed\nclaims. Receipt agreement rejects route-hash drift.\n\nComplete Pack jobs reuse signed peer envelopes and assignment identities with\napplication-pinned models and explicit public-input consent. The provider must\nauthorize the request before execution and again before publishing output.\nInstalled adapters own operation semantics; adding an operation does not change\nthe job protocol. The legacy public catalog and ring planner remain their own\nadmission path.\n\nThe dedicated reliable WebRTC channel fragments signed messages into bounded\nframes and accounts for application frame bytes. Whole-message signatures,\nrequest and assignment hashes, and both stream digest chains are checked before\nrequester acceptance. Partial output is provisional. Verification jobs bind a frozen reference and\ncomparison policy. Ordinary generation binds execution identity and policy without\na reference answer; acceptance does not claim correctness. Archived verification\nuses its original instant.\n\nThe v2 job intent binds its numbered attempt, exact adapter set, input class,\nresolved operation definition, comparison rules and remote-job policy. The\nsigned archive retains those policy snapshots and digests. Live admission uses\ncurrent resolved configuration; offline verification restores the original\nrules with a compatible installed adapter implementation. Legacy v1 jobs remain\nverifiable offline, without authorizing new v1 execution.\n\nThe v3 intent adds declared resource requirements and a deterministic provider\nplan. Its signed advertisements carry observed capabilities and budgets. The\ncontrol-plane facade exposes normalized operation signing and provider planning\nalongside the legacy catalog protocol. The requester client can prepare a job\nbefore the room connects and then send that exact envelope. Live v3 admission\nrecomputes the plan from its signed candidates and current resolved policy;\noffline v2 verification retains its original policy semantics.\n\n`pool-config.json.peerJobs` owns retry, protocol and persistence bounds.\n`peer-pack-job-policy.js` validates and freezes that configuration. Infrastructure\nreceives a resolved persistence policy; it does not choose domain policy.\nThe journal commits `accepted` before executor preparation and `running` through\nthe hook immediately preceding public Doppler `executeOperation()`. Completion\nand cancellation commit before delivery. Failed or abandoned runs become\n`interrupted`; deadlines become `expired`, retained until the configured cleanup\ninstant. A new run requires a new numbered attempt. Declaration siblings expose\nthe policy, attempt binding and six-state record contracts.\n\nCancellation invalidates requester acceptance immediately and requests provider\ncooperation. The physical executor remains occupied while work drains. Signed\ndelivery retries reuse the same attempt and replay bounded retained responses.\nA cancellation received before its delayed request prevents that request from\nstarting. Infrastructure persists atomic attempt claims and signed responses in\nnative IndexedDB before execution and delivery. A replacement writer fences\nunfinished work and emits a failure after replaying the verified partial stream;\nit cannot rerun that attempt. Completed streams replay after signature and\noperation verification. Storage corruption or exhaustion denies execution.\nBrowser storage and key continuity bound recovery; eviction, deletion and\nidentity replacement remain outside this guarantee. Delivery remains bounded\nat-least-once, without exactly-once execution or immediate GPU termination claims.\n\nThe v4 intent resolves exact signed adapter publications and base identities before\nplanning. The provider checks current publication admission before acquisition,\nbefore operation execution, before acceptance and before durable replay. Adapter\nbytes reuse the existing authorized custody owner and persist by verified chunk.\nDoppler owns activation, tensor application, cleanup and adapter execution identity.\nThe room composition reuses existing rendezvous, signing, WebRTC and framing.\nA signed connection ticket contains identities only; task text travels through\nthe data channel after the requester has approved the exact task.\n\nSee [complete Pack jobs](../../docs/poolday/complete-pack-jobs.json) for API,\nlimits, admission and evidence boundaries."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Prompt remains outside discovery messages\n- [x] Assignment binds route, advert, profile, and limits\n- [x] Agreement rejects receipts from a different route\n\n*Last updated: September 2026*"
+    }
+  ]
+}

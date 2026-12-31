@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Provider Adapters",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "The owner's adopted providers behind existing ports: Supabase Auth email magic links and Stripe Checkout one-time top-ups."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns Supabase token and sign-in-state verification, Stripe requests, webhook signatures, status mapping and environment configuration.\n- Excludes accounts, sessions, balances, reconciliation, prices, rates, taxes, terms, routes and credential custody."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- The [sign-in contract](../accounts/sign-in.js), the [processor port](../payments/processor-contract.js), environment and secrets ([env.js](env.js)).\n\nOutputs:\n- [Supabase sign-in](supabase-sign-in.js) and [Stripe Checkout](stripe-processor.js) adapters."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Keys come from environment or secret storage, never the repository.\n- Accounts key on Supabase `sub`, never email.\n- Tokens pass allowlisted asymmetric algorithms, JWKS signatures, issuer, audience, expiry and issued-at; each sign-in carries a fresh server-issued state inside the signed token, used once.\n- Authentication time comes from `amr`, not a refreshed `iat`.\n- Webhooks verify Stripe-Signature over the raw body within tolerance under any configured secret; events only name a session.\n- Status comes from fetched sessions, payments, refunds and disputes: succeeded refunds and lost disputes reverse.\n- Test and live modes use distinct variables, keys, processor ids and livemode checks."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [Supabase](../../tests/unit/supabase-sign-in.test.js) and [Stripe](../../tests/unit/stripe-processor.test.js) tests; [live smoke](../../tests/integration/provider-live-smoke.test.js) runs only with test-mode credentials."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Taxes, dispute representation, subscriptions, password or OAuth sign-in."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

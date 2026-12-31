@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000082",
+  "title": "pool firebase auth",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/firebase-auth.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/firebase-auth.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000082-pool-firebase-auth.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Start Firebase Auth on a hosted Pool page only from explicit or Firebase Hosting config, never by probing on loopback.\n\n**Target Upgrade:** pool/firebase-auth.js\n\n**Affected Artifacts:** /pool/firebase-auth.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Bootstrap Firebase Auth only when a hosted Pool page has an explicit config or\ncan obtain Firebase Hosting's generated config."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "Explicit Reploid config wins. Non-loopback hosted pages may then probe\n`/__/firebase/init.json` and lazily import the Firebase app and auth modules.\nLoopback development remains unauthenticated unless config is injected."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Do not probe Firebase Hosting's generated endpoint on localhost, `127.0.0.1`,\nor `::1`; the regular Reploid development server does not expose it and the\n404 is not an auth signal. Firebase emulator use remains available by injecting\n`REPLOID_FIREBASE_CONFIG` or `REPLOID_POOL_FIREBASE_CONFIG`."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Loopback bootstrap does not issue the hosted-config request\n- [x] Explicit config remains available on loopback\n- [x] Hosted pages may probe Firebase Hosting config\n\n*Last updated: July 2026*"
+    }
+  ]
+}

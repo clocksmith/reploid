@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Funding Commitment Register",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Service Credit Ledger](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "One record per external funding commitment, with every use's allocation drawn within its total."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns commitments, external-reference claims, allocations by use, issued credits, release, expiry and the solvency `funding` view.\n- Excludes funding decisions and amounts, who holds funding authority, rate values and each use's accepted funder kinds."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Commitments: funder kind (donor, operator or community) and identity, external reference, total (credits or currency minor units), validity.\n- Allocations for [reward funding](../../rewards/catscan.json), [Community Access pools](../../community-access/catscan.json) and donated credit, each with accepted kinds and its owner's authority decision.\n\nOutputs:\n- Ledger operations in [store-contract.js](../store-contract.js); the solvency `funding` block."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- An external reference records one commitment; uses record none of their own.\n- Allocations commit atomically with their commitment's total, never exceeding it.\n- Currency allocations convert under the [conversion record](../conversion/catscan.json) in effect and stamp it.\n- Drawn lots name their funder and consume their allocation within the issuance transaction.\n- Allocation and whole issuance need validity, which sets status.\n- Reported consumption never falls below issued credits and caps later issuance; closing returns the rest.\n- Unissued donated allocations expire here; other uses expire their own.\n- Allocations and releases name an authority and decision."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Memory and Firestore stores pass identical scenarios.\n- Evidence: [funding register tests](../../../tests/unit/funding-register.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Moving money, funder verification or expiring issued balances."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

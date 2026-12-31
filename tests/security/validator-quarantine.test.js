@@ -1,6 +1,6 @@
 /**
  * Security Test: only the rollback and audit boundary is quarantined.
- * Zero and X may promote changes to their own evaluators (self/INTENT.md); they may
+ * Zero and X may promote changes to their own evaluators (self/intent.json); they may
  * never promote a change to the modules that keep the Genesis snapshot and audit log out of reach.
  */
 import { describe, it, expect, vi } from 'vitest';

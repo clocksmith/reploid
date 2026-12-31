@@ -1,0 +1,42 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "RSI Improvement Episodes",
+  "intro": "> **Paused research.** Zero and X are a separate research track, paused under the current\n> validation boundary ([README.md#project-goals](../README.md#separate-research-track-zero-and-x)). This page\n> describes that work; it is not a product commitment.\n\nReploid treats mutation, successful execution, and a higher aggregate score as\ninsufficient evidence of self-improvement. The canonical internal proof object\nis `rsi.improvement-episode/v1`, implemented by\n[`self/core/improvement-episode.js`](../self/core/improvement-episode.js).\n\nThis contract belongs to the internal Zero and X research surfaces. It does not\nauthorize Poolday policy or create a Research Room product claim.",
+  "sections": [
+    {
+      "heading": "Causal loop",
+      "level": 2,
+      "body": "One episode binds one candidate to this sequence:\n\n```text\nobjective\n-> frozen baseline generation\n-> declared metrics and evaluator\n-> diagnosis and falsifiable hypothesis\n-> candidate patch and semantic scope\n-> isolated execution\n-> verification\n-> paired evaluation under the same contract\n-> tradeoff comparison\n-> promotion request, rejection, or rollback\n-> hypothesis-driven reflection\n```\n\nAn optimization run with three candidates creates three episodes. Rejected,\nunselected, failed, promoted, and rolled-back alternatives remain separately\ninspectable."
+    },
+    {
+      "heading": "Durable records",
+      "level": 2,
+      "body": "Each event uses `rsi.improvement-episode-event/v1`. Events are canonicalized,\nSHA-256 linked to their predecessor, and signed by the browser Reploid identity.\nThe deterministic projection uses `rsi.improvement-episode/v1`.\n\nThe event signature proves which local Reploid identity recorded the event. It\ndoes not by itself prove that a named external evaluator or reviewer endorsed\nthe payload. Evaluator authority is separately bound by its version, digest,\nprotected paths, raw receipt evidence, and promotion policy. A human or remote\nevaluator needs its own detached attestation before that stronger claim is made.\n\n```text\n/artifacts/rsi/improvement-episodes/index.json\n/artifacts/rsi/improvement-episodes/<episode-id>/events.jsonl\n/artifacts/rsi/improvement-episodes/<episode-id>/projection.json\n/artifacts/rsi/algorithm-registry/index.json\n```\n\nThe projection binds:\n\n- episode, parent, group, surface, and generation identities;\n- candidate generator implementation and digest frozen before generation;\n- objective and exact primary success metric;\n- baseline code, configuration, model, prompt, artifact, and contract hashes;\n- candidate hash, patch hash, changed files, semantic scope, invariants, and\n  falsifier;\n- evaluator version, suite digest, protected paths, and authority identity;\n- environment, corpus and split identities, and resource budget;\n- frozen corpus and resource-budget digests;\n- repository-owned promotion scope and declared reopening conditions;\n- raw paired observations, derived metrics, uncertainty, and regressions;\n- retained negative evidence, verification, reviews, promotion, applied effects,\n  observed outcomes, reopening observations, rollback, and reflection.\n\nThe algorithm registry rejects different contents under an existing algorithm\nname and version. A manifest declares source modules, inputs, outputs,\ninvariants, complexity, resource assumptions, failure modes, evaluation suites,\ndependencies, and status."
+    },
+    {
+      "heading": "Metric semantics",
+      "level": 2,
+      "body": "Each metric declares:\n\n- stable metric ID and unit;\n- maximize or minimize direction;\n- measurement source and aggregation rule;\n- validity conditions and noise model;\n- minimum sample size;\n- promotion threshold;\n- whether it is operational-only.\n\nThe primary objective cannot use an operational-only metric. Jobs, calls,\ntokens, and elapsed time may remain in the tradeoff vector, but they do not\nbecome capability evidence merely because they improved."
+    },
+    {
+      "heading": "Promotion authority",
+      "level": 2,
+      "body": "Promotion fails closed unless all of these are true:\n\n1. Every event hash and signature verifies.\n2. Proposer and evaluator authorities are distinct, and the evaluator and task\n   set were frozen before the candidate.\n3. The candidate does not overlap evaluator, promotion, audit, ledger, or\n   rollback code.\n4. Execution is isolated under the declared runtime contract.\n5. Verification passes.\n6. Baseline and candidate use the frozen contract hash.\n7. Raw paired observations meet the metric's minimum sample size.\n8. The primary result is valid and passes its predeclared threshold.\n9. The comparison conclusion is `improved`.\n10. The episode is explicitly awaiting promotion.\n\nThe Promote tool reloads the raw event ledger and recomputes its signatures,\nhash chain, deterministic projection, and readiness. It does not trust the\nevidence wrapper's claimed projection head.\n\nProtected improvement authority is quarantined if proposed through the normal\npromotion tool. This includes the episode ledger, promotion policy, Promote\ntool, Doppler optimizer, audit logger, reflection store, and Genesis rollback."
+    },
+    {
+      "heading": "Current end-to-end lane",
+      "level": 2,
+      "body": "The implemented lane is Doppler runtime-profile search in X:\n\n- one signed episode is created before each candidate evaluation;\n- the frozen Doppler contract supplies paired evaluation and parity checks;\n- accepted but unselected candidates end as rejected with retained evidence;\n- selected candidates require an episode-bound promotion replay;\n- canary failure restores the prior active generation and records rollback;\n- terminal outcomes create structured reflections with alternatives and a\n  falsifier;\n- the X Improvement Episodes tab renders the five required views: objective,\n  comparison, algorithm impact, raw evidence, and history.\n\nThis demonstrates a governed internal improvement episode for a bounded\nruntime-profile objective. It does not demonstrate general self-improvement,\nheld-out workload generalization, scientific-policy improvement, or lower\nprotein-adjudication cost. Poolday may\nadmit a capability only through its own frozen policy and prospective Research\nRoom evidence."
+    },
+    {
+      "heading": "Federated strategy projection",
+      "level": 2,
+      "body": "Ouroboros `strategy.episode/v1` is a reference projection over project-owned\nevidence. It does not replace this ledger. A Reploid adapter may bind an\nimmutable episode projection, event head, candidate, evaluator, outcome, and\nnegative evidence into an Ouroboros episode. Ouroboros may then propose a\nhuman-reviewed strategy consequence, but it cannot promote a Reploid artifact,\nrewrite this ledger, change a Reploid claim, or close a Reploid blocker.\n\nThe first reference carrier is a Visual Change Passport dogfood policy\nrevision. Its candidate may change only the dedicated policy artifact. The\nepisode protects the evaluator, ledger, verifier, promotion adapter, rollback\npath, and general product policy from candidate mutation. Passing establishes\ninternal causal closure only, never customer value or product qualification."
+    },
+    {
+      "heading": "Acceptance evidence",
+      "level": 2,
+      "body": "- [`tests/unit/improvement-episode.test.js`](../tests/unit/improvement-episode.test.js)\n- [`tests/unit/doppler-optimizer.test.js`](../tests/unit/doppler-optimizer.test.js)\n- [`tests/unit/doppler-optimization-ui.test.js`](../tests/unit/doppler-optimization-ui.test.js)\n- [`tests/security/validator-quarantine.test.js`](../tests/security/validator-quarantine.test.js)"
+    }
+  ]
+}

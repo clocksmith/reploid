@@ -4,47 +4,47 @@ The shared operating rules are the [Deco operating contract](https://github.com/
 This file covers Reploid-specific commands and boundaries;
 a standalone checkout does not require the Deco workspace.
 
-**Prime Directive:** Build what the request needs. [GOALS.md](GOALS.md), [INTENT.md](INTENT.md) and `CATSCAN.md` files ([component index](docs/component-index.md)) are references for ownership and contracts: look up the one for the surface you touch when it helps, not as a reading list before editing. See [DOPPLER](https://github.com/clocksmith/doppler) for the WebGPU inference engine.
+**Prime Directive:** Build what the request needs. [Project goals](README.md#project-goals), [intent.json](intent.json) and `catscan.json` files ([component index](docs/component-index.json)) are references for ownership and contracts: look up the one for the surface you touch when it helps, not as a reading list before editing. See [DOPPLER](https://github.com/clocksmith/doppler) for the WebGPU inference engine.
 
 ## Product and component references
 
-Journey acceptance lives in [docs/critical-user-journeys.md](docs/critical-user-journeys.md) (`npm run verify:journeys`). The private roadmap and the detailed validation register are `../ouroboros/docs/projects/reploid/roadmap.md` and `acceptance-register.md` beside it, in the deco workspace; never copy private roadmap, pricing, or business-plan content into this repository. Public product authority lives in [product-specification.md](docs/product-specification.md) and [open-mesh-architecture.md](docs/open-mesh-architecture.md).
+Journey acceptance lives in [docs/critical-user-journeys.json](docs/critical-user-journeys.json) (`npm run verify:journeys`). The private roadmap and the detailed validation register are `../ouroboros/docs/projects/reploid/roadmap.md` and `acceptance-register.md` beside it, in the deco workspace; never copy private roadmap, pricing, or business-plan content into this repository. Public product authority lives in [product-specification.json](docs/product-specification.json) and [open-mesh-architecture.json](docs/open-mesh-architecture.json).
 
 Where each surface keeps its owner docs:
 
 | Change | Relevant owner reference |
 | --- | --- |
-| Conversations, threads, attempts, grants | [`packages/reploid/src/chat/CATSCAN.md`](packages/reploid/src/chat/CATSCAN.md), [`docs/style-guide.md`](docs/style-guide.md#execution-and-lifecycle-code) |
-| Discovery, placement, partitions, agent work | [`packages/reploid/CATSCAN.md`](packages/reploid/CATSCAN.md), [`packages/reploid/src/mesh/partitions/CATSCAN.md`](packages/reploid/src/mesh/partitions/CATSCAN.md), [`packages/reploid/src/mesh/jobs/CATSCAN.md`](packages/reploid/src/mesh/jobs/CATSCAN.md), [`docs/open-mesh-architecture.md`](docs/open-mesh-architecture.md) |
-| Custody, transport, or peer delivery | [`packages/reploid/src/artifacts/custody/CATSCAN.md`](packages/reploid/src/artifacts/custody/CATSCAN.md), [`packages/reploid/src/transport/CATSCAN.md`](packages/reploid/src/transport/CATSCAN.md) |
-| Zero / X design system (RD) | [`self/ui/CATSCAN.md`](self/ui/CATSCAN.md), [`docs/style-guide.md`](docs/style-guide.md#rd-design-system-zero-and-x) |
-| Poolday product routes, UI, or CSS layers | [`apps/poolday/CATSCAN.md`](apps/poolday/CATSCAN.md); the imperative UI screens on every route: [`apps/poolday-ui/CATSCAN.md`](apps/poolday-ui/CATSCAN.md); framework-free projections: [`apps/poolday/ui/pool-home/CATSCAN.md`](apps/poolday/ui/pool-home/CATSCAN.md); [`docs/poolday-ui-architecture.md`](docs/poolday-ui-architecture.md), [`docs/style-guide.md`](docs/style-guide.md#poolday-design-system) |
-| Poolday host composition, sessions, or earning | [`apps/poolday/host/CATSCAN.md`](apps/poolday/host/CATSCAN.md), [`apps/poolday/host/earning/CATSCAN.md`](apps/poolday/host/earning/CATSCAN.md) |
-| Zero / X agent substrate, VFS, tools, or HITL | [`self/CATSCAN.md`](self/CATSCAN.md), [`self/blueprints/`](self/blueprints/), [`docs/rsi-improvement-episodes.md`](docs/rsi-improvement-episodes.md), [`docs/maverick-hunting.md`](docs/maverick-hunting.md) |
-| Shared browser code or Doppler package pin | [`shared/CATSCAN.md`](shared/CATSCAN.md), [`shared/config/doppler-package.json`](shared/config/doppler-package.json), [`docs/ownership-inventory.md`](docs/ownership-inventory.md) |
-| Node server: proxy, signaling, relay, or participant | [`server/CATSCAN.md`](server/CATSCAN.md), [`server/cloudflare/CATSCAN.md`](server/cloudflare/CATSCAN.md) |
-| Contribution rewards | [`server/rewards/CATSCAN.md`](server/rewards/CATSCAN.md) |
-| Documentation, symbols, or status claims | [`docs/INDEX.md`](docs/INDEX.md), [`docs/EMOJI.md`](docs/EMOJI.md), [`docs/status/surface-claim-index.json`](docs/status/surface-claim-index.json) |
+| Conversations, threads, attempts, grants | [`packages/reploid/src/chat/catscan.json`](packages/reploid/src/chat/catscan.json), [`docs/style-guide.json`](docs/style-guide.json#execution-and-lifecycle-code) |
+| Discovery, placement, partitions, agent work | [`packages/reploid/catscan.json`](packages/reploid/catscan.json), [`packages/reploid/src/mesh/partitions/catscan.json`](packages/reploid/src/mesh/partitions/catscan.json), [`packages/reploid/src/mesh/jobs/catscan.json`](packages/reploid/src/mesh/jobs/catscan.json), [`docs/open-mesh-architecture.json`](docs/open-mesh-architecture.json) |
+| Custody, transport, or peer delivery | [`packages/reploid/src/artifacts/custody/catscan.json`](packages/reploid/src/artifacts/custody/catscan.json), [`packages/reploid/src/transport/catscan.json`](packages/reploid/src/transport/catscan.json) |
+| Zero / X design system (RD) | [`self/ui/catscan.json`](self/ui/catscan.json), [`docs/style-guide.json`](docs/style-guide.json#rd-design-system-zero-and-x) |
+| Poolday product routes, UI, or CSS layers | [`apps/poolday/catscan.json`](apps/poolday/catscan.json); the imperative UI screens on every route: [`apps/poolday-ui/catscan.json`](apps/poolday-ui/catscan.json); framework-free projections: [`apps/poolday/ui/pool-home/catscan.json`](apps/poolday/ui/pool-home/catscan.json); [`docs/poolday-ui-architecture.json`](docs/poolday-ui-architecture.json), [`docs/style-guide.json`](docs/style-guide.json#poolday-design-system) |
+| Poolday host composition, sessions, or earning | [`apps/poolday/host/catscan.json`](apps/poolday/host/catscan.json), [`apps/poolday/host/earning/catscan.json`](apps/poolday/host/earning/catscan.json) |
+| Zero / X agent substrate, VFS, tools, or HITL | [`self/catscan.json`](self/catscan.json), [`self/blueprints/`](self/blueprints/), [`docs/rsi-improvement-episodes.json`](docs/rsi-improvement-episodes.json), [`docs/maverick-hunting.json`](docs/maverick-hunting.json) |
+| Shared browser code or Doppler package pin | [`shared/catscan.json`](shared/catscan.json), [`shared/config/doppler-package.json`](shared/config/doppler-package.json), [`docs/ownership-inventory.json`](docs/ownership-inventory.json) |
+| Node server: proxy, signaling, relay, or participant | [`server/catscan.json`](server/catscan.json), [`server/cloudflare/catscan.json`](server/cloudflare/catscan.json) |
+| Contribution rewards | [`server/rewards/catscan.json`](server/rewards/catscan.json) |
+| Documentation, symbols, or status claims | [`docs/README.md`](docs/README.md), [`docs/EMOJI.json`](docs/EMOJI.json), [`docs/status/surface-claim-index.json`](docs/status/surface-claim-index.json) |
 
 ## Surface and authority guardrails
 
-- **Two forms:** Reploid runs as a browser tab or a Node server, nothing else ([INTENT.md](INTENT.md#invariants), owner 2026-12-18). Describe a command line, an HTTP API, a hosted service or an extension as a way into one of the two or a service they use; the [glossary](docs/glossary.md#the-two-forms) maps the names. `tests/unit/two-forms-docs.test.js` (CI) enforces it.
+- **Two forms:** Reploid runs as a browser tab or a Node server, nothing else ([intent.json](intent.json#invariants), owner 2026-12-18). Describe a command line, an HTTP API, a hosted service or an extension as a way into one of the two or a service they use; the [glossary](docs/glossary.json#the-two-forms) maps the names. `tests/unit/two-forms-docs.test.js` (CI) enforces it.
 - **Distinct surfaces:** Poolday (`apps/poolday/`) and the Zero/X agent surfaces (`self/`) have separate authority; never merge them. One served URL tree overlays `self/`, `shared/`, and `apps/poolday/` (`npm run verify:ownership-inventory`).
 - **X extends Zero:** X is a pure extension of Zero at its base (`spark`, "None: Zero core"): `/x` boots Zero's capsule (`self/zero/boot.js`) through [`self/host/boot-x.js`](self/host/boot-x.js) with Zero's exact tool surface (`CreateTool`), and loads the upgraded DI/kernel runtime only when an operator selects an upgrade above `spark` (`self/config/lab-upgrades.js`, `self/config/genesis-levels.json`) or reopens a pre-capsule legacy instance. [`docs/x/zero-extension.json`](docs/x/zero-extension.json) records only the two-file `/x` upgrade-selector adapter (`host/boot-x.js`, `config/lab-upgrade-levels.js`); `npm run verify:x-extension` (CI Smoke) fails on any new divergence or fixed one still recorded. X's journey registry inherits Zero's journeys by reference (`npm run verify:journeys`).
 - **Model vs. orchestration:** Doppler defines partitions, tensors, numerical contracts, and model semantics; Reploid places eligible computation and orchestrates agents; Poolday transfers authorized data. Never duplicate model arithmetic in Reploid or substitute a different learned expert during scheduling.
 - **Truthful claims:** Declare numerical tolerances, allocation budgets, and cancellation settlement; never promise universal determinism, immediate GPU termination, trustless compute, hardware attestation, or exactly-once relay delivery. A relay acknowledgement proves only recipient receipt of that relay record.
 - **Public copy & routes:** Trace route files, boot profile, VFS seed, and rendered state when changing the UI. Preserve the requested product direction and trust claims; make routine UI implementation choices within that scope.
-- **Zero / X operational discipline:** Diagnose Zero behavior from process parentage, provider status, VFS state, tool logs, and resume state. Zero/X runtime candidates pass through the Verification Worker sandbox before adoption and preserve Genesis Kernel rollback; ordinary repository edits follow the standard Git and test rules. Governed self-improvement (L0–L4) follows [INTENT.md](INTENT.md) and [rsi-improvement-episodes.md](docs/rsi-improvement-episodes.md); model or Arena scoring never grants activation permission.
-- **Symbols:** Enforce [`docs/EMOJI.md`](docs/EMOJI.md); use only approved Unicode symbols, no emojis. `npm run verify:emoji` (CI) enforces it.
-- **JavaScript / TypeScript only:** No Python or Go files, and no code that starts a Python or Go process; port to Node instead. WGSL through Doppler is fine. TypeScript and TSX are allowed in the UI and tooling (as required by [`docs/poolday-ui-architecture.md`](docs/poolday-ui-architecture.md)), while the published core retains JavaScript plus `.d.ts`. The only other language allowed is the Flutter app in `apps/mobile/`: its Dart code, pub manifests and Flutter-generated Swift, Kotlin, Gradle and bridging-header runner files, nowhere else. `npm run verify:js-only` (part of `npm run lint` and CI) enforces it.
+- **Zero / X operational discipline:** Diagnose Zero behavior from process parentage, provider status, VFS state, tool logs, and resume state. Zero/X runtime candidates pass through the Verification Worker sandbox before adoption and preserve Genesis Kernel rollback; ordinary repository edits follow the standard Git and test rules. Governed self-improvement (L0–L4) follows [intent.json](intent.json) and [rsi-improvement-episodes.json](docs/rsi-improvement-episodes.json); model or Arena scoring never grants activation permission.
+- **Symbols:** Enforce [`docs/EMOJI.json`](docs/EMOJI.json); use only approved Unicode symbols, no emojis. `npm run verify:emoji` (CI) enforces it.
+- **JavaScript / TypeScript only:** No Python or Go files, and no code that starts a Python or Go process; port to Node instead. WGSL through Doppler is fine. TypeScript and TSX are allowed in the UI and tooling (as required by [`docs/poolday-ui-architecture.json`](docs/poolday-ui-architecture.json)), while the published core retains JavaScript plus `.d.ts`. The only other language allowed is the Flutter app in `apps/mobile/`: its Dart code, pub manifests and Flutter-generated Swift, Kotlin, Gradle and bridging-header runner files, nowhere else. `npm run verify:js-only` (part of `npm run lint` and CI) enforces it.
 
 ## Poolday design system
 
 Poolday UI code composes `@reploid/poolday-ui` components only. The layers, import rules and the
-steps for adding a primitive are in [docs/poolday-ui-architecture.md](docs/poolday-ui-architecture.md).
+steps for adding a primitive are in [docs/poolday-ui-architecture.json](docs/poolday-ui-architecture.json).
 Mesh opens first and Chat is one of its applications: see
-[pages and navigation](docs/poolday-ui-architecture.md#pages-and-navigation). Inside Chat, the conversation comes
-first and diagnostics on demand: see the [conversation UX contract](docs/poolday-ui-architecture.md#conversation-ux-contract).
+[pages and navigation](docs/poolday-ui-architecture.json#pages-and-navigation). Inside Chat, the conversation comes
+first and diagnostics on demand: see the [conversation UX contract](docs/poolday-ui-architecture.json#conversation-ux-contract).
 The required `npm run lint` includes `verify:poolday-ui` (boundary and legacy UI guards,
 artifacts and types), `verify:poolday-types` (host declarations) and `verify:pool:css` (the CSS layer
 manifest and token references). Poolday UI changes also require the checks below.
@@ -64,7 +64,7 @@ Zero and X never use `pool-*` classes or `--pool-*` tokens, and Poolday never im
 Surface stylesheets under `self/` only arrange parts and read RD tokens; `self/styles/rd.json`
 ratchets their remaining literals. `npm run verify:rd:css` (part of `npm run lint`, which CI
 runs) checks the bundle, the surfaces and the boundary in both directions; the
-layers and rules are in [docs/style-guide.md](docs/style-guide.md#rd-design-system-zero-and-x).
+layers and rules are in [docs/style-guide.json](docs/style-guide.json#rd-design-system-zero-and-x).
 
 ## Run and verify
 
@@ -124,6 +124,4 @@ Other commands:
 - `npm run verify:catscan` checks component-map links and inventory after
   component-map or boundary changes. `catscan:chain` is an optional lookup.
 
-## Deco objectives
-
-Within Deco, edit goals in the private `ouroboros/deco/mesh/registry/goals/reploid.json`. `GOALS.md` presents those goals for readers.
+Edit [project goals](README.md#project-goals) in `ouroboros/deco/mesh/registry/goals/reploid.json`.

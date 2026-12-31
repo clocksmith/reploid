@@ -1,0 +1,56 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00003C",
+  "title": "Genesis Snapshot System",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/infrastructure/genesis-snapshot.js",
+    "/tests/unit/boot-services.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/genesis-snapshot.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00003C-genesis-snapshot-system.md"
+  ],
+  "intro": "**Module ID:** `GenesisSnapshot` (version 1.0.0, genesis level `substrate`, type `infrastructure`, async; dependencies `Utils`, `VFS`, `EventBus`)\n\n**Source:** `self/infrastructure/genesis-snapshot.js`\n\n---",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "`GenesisSnapshot` gives the agent a way back after it changes its own files. It has three separate mechanisms with different strength:\n\n1. **Ordinary snapshots**: full VFS checkpoints that can be listed, restored, deleted, exported and imported.\n2. **Publication baseline**: one immutable, hash-identified copy of the declared self-source closure, pinned once and never overwritten through this service.\n3. **Lifeboat**: a legacy `localStorage` copy of `/core/` and `/infrastructure/` JavaScript.\n\nIt does not compare the current state to a baseline or compute an \"evolution delta\"; earlier drafts that described `saveGenesisSnapshot` and `compareToGenesis` named functions that do not exist.\n\nThe boot sequence creates one ordinary snapshot named `genesis-<date>` when the genesis level registers this module (`self/boot-helpers/services.js:11-23`). The file is on the validator quarantine list in `self/core/promotion-policy.js:69`, so a candidate change cannot rewrite it."
+    },
+    {
+      "heading": "Ordinary snapshots",
+      "level": 2,
+      "body": "Stored under `/.genesis/snapshots/` as `<id>.json` with an index at `/.genesis/snapshots/index.json`, newest first. At most 10 (`MAX_SNAPSHOTS`) are kept; older ones are pruned after each create.\n\n| Export | Behavior |\n| --- | --- |\n| `createSnapshot(name?, { includeApps = false, includeLogs = false })` | Walks the VFS from `/`, skipping `/.genesis/`, and `/.logs/` and `/apps/` unless included. Writes `{ id, name, timestamp, fileCount, isBootable: true, version: '2.0', files }`, refuses an existing ID, updates the index, prunes, emits `genesis:snapshot_created` and returns the metadata without `files`. |\n| `restoreSnapshot(id, { deleteExtra = false })` | Validates every path first (absolute, no `.`/`..`/control characters, never `/.genesis`), writes each file and, with `deleteExtra`, deletes files not in the snapshot except under `/.genesis/` and `/.logs/`. Per-file write failures are logged and skipped. Emits `genesis:snapshot_restored` and returns `{ success, restored, deleted }`. |\n| `listSnapshots()` | Returns the index (empty on error). |\n| `deleteSnapshot(id)` | Removes the file and index entry; emits `genesis:snapshot_deleted`. |\n| `exportSnapshot(id)` | Downloads the snapshot JSON through a browser link. |\n| `importSnapshot(file)` | Reads a `File`, requires `id`, `files` and `timestamp`, validates the file paths, refuses an existing ID, stores it, updates the index and emits `genesis:snapshot_imported`. |\n\nSnapshot IDs must match `[a-zA-Z0-9_-]+` and may not start with `genesis-sha256-`, which is reserved for publication baselines."
+    },
+    {
+      "heading": "Publication baseline",
+      "level": 2,
+      "body": "Stored under `/.genesis/publication/`: `<id>.json` holds the baseline and `pin.json` names the pinned ID. The schema is `reploid/genesis-publication-baseline/v1`; the ID is `genesis-sha256-<sha256 of the sorted file identity list>`.\n\n| Export | Behavior |\n| --- | --- |\n| `createPublicationBaseline()` | Reads `/config/self-source-manifest.json`, copies the exact bytes of every declared file, builds a self-image manifest, validates it, rereads every file to detect concurrent change, and pins it. |\n| `getPublicationBaseline()` | Returns `{ id, path, fileCount, bytes, pinned: true, scope: 'publication' }` for the pinned baseline. |\n| `exportPublicationBaseline()` / `importPublicationBaseline(value)` | Carry the full payload to a descendant; import validates before pinning. |\n| `restorePublicationBaseline()` | Writes every declared file back, reads each one back and fails on a mismatch. Files outside the closure are left alone. Emits `genesis:publication_restored`. |\n\nThe module also exports `validatePublicationBaseline(value, expectedId)` as a named export: it checks schema, version, ID format, the self-image manifest, that the files are exactly the declared closure, that the manifest descriptor restores to its canonical path, that no target lies under `.genesis`, and the hash.\n\nInvariants:\n\n- A pin is never repaired or replaced. If a pin exists for different bytes, pinning fails; if the pinned payload is corrupt, reading fails.\n- The baseline is read back from storage and validated before the pin is written, and the pin is reread after.\n- Writers are serialized in the page and, where `navigator.locks` exists, across tabs with the lock `reploid:genesis-publication`.\n- Immutability holds only through this service. Code with direct storage access, or a hostile host, can still change the bytes.\n- `tests/unit/boot-services.test.js` checks ordinary boot snapshot creation against an injected service. The publication baseline has no runtime caller. Its retired integration suite exercised pinning and restoration. [Historical test](https://github.com/clocksmith/reploid/blob/2990808a5/tests/integration/genesis-publication-baseline.test.js)"
+    },
+    {
+      "heading": "Lifeboat",
+      "level": 2,
+      "body": "`createLifeboat()` stores `.js` files from `/core/` and `/infrastructure/` in `localStorage` under `REPLOID_LIFEBOAT`; `restoreFromLifeboat()`, `hasLifeboat()` and `getLifeboatInfo()` read it back. It is limited by `localStorage` quota and is not the publication baseline."
+    },
+    {
+      "heading": "Events",
+      "level": 2,
+      "body": "`genesis:snapshot_created`, `genesis:snapshot_restored`, `genesis:snapshot_deleted`, `genesis:snapshot_imported`, `genesis:publication_pinned`, `genesis:publication_restored`, `genesis:lifeboat_created`, `genesis:lifeboat_restored`."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Restoring is an operator recovery action. A snapshot or baseline is a recovery point, not evidence that a change improved anything, and creating one grants no permission to adopt a change."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x000002 Application Orchestration](0x000002-application-orchestration.json): boot creates the first snapshot.\n- [0x000011 Advanced Storage Backend (IndexedDB)](0x000011-advanced-storage-backend-indexeddb.json): the VFS this module reads and writes.\n- [0x000040 Verification Manager](0x000040-verification-manager.json): checks a change before it is written; this module covers recovery after."
+    }
+  ]
+}

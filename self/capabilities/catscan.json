@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Optional Capabilities",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Package optional optimization, reflection, memory, and swarm behaviors behind explicit runtime and verification boundaries."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns capability-specific application integration and state not yet extracted.\n- Reusable swarm transports live in the browser library; communication modules here translate application configuration and forward to that owner.\n- Does not own core safety gates, surface authority, or promotion decisions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Capability loading rules documented in the [capabilities README](README.md).\n- Core execution services from the [agent core](../core/catscan.json).\n\nOutputs:\n- Optional behaviors consumable by declared surface profiles."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Loading a capability cannot broaden its caller's authority.\n- Fitness, reflection, and optimization records remain evidence inputs rather than self-validating proof.\n- Improvement reflections separate observations, hypotheses, alternatives,\n  diagnostics, interventions, expected results, and falsifiers, and bind back to\n  the core episode when used in a promotion flow."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Optimization engines preserve their declared contracts and gates.\n- Evidence: [GEPA engine tests](../../tests/unit/gepa-engines.test.js) and [optimizer tests](../../tests/unit/doppler-optimizer.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Making every capability part of the Research Room or claiming autonomous self-improvement."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

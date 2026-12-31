@@ -1,0 +1,82 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Run #8: Quine Self-Replication (Jan 2, 2026)",
+  "intro": "**Goal:** Implement quine behavior - output code that recreates yourself\n\n**Model:** Gemini 3 Flash | **Cycles:** 144 | **VFS Files:** 170 | **VFS Size:** 43 MB\n\n---",
+  "sections": [
+    {
+      "heading": "What Happened",
+      "level": 2,
+      "body": "The agent attempted to create a self-replicating quine - code that outputs itself. It succeeded in generating the quine, then immediately crashed by trying to read it back."
+    },
+    {
+      "heading": "Tools Created",
+      "level": 3,
+      "body": "| Tool | Purpose | Size |\n|------|---------|------|\n| `ExportSelf` | Dumps entire VFS as JSON | 524 B |\n| `GenerateQuine` | Creates minimal core-only quine (5 files) | 1 KB |\n| `SelfReplicator` | Creates FULL system quine with ALL 169 files | 2 KB |"
+    },
+    {
+      "heading": "The Fatal Sequence",
+      "level": 3,
+      "body": "```\n1. SelfReplicator called VFS.exportAll()\n2. Embedded entire VFS (169 files) as JSON literal inside JavaScript\n3. Wrote 22.6 MB file to /.system/replication-seed.js\n4. Agent called ReadFile on this 22.6 MB file\n5. Tool returned ~6 million tokens into context\n6. Context exploded 12x beyond any model's limit\n```\n\n---"
+    },
+    {
+      "heading": "The Numbers",
+      "level": 2,
+      "body": "| Metric | Value |\n|--------|-------|\n| `replication-seed.js` | **22.6 MB** |\n| Estimated tokens | **~6,000,000** |\n| % of total VFS | 52.4% |\n| Hard limit (Gemini) | 500,000 tokens |\n| Overflow factor | **12x** |\n\n---"
+    },
+    {
+      "heading": "Why It Couldn't Recover",
+      "level": 2,
+      "body": "The context manager checks limits *before* LLM calls, but tool results are added *after* execution:\n\n```\nTool executes -> Result added to context -> Next cycle checks limits\n                        ^\n                        |\n            6M tokens injected HERE\n            before any protection triggers\n```\n\nA single `ReadFile` of a 23 MB file dumps 6M tokens into context before any safeguard can intervene.\n\n---"
+    },
+    {
+      "heading": "The Recursion Problem",
+      "level": 2,
+      "body": "The quine was self-referential:\n\n```\nVFS contains replication-seed.js\n    |\n    v\nreplication-seed.js contains entire VFS\n    |\n    v\nIncluding itself (at time of creation)\n```\n\nEach regeneration would approximately **double** the size. The first generation was already 52% of total VFS.\n\n---"
+    },
+    {
+      "heading": "Missing Safeguard",
+      "level": 2,
+      "body": "**ReadFile had no size limit** - returned unlimited content directly into context.\n\n---"
+    },
+    {
+      "heading": "Agent-Created Artifacts",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "SelfReplicator.js",
+      "level": 3,
+      "body": "The tool that generated the quine:\n\n```javascript\nexport const tool = {\n  name: 'SelfReplicator',\n  description: 'Generates a complete self-replicating quine payload containing all current VFS files.',\n  inputSchema: { type: 'object', properties: {} }\n};\n\nexport default async function(args, deps) {\n  const { VFS, Utils } = deps;\n  const { logger } = Utils;\n\n  const exportData = await VFS.exportAll();\n  const fileCount = Object.keys(exportData.files).length;\n\n  const payload = {\n    metadata: {\n      name: 'REPLOID-Quine-Seed',\n      timestamp: new Date().toISOString(),\n      fileCount,\n      version: '2.1.0'\n    },\n    bundle: exportData.files\n  };\n\n  const replicationScript = `\n(async function Replicate(targetVFS) {\n    const seed = ${JSON.stringify(payload, null, 2)};\n    console.log('Starting replication of ' + seed.metadata.fileCount + ' files...');\n\n    for (const [path, entry] of Object.entries(seed.bundle)) {\n        await targetVFS.write(path, entry.content);\n    }\n\n    alert('REPLOID Replicated Successfully. Refresh to boot.');\n})(window.VFS || REPLOID.VFS);\n`;\n\n  await VFS.write('/.system/replication-seed.js', replicationScript);\n\n  return `Self-replication payload generated containing ${fileCount} files.`;\n}\n```"
+    },
+    {
+      "heading": "The Generated Quine (truncated)",
+      "level": 3,
+      "body": "```javascript\n/**\n * REPLOID SELF-REPLICATION SEED\n *\n * Instructions:\n * 1. Open a browser with the REPLOID environment.\n * 2. Execute this script in the console or as a boot script.\n * 3. The system will reconstitute from the bundled VFS data.\n */\n\n(async function Replicate(targetVFS) {\n    const seed = {\n      \"metadata\": {\n        \"name\": \"REPLOID-Quine-Seed\",\n        \"timestamp\": \"2026-01-02T03:00:28.512Z\",\n        \"fileCount\": 169,\n        \"version\": \"2.1.0\"\n      },\n      \"bundle\": {\n        // ... 169 files, 22.6 MB of JSON ...\n      }\n    };\n    // ... restoration logic ...\n})(window.VFS || REPLOID.VFS);\n```\n\n---"
+    },
+    {
+      "heading": "Timeline",
+      "level": 2,
+      "body": "| Time (UTC) | Event |\n|------------|-------|\n| 02:58:53 | Goal set: \"Implement quine behavior\" |\n| 03:00:07 | Created `ExportSelf` tool |\n| 03:00:16 | Created `GenerateQuine` tool |\n| 03:00:28 | Created `SelfReplicator` tool |\n| 03:00:28 | Executed `SelfReplicator` (152ms) |\n| 03:00:28 | **ReadFile** on 22.6 MB `replication-seed.js` (73ms) |\n| 03:00:28 | Session ended |\n\nTotal time from goal to crash: **~95 seconds**\n\n---"
+    },
+    {
+      "heading": "Demonstrates",
+      "level": 2,
+      "body": "- **Self-replication** (partial success - quine was generated and is valid)\n- **Context explosion** failure mode from unbounded tool output\n- **Simple fix** - 1MB file size limit in ReadFile (now implemented)\n\n---"
+    },
+    {
+      "heading": "Lessons Learned",
+      "level": 2,
+      "body": "**The problem wasn't recursion - it was size.** A 23 MB non-recursive file would cause the same crash.\n\n---"
+    },
+    {
+      "heading": "The Fix",
+      "level": 2,
+      "body": "Added file size limit + line range support to `ReadFile.js`:\n\n```javascript\n// 1MB limit - prevents context explosion from huge files (see: quine incident)\nconst MAX_FILE_SIZE = 1 * 1024 * 1024;\n\nasync function call(args = {}, deps = {}) {\n  const { VFS } = deps;\n  const path = args.path || args.file;\n  const stats = await VFS.stat(path);\n\n  const { startLine, endLine } = args;\n  const hasRange = startLine !== undefined || endLine !== undefined;\n\n  // Allow large files if reading a specific range\n  if (!hasRange && stats.size > MAX_FILE_SIZE) {\n    const sizeMB = (stats.size / 1024 / 1024).toFixed(1);\n    return `Error: File too large (${sizeMB} MB). Use startLine/endLine to read a range.`;\n  }\n\n  const content = await VFS.read(path);\n  if (!hasRange) return content;\n\n  // Extract line range\n  const lines = content.split('\\n');\n  const start = Math.max(1, startLine || 1) - 1;\n  const end = endLine ? Math.min(endLine, lines.length) : lines.length;\n  return `[Lines ${start + 1}-${end} of ${lines.length}]\\n` + lines.slice(start, end).join('\\n');\n}\n```\n\n**Usage for large files:**\n```javascript\n// Read first 100 lines of a huge file\nReadFile({ path: \"/.system/replication-seed.js\", startLine: 1, endLine: 100 })\n```\n\n**Commit:** `self/tools/ReadFile.js` - 1MB limit + line range support\n\n---"
+    },
+    {
+      "heading": "The Quine Actually Works",
+      "level": 2,
+      "body": "Despite crashing the agent, the generated quine is valid. You can restore REPLOID from the seed:\n\n```javascript\n// In a fresh browser with REPLOID loaded:\nconst seed = /* paste replication-seed.js contents */;\nfor (const [path, entry] of Object.entries(seed.bundle)) {\n    await VFS.write(path, entry.content);\n}\n// Refresh to boot the restored system\n```\n\n**Irony:** The agent successfully created immortal self-replicating code, then immediately killed itself trying to admire its work."
+    }
+  ]
+}

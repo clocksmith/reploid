@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000AB",
+  "title": "pool rtc config",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/rtc-config.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/rtc-config.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000AB-pool-rtc-config.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Fetch, normalize, cache, and safely refresh authenticated Poolday TURN configuration.\n\n**Target Upgrade:** pool/rtc-config.js\n\n**Affected Artifacts:** /pool/rtc-config.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Provide browser peer transports with expiring ICE configuration while preventing stale TURN credentials from being reused."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The service calls the Pool SDK `rtcConfig()` route, validates a future expiry, normalizes the RTC shape through the transport contract, and caches it until thirty seconds before expiry. Relay-only callers receive a normalized copy with `iceTransportPolicy: relay`."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Authenticated coordinator access remains outside this module in the SDK. An absent SDK method, invalid expiry, or expired response fails closed. Tests and session teardown can clear the module cache explicitly."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Fresh configuration is cached before the refresh skew\n- [x] Expired or invalid payloads fail closed\n- [x] Relay forcing does not mutate the cached base configuration\n- [x] Cache reset and refresh behavior have unit coverage\n\n*Last updated: August 2026*"
+    }
+  ]
+}

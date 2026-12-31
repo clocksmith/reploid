@@ -1,6 +1,6 @@
 /**
  * A host's own durable copy of the signed settlement records of the whole-model requests it took part in, as their
- * requester or as their provider (docs/verify-a-trade.md, "Where the records are kept").
+ * requester or as their provider (docs/verify-a-trade.json, "Where the records are kept").
  *
  * One owner-only file per reservation in one directory. A file holds signed records, the public credit policy and,
  * once the ledger has signed it, the coordinator's settlement statement: counts, times, keys, digests and signatures.

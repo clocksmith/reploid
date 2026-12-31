@@ -1,0 +1,41 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00008E",
+  "title": "pool adapter pack",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/adapter-pack.js",
+    "/self/pool/artifact-origin.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/adapter-pack.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00008E-pool-adapter-pack.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Define and verify the immutable adapter artifact used across Poolday.\n\n**Target Upgrade:** pool/adapter-pack.js\n\n**Affected Artifacts:** /pool/adapter-pack.js, /pool/artifact-origin.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Bind LoRA bytes and shape to one exact base model, runtime envelope, promotion\nchain, distribution plan, and Doppler load manifest."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "`sealAdapterPack()` canonicalizes the contract and adds `packHash`.\n`verifyAdapterPack()` replays the hash and promotion checks. Compact adapter\nrequirements let schedulers compare exact packs without carrying adapter bytes.\nVersion 2 binds both the training checkpoint and the served RDRR base: source\nrepository/revision, tokenizer, weight pack, manifest variant, and conversion\nconfig digest. Distribution contains one immutable primary-origin descriptor\nand explicit preservation mirrors."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Pack identity excludes mutable discovery state. `active`, `cached`, and\n`fetchable` belong to provider requirements. Only `active` satisfies the runtime\nexecution gate."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Exact bytes, base model, runtime, and evidence are hash-bound\n- [x] Shadow packs fail promoted verification\n- [x] Runtime and discovery state use distinct predicates\n- [x] Converted-base identity fails closed across requester, scheduler, and provider\n- [x] Mutable origin URLs and silent mirror fallback are forbidden\n\n*Last updated: July 2026*"
+    }
+  ]
+}

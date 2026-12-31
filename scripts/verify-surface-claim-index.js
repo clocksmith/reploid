@@ -21,12 +21,12 @@ export const SURFACE_CLAIM_INDEX_PATH = path.join(
 
 const ALLOWED_STATUSES = new Set(['supported', 'blocked']);
 const REQUIRED_JOURNEY_REGISTRIES = Object.freeze({
-  '/': 'docs/critical-user-journeys.md',
+  '/': 'docs/critical-user-journeys.json',
   '/zero': 'docs/status/zero-critical-user-journeys.json',
   '/x': 'docs/status/x-critical-user-journeys.json'
 });
 const JOURNEY_VALIDATORS = Object.freeze({
-  // The main page is checked against the Markdown catalogue; Zero and X keep JSON registries.
+  // The main page is checked against the section catalogue; Zero and X keep JSON registries.
   '/': validateReploidCriticalUserJourneys,
   '/zero': validateZeroCriticalUserJourneys,
   '/x': validateXCriticalUserJourneys
@@ -65,7 +65,7 @@ export async function validateSurfaceClaimIndex(index, { root = PROJECT_ROOT } =
       await checkEvidencePath(registryPath, `journeyRegistries.${surface}`, root, errors);
       try {
         const source = await fs.readFile(path.resolve(root, registryPath), 'utf8');
-        const registry = registryPath.endsWith('.md') ? source : JSON.parse(source);
+        const registry = JSON.parse(source);
         const journeyErrors = await JOURNEY_VALIDATORS[surface](registry, { root });
         errors.push(...journeyErrors.map((error) => `journeyRegistries.${surface}: ${error}`));
       } catch (error) {

@@ -73,7 +73,7 @@ const getWritableError = (path, operation) => {
 };
 
 /**
- * The two things Zero and X may never change in their own instance (self/INTENT.md):
+ * The two things Zero and X may never change in their own instance (self/intent.json):
  * the rollback point (Genesis snapshots) and the audit log. All of /.logs is held,
  * since audit, mutation, decision and timeline records share it.
  */

@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A5",
+  "title": "ui pool home record persistence",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/ui/pool-home/record-persistence.js"
+  ],
+  "planned": [],
+  "files": [
+    "ui/pool-home/record-persistence.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A5-ui-pool-home-record-persistence.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Isolate room-scoped Poolday record persistence from rendering.\n\n**Target Upgrade:** ui/pool-home/record-persistence.js\n\n**Affected Artifacts:** /ui/pool-home/record-persistence.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Load and persist receipt rows and peer events through an injected storage provider while preserving stable ledger collection identities."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The adapter owns storage keys, room transitions, limits, legacy peer-ledger migration, and event-hash rebuilding. The view owns presentation."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Storage failures degrade to empty/no-op behavior for hardened browser contexts. Records never leak between room-scoped keys."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Receipt and peer ledgers remain room-isolated\n- [x] Legacy local events migrate only for the default room\n- [x] Pool record tests pass\n\n*Last updated: July 2026*"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A2",
+  "title": "pool peer transport",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/peer-transport.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/peer-transport.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A2-pool-peer-transport.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Provide interchangeable transports for signed peer-control messages.\n\n**Target Upgrade:** pool/peer-transport.js\n\n**Affected Artifacts:** /pool/peer-transport.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Adapt RTCDataChannel and in-memory delivery to one send/subscribe interface."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The DataChannel adapter adds and validates only the bus envelope version. The in-memory adapter provides the same behavior for local rooms and tests."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Transport does not verify message signatures or interpret bodies; those responsibilities remain in the control plane and protocol."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Both transports expose the same frozen interface\n- [x] Invalid wire envelopes are ignored\n- [x] Peer room and control-plane tests pass\n\n*Last updated: July 2026*"
+    }
+  ]
+}

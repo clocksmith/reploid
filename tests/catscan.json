@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Verification Evidence",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Produce reproducible evidence about declared behavior, boundaries, regressions, and failure handling."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns test harnesses, fixtures, assertions, and test-only support code.\n- Does not own product intent, production behavior, deployment status, or claims beyond the exercised conditions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Component acceptance contracts from the applicable CATSCAN chain.\n- Executable code and fixtures under test.\n\nOutputs:\n- Test results that identify the exact exercised contract and environment."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Tests must not pass by weakening the intended assertion or silently skipping the failing boundary.\n- Mocks, forecasts, local runs, browser runs, and production observations remain distinguishable.\n- A passing test proves only its declared conditions.\n- Frozen numerical comparisons retain the reference's generation options. Application generation profiles use the same installed package; changed sampling settings cannot be reported as arithmetic drift."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- The CATSCAN validator detects malformed authority graphs and validates the real repository graph.\n- Evidence: [CATSCAN tests](unit/catscan.test.js), [public evidence](unit/pool-public-protein-evidence.test.js), [campaign](unit/pool-protein-uncertainty-campaign.test.js), [north star](unit/pool-adjudication-experiment.test.js), [action](unit/pool-discovery-candidate-action.test.js), [replay](unit/pool-discovery-contract.test.js), [promotion](unit/pool-scientific-policy-promotion.test.js), and [realized value](unit/pool-realized-action-value.test.js).\n- Visual change evidence: [Visual Change Passport integration](integration/visual-change-passport.test.js) and the physical-browser [dogfood verifier](../scripts/verify-visual-change-passport-dogfood.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Defining intent from existing behavior or presenting test coverage as complete product validation."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

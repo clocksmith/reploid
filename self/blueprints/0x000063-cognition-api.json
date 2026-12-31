@@ -1,0 +1,60 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000063",
+  "title": "Cognition API",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/capabilities/cognition/cognition-api.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/cognition/cognition-api.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000063-cognition-api.md"
+  ],
+  "intro": "**Module:** `CognitionAPI` (version 1.0.0, type `capability`)\n**File:** `self/capabilities/cognition/cognition-api.js`\n**Genesis level:** `cognition` (`self/config/genesis-levels.json`)\n**Dependencies:** `Utils`, `EventBus`, `SemanticMemory`, `KnowledgeGraph`, `RuleEngine`, `SymbolGrounder`\n**Purpose:** One facade over semantic memory and symbolic reasoning, with a circuit breaker per subsystem.",
+  "sections": [
+    {
+      "heading": "Contract",
+      "level": 2,
+      "body": "There is no `think(query, mode)` function and no synthesis step. The facade exposes three namespaces (`semantic`, `symbolic`, `learning`) and a `query` function that chains them. Model inference is not part of it; the agent loop calls the model itself."
+    },
+    {
+      "heading": "Circuit breakers",
+      "level": 3,
+      "body": "Each namespace has a breaker (`:49-56`, `:92-131`). Three failures open it; it closes again 60 s after the last failure. A success lowers the failure count by one. While a breaker is open, or a subsystem is disabled in config, calls return a neutral value instead of throwing: `enrich` returns the input context, `search` returns `[]`, `store` returns `null`, `validate` returns `{ valid: true, skipped: true, violations: [] }`, `infer` returns `[]`, `extract` returns `{ learned: false, deferred: true }`. `embed` returns `null` when skipped but rethrows errors."
+    },
+    {
+      "heading": "Configuration",
+      "level": 3,
+      "body": "`_config` (`:41-46`): `semantic.enabled` and `symbolic.enabled` come from `window.getCognitionConfig()` (defined in `self/kernel/boot.js:228`) and default to true; `learning` is `{ enabled: true, autoLearn: true, minConfidence: 0.8 }`. `configure(newConfig)` merges per namespace."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "Returned object at `cognition-api.js:452-463`.\n\n| Export | Line | Behavior |\n| --- | --- | --- |\n| `init()` | 60 | `KnowledgeGraph.init()` and `RuleEngine.init()` in parallel, then `SemanticMemory.init()`. |\n| `semantic.enrich(query, context)` | 136 | `SemanticMemory.enrich`. |\n| `semantic.search`, `semantic.store`, `semantic.embed`, `semantic.getStats` | 152, 168, 184, 199 | Pass-through to `SemanticMemory`. |\n| `symbolic.validate(response, context)` | 205 | `SymbolGrounder.ground(response)` then `RuleEngine.validate()`; returns `{ valid, violations, suggestions, grounding }`. |\n| `symbolic.infer()` | 232 | `RuleEngine.infer()`. |\n| `symbolic.addEntity`, `getEntity`, `addTriple`, `query`, `addRule`, `addConstraint`, `getStats` | 248-258 | Pass-through to `KnowledgeGraph` and `RuleEngine`. |\n| `learning.extract(response, context)` | 264 | Grounds the response, keeps new entities and relations at or above `minConfidence`, and when `autoLearn` is on calls `SymbolGrounder.integrateGrounding` and stores responses longer than 50 characters in semantic memory. |\n| `learning.feedback(responseId, quality, corrections)` | 319 | Emits an event only; no learning happens. |\n| `query(input, options)` | 332 | Enrichment, then validation and learning when `input.response` is present; each phase can be turned off with `useSemanticEnrichment`, `useSymbolicValidation`, `enableLearning` set to false. |\n| `configure`, `getConfig`, `getStatus`, `healthCheck`, `dispose` | 397, 408, 412, 422, 446 | Configuration, breaker state, liveness probe, shutdown. |"
+    },
+    {
+      "heading": "Known gaps",
+      "level": 2,
+      "body": "- `symbolic.validate` grounds the response but calls `RuleEngine.validate()` with no facts, so constraints are checked against the whole knowledge graph, not against the grounded response. Grounding still adds new entities to the graph as a side effect ([0x000062](0x000062-symbol-grounder.json)).\n- `learning.extract` filters entities and relations by confidence, but `integrateGrounding` writes relations and all two-argument facts; the entity filter has no effect on what is written, and the facts are not filtered."
+    },
+    {
+      "heading": "Callers",
+      "level": 2,
+      "body": "| Caller | Use | Source |\n| --- | --- | --- |\n| Lab strategy cycle | `semantic.enrich` on the last user message before each model call | `packages/reploid/src/agent/lab-strategy-cycle.js:275-287` |\n| Lab strategy generation | `symbolic.validate` and `learning.extract` after each model response; a failed validation is logged at debug level and does not block the cycle | `packages/reploid/src/agent/lab-strategy-generation.js:350-365` |\n| Cognition panel | `symbolic.infer`, `getStatus` | `self/ui/panels/cognition-panel.js:157-161`, `:266` ([0x00007A](0x00007A-cognition-panel.json)) |\n\nBecause `learning.extract` runs on every response with `autoLearn` on, model output enters the knowledge graph and semantic memory without review."
+    },
+    {
+      "heading": "Events",
+      "level": 2,
+      "body": "| Event | Payload | Line |\n| --- | --- | --- |\n| `cognition:status` | `{ subsystem: 'all', state: 'ready' }` | 78 |\n| `cognition:degraded` | `{ subsystem, reason }` when a breaker opens | 117 |\n| `cognition:learning:extract` | `{ entities, relations }` | 301 |\n| `cognition:learning:feedback` | `{ responseId, quality, corrections }` | 321 |\n| `cognition:query:start`, `cognition:query:complete`, `cognition:query:error` | `{ queryId, ... }` | 336, 380, 387 |"
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x00005F Semantic Memory](0x00005F-semantic-memory.json), [0x000060 Knowledge Graph](0x000060-knowledge-graph.json), [0x000061 Rule Engine](0x000061-rule-engine.json), [0x000062 Symbol Grounder](0x000062-symbol-grounder.json).\n- [0x00004F Event Bus Infrastructure](0x00004F-event-bus-infrastructure.json)."
+    }
+  ]
+}

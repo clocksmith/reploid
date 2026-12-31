@@ -133,7 +133,7 @@ try {
   }
   mark('live-verified');
   console.log(`[deploy] verified https://replo.id at ${revision}`);
-  // The first-visit journeys (FIRST-01 to FIRST-04, docs/critical-user-journeys.md), walked once on the deployed page. A catalog change
+  // The first-visit journeys (FIRST-01 to FIRST-04, docs/critical-user-journeys.json), walked once on the deployed page. A catalog change
   // disconnects every provider still on an older package and no other check sees it. The site is already deployed at
   // this point, so a failure is reported with what did not hold (the JSON line's `failed`), not treated as a failed deploy.
   if (!hostingBase) {

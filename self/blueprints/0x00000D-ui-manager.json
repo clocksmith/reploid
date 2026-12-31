@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00000D",
+  "title": "UI Management",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00000D-ui-manager.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/ui-manager.js`, one developer-console manager that rendered every panel, handled UI events and displayed agent state. That module does not exist, and the test results and production-readiness the old text reported came from no test or code in this repository. The panel blueprints that were meant to split it apart ([0x000051](0x000051-thought-panel.json) through [0x000056](0x000056-log-panel.json)) are retired with it. The current UI lives under `self/ui/`: the proto UI in `self/ui/proto/`, the Zero views in `self/ui/zero/`, the boot homes and wizard, and the capsule in `self/capsule/index.js`. `self/ui/catscan.json` maps them."
+    }
+  ]
+}

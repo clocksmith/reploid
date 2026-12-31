@@ -1,0 +1,27 @@
+{
+  "schema": "reploid.intent/v1",
+  "title": "INTENT: Reploid Portable Protocol Library (`packages/reploid`)",
+  "intro": "Parent: [Reploid INTENT](../../intent.json) · Charter: [catscan.json](catscan.json)",
+  "sections": [
+    {
+      "heading": "Why this exists",
+      "level": 2,
+      "body": "Keep Reploid's peer protocols, request admission, split execution coordination,\nand accounting portable across browsers, Node servers, and third-party\napplications without locking consumers into Poolday's UI, hosting, or\ncredentials."
+    },
+    {
+      "heading": "Intended outcome",
+      "level": 2,
+      "body": "Any host (browser tab, Node server, or external app) can import\n`packages/reploid` with zero ambient side effects, supply its own transport,\nstorage, credentials, and Doppler runtime adapter, and participate in verified\nfile custody, whole-model inference, or qualified split routes under identical\ncontracts."
+    },
+    {
+      "heading": "Invariants that must survive redesigns",
+      "level": 2,
+      "body": "- **Zero hidden coupling:** Imports are inert and never depend on Poolday UI,\n  hosted server routes, global credentials, or ambient Doppler loads.\n- **Permission belongs to the attempt, not the GPU:** On remote WebRTC routes,\n  send request metadata and a salted fingerprint first; send prompt text and\n  tool definitions only after the named worker admits that exact attempt\n  ([execution-privacy.json](../../docs/execution-privacy.json#request-admission)).\n  If a worker disappears, failover to another worker requires a new attempt and\n  fresh approval.\n- **Four distinct cooperation contracts:** Weight-shard custody, whole-model\n  requests, Doppler-defined computational partitions, and agent subtasks remain\n  separate grants. Holding shards never grants execution permission; whole-job\n  success never implies split qualification.\n- **Model outputs cannot self-authorize:** Scores, rankings, or candidate\n  proposals never grant permissions, widen disclosure, or bypass independent\n  evaluation.\n- **Honest receipt semantics:** Signed receipts bind identities, terms, and\n  stream digests; they never claim proof of honest GPU computation or verified\n  remote memory erasure."
+    },
+    {
+      "heading": "Verification",
+      "level": 2,
+      "body": "- Package acceptance: [library-package-acceptance.js](../../tests/library-package-acceptance.js).\n  CI Smoke requires its pack, Node import and browser import side-effect checks.\n- Protocol tests (CI Smoke): [library-export-entries.test.js](../../tests/unit/library-export-entries.test.js),\n  [browser-library-config.test.js](../../tests/unit/browser-library-config.test.js),\n  [browser-library-cancellation.test.js](../../tests/unit/browser-library-cancellation.test.js),\n  [chat-session-failover.test.js](../../tests/unit/chat-session-failover.test.js) and\n  [execution-privacy-admission.test.js](../../tests/integration/execution-privacy-admission.test.js)."
+    }
+  ]
+}

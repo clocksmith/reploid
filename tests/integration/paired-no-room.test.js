@@ -1,5 +1,5 @@
 // @vitest-environment node
-// Gate 2 of docs/deco-only-cutover.md on one computer: two paired processes of `reploid jobs` find each other again with
+// Gate 2 of docs/deco-only-cutover.json on one computer: two paired processes of `reploid jobs` find each other again with
 // no room at all, only through a saved address, after either or both were killed (SIGKILL) in the middle of a job. The
 // model is synthetic (tests/fixtures/paired-jobs-cli.js); a real fleet with the internet blocked is not shown here.
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Plugin Sessions",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Run versioned research and game sessions through host-owned capabilities."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns session transitions, durable effect intents, cancellation and bounded audit records.\nPlugins own their rules and projections; hosts own permissions, model connections,\nstorage and trusted registration. Doppler owns inference."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: registered definitions, frozen configuration, capability ports, storage.\n\nOutputs: participant projections and explicit private session exports."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Imports perform no work. Opening or restoring never executes model requests.\n- Persist an effect's intent before invoking its capability; retain failures.\n- Bound calls and record size. Cancellation does not claim remote GPU termination.\n- Restored pending work becomes interrupted; never automatically replay it.\n- Versions and configuration remain attached to every result.\n- Projection excludes private experiment data; browser-local hiding is not adversarial secrecy.\n- Trusted built-ins only; registration is not an untrusted-code sandbox."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [session tests](../../../../tests/unit/plugin-session.test.js).\nInjected capabilities prove lifecycle behavior, not real inference or scientific validity."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Marketplace, arbitrary code installation, model execution, automatic spending or scientific conclusions."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve the capability and evidence boundaries."
+    }
+  ]
+}

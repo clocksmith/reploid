@@ -1,0 +1,27 @@
+{
+  "schema": "reploid.intent/v1",
+  "title": "INTENT: Zero & X Research Runtime (`self`)",
+  "intro": "Parent: [Reploid INTENT](../intent.json) · Charter: [catscan.json](catscan.json)",
+  "sections": [
+    {
+      "heading": "Why this exists",
+      "level": 2,
+      "body": "House the separate, **currently paused** distributed-intelligence and\nself-improvement research surfaces (`Zero` and `X`) in an explicit firewall so\ntheir experimental boot, agent, and self-modification work does not bleed into\nor redefine the Poolday inference exchange."
+    },
+    {
+      "heading": "Intended outcome",
+      "level": 2,
+      "body": "Zero stays a minimal, inspectable browser-resident agent substrate that boots\nfrom its own source; X extends Zero strictly by layering upgrade modules above\n`spark` without forking Zero's core modules, while keeping all research claims\nseparate from the public exchange's product commitments ([README.md#project-goals](../README.md#separate-research-track-zero-and-x))."
+    },
+    {
+      "heading": "Invariants that must survive redesigns",
+      "level": 2,
+      "body": "- **Firewall from the public exchange:** Research work here is not a product\n  commitment for `replo.id` and does not authorize concurrent marketplace,\n  self-improving placement, or autonomous rollout changes.\n- **X extends Zero, never forks it:** At `spark`, X boots Zero's capsule via\n  [host/boot-x.js](host/boot-x.js) and loads extra modules only for higher\n  upgrades. The narrow adapter in [zero-extension.json](../docs/x/zero-extension.json)\n  may only shrink (`npm run verify:x-extension`).\n- **Self-directed evolution inside the instance:** Zero and X may change\n  anything in their own instance, including tools, policies, evaluators and\n  grants, and may approve those changes themselves; recursive self-improvement\n  is the point of this research (owner decision, 2026-12-10). Only the rollback\n  point (the Genesis snapshot) and the audit log stay out of reach, so every\n  change can be undone and inspected. Because the instance can rewrite its own\n  evaluators, its own pass marks are not evidence: recursive improvement claims\n  require causal A-to-B-to-C transfer evidence, not activity or self-reproduction.\n- **The instance is the boundary:** That authority ends at the instance.\n  `/zero` and `/x` boot from Poolday's entry page on `replo.id` and share its\n  browser storage, so neither may read or change Poolday's data, keys, credits\n  or exchange state.\n- **Clear surface identity:** Every route resolves to one declared surface and\n  authority profile, with recovery state kept distinct from mutable state."
+    },
+    {
+      "heading": "Verification",
+      "level": 2,
+      "body": "- Extension boundary: `npm run verify:x-extension`.\n- Boot & runtime checks: [boot.spec.js](../tests/e2e/cuj-08-self-improvement.spec.js) and [self-runtime.test.js](../tests/unit/self-runtime.test.js)."
+    }
+  ]
+}

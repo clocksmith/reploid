@@ -1,0 +1,47 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Generic Multi-Model Evaluation",
+  "intro": "> **Paused research.** Zero and X are a separate research track, paused under the current\n> validation boundary ([README.md#project-goals](../README.md#separate-research-track-zero-and-x)). This page\n> describes that work; it is not a product commitment.\n\nImplementation reference for the registered optional `MultiModelEvaluator` DI module.\nRegistration does not establish an integrated product workflow or qualification.\n\nThis is a generic chat-model quality harness. It runs the same task suite across\nLLM configurations and scores output quality, latency, and schema compliance.\nIt is not a Poolday scientific-fitness evaluation, a protein-model comparison,\nor evidence for model promotion.\n\nPoolday scientific promotion uses the separate\n`apps/poolday/pool/scientific-evaluation.js` and `apps/poolday/pool/scientific-fitness.js` contracts. A\ncandidate requires a frozen public cohort, family-disjoint partition, exact\nmodel contracts, adjudication, model result sets, and a persisted manifest\nwhose contents and hash match the scientific-fitness receipt. This generic\nharness cannot supply those gates.\n\n---",
+  "sections": [
+    {
+      "heading": "Module",
+      "level": 2,
+      "body": "**Path:** `self/core/multi-model-evaluator.js`\n\n**Primary API:** `evaluate(tasks, modelConfigs, options)`\n\n---"
+    },
+    {
+      "heading": "Task Format",
+      "level": 2,
+      "body": "| Field | Type | Description |\n|-------|------|-------------|\n| `id` | string | Optional stable task identifier |\n| `prompt` | string | Prompt text when `messages` is not provided |\n| `messages` | array | Chat messages array for LLMClient |\n| `schema` | object | JSON schema for SchemaRegistry validation |\n| `expected` | string | Expected output or substring for matching |\n| `matchMode` | string | `exact` or `contains` matching mode |\n| `chatOptions` | object | Optional LLMClient chat options |\n\n---"
+    },
+    {
+      "heading": "Options",
+      "level": 2,
+      "body": "| Option | Type | Default | Description |\n|--------|------|---------|-------------|\n| `modelConcurrency` | number | `2` | Max concurrent model evaluations |\n| `matchMode` | string | `contains` | Output match mode if task does not define one |\n| `lengthTarget` | number | `400` | Target output length for scoring |\n| `scoreOutput` | function | - | Custom scoring hook |\n| `timeoutMs` | number | `0` | Per-task timeout in milliseconds (0 disables) |\n| `abortOnError` | boolean | `false` | Stop remaining tasks for a model after first error |\n| `persist` | boolean or object | `false` | Persist runs to VFS for replay |\n\n---"
+    },
+    {
+      "heading": "Results",
+      "level": 2,
+      "body": "`evaluate()` returns:\n\n- `runId` - Unique evaluation run id\n- `totals` - Task and model counts\n- `summary` - Per-model aggregates\n- `models[].results` - Per-task scoring and timing data\n\n---"
+    },
+    {
+      "heading": "Persistence and Replay",
+      "level": 2,
+      "body": "Persistence stores runs under `/.memory/multi-model-eval/` when VFS is available.\n\nPersist options:\n- `persist.includeInputs` - Store tasks and model configs (default: true)\n- `persist.includeOutputs` - Store per-task outputs (default: true)\n- `persist.includeOptions` - Store evaluation options (default: true)\n- `persist.path` - Override run file path\n\nReplay helpers:\n- `listRuns(limit?)` - List stored runs\n- `loadRun(runId)` - Load a stored run\n- `replayRun(runId, options)` - Re-run the stored inputs\n\nExample:\n\n```javascript\nconst result = await MultiModelEvaluator.evaluate(taskSuite, modelConfigs, {\n  persist: true\n});\n\nconst runs = await MultiModelEvaluator.listRuns(5);\nconst replay = await MultiModelEvaluator.replayRun(runs[0].runId, {\n  modelConcurrency: 1\n});\n```\n\n---"
+    },
+    {
+      "heading": "Events",
+      "level": 2,
+      "body": "| Event | Payload |\n|-------|---------|\n| `multi-model:eval:start` | `runId`, counts |\n| `multi-model:eval:progress` | `runId`, `modelId`, `taskId`, progress |\n| `multi-model:eval:complete` | `runId`, duration, summary |\n\n---"
+    },
+    {
+      "heading": "Example",
+      "level": 2,
+      "body": "```javascript\nconst taskSuite = [\n  {\n    id: 'schema-task',\n    prompt: 'Return JSON: {\"ok\": true}',\n    schema: {\n      type: 'object',\n      required: ['ok'],\n      properties: { ok: { type: 'boolean' } }\n    }\n  },\n  {\n    id: 'expected-task',\n    prompt: 'Say hello to Reploid',\n    expected: 'hello'\n  }\n];\n\nconst modelConfigs = [\n  { id: 'fast', provider: 'openai', modelId: 'gpt-4.1-mini' },\n  { id: 'deep', provider: 'anthropic', modelId: 'claude-3-7-sonnet' }\n];\n\nconst result = await MultiModelEvaluator.evaluate(taskSuite, modelConfigs, {\n  modelConcurrency: 2,\n  matchMode: 'contains'\n});\n```\n\n---"
+    },
+    {
+      "heading": "Notes",
+      "level": 2,
+      "body": "- Schema validation uses SchemaRegistry when available.\n- Timeouts are not enforced by default. Set `timeoutMs` for per-task limits.\n\n---\n\n*Last updated: January 2026*"
+    }
+  ]
+}

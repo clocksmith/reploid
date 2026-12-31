@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000059",
+  "title": "Recursive Prompt Engineering",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000059-recursive-prompt-engineering.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `recursive-prompt-engineer.js` and `/capabilities/cognition/prompt-evaluator.js`, which rewrote the agent's system prompt between runs based on scored results. Neither exists; the agent loop the old metadata cited does not implement it. Prompt evolution is [0x000067](0x000067-gepa-prompt-evolution.json) (GEPA), and prompt assembly is [0x000001](0x000001-system-prompt-architecture.json). An improved score informs the operator; it does not adopt a prompt."
+    }
+  ]
+}

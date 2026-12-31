@@ -1,0 +1,37 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Reploid network quick start",
+  "intro": "Use an available prepared model through the ordinary conversation workspace.\nDiscovery, contribution and disclosure are separate actions. This guide describes\nthat workflow; it is not a claim that full physical-device acceptance passes.\n\nFor the names and code boundaries, see [concepts and glossary](glossary.json).",
+  "sections": [
+    {
+      "heading": "Open Reploid",
+      "level": 2,
+      "body": "Open [replo.id](https://replo.id/), or run the current checkout locally:\n\n```sh\nnpm install\nnpm start\n```\n\nOpen `http://localhost:8000`. The requester needs a browser and connectivity to\neligible participants. WebGPU and model storage are needed on a contributing\nbrowser that executes model layers, not merely to request a peer answer.\nCloud-provider keys are not a prerequisite for prepared peer execution."
+    },
+    {
+      "heading": "Ask through prepared capacity",
+      "level": 2,
+      "body": "1. Open the page. It joins the configured public mesh and discovers participants\n   without a Join button, invitation, manual room setup or selecting individual\n   computers.\n2. Type your question and press Send once. There is no required model pick,\n   approval dialog, charge or budget step. Before you send, the composer names\n   the computer kind and the model, and says the answering computer can read\n   your prompt. Send authorizes that attempt's messages, attached text and\n   derived model data to verified eligible executors for the model shown. With\n   network answers on (the default in Settings), the first Send records a stored\n   contributor permission and later Sends it covers reuse it; turning network\n   answers off stops new remote disclosures. Send authorizes no local\n   contribution, candidate evaluation or adoption.\n3. Watch the answer stream into its originating conversation. Using an already\n   prepared remote path requires no requester weights. Preparation on\n   contributors is separate from the requester’s conversation.\n\nChoosing a model is optional:\n\n- **Automatic choice.** With no pick, the page chooses an available model and\n  the shown default follows availability as computers come and go. The model\n  shown before Send, the model named on the answer and the model that served\n  it are the same.\n- **Explicit pick.** A model you pick stays pinned, including across a reload\n  and for new threads. When nothing serves it, the page says so, keeps the\n  draft and sends to no other model; wait or pick another model yourself.\n\nIf nothing eligible is ready, the draft stays intact. The browser's automatic download setting governs local preparation within its allowance. A failed route keeps the selected model and audience."
+    },
+    {
+      "heading": "Conversations and recovery",
+      "level": 2,
+      "body": "Start other conversations independently. Selecting or closing one does not stop\nanother. Stop cancels the identified attempt and waits for execution settlement;\nit does not promise immediate termination of submitted GPU work.\n\nKeep completed and partial answers after a failure. Explicit retry creates a new\nattempt with fresh permissions and admission checks. Interrupted GPU state is\nnot assumed to survive contributor disconnection, reload or replacement."
+    },
+    {
+      "heading": "Your computer",
+      "level": 2,
+      "body": "Open **Mesh → This computer** to see what the device can offer right now.\n**Answer requests** and **Share model files** are on by default. With a compatible\nmodel ready, the device can answer while the page is open. With verified files\navailable, it can supply those files to another computer. Turn off either activity\nindependently, or choose **Pause all**. The browser remembers the choice when you return.\n\nThe page keeps four things apart. A switch that is on is your saved choice. **Downloaded here**\nlists the models stored on the device. The first line says what the device answers with right\nnow, or why it answers nothing (no downloaded model, the public network off, or a browser that\ncannot run models). File sharing is named separately and never reads as answering.\n\nWith a contribution switch on, Reploid starts with the first downloaded model in catalog order.\n**Change model** picks another one until the page reloads. **Suggested** marks a model that no\nvisible computer serves; a suggestion starts nothing until you choose it. Choosing a model that\nis not downloaded shows its size and sharing choices before anything is stored.\n\n**Settings → Storage** controls automatic model downloads. Turning those downloads\noff leaves already cached models available under your serving and sharing choices."
+    },
+    {
+      "heading": "What the evidence establishes",
+      "level": 2,
+      "body": "Partition execution and selective acquisition are implemented. Retained physical\nruns establish cooperative execution under their exact model, package and\nallocation limits. They do not establish universal numerical parity, factual\naccuracy, independent operators or dependable public availability.\n\nSee the current integration and evidence (private roadmap),\n[technical conversation diagrams](open-mesh-architecture.json#technical-diagrams)\nand [acceptance contract](chat-mvp.json). Browser tabs and Node servers use the\nsame library contracts; their host support is qualified separately."
+    },
+    {
+      "heading": "Other supported workflows",
+      "level": 2,
+      "body": "- [Zero/X substrate and provider compatibility setup](zero-x-quick-start.json):\n  Direct / Proxy / Doppler wizard, Genesis levels and VFS experimentation.\n- [Scoped helpers, private peers and tool improvement](work-collaboration.json):\n  optional private invitations, candidate delivery, protected evaluation,\n  explicit adoption and rollback.\n- [Typed decisions and scoring](doppler-choice-scoring.json): model judgments are\n  data; authoritative permissions remain deterministic application controls."
+    }
+  ]
+}

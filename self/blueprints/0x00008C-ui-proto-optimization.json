@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00008C",
+  "title": "X Optimization Room",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/ui/proto/optimization.js"
+  ],
+  "planned": [],
+  "files": [
+    "ui/proto/optimization.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00008C-ui-proto-optimization.md"
+  ],
+  "intro": "**Objective:** Make runtime-profile search, evidence review, promotion, and rollback legible in the X workspace.\n\n**Target Upgrade:** ui/proto/optimization.js\n\n**Affected Artifacts:** /ui/proto/optimization.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Show the editable frozen contract, all completed candidates, parity verdicts, median improvement, confidence interval, variance, raw receipt data, and the active profile."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The panel reads `DopplerOptimizer` state and subscribes to optimization events. Run and stop control the search. Promote stages the selected accepted candidate, invokes `ToolRunner.execute('Promote')`, and requests canary activation only after HITL approval succeeds."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "- Rejected and failed attempts remain visible.\n- Only accepted candidates enable Promote.\n- Receipt JSON remains inspectable without rewriting the evidence into prose.\n- The panel supports narrow columns with a horizontally scrollable result table."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Accepted and rejected rows render in unit tests\n- [x] Malformed contract JSON cannot start a run\n- [x] Promotion flows through ToolRunner and canary activation\n\n*Last updated: July 2026*"
+    }
+  ]
+}

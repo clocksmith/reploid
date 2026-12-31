@@ -54,7 +54,7 @@ const enabled = ToolRunner.isArenaGatingEnabled();
 
 ## Related
 
-- [Blueprint 0x000064: Arena Competitor](../../blueprints/0x000064-arena-competitor.md)
-- [Blueprint 0x000065: Arena Metrics](../../blueprints/0x000065-arena-metrics.md)
-- [Blueprint 0x000066: Arena Harness](../../blueprints/0x000066-arena-harness.md)
-- [Security model](../../../docs/SECURITY.md)
+- [Blueprint 0x000064: Arena Competitor](../../blueprints/0x000064-arena-competitor.json)
+- [Blueprint 0x000065: Arena Metrics](../../blueprints/0x000065-arena-metrics.json)
+- [Blueprint 0x000066: Arena Harness](../../blueprints/0x000066-arena-harness.json)
+- [Security model](../../../docs/SECURITY.json)

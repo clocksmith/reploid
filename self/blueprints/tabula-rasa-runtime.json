@@ -1,0 +1,17 @@
+{
+  "schema": "reploid.blueprint-contract/v1",
+  "title": "Tabula Rasa Runtime",
+  "intro": "**Classification:** Index & Meta Contract\n\nReploid starts from a small live context and reads blueprints only when the current objective needs them. The [Zero kernel prompt](../prompts/kernel.json) is the model-facing authority for these rules; this contract restates them and records what the host actually loads.",
+  "sections": [
+    {
+      "heading": "Runtime Rules",
+      "level": 2,
+      "body": "- Start from VFS discovery: read or list `/` before assuming a named path exists.\n- Treat `/config/genesis-levels.json` as the compact runtime and module descriptor. Zero and X images seed it. The Reploid self runtime seed prefixes do not include it; there the generated self descriptor in the first message plays that role.\n- Treat `/blueprint-index.json` as the map to architecture knowledge when discovery shows it exists. If it is absent, list `/blueprints` and continue from the contracts that are present.\n- Do not invent `/self/self.json` or `/self/manifest.json` as tool paths. `/self/self.json` is not a seeded source file: on the Reploid self runtime the host generates it at boot (`buildSelfFiles` in [`self/manifest.js`](../manifest.js)) and passes its content in the first message.\n- Read active blueprints before architecture, boot, prompt, tool, or promotion changes.\n- Read lazy blueprints only when their tags or summary match the objective.\n- Write candidate changes under `/shadow`.\n- Write evidence under `/artifacts`.\n- Do not write active runtime changes directly to `/self`. See [`promotion-contract.json`](promotion-contract.json) for the durable change paths, including the Zero `CreateTool` exception."
+    },
+    {
+      "heading": "First Context",
+      "level": 2,
+      "body": "What the first model context contains depends on the route.\n\n| Surface | What the host seeds and sends | Source |\n| --- | --- | --- |\n| Reploid self runtime (`reploid_home` and `substrate_console` boot profiles) | The VFS seed includes `blueprint-index.json`, `prompts/kernel.json` and four blueprints: `tabula-rasa-runtime.json`, `blueprint-index-contract.json`, `tool-contract.json`, `promotion-contract.json`. The first message contains the generated `/self/self.json`, then `/self/blueprint-index.json`, `/self/prompts/kernel.json` and those same four blueprints. | `REPLOID_MINIMAL_HOME_BOOT_SEED_PREFIXES` in [`self/config/boot-seed.js`](../config/boot-seed.js); `SELF_BLUEPRINT_PATHS` in [`self/manifest.js`](../manifest.js); `initialContext` in [`self/runtime.js`](../runtime.js) |\n| Zero and X (`zero_home`, `x_home`) | The seed is the selected self-source image from `self/config/self-source-catalog.json`. Every level includes `config/genesis-levels.json` and `prompts/kernel.json`; no level seeds blueprints, which is why the kernel treats the index as optional. | `getBootSourceManifest` and `pickBootSeedFiles` in [`self/config/boot-seed.js`](../config/boot-seed.js) |\n\nThe `active` list in [`self/blueprint-index.json`](../blueprint-index.json) names three contracts (`tabula-rasa-runtime`, `blueprint-index-contract`, `tool-contract`). It does not select the boot set: `promotion-contract.json` is also seeded and sent on the Reploid self runtime, through the lists cited above.\n\nEverything else is discovered with `ReadFile` or listing tools.\n\n*Last updated: November 2026*"
+    }
+  ]
+}

@@ -15,913 +15,913 @@
     },
     {
       "path": "blueprint-index.json",
-      "byteLength": 934,
-      "sha256": "sha256:4ba2bbbb1ee65c1f7b740fefccb14f77f4c05527da6cde21fb2e42746083eca3"
+      "byteLength": 940,
+      "sha256": "sha256:acc257e510107b3a53f11b5c5bc2418cb385643ddc4899a9fd8e5ce87dbbd517"
     },
     {
-      "path": "blueprints/0x000000-reploid-genesis.md",
-      "byteLength": 13146,
-      "sha256": "sha256:cb14e382d19e9a460ddde64fb8020d611cab8250cb6bacad61142669104a9b5f"
+      "path": "blueprints/0x000000-reploid-genesis.json",
+      "byteLength": 15090,
+      "sha256": "sha256:58adee6c7ed005b38d100f93f6a6721069bf66d5862279261510ecb17298ea8d"
     },
     {
-      "path": "blueprints/0x000001-system-prompt-architecture.md",
-      "byteLength": 3143,
-      "sha256": "sha256:0bad693575583606a60914dc723224692c2c5f2b96af3117ce10c24639174b18"
+      "path": "blueprints/0x000001-system-prompt-architecture.json",
+      "byteLength": 3473,
+      "sha256": "sha256:8fdc7567c6d0f312ddfacd353e9886760739eaf534ce254ea290f6bf7a784f97"
     },
     {
-      "path": "blueprints/0x000002-application-orchestration.md",
-      "byteLength": 6129,
-      "sha256": "sha256:19c2689bbf5c6ae6afac4384b52a2e113d70586d944d4fdf96effac390502ed5"
+      "path": "blueprints/0x000002-application-orchestration.json",
+      "byteLength": 6689,
+      "sha256": "sha256:e5eec9cc6deda2dd87b4202dc6933d6aff5112ee3f5d7cd36a6c8e575522deed"
     },
     {
-      "path": "blueprints/0x000003-core-utilities-and-error-handling.md",
-      "byteLength": 3173,
-      "sha256": "sha256:170a7c9adbec7fe8e8ac848c2909fd33a67809cbb9664b96d5c49959fb62e9cf"
-    },
-    {
-      "path": "blueprints/0x000004-default-storage-backend-localstorage.md",
-      "byteLength": 642,
-      "sha256": "sha256:63453fa2d82b971a1415d89f8e478194acd7421ac1e85885204c79b940d181fc"
-    },
-    {
-      "path": "blueprints/0x000005-state-management-architecture.md",
-      "byteLength": 2873,
-      "sha256": "sha256:31210ecfd645bb6648c7d0f0d621eafb2c87601def227fd8a72214b5fb58cb7e"
-    },
-    {
-      "path": "blueprints/0x000006-pure-state-helpers.md",
-      "byteLength": 2076,
-      "sha256": "sha256:b7f52bdaa28ac43278744ef6338c75d9c13c2fc3be17bacf5b29a56e0a3e81a0"
-    },
-    {
-      "path": "blueprints/0x000007-api-client-and-communication.md",
-      "byteLength": 4650,
-      "sha256": "sha256:92d295e02185333f7947eb14abcdee57c705677064a3e98b4de28049683a4132"
-    },
-    {
-      "path": "blueprints/0x000008-agent-cognitive-cycle.md",
-      "byteLength": 4881,
-      "sha256": "sha256:5246ef8599a169a0171a44b8bc945b1ed03bd910ad766e700b2c152f15c0543b"
-    },
-    {
-      "path": "blueprints/0x000009-pure-agent-logic-helpers.md",
-      "byteLength": 657,
-      "sha256": "sha256:777535c490fc9999d4b1019031b29d96678e18282831f9aff62452402bc420c3"
-    },
-    {
-      "path": "blueprints/0x00000A-tool-runner-engine.md",
-      "byteLength": 6449,
-      "sha256": "sha256:f323f839fecda65bb561f6b2ec65358b9fd1d6e236faa23d689b041a91bd3143"
-    },
-    {
-      "path": "blueprints/0x00000B-pure-tool-logic-helpers.md",
-      "byteLength": 773,
-      "sha256": "sha256:96fbc0bb120b05cce4eb4965ae49ece030ee54dd66b2023f7a554159c4cba719"
-    },
-    {
-      "path": "blueprints/0x00000C-sandboxed-tool-worker.md",
-      "byteLength": 796,
-      "sha256": "sha256:1b6dce8800e87a7f50f84bbaf2d65cfd5c7bd49dd03e0e22846785d6457f71c7"
-    },
-    {
-      "path": "blueprints/0x00000D-ui-manager.md",
-      "byteLength": 957,
-      "sha256": "sha256:0d2dc80522502dd07174e800afd17733a16113a068d68d3ccf3587ff304add89"
-    },
-    {
-      "path": "blueprints/0x00000E-ui-styling-css.md",
-      "byteLength": 624,
-      "sha256": "sha256:1621b8cf650fed09b23acc1193f1002b6afbb8c5c563f874a27b8306aa6c326c"
-    },
-    {
-      "path": "blueprints/0x00000F-ui-body-template-html.md",
-      "byteLength": 725,
-      "sha256": "sha256:9d1e13c385af1f1069e8215d3073370652dfa2cb628ca897e083dbfe2c17a0d9"
-    },
-    {
-      "path": "blueprints/0x000010-static-tool-manifest.md",
-      "byteLength": 632,
-      "sha256": "sha256:3806fd84f0d8ff86b9c2e1b6294d53485c4fcdd6d0c2ef39a07077c177e4ba91"
-    },
-    {
-      "path": "blueprints/0x000011-advanced-storage-backend-indexeddb.md",
-      "byteLength": 4273,
-      "sha256": "sha256:b66fb85d072318d967afe140af945334d0d7b3f25a7e6e2ee1d574d901a624b2"
-    },
-    {
-      "path": "blueprints/0x000012-structured-self-evaluation.md",
-      "byteLength": 737,
-      "sha256": "sha256:242463cb7fe60ea8b2fddf1889186ea403bdb83f3acc4faf254a23aa221d89a0"
-    },
-    {
-      "path": "blueprints/0x000013-system-configuration-structure.md",
-      "byteLength": 724,
-      "sha256": "sha256:ba1a44745fae6fbc41adff793850eec0dc189b913d1ba54ab653fbc5d6f8f6a3"
-    },
-    {
-      "path": "blueprints/0x000014-working-memory-scratchpad.md",
-      "byteLength": 626,
-      "sha256": "sha256:6944d2618ebced364855b60dbe590fd333765114a2d1ef0c971ff9359cfe5a27"
-    },
-    {
-      "path": "blueprints/0x000015-dynamic-tool-creation.md",
-      "byteLength": 5583,
-      "sha256": "sha256:19617037d8d36b30373f579ed8a7982032a46ce091e7ba53a3c876b292f5cf67"
-    },
-    {
-      "path": "blueprints/0x000016-goal-modification-safety.md",
-      "byteLength": 2721,
-      "sha256": "sha256:5ecd2883cc1078eb718d01762aa91d6e3bda06762b482201f80c1e6a5602ea0b"
-    },
-    {
-      "path": "blueprints/0x000017-blueprint-creation-meta.md",
-      "byteLength": 727,
-      "sha256": "sha256:ac8057d05c2464110eeba052a6f4127a9569bb749c11c398b93d9c595fbe83f9"
-    },
-    {
-      "path": "blueprints/0x000018-visual-self-improvement.md",
-      "byteLength": 766,
-      "sha256": "sha256:499d1b7d8015c7230ee96ec36592e7b5aa7a265fd394b40c3529d09e1febc5cb"
-    },
-    {
-      "path": "blueprints/0x000019-rfc-authoring.md",
-      "byteLength": 714,
-      "sha256": "sha256:b2e82b05dcb3a79c37a4d68313b2cc477808028c9079b397bddedb84a0f036d2"
-    },
-    {
-      "path": "blueprints/0x00001A-code-introspection-self-analysis.md",
-      "byteLength": 687,
-      "sha256": "sha256:a89f77ab3ab6c97b3813f2ed98a46360d0912a1b8ca3266831466c42d54785ee"
-    },
-    {
-      "path": "blueprints/0x00001B-write-tools-manifest.md",
-      "byteLength": 776,
-      "sha256": "sha256:8dc7e3149e8a9562bb406658a57748c7723317be6a6685425df061689f3591e1"
-    },
-    {
-      "path": "blueprints/0x00001C-autonomous-orchestrator-curator-mode.md",
-      "byteLength": 810,
-      "sha256": "sha256:3afa87e29cccb7562e057ec8cbd64a241cd8188bcd3e853bc994c809c22cf1da"
-    },
-    {
-      "path": "blueprints/0x00001D-penteract-analytics-and-visualization.md",
-      "byteLength": 861,
-      "sha256": "sha256:8df0553ecd3be18845db0d4c56723e5d658a412657e6e2a6a2e8eaf6fccaf5a5"
-    },
-    {
-      "path": "blueprints/0x00001E-multi-provider-api-gateway.md",
-      "byteLength": 659,
-      "sha256": "sha256:cb9d2cb0c3e04539c82edc460681e50e78ae6fe12956610d2b4314ed389150a1"
-    },
-    {
-      "path": "blueprints/0x00001F-confirmation-modal-safety.md",
-      "byteLength": 602,
-      "sha256": "sha256:7d20df8f13d03bf227a79ab5acc35cab4bc17f3c84f42bb26b8eb6550a877585"
-    },
-    {
-      "path": "blueprints/0x000020-vfs-explorer-interaction.md",
-      "byteLength": 578,
-      "sha256": "sha256:f1edfa528c60a552e064c30f51bebbd8c09e6e571ba8cc203304c5465634b0d3"
-    },
-    {
-      "path": "blueprints/0x000021-canvas-visualization-engine.md",
-      "byteLength": 661,
-      "sha256": "sha256:2e7b417bd0298c835c4353ac40bed85bc97ec7409ed6ba8a820c2abc278db76d"
-    },
-    {
-      "path": "blueprints/0x000022-visualization-data-adapter.md",
-      "byteLength": 678,
-      "sha256": "sha256:3ca7727c4983c5d3f48483ff3e17f7aff4aa132354d146d9226a985f84f33726"
-    },
-    {
-      "path": "blueprints/0x000023-performance-monitoring-stack.md",
-      "byteLength": 3226,
-      "sha256": "sha256:79f212beab815937be8abf2622b6f31c2df1a4504520508f3d111cf936b12c1b"
-    },
-    {
-      "path": "blueprints/0x000024-metrics-proto-visuals.md",
-      "byteLength": 647,
-      "sha256": "sha256:3159afb1c2a31e4a5b5f5f6804deecc0ebbf578ec6544ce1cdb75c92f670e719"
-    },
-    {
-      "path": "blueprints/0x000025-agent-fsm-visualizer.md",
-      "byteLength": 746,
-      "sha256": "sha256:d63a5c9b0e655e42bd6ae2f15241357a3b2a7cbf677fb1e23abd463bd320c610"
-    },
-    {
-      "path": "blueprints/0x000026-ast-visualization-framework.md",
-      "byteLength": 741,
-      "sha256": "sha256:86e27672e2a459abbd82edb57827217599e7dc42529740d86237c64fc82199cb"
-    },
-    {
-      "path": "blueprints/0x000027-module-graph-visualizer.md",
-      "byteLength": 796,
-      "sha256": "sha256:d1e25ece36ea69a1d58c2e32d2ee78c8dbd462b4ea1be2549c92d23ed4426b18"
-    },
-    {
-      "path": "blueprints/0x000028-toast-notification-system.md",
-      "byteLength": 3860,
-      "sha256": "sha256:2d543a5e9202e8740f9217f2bde39567947abe264f3f49d10c769be0acb517f6"
-    },
-    {
-      "path": "blueprints/0x000029-rate-limiting-strategies.md",
-      "byteLength": 2622,
-      "sha256": "sha256:fd7176cd20643dee26cf7c4487ab77892f0a5408c59a64c2c2c01f7d1a5760d1"
-    },
-    {
-      "path": "blueprints/0x00002A-module-integrity-verification.md",
-      "byteLength": 4905,
-      "sha256": "sha256:12eeb166422c8d20a8c26fa24a30f0e7906ed7202e719486afa94b640f637d72"
-    },
-    {
-      "path": "blueprints/0x00002B-audit-logging-policy.md",
-      "byteLength": 5466,
-      "sha256": "sha256:96525006ca07906bf63de7d588d60838df9bd3c81dc45de78d12f00a86b28f25"
-    },
-    {
-      "path": "blueprints/0x00002C-interactive-tutorial-system.md",
-      "byteLength": 649,
-      "sha256": "sha256:febf9624019f97a0f7b6c1fa60c45774f6a98bbad9749e9dc7a9ac691e9a73b6"
-    },
-    {
-      "path": "blueprints/0x00002D-pyodide-runtime-orchestration.md",
-      "byteLength": 756,
-      "sha256": "sha256:105a0ace1721967e462deb855738b282dddf0d2a5364f50ee65a8677f8997bca"
-    },
-    {
-      "path": "blueprints/0x00002E-python-tool-interface.md",
-      "byteLength": 760,
-      "sha256": "sha256:1939ad175c75c7cf1762cbcf062d79cbddcdf2f6a5227216326a1b127ed231af"
-    },
-    {
-      "path": "blueprints/0x00002F-local-llm-runtime.md",
-      "byteLength": 818,
-      "sha256": "sha256:f44c62b364e8f22f6320d6adae97c1b23279f893f3da92d5aa92f6065f607090"
-    },
-    {
-      "path": "blueprints/0x000030-hybrid-llm-orchestration.md",
-      "byteLength": 647,
-      "sha256": "sha256:9ca8165da1d1def2f18da8ad538a4b0d38abe69734339cb3e40d08ebe566d7f1"
-    },
-    {
-      "path": "blueprints/0x000031-swarm-orchestration.md",
-      "byteLength": 1135,
-      "sha256": "sha256:8b004ab46bc51d2de3be0442a7e5f2d58c62858810daac47df4530cade0f9702"
-    },
-    {
-      "path": "blueprints/0x000032-reflection-store-architecture.md",
-      "byteLength": 6193,
-      "sha256": "sha256:2e1da9ee92925f60380205332ea9cf0ea1397b093c6fe895e1af6da77a3aa639"
-    },
-    {
-      "path": "blueprints/0x000033-tool-usage-analytics.md",
-      "byteLength": 760,
-      "sha256": "sha256:2929bb749fe16dd7899c77a46d495314d9977447997556838270a5c96ae51fd4"
-    },
-    {
-      "path": "blueprints/0x000034-api-cost-tracker.md",
-      "byteLength": 885,
-      "sha256": "sha256:527639c909d7c4c50e0ceead951954f2a2d85aaa0bf283927efaba107e187687"
-    },
-    {
-      "path": "blueprints/0x000035-tab-coordination.md",
-      "byteLength": 660,
-      "sha256": "sha256:2ae396fdf5afd3934f7fe54999a8becbe6f1238728d91bdfd71be235534fd08c"
-    },
-    {
-      "path": "blueprints/0x000036-tool-documentation-generator.md",
-      "byteLength": 737,
-      "sha256": "sha256:ac9b3a04326d9a0a85fa3dd5a990f3b91366868e9d7f7d4a7e1429c8814965c7"
-    },
-    {
-      "path": "blueprints/0x000037-browser-api-integration.md",
-      "byteLength": 3516,
-      "sha256": "sha256:def05fe8c067fc9f79daf36b9af0902ab94e4e181d2c13575bdee1adc96b246e"
-    },
-    {
-      "path": "blueprints/0x000038-webrtc-swarm-transport.md",
-      "byteLength": 4445,
-      "sha256": "sha256:84eff699315e5619833f865401b768db1e463d147b192221f8e90c2067f416ef"
-    },
-    {
-      "path": "blueprints/0x000039-streaming-response-handler.md",
-      "byteLength": 4953,
-      "sha256": "sha256:d37814337e6fb50f2402d16574afa5da1e7a2a21a2067172f0f3e67a5e4efe89"
-    },
-    {
-      "path": "blueprints/0x00003A-context-management.md",
-      "byteLength": 6241,
-      "sha256": "sha256:34942f1ebf20ecb53edd017e406c6fcc045866886a75a5684ceff11dadb1435b"
-    },
-    {
-      "path": "blueprints/0x00003B-dogs-cats-browser-parser.md",
-      "byteLength": 849,
-      "sha256": "sha256:a3c55799b320abff930221d509ac0defd6432f24550fbf011d78826b9782ab8f"
-    },
-    {
-      "path": "blueprints/0x00003C-genesis-snapshot-system.md",
-      "byteLength": 6543,
-      "sha256": "sha256:bf9d9049c8c7b001045262c7a4fb1bb5582f16f5f63f96ee60f7bcab2a048100"
-    },
-    {
-      "path": "blueprints/0x00003D-deja-vu-pattern-detection.md",
-      "byteLength": 686,
-      "sha256": "sha256:07250576e7b65b9d39317d0ba7b2820c0315ccbb7766a7a9d1eb46a745475f04"
-    },
-    {
-      "path": "blueprints/0x00003E-meta-cognitive-coordination.md",
-      "byteLength": 3441,
-      "sha256": "sha256:921c2e963a134e6765908393444e159d4dbd57e238889ae15f19b900c72a527c"
-    },
-    {
-      "path": "blueprints/0x00003F-diff-utilities.md",
-      "byteLength": 2915,
-      "sha256": "sha256:dac12489602722827fea71a86596fcb775b19e792bfb87a7462c1c205f569c68"
-    },
-    {
-      "path": "blueprints/0x000040-verification-manager.md",
-      "byteLength": 8840,
-      "sha256": "sha256:d763b5ffec270596693045ed93b401ea0eca407a28dc760ce717b95e50266616"
-    },
-    {
-      "path": "blueprints/0x000041-module-widget-protocol.md",
-      "byteLength": 2591,
-      "sha256": "sha256:b32e3b66f83646872c965886ed4cc3ccc48fbba3c922f84eea9a3b88d70cbff3"
-    },
-    {
-      "path": "blueprints/0x000042-dependency-injection-container.md",
-      "byteLength": 3164,
-      "sha256": "sha256:abdee9335a99aae66095dd4ae2f56128e7eb111f4af99f7e1a512c431e0224d7"
-    },
-    {
-      "path": "blueprints/0x000043-persona-management-system.md",
-      "byteLength": 4677,
-      "sha256": "sha256:eae633cbe91b4385009b31b5793ddc0379ac19716af7e3325129d194457d210f"
-    },
-    {
-      "path": "blueprints/0x000044-hitl-control-panel-ui.md",
-      "byteLength": 628,
-      "sha256": "sha256:813391d3d302b5f6b2a5ed7fcbe4e169b25ae9ec69d374b329b355fa63cbcd6b"
-    },
-    {
-      "path": "blueprints/0x000045-sentinel-tools-library.md",
-      "byteLength": 733,
-      "sha256": "sha256:961d208a01f12fc125b7d5972b146adedb0a8631ed104f95ff52b71b61ea7131"
-    },
-    {
-      "path": "blueprints/0x000046-tool-execution-panel.md",
-      "byteLength": 756,
-      "sha256": "sha256:8b104a6157e9148a84e4558e9f7672ef4f43db85d591fca73161243aee2b6ad7"
-    },
-    {
-      "path": "blueprints/0x000047-worker-pool-parallelization.md",
-      "byteLength": 5631,
-      "sha256": "sha256:d9b60169cc669742ad597f064e8d4a067b27c42880a1b4857bfad17273ebef97"
-    },
-    {
-      "path": "blueprints/0x000048-diff-viewer-ui.md",
-      "byteLength": 632,
-      "sha256": "sha256:615f48268f9ce9b717afa95e40c6937f52fda9f26cb89fba94b72760b26b356d"
-    },
-    {
-      "path": "blueprints/0x000049-hitl-controller.md",
-      "byteLength": 5799,
-      "sha256": "sha256:345761f416dc6fe2b2f28eebe434ccbb159dbede59580909d10eae56d6acccc4"
-    },
-    {
-      "path": "blueprints/0x00004A-hot-module-reload.md",
-      "byteLength": 956,
-      "sha256": "sha256:2167fc36373abfac183b5b606d82c10fbe43e90f3528ace50637290f9e20c6ac"
-    },
-    {
-      "path": "blueprints/0x00004B-git-vfs-version-control.md",
-      "byteLength": 779,
-      "sha256": "sha256:dd60a9599d3f516c609c7703ff3c97ff36a5d9ad1b2aea3fa9386dae50c4870b"
-    },
-    {
-      "path": "blueprints/0x00004C-module-proto-orchestration.md",
-      "byteLength": 622,
-      "sha256": "sha256:85d6bc4b67d1e5e9ea1d3988a0dfc923e3eba399911408bce84bdb5c3073bd48"
-    },
-    {
-      "path": "blueprints/0x00004D-pyodide-worker-visualization.md",
-      "byteLength": 624,
-      "sha256": "sha256:8933735f2154ade2ce2673eb3d1c4bd8792a228f8f709c0236bf1665479087d7"
-    },
-    {
-      "path": "blueprints/0x00004E-penteract-visualizer.md",
-      "byteLength": 740,
-      "sha256": "sha256:c90d16b41d0d0303c1bc954b37d84cb971522ffe163ec7210a6de493fc90023f"
-    },
-    {
-      "path": "blueprints/0x00004F-event-bus-infrastructure.md",
-      "byteLength": 3347,
-      "sha256": "sha256:53c5fb894d2e72f30d9b46cec069fe31c544e7e1591ccd33d1744b831f1bbcbb"
-    },
-    {
-      "path": "blueprints/0x000050-sentinel-fsm.md",
-      "byteLength": 693,
-      "sha256": "sha256:4d3337e29162c896f3c12d637f79a86a7cd87d7cdee46441833576253892e289"
-    },
-    {
-      "path": "blueprints/0x000051-thought-panel.md",
-      "byteLength": 596,
-      "sha256": "sha256:e63636d9c611cbfd184f083c21edfc1f3ad0b4f0faea6b25f7d821e4721af867"
-    },
-    {
-      "path": "blueprints/0x000052-goal-panel.md",
-      "byteLength": 711,
-      "sha256": "sha256:54f034c35a16424ec3b40a1ac0c54e5960fea6d2466ab923fb8aaf2598e732ff"
-    },
-    {
-      "path": "blueprints/0x000053-sentinel-panel.md",
-      "byteLength": 726,
-      "sha256": "sha256:79f64d0d1eb0119cca70e76b0668ebcc474d23ebc7d1d434dca26df62c1d5a52"
-    },
-    {
-      "path": "blueprints/0x000054-progress-tracker.md",
-      "byteLength": 666,
-      "sha256": "sha256:b5f0e2231b4628682c29c10ac6e7ea1ed422c27983f7cc85e3490ce3c6a6b2aa"
-    },
-    {
-      "path": "blueprints/0x000055-status-bar.md",
-      "byteLength": 638,
-      "sha256": "sha256:33a0614544145f654b9cf4da903451f7b55c546a3d950a90f6fb0415c28fceb8"
-    },
-    {
-      "path": "blueprints/0x000056-log-panel.md",
-      "byteLength": 645,
-      "sha256": "sha256:c4f5ca0cf35a317762aa3ee175a2fb8169d32815d513ba73fcf5cf4eec6ab04e"
-    },
-    {
-      "path": "blueprints/0x000057-internal-patch-format.md",
-      "byteLength": 628,
-      "sha256": "sha256:3fae5d8bfb208c5d358089141920214002e3982d78a7badfc98d0cf1845bbeb9"
-    },
-    {
-      "path": "blueprints/0x000058-browser-native-paxos.md",
-      "byteLength": 961,
-      "sha256": "sha256:8d9901e320f9a3f47e030169224d1767d8741aa12560705f507e25e4fe1fdca1"
-    },
-    {
-      "path": "blueprints/0x000059-recursive-prompt-engineering.md",
-      "byteLength": 810,
-      "sha256": "sha256:ea31fa51903e7447f1e005f03bdbb0044b984b1c4c3b658572e25aa2148872cb"
-    },
-    {
-      "path": "blueprints/0x00005A-meta-cognitive-evaluator.md",
-      "byteLength": 635,
-      "sha256": "sha256:9f2954e8b47161ea6e38cea38925937df4192a2e86bc3151386d905e1dc41117"
-    },
-    {
-      "path": "blueprints/0x00005B-recursive-goal-decomposition.md",
-      "byteLength": 777,
-      "sha256": "sha256:3d8b38e29e50b247feeb3fa631b92a94524fba68bd4ba099cb971dd7383a754a"
-    },
-    {
-      "path": "blueprints/0x00005C-circuit-breaker-pattern.md",
-      "byteLength": 3941,
-      "sha256": "sha256:6b63bf77b2ec8a222bd2784de0ef3e2e905d219f6bae5b68ae0e8432021722e3"
-    },
-    {
-      "path": "blueprints/0x00005D-transformers-client.md",
-      "byteLength": 4181,
-      "sha256": "sha256:0f7ad3c97e4a9fffa334ece5243881ffe69db42dec39100f921640791b9579e7"
-    },
-    {
-      "path": "blueprints/0x00005E-embedding-store.md",
-      "byteLength": 5476,
-      "sha256": "sha256:23567ebfd9dc0e0a9494f5f12165ae4ed9d6dc99d6543f8880dc71fa20a6cee2"
-    },
-    {
-      "path": "blueprints/0x00005F-semantic-memory.md",
-      "byteLength": 4403,
-      "sha256": "sha256:b87e569a237fc646710d5a05632caa812ca0f04b7c542c3f42fc4d062ffb2b97"
-    },
-    {
-      "path": "blueprints/0x000060-knowledge-graph.md",
-      "byteLength": 4434,
-      "sha256": "sha256:a847e76eff364a03d762a39171371df01b07a9f0641df56385ea5fbc9eebbee2"
-    },
-    {
-      "path": "blueprints/0x000061-rule-engine.md",
-      "byteLength": 7509,
-      "sha256": "sha256:67fb19f904ca4f9dce9cb137d9aa58eaa617da67733f463830566f368707fb52"
-    },
-    {
-      "path": "blueprints/0x000062-symbol-grounder.md",
-      "byteLength": 4015,
-      "sha256": "sha256:1cdc8e1ef3f2065d4e9e74addab69691097e962cef5a14553d98cec263492ec1"
-    },
-    {
-      "path": "blueprints/0x000063-cognition-api.md",
-      "byteLength": 5569,
-      "sha256": "sha256:c955312f9cd38ac76fb54023918613cb1852f0611ccab09ff1ffeb8a5007dc26"
-    },
-    {
-      "path": "blueprints/0x000064-arena-competitor.md",
-      "byteLength": 2337,
-      "sha256": "sha256:68a83481af3daa4f7f5db9b6eca79d382be3d2b8d7220ceb35d6816eea49bfba"
-    },
-    {
-      "path": "blueprints/0x000065-arena-metrics.md",
-      "byteLength": 2743,
-      "sha256": "sha256:2f25c4a9894e0030ce78a3d4ded69f00879369e5011e34c52dddb3edd59233fd"
-    },
-    {
-      "path": "blueprints/0x000066-arena-harness.md",
-      "byteLength": 5186,
-      "sha256": "sha256:f459ecdd2f69e829031ce07275951c48ac71014b71bf7a8257b4d039bc01d743"
-    },
-    {
-      "path": "blueprints/0x000067-gepa-prompt-evolution.md",
-      "byteLength": 26010,
-      "sha256": "sha256:cbf82e56ddfe7e16746673d39695b3ffa002ffcafee366b4141e3710b8a97d1b"
-    },
-    {
-      "path": "blueprints/0x000068-hierarchical-memory-architecture.md",
-      "byteLength": 19395,
-      "sha256": "sha256:3151cce9c2ae7f5828573fbab8aaf4df3a453665464c67f81423a241ad7c0927"
-    },
-    {
-      "path": "blueprints/0x000069-app-mounting-system.md",
-      "byteLength": 18720,
-      "sha256": "sha256:1bcd96f22b286dbd3ba4a952b7ca63cc762a9333c27e8842ab4a76f824f32ad5"
-    },
-    {
-      "path": "blueprints/0x00006A-response-parser.md",
-      "byteLength": 3467,
-      "sha256": "sha256:073a66d72654d202103af2e629c30d8535b25d86e207c936c44ab9334cbfd055"
-    },
-    {
-      "path": "blueprints/0x00006B-schema-registry.md",
-      "byteLength": 3960,
-      "sha256": "sha256:db26f5ab123a842029b57c60034ea25f6ee3b70b38600686dd963cd8d03e1843"
-    },
-    {
-      "path": "blueprints/0x00006C-error-store.md",
+      "path": "blueprints/0x000003-core-utilities-and-error-handling.json",
       "byteLength": 3507,
-      "sha256": "sha256:e35c58490f6bb3ec7d7cd2dd4779ce8b1e729eb59931fb0689aa03482d5af095"
+      "sha256": "sha256:4b2bcf9b2cc9941dddd8f367699582cdba62ab5a6dda962b0d9d3fe0e34a4b34"
     },
     {
-      "path": "blueprints/0x00006D-observability.md",
-      "byteLength": 4348,
-      "sha256": "sha256:ee3a265b572ef1e2041613e9abec4bdbc6e999609d24c4bad14db1740034e008"
+      "path": "blueprints/0x000004-default-storage-backend-localstorage.json",
+      "byteLength": 726,
+      "sha256": "sha256:15ded1aca7ea10f9320c94c8e80fee72c6062c1a56eeedb2f5f5c0ff3cb030c3"
     },
     {
-      "path": "blueprints/0x00006E-replay-engine.md",
-      "byteLength": 6455,
-      "sha256": "sha256:eba945d63067842d4f1151b63853799b6e8436b11512cc7d51740ccda92bcf3d"
+      "path": "blueprints/0x000005-state-management-architecture.json",
+      "byteLength": 3201,
+      "sha256": "sha256:ccd85a6e0f4b122cdaed67aec573089642f658bb7e8100184d058c027f219602"
     },
     {
-      "path": "blueprints/0x00006F-telemetry-timeline.md",
-      "byteLength": 5105,
-      "sha256": "sha256:ab6e2bf64cc529a52af255cb87a4db5da9559a7acf9241baf9546d6ababeb4ec"
+      "path": "blueprints/0x000006-pure-state-helpers.json",
+      "byteLength": 2334,
+      "sha256": "sha256:d41c738e19c9f7387387038b35cd15e21d965b453efc9a3aa78bc626a9eadec6"
     },
     {
-      "path": "blueprints/0x000070-tool-executor.md",
-      "byteLength": 5506,
-      "sha256": "sha256:8f6366ae261250a715b7d7a6d8e359c62d94a17a84d3c7cb59fcb3382b6f5dcc"
+      "path": "blueprints/0x000007-api-client-and-communication.json",
+      "byteLength": 5170,
+      "sha256": "sha256:b49aa2a1fbcc286445a0940096b0f4331c7a13d4427719a0bec2403dfe727ade"
     },
     {
-      "path": "blueprints/0x000071-substrate-loader.md",
-      "byteLength": 5755,
-      "sha256": "sha256:ebc246e3c7c204c0a9afef346e5ca3cae220948b9756e4c188385f4410b72181"
+      "path": "blueprints/0x000008-agent-cognitive-cycle.json",
+      "byteLength": 5306,
+      "sha256": "sha256:d1a67a36337837cb713d410fbf12588055eefd5db4bc79c7e6b7e3be55b3e110"
     },
     {
-      "path": "blueprints/0x000072-agent-bridge.md",
-      "byteLength": 5798,
-      "sha256": "sha256:13928912897d31763cea680ac1bc143ee93f03261de204291a653d24c8324c15"
+      "path": "blueprints/0x000009-pure-agent-logic-helpers.json",
+      "byteLength": 743,
+      "sha256": "sha256:abb3ac7418f4688b1b151920e2f3a79c86d0faf46147cf0a7c3ccad238b6b54f"
     },
     {
-      "path": "blueprints/0x000073-proxy-server.md",
-      "byteLength": 7331,
-      "sha256": "sha256:38e3229a6527523a1db643e7c06ab6a0921210611c51324f03e5768d3a5aecc4"
+      "path": "blueprints/0x00000A-tool-runner-engine.json",
+      "byteLength": 6935,
+      "sha256": "sha256:4e01d330b4f20919b5f2094a5b8a575be0d1ef8951cae26ba7c9a4df47ef4453"
     },
     {
-      "path": "blueprints/0x000074-model-config-ui.md",
-      "byteLength": 4786,
-      "sha256": "sha256:0ab33246424700cd597ea228d69026e3d62b47481c543f33357d5b3be17a372a"
+      "path": "blueprints/0x00000B-pure-tool-logic-helpers.json",
+      "byteLength": 861,
+      "sha256": "sha256:5b82bc7b575d71662b5154b510e4fe9554d94a05764e66457d3f0ab3092b409f"
     },
     {
-      "path": "blueprints/0x000075-inline-chat.md",
-      "byteLength": 6812,
-      "sha256": "sha256:e78b727d8f8f5a319601af6473489ec5f4181ae7082b2bf36d998f6be4465845"
+      "path": "blueprints/0x00000C-sandboxed-tool-worker.json",
+      "byteLength": 884,
+      "sha256": "sha256:9a11f9e76935fc8a633115417f30dd078b09916822c962729f81bd79c620005d"
     },
     {
-      "path": "blueprints/0x000076-chat-panel.md",
-      "byteLength": 707,
-      "sha256": "sha256:2434a0d6d8feb1f5d74275b261e7cc659726b010486e43d1007d32a1d32109a2"
+      "path": "blueprints/0x00000D-ui-manager.json",
+      "byteLength": 1045,
+      "sha256": "sha256:2209941075f13dd7904bd19d35ffb0767dce2a23757cf445ff8029447af9f6b3"
     },
     {
-      "path": "blueprints/0x000077-code-panel.md",
-      "byteLength": 756,
-      "sha256": "sha256:ff0fed7acae2c2898e4bac914fb4b051aa55279551ed8ac581cd29ba5168ede2"
+      "path": "blueprints/0x00000E-ui-styling-css.json",
+      "byteLength": 708,
+      "sha256": "sha256:91da2ffcaa3341061d55a87e5e627c8a5266443647dbf5e35c13a42f27fe728b"
     },
     {
-      "path": "blueprints/0x000078-llm-config-panel.md",
-      "byteLength": 733,
-      "sha256": "sha256:31cf5e06b657a5eaaeb80c04d74a52459ba38ee7dc88f332e99e4f33730eb978"
+      "path": "blueprints/0x00000F-ui-body-template-html.json",
+      "byteLength": 811,
+      "sha256": "sha256:66e43464e7bbea534a3cce30af69f27418ad1454c386ca91bbfd7345e719cacc"
     },
     {
-      "path": "blueprints/0x000079-python-repl-panel.md",
-      "byteLength": 807,
-      "sha256": "sha256:a3bcd6fccc523a2a9ca2a56ca0b21011cd17a9995d715f8f4bc87cdd5e909f20"
+      "path": "blueprints/0x000010-static-tool-manifest.json",
+      "byteLength": 716,
+      "sha256": "sha256:6e490b420350f4531ef7298a27c49dfe11c008b34cc515ba854701ae91716161"
     },
     {
-      "path": "blueprints/0x00007A-cognition-panel.md",
-      "byteLength": 3145,
-      "sha256": "sha256:4fb308dbe4b957ad1c9bf61eb78df0529569610515906d213dd73f0456b89a9c"
+      "path": "blueprints/0x000011-advanced-storage-backend-indexeddb.json",
+      "byteLength": 4687,
+      "sha256": "sha256:73ac1d70c88a0b8f8e3f7138b9dc0a0cf002d7c4eeed3004371d7674fd32d1da"
     },
     {
-      "path": "blueprints/0x00007B-vfs-panel.md",
-      "byteLength": 735,
-      "sha256": "sha256:e6170cb9f204b556d985bbdb33380ba01744ad8e67215f2a3ee18dd22ab72f9d"
+      "path": "blueprints/0x000012-structured-self-evaluation.json",
+      "byteLength": 825,
+      "sha256": "sha256:aea388296fff2214b5de40f9001d9fe4af7de15092cabc5426c4b15d93152044"
     },
     {
-      "path": "blueprints/0x00007C-hot-swappable-neural-compiler.md",
-      "byteLength": 23738,
-      "sha256": "sha256:428d371151257b1adc1f9a26f570904b6ea0427514bf46eef233ae175afbfaba"
+      "path": "blueprints/0x000013-system-configuration-structure.json",
+      "byteLength": 808,
+      "sha256": "sha256:fd5c88479c9a1612fe09af438439fb8c74632243d99e02ad05271d8bca74bc3f"
     },
     {
-      "path": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.md",
-      "byteLength": 6180,
-      "sha256": "sha256:b60abb5628290b8b9969c8733faa73f3c55faa6964d99f876b6b60d04ccafc9a"
+      "path": "blueprints/0x000014-working-memory-scratchpad.json",
+      "byteLength": 710,
+      "sha256": "sha256:1c8f4d7bd312c4d2f75b559b7cacc7cd5c05d6e4159e871f07c661dfc180c442"
     },
     {
-      "path": "blueprints/0x00007E-sponsor-peer-protocol.md",
-      "byteLength": 4622,
-      "sha256": "sha256:d4f2eca35fe71c11eff6b22810854f2e0acbb4eeef344cd11ea36710a2817885"
+      "path": "blueprints/0x000015-dynamic-tool-creation.json",
+      "byteLength": 6070,
+      "sha256": "sha256:768c0d3c27458bab19b62dac78f75f761a8a8006dbbb56a324956a9d31a1322a"
     },
     {
-      "path": "blueprints/0x00007F-recursive-gepa-ring.md",
-      "byteLength": 48437,
-      "sha256": "sha256:ff11ab6b1801f9e64f8b9a5aaa0f86e92e19d2916d18e8cc5cf4f3542cf332d6"
+      "path": "blueprints/0x000016-goal-modification-safety.json",
+      "byteLength": 3085,
+      "sha256": "sha256:98ebb69bfe9a93f3c2211dfc2ae1ff199df338435d46424281798aa068821fa2"
     },
     {
-      "path": "blueprints/0x000080-core-promotion-policy.md",
-      "byteLength": 2219,
-      "sha256": "sha256:afb7bf9902675eb6ca4c3410585ab04ab74fef1ccc9a4c65208f531081abc963"
+      "path": "blueprints/0x000017-blueprint-creation-meta.json",
+      "byteLength": 813,
+      "sha256": "sha256:f84deb7d5ed24c80fe45f42ff5999c7f27f8eb8386353c92f6ee8e89772ed3cf"
     },
     {
-      "path": "blueprints/0x000081-pool-doppler-runtime.md",
-      "byteLength": 6152,
-      "sha256": "sha256:780573727e1ea6b2840f011758d929479be1d78c670bd480461cb7081b7bb90c"
+      "path": "blueprints/0x000018-visual-self-improvement.json",
+      "byteLength": 852,
+      "sha256": "sha256:25c5e7a8b25fcb10b64b8e3ecee8122e2a7e2f6c59eeab8b0f3e446e4cf9511a"
     },
     {
-      "path": "blueprints/0x000082-pool-firebase-auth.md",
-      "byteLength": 1808,
-      "sha256": "sha256:e52b851fd901697cbc77e045a1df73b337bb9417e4a43ea0d3b7904d94d00998"
+      "path": "blueprints/0x000019-rfc-authoring.json",
+      "byteLength": 798,
+      "sha256": "sha256:a073e1bb3572b27521cff8a627aee52e2ff0730fe956a804e15eefc0de19ca39"
     },
     {
-      "path": "blueprints/0x000083-pool-identity.md",
-      "byteLength": 1740,
-      "sha256": "sha256:fc2f3895c90f80cc65f407fd4e2cff805369aa0f126ad790407d9a295d57b107"
+      "path": "blueprints/0x00001A-code-introspection-self-analysis.json",
+      "byteLength": 769,
+      "sha256": "sha256:13aa5aca82ef8b0675b5ab1cac9ab03f0492a58693099a9f9c53745dcb61ba46"
     },
     {
-      "path": "blueprints/0x000084-pool-inference-receipt.md",
-      "byteLength": 2088,
-      "sha256": "sha256:7778737049bf4d8039c61f8bc2b403c4eaa1c1aea22a796123c1d1fe17eef0cb"
+      "path": "blueprints/0x00001B-write-tools-manifest.json",
+      "byteLength": 864,
+      "sha256": "sha256:5a658cc47f82ba27e42eab9023ca47d5bfb98290310ccb7310ba7f59c525e347"
     },
     {
-      "path": "blueprints/0x000085-pool-model-contract.md",
-      "byteLength": 3622,
-      "sha256": "sha256:2139129942f3387cffaaa988937bff8b4306597491cbfa0ef0b36c6a0812cfac"
+      "path": "blueprints/0x00001C-autonomous-orchestrator-curator-mode.json",
+      "byteLength": 898,
+      "sha256": "sha256:bb6cbde5992bb384227788f25601eef41c435e3fecb2c07087716b1d418ee7f4"
     },
     {
-      "path": "blueprints/0x000086-pool-peer-control-plane.md",
-      "byteLength": 6228,
-      "sha256": "sha256:523fdf5d561c335bb309187f4520a013bac140a08e3d873620a5abf971d053a5"
+      "path": "blueprints/0x00001D-penteract-analytics-and-visualization.json",
+      "byteLength": 947,
+      "sha256": "sha256:9a3197ef0f18b4ea1e297c898a3ae15114946883602c56aeb193ab9ef8aa28ee"
     },
     {
-      "path": "blueprints/0x000087-ui-pool-home-contribution-state.md",
-      "byteLength": 1817,
-      "sha256": "sha256:15dfb3876a3d0d46b539787fae392d4cb323a40b6116e26b4681ac8d404e9053"
+      "path": "blueprints/0x00001E-multi-provider-api-gateway.json",
+      "byteLength": 743,
+      "sha256": "sha256:072dbacaabecc2f3481cc88357b6d38c62278632e2cd880b6878c1cb5393a9fa"
     },
     {
-      "path": "blueprints/0x000089-ui-pool-home-view.md",
-      "byteLength": 2779,
-      "sha256": "sha256:5106b5f6a3dfe5365152e946c47c952b55e9de46be629e5eea6ec3afa7ef1157"
+      "path": "blueprints/0x00001F-confirmation-modal-safety.json",
+      "byteLength": 686,
+      "sha256": "sha256:346e66dea1f0761dd7123b270a7ea14e1469c9ba9470e8547ea54b068c815f13"
     },
     {
-      "path": "blueprints/0x00008A-capabilities-system-doppler-optimizer.md",
-      "byteLength": 2135,
-      "sha256": "sha256:b6fcec414bec17e860b702c4eb15f7f51de21d66b6eb3c4f6df476270222defe"
+      "path": "blueprints/0x000020-vfs-explorer-interaction.json",
+      "byteLength": 662,
+      "sha256": "sha256:327cc396c63ee9f0bfb84bbc34ad965cb24c9c4bb72006c1f839b76d7fce24a5"
     },
     {
-      "path": "blueprints/0x00008B-tools-doppleroptimize.md",
-      "byteLength": 1305,
-      "sha256": "sha256:2499fc6461852303bfa3fbe7252dc756d868bdb1e560876c66c412665f08a2f3"
+      "path": "blueprints/0x000021-canvas-visualization-engine.json",
+      "byteLength": 743,
+      "sha256": "sha256:3d3db329c6b195c45d6f48982a02e501bcfe919190a56c582ededcfe9d7103d6"
     },
     {
-      "path": "blueprints/0x00008C-ui-proto-optimization.md",
-      "byteLength": 1547,
-      "sha256": "sha256:156303048e27ea7383ba1b9cb6f3f9a8f12bb44d699ff8a7d6725faa5e440874"
+      "path": "blueprints/0x000022-visualization-data-adapter.json",
+      "byteLength": 764,
+      "sha256": "sha256:5adfd1a0a744589ebe7e65e7757c8c419760b494510b52a9d1934fc290eb0faf"
     },
     {
-      "path": "blueprints/0x00008E-pool-adapter-pack.md",
-      "byteLength": 2116,
-      "sha256": "sha256:cad6af50e149f43e29e844b19fa848dc1d1293f3ecb863a818de293a5d5f65ca"
+      "path": "blueprints/0x000023-performance-monitoring-stack.json",
+      "byteLength": 3625,
+      "sha256": "sha256:597898ec443a0da37a63451bb6353e8a3283f518f2c8800373e6e0c5fe863116"
     },
     {
-      "path": "blueprints/0x00008F-pool-adapter-publication.md",
-      "byteLength": 1767,
-      "sha256": "sha256:2b0a04d9aefedf108dd9edc1c80d47ac33a2023b4463db72df740a03ded8a76c"
+      "path": "blueprints/0x000024-metrics-proto-visuals.json",
+      "byteLength": 731,
+      "sha256": "sha256:2123b90310f8866c27fb78e3ee259725b7fe3c55c77f580a656482a9640b054a"
     },
     {
-      "path": "blueprints/0x000091-pool-adapter-registry.md",
-      "byteLength": 2513,
-      "sha256": "sha256:032a1bbb80f2c03cb4941cdc35f1a7bfd946cf2a0bf7b42132cf97f3a57c47d0"
+      "path": "blueprints/0x000025-agent-fsm-visualizer.json",
+      "byteLength": 832,
+      "sha256": "sha256:306135f94550cc76654a154fe08aa7c77f3e2e74e0b9c5a6fd6c97f2ac7e5170"
     },
     {
-      "path": "blueprints/0x000093-pool-sequence-workload.md",
-      "byteLength": 1901,
-      "sha256": "sha256:4c62f9c916c31b43bd7035d9f40c70c55c87e4e69b52765de589064964647f86"
+      "path": "blueprints/0x000026-ast-visualization-framework.json",
+      "byteLength": 825,
+      "sha256": "sha256:eb7b72f4817ef200cda90dc0169d8a49c28bfeed56b76b5e0b236382dec3f5f8"
     },
     {
-      "path": "blueprints/0x000094-pool-sequence-result.md",
-      "byteLength": 1595,
-      "sha256": "sha256:946ba64157131e42be2ad869ba4db2f4196c4180fcfc3e4be683f99386ade18a"
+      "path": "blueprints/0x000027-module-graph-visualizer.json",
+      "byteLength": 882,
+      "sha256": "sha256:c3511155f59dc52e4a400e6c68d88dccc323422df7e1396c1a82046282076291"
     },
     {
-      "path": "blueprints/0x000095-pool-participation-profile.md",
-      "byteLength": 1610,
-      "sha256": "sha256:863d4902d3e627220dc601b5e73bdce1b36cf3d5eac4ea0c329a1564594793e0"
+      "path": "blueprints/0x000028-toast-notification-system.json",
+      "byteLength": 4390,
+      "sha256": "sha256:dd8df725fe8923110ccc9bffc4386f41aa63567cedd1abfb8053484c6f0a0591"
     },
     {
-      "path": "blueprints/0x000096-pool-device-identity.md",
-      "byteLength": 1533,
-      "sha256": "sha256:861d6de7e856e6225f320217f1aae427ddd0dbce25d2df27c17d9cf1c1ef4722"
+      "path": "blueprints/0x000029-rate-limiting-strategies.json",
+      "byteLength": 2950,
+      "sha256": "sha256:ed7a64b325155e993044be32f5c96b48485e9ba78cb6ac015ec4c7dda0d60719"
     },
     {
-      "path": "blueprints/0x000097-pool-identity-claims.md",
-      "byteLength": 1197,
-      "sha256": "sha256:9644729abfda122eae9a8c8ba3f93685da4f86332b9355c8e8679c66c5459996"
+      "path": "blueprints/0x00002A-module-integrity-verification.json",
+      "byteLength": 5327,
+      "sha256": "sha256:dfa628d2440dd15a07e1b77b59329504bc2fef942e8bf259e0c2939d662eb8d1"
     },
     {
-      "path": "blueprints/0x000098-pool-artifact-router.md",
-      "byteLength": 1679,
-      "sha256": "sha256:d810b534b1ca129b4f55e8d14bd6742f87dc1df6bd5cc142518066861167fcf0"
+      "path": "blueprints/0x00002B-audit-logging-policy.json",
+      "byteLength": 6062,
+      "sha256": "sha256:213238c9103e0f308bb2afae662ea9cadaa3967a3765b7b6784943b7e835cb46"
     },
     {
-      "path": "blueprints/0x000099-pool-adapter-canary-publication.md",
-      "byteLength": 2495,
-      "sha256": "sha256:bd347879b844e4bd7b052d35fea774fec71b2e0cab2f3b57cfbed8e3bf99bea4"
+      "path": "blueprints/0x00002C-interactive-tutorial-system.json",
+      "byteLength": 731,
+      "sha256": "sha256:35532d9665d2e4d6450e2360d77753a5fa084f115382834b48c15169bd06a88e"
     },
     {
-      "path": "blueprints/0x00009A-pool-artifact-origin.md",
-      "byteLength": 1741,
-      "sha256": "sha256:8de4cdbe283149c385dc9ebae39faa75d08222b3abc84adb3d04d96d0299cb08"
+      "path": "blueprints/0x00002D-pyodide-runtime-orchestration.json",
+      "byteLength": 840,
+      "sha256": "sha256:17ca838480cced05c1885a44de8eed513c02cf754b05c350d56803afb2825c86"
     },
     {
-      "path": "blueprints/0x00009B-pool-canonical-json.md",
-      "byteLength": 1798,
-      "sha256": "sha256:dd92d1ea98dacbd5e4f60fcf8dc5e7e3fb18739a709bb00f6af32d929cb68c21"
+      "path": "blueprints/0x00002E-python-tool-interface.json",
+      "byteLength": 846,
+      "sha256": "sha256:0dac05384c7bd0ccee03f84ae98d854e7e52bdadeca02c099ff60d6902e96381"
     },
     {
-      "path": "blueprints/0x00009C-pool-config-contract.md",
-      "byteLength": 1580,
-      "sha256": "sha256:4b8eb471aadf1075efd3a448083f21f5be973608d548a01b06d920f04d4f0a14"
+      "path": "blueprints/0x00002F-local-llm-runtime.json",
+      "byteLength": 906,
+      "sha256": "sha256:50c5ed20c224e5346171a0a0133d5d476a655b3bac60bb5b1b5a57c6c2e600db"
     },
     {
-      "path": "blueprints/0x00009D-pool-peer-agreement.md",
-      "byteLength": 1350,
-      "sha256": "sha256:f40d76e0c096f8682460c155e38ebd817dda72513236551169ceb582870e7be2"
+      "path": "blueprints/0x000030-hybrid-llm-orchestration.json",
+      "byteLength": 731,
+      "sha256": "sha256:d3fe760dd38a865fc10fbf2eb41f87946a5e53170ed7f0aaf10ba0104fa7df13"
     },
     {
-      "path": "blueprints/0x00009E-pool-peer-ledger.md",
-      "byteLength": 1290,
-      "sha256": "sha256:82677fdcca729b51015d8973e9237990d92376e845584b9439de6944e686161a"
+      "path": "blueprints/0x000031-swarm-orchestration.json",
+      "byteLength": 1225,
+      "sha256": "sha256:2b1541393f5988623f6b8b89a5cab1c5f841b93fa72bde73728f9df63755b930"
     },
     {
-      "path": "blueprints/0x00009F-pool-peer-payload.md",
-      "byteLength": 1283,
-      "sha256": "sha256:4233bb59e53478ad6800d69820bb519bef015070790461dbc892272184e65ab1"
+      "path": "blueprints/0x000032-reflection-store-architecture.json",
+      "byteLength": 6795,
+      "sha256": "sha256:4282255d50d5cf79bea0d17c4de88b3d1e66a66fa8d05eadfec135a0bc72efa5"
     },
     {
-      "path": "blueprints/0x0000A0-pool-peer-planning.md",
-      "byteLength": 3408,
-      "sha256": "sha256:21f50b13fa0455473dd1c49c0bcd532ecc9bba8a0aac0c655233a3b53ce40912"
+      "path": "blueprints/0x000033-tool-usage-analytics.json",
+      "byteLength": 844,
+      "sha256": "sha256:37f10888b5de9144f2514a0df62daf80bf55dea361ee3020df6a5a7b40330394"
     },
     {
-      "path": "blueprints/0x0000A1-pool-peer-protocol.md",
-      "byteLength": 1260,
-      "sha256": "sha256:4eeae6f8cddd8414dff3d7430f39b56336dede4b44ed1c90d7b562fef3401ae9"
+      "path": "blueprints/0x000034-api-cost-tracker.json",
+      "byteLength": 973,
+      "sha256": "sha256:8d474cd528d2b678d0959bcfa29a00680fbfe47249ec1d54675b6e31aa69a30f"
     },
     {
-      "path": "blueprints/0x0000A2-pool-peer-transport.md",
-      "byteLength": 1237,
-      "sha256": "sha256:368272d5835a423774b5f97875306f273f7686309f0c6539d252d07557186b7f"
+      "path": "blueprints/0x000035-tab-coordination.json",
+      "byteLength": 742,
+      "sha256": "sha256:f1e76aa4a37b6aadbfc072177648a3f8887eb27bf7fb5f8346462064a88023bc"
     },
     {
-      "path": "blueprints/0x0000A3-core-agent-loop-policies.md",
-      "byteLength": 1340,
-      "sha256": "sha256:ad5511d39d7bf69cdfcae826e6e720da26a079469679011659824bd34e9894b0"
+      "path": "blueprints/0x000036-tool-documentation-generator.json",
+      "byteLength": 821,
+      "sha256": "sha256:81f1f8824e673bdcbf92ad30ea65f7280001249c6d2282edb8ce27e010e1e0b8"
     },
     {
-      "path": "blueprints/0x0000A5-ui-pool-home-record-persistence.md",
-      "byteLength": 1349,
-      "sha256": "sha256:6c3a47c01e09cb98c5dec43b74054a5898f7bea2e781ca22c04999536f0bfc15"
+      "path": "blueprints/0x000037-browser-api-integration.json",
+      "byteLength": 3789,
+      "sha256": "sha256:431f9b886134514c51fda2e2d56ca9c48b2b82fe7c9b9deb3d7a7aecea742fb8"
     },
     {
-      "path": "blueprints/0x0000A6-core-doppler-runtime-service.md",
-      "byteLength": 3956,
-      "sha256": "sha256:0e091b2b73704e83d207d6a8414c63e6fd0714d56ffe0d2d9a80b98181eab7a7"
+      "path": "blueprints/0x000038-webrtc-swarm-transport.json",
+      "byteLength": 4845,
+      "sha256": "sha256:c0ca4baae67527e6a613a7b09f6dd86feb9d5ec87a3d0a50abd2edea73f1c747"
     },
     {
-      "path": "blueprints/0x0000A7-config-clockwork-gamma-receipts.md",
-      "byteLength": 1861,
-      "sha256": "sha256:df8859a462adf70496ac700528b8847c747e9d165447b264bcc0637aaf2786f7"
+      "path": "blueprints/0x000039-streaming-response-handler.json",
+      "byteLength": 5358,
+      "sha256": "sha256:6c069e742e932bc5a252c647ff3dfb8074a1bf3b0cfc1afdc527b9f208f20e75"
     },
     {
-      "path": "blueprints/0x0000A8-pool-evidence-network.md",
-      "byteLength": 8092,
-      "sha256": "sha256:e1816d6066fd72e554a1aa239e48e321e2555a09ef07114cfe406b83499e70a3"
+      "path": "blueprints/0x00003A-context-management.json",
+      "byteLength": 6838,
+      "sha256": "sha256:9a82b79bd37f7454d3bfdd61cf8139b7c7611c0fdffe3580accba5fbc98fbede"
     },
     {
-      "path": "blueprints/0x0000AA-pool-retry-policy.md",
-      "byteLength": 2006,
-      "sha256": "sha256:80a59b9984195d53ecbe8db5d41493fb5a21ab0e8d1b396c5c881562bb4d6c3e"
+      "path": "blueprints/0x00003B-dogs-cats-browser-parser.json",
+      "byteLength": 935,
+      "sha256": "sha256:607b6a659eed4afc9e8f286f0f0dd35e81f0a132e999ef6b852629c728d5b54a"
     },
     {
-      "path": "blueprints/0x0000AB-pool-rtc-config.md",
-      "byteLength": 1774,
-      "sha256": "sha256:99bd412c5112b0cf3acbbac87fd877bc73434017fffb91c932c5c098b5b4a083"
+      "path": "blueprints/0x00003C-genesis-snapshot-system.json",
+      "byteLength": 7088,
+      "sha256": "sha256:4fb1e6c7bce36c3ac6230fcfa0ef9602215209e0b376809d2a57e38c01a38d7c"
     },
     {
-      "path": "blueprints/0x0000AC-pool-browser-qualification.md",
-      "byteLength": 6574,
-      "sha256": "sha256:d052ccb6aaa30da3f78f9c7922585742a43c389e4795bbfa34b88eba52437b8c"
+      "path": "blueprints/0x00003D-deja-vu-pattern-detection.json",
+      "byteLength": 770,
+      "sha256": "sha256:470be3a70f161357c6a7ad54c7f6e8acbd6e8345c1f94afe886094be026c4207"
     },
     {
-      "path": "blueprints/0x0000AD-pool-scientific-fitness.md",
-      "byteLength": 3304,
-      "sha256": "sha256:749c386e63ef305366e1589afa88a9578f1aae58de931c60e6c7d6d3df6dd584"
+      "path": "blueprints/0x00003E-meta-cognitive-coordination.json",
+      "byteLength": 3776,
+      "sha256": "sha256:cf22d7357e403c1a110bd6734ff6aeba6b87f9373386b8c05817a9a5a2a273df"
     },
     {
-      "path": "blueprints/0x0000AE-pool-model-promotion.md",
-      "byteLength": 2775,
-      "sha256": "sha256:257de141bf8146524e1363226b6dcb1d41c99ebc8cea96a87ac5c514073a2590"
+      "path": "blueprints/0x00003F-diff-utilities.json",
+      "byteLength": 3235,
+      "sha256": "sha256:3b6ab7baa1cc2576452d17903f58a6e67a19e71bf966505d236432aaf1cc711d"
     },
     {
-      "path": "blueprints/0x0000AF-reploid-rooms-distributed-cognition.md",
-      "byteLength": 18192,
-      "sha256": "sha256:88764dd890a85a08d69c034ec7f715df5811148b66ec5fdaf0fcb4ead76e97f6"
+      "path": "blueprints/0x000040-verification-manager.json",
+      "byteLength": 9480,
+      "sha256": "sha256:47619827a849d47cfd8de5f1d563ab35171bef7be56cebdb1a36a0301f9bc560"
     },
     {
-      "path": "blueprints/blueprint-index-contract.md",
-      "byteLength": 3991,
-      "sha256": "sha256:9d74460249b74476592b5fc292884f0a64a7e232ed3d2131d186e58cefb82e4e"
+      "path": "blueprints/0x000041-module-widget-protocol.json",
+      "byteLength": 2855,
+      "sha256": "sha256:93f42ddc1c6cd7c4fa412944f54a1095845c48e2298385d66d1ee9fef4cdcbb6"
     },
     {
-      "path": "blueprints/canonical-inventory.md",
-      "byteLength": 18189,
-      "sha256": "sha256:a9d1ea9b75d37b0a6b8b7ee9cc103e5f5f1d0d0f67ecd0ba0b9bdce945acebc5"
+      "path": "blueprints/0x000042-dependency-injection-container.json",
+      "byteLength": 3488,
+      "sha256": "sha256:19a0f7b58257f36400249097fc71f945b8d595a7d96fc79a9b27fa0847c21845"
     },
     {
-      "path": "blueprints/deduplication-audit.md",
-      "byteLength": 36756,
-      "sha256": "sha256:1b311c455cb87b3d18f7017ac8b8bcd5027d7540c912c9b0102ac44c1b769697"
+      "path": "blueprints/0x000043-persona-management-system.json",
+      "byteLength": 5283,
+      "sha256": "sha256:ed2c70291c49622be25d83abaf3de536f716da05ef8e400bcb30c24ff17b7c98"
     },
     {
-      "path": "blueprints/implementation-status.md",
-      "byteLength": 1672,
-      "sha256": "sha256:bb6885015099679a3a4f9454b69f6b1258ab2eec4bcabd5d03eabb26aa05cdcb"
+      "path": "blueprints/0x000044-hitl-control-panel-ui.json",
+      "byteLength": 712,
+      "sha256": "sha256:3747a5a0e7e9953230b253598fe8d002e66023a3b705a57d2abcb9d8a7db5638"
     },
     {
-      "path": "blueprints/promotion-contract.md",
-      "byteLength": 2442,
-      "sha256": "sha256:f624372d7bf8562363b62df9b0aa222f11522fd628127b3d071ed47f2f7239f8"
+      "path": "blueprints/0x000045-sentinel-tools-library.json",
+      "byteLength": 819,
+      "sha256": "sha256:49edbfa6125f0c7d51130b5c175a7b680b341400cd673be25a170b1cd968c62b"
+    },
+    {
+      "path": "blueprints/0x000046-tool-execution-panel.json",
+      "byteLength": 840,
+      "sha256": "sha256:401cf6a1335e1af256e15e92592d9ea7df2d5273998d2e491207337749d58776"
+    },
+    {
+      "path": "blueprints/0x000047-worker-pool-parallelization.json",
+      "byteLength": 6245,
+      "sha256": "sha256:b2e1d1374cd55e715de21f7eac0236356988a69112abdc2bf2fe4ac3e33ddbc0"
+    },
+    {
+      "path": "blueprints/0x000048-diff-viewer-ui.json",
+      "byteLength": 718,
+      "sha256": "sha256:4cc338d745614fb6096defd07354b73964e8af52d92ae6fcd899989c75a32915"
+    },
+    {
+      "path": "blueprints/0x000049-hitl-controller.json",
+      "byteLength": 6329,
+      "sha256": "sha256:85e1a1cc0c5d834bbf3425447940f4bb8f09b924b69eaddac0288ae594bfb5ae"
+    },
+    {
+      "path": "blueprints/0x00004A-hot-module-reload.json",
+      "byteLength": 1040,
+      "sha256": "sha256:111997ce8dd5b66997ca1fb01bcfa28e2b548d929126b3d21ff6e22c5a39e18c"
+    },
+    {
+      "path": "blueprints/0x00004B-git-vfs-version-control.json",
+      "byteLength": 865,
+      "sha256": "sha256:e8645ec029ffb1eea9aa3445af659c54b5a469ffc358ab25017b5dc05d5a9f36"
+    },
+    {
+      "path": "blueprints/0x00004C-module-proto-orchestration.json",
+      "byteLength": 706,
+      "sha256": "sha256:97e799af3e6223a0c305f73465d71c5ca2217047ec98ddf05f3526e84b79bb62"
+    },
+    {
+      "path": "blueprints/0x00004D-pyodide-worker-visualization.json",
+      "byteLength": 706,
+      "sha256": "sha256:02775dd2b4cc5b8ec5049432ee48c69a57bc510c1f59fd21f78c635041af8c74"
+    },
+    {
+      "path": "blueprints/0x00004E-penteract-visualizer.json",
+      "byteLength": 828,
+      "sha256": "sha256:ab468b7717cea192d7b5b7d09f5b66b1dfba8f6d461697aa3497225720e8166e"
+    },
+    {
+      "path": "blueprints/0x00004F-event-bus-infrastructure.json",
+      "byteLength": 3745,
+      "sha256": "sha256:eba9bc9199597e98ad7a0eb601b3a06f03c602e770dab6fcd78a4fac0aa67f04"
+    },
+    {
+      "path": "blueprints/0x000050-sentinel-fsm.json",
+      "byteLength": 779,
+      "sha256": "sha256:b9a8b27d659db5b6844f598e8d87fd925892f7b3fe61a3af79d052bc48cff9d3"
+    },
+    {
+      "path": "blueprints/0x000051-thought-panel.json",
+      "byteLength": 682,
+      "sha256": "sha256:1d2156bff31e6a1563924a4cd0b635646800f0722192ccd85051b8edb3a5ddbc"
+    },
+    {
+      "path": "blueprints/0x000052-goal-panel.json",
+      "byteLength": 797,
+      "sha256": "sha256:5d85ce20144dfd36fbf8cef759b85c20ffaaeb1af8d254e3fef1acff20d368ce"
+    },
+    {
+      "path": "blueprints/0x000053-sentinel-panel.json",
+      "byteLength": 816,
+      "sha256": "sha256:931bde7658512ab65614b9224de60bec8e5c2ea84adf05e91dbd13db0d338b48"
+    },
+    {
+      "path": "blueprints/0x000054-progress-tracker.json",
+      "byteLength": 752,
+      "sha256": "sha256:98a69270bae67a55f7a2e3bc014b4ca10accecc7b5110f3313a3441f8709b49c"
+    },
+    {
+      "path": "blueprints/0x000055-status-bar.json",
+      "byteLength": 724,
+      "sha256": "sha256:c818e77a4b5bffcb865933832393a0f5335c3dfa802057edcfd79d090508af1a"
+    },
+    {
+      "path": "blueprints/0x000056-log-panel.json",
+      "byteLength": 731,
+      "sha256": "sha256:b2662ee286e7265f58b2c49e4f6f38e705ea3bbc4cc5741828454b1ab5379b6f"
+    },
+    {
+      "path": "blueprints/0x000057-internal-patch-format.json",
+      "byteLength": 714,
+      "sha256": "sha256:c397b7fbbb6a1d584d42cc1e56b20177556933596b852abc85d09d74de9eadc7"
+    },
+    {
+      "path": "blueprints/0x000058-browser-native-paxos.json",
+      "byteLength": 1055,
+      "sha256": "sha256:5a201ec1ac95dd783ed0328e31003ea615b50ef513091b3d09695b5ec6c1612e"
+    },
+    {
+      "path": "blueprints/0x000059-recursive-prompt-engineering.json",
+      "byteLength": 896,
+      "sha256": "sha256:e310764bb15409e5ce208e8ffc1bea09ffce7f9faf7fe9da18452e6bada1480a"
+    },
+    {
+      "path": "blueprints/0x00005A-meta-cognitive-evaluator.json",
+      "byteLength": 719,
+      "sha256": "sha256:7e9108b6e33a6d6ba7b796e8c011929eff02e773ada7542c6189e7ae97848184"
+    },
+    {
+      "path": "blueprints/0x00005B-recursive-goal-decomposition.json",
+      "byteLength": 863,
+      "sha256": "sha256:7e25e76849e166329ad34da656d1466f00138faea422d3c453b23ea61f0b8934"
+    },
+    {
+      "path": "blueprints/0x00005C-circuit-breaker-pattern.json",
+      "byteLength": 4401,
+      "sha256": "sha256:cf1ee11404a2b2f4908ec02596a1b22e7060480ecc15582b76abb5b3573204c2"
+    },
+    {
+      "path": "blueprints/0x00005D-transformers-client.json",
+      "byteLength": 4705,
+      "sha256": "sha256:fb5964aefe18dcb421d08df5bd3129e4e6c72b43adc97554a0f3ec406c333a99"
+    },
+    {
+      "path": "blueprints/0x00005E-embedding-store.json",
+      "byteLength": 5893,
+      "sha256": "sha256:07e42adb8ef50f73d252290dca35f61562c2f8e66ac189f96ac96613f1e35d20"
+    },
+    {
+      "path": "blueprints/0x00005F-semantic-memory.json",
+      "byteLength": 4809,
+      "sha256": "sha256:05766312f103b62a164b0a7c605d66b4c39bfa910728f02b373a7eb51ae9a202"
+    },
+    {
+      "path": "blueprints/0x000060-knowledge-graph.json",
+      "byteLength": 4852,
+      "sha256": "sha256:bc8068c797bb8b9d602040c0e63a8a6c4d99249356ec9c1b75d72dea3ec6a6bb"
+    },
+    {
+      "path": "blueprints/0x000061-rule-engine.json",
+      "byteLength": 8183,
+      "sha256": "sha256:8331c9d7e40d9b854c9439aa495d0547f791c93b60aadd3d1303930e0761110b"
+    },
+    {
+      "path": "blueprints/0x000062-symbol-grounder.json",
+      "byteLength": 4363,
+      "sha256": "sha256:7eff7f6f845d53c04db59d2167a0f523839e6b8f1fa71df0b96bc9dff91b6bea"
+    },
+    {
+      "path": "blueprints/0x000063-cognition-api.json",
+      "byteLength": 6166,
+      "sha256": "sha256:f6ceec4ec3983d4146bb8396ecf47845c2f8dc98c0c7e62604ba19aabe2c8606"
+    },
+    {
+      "path": "blueprints/0x000064-arena-competitor.json",
+      "byteLength": 2616,
+      "sha256": "sha256:719ce8296633abd51fe6261de72ce28fe3e19291ecc3414811f2026aad01f494"
+    },
+    {
+      "path": "blueprints/0x000065-arena-metrics.json",
+      "byteLength": 3081,
+      "sha256": "sha256:8f100986e24dcfd1309354739fa5857548f1ffa0ae7ea2607187f00f27f73f78"
+    },
+    {
+      "path": "blueprints/0x000066-arena-harness.json",
+      "byteLength": 5850,
+      "sha256": "sha256:5f87943c05a0f7373019453f3394e42826125aa08a5228dcad3261a95ad410ff"
+    },
+    {
+      "path": "blueprints/0x000067-gepa-prompt-evolution.json",
+      "byteLength": 28755,
+      "sha256": "sha256:29ab0545601e4219877a3bddde73a7766fa6bf801ae7e82c12d9c0cea4e47343"
+    },
+    {
+      "path": "blueprints/0x000068-hierarchical-memory-architecture.json",
+      "byteLength": 21969,
+      "sha256": "sha256:cf882c0048795eafbc49495a0cacd1a558e34ea39d068632624039cf164c8083"
+    },
+    {
+      "path": "blueprints/0x000069-app-mounting-system.json",
+      "byteLength": 21576,
+      "sha256": "sha256:2640c176726da4104c7fc2560930fe7117583afb766b5d0df5cd7f3f7fbb87d6"
+    },
+    {
+      "path": "blueprints/0x00006A-response-parser.json",
+      "byteLength": 3884,
+      "sha256": "sha256:f86a010d682eb2956c51ed84048b0b39ed0bf795c44ecc4ea44a9989dda82786"
+    },
+    {
+      "path": "blueprints/0x00006B-schema-registry.json",
+      "byteLength": 4366,
+      "sha256": "sha256:2a4588140dda819fdb567f192ded95c8369883728a3e3c9e5336e6d5010ffb2e"
+    },
+    {
+      "path": "blueprints/0x00006C-error-store.json",
+      "byteLength": 3976,
+      "sha256": "sha256:f9aa0a8cbd6f7c40af75d8f1848021d3bf8a723f48019a73e6872b9669969d90"
+    },
+    {
+      "path": "blueprints/0x00006D-observability.json",
+      "byteLength": 4758,
+      "sha256": "sha256:ceb0b034fdb037a0a0539dd351ee129ee090b9da4507bb82f601905d05fe6813"
+    },
+    {
+      "path": "blueprints/0x00006E-replay-engine.json",
+      "byteLength": 6951,
+      "sha256": "sha256:79af75d17712ddfc5eac8e0ec985d1fdf1216fa0edc291f030915fd255c20f1b"
+    },
+    {
+      "path": "blueprints/0x00006F-telemetry-timeline.json",
+      "byteLength": 5654,
+      "sha256": "sha256:e40e80154e6df1ae7236fc0e784060d84a3b13213c7ad015fd6ba59c094ae73a"
+    },
+    {
+      "path": "blueprints/0x000070-tool-executor.json",
+      "byteLength": 5987,
+      "sha256": "sha256:95b5e7fbbe43f700355a86c3985b9844e1e4c72cf25adc8b9716db7036d1db47"
+    },
+    {
+      "path": "blueprints/0x000071-substrate-loader.json",
+      "byteLength": 6244,
+      "sha256": "sha256:a55a1bb44a32bf0921d4e174fb30578f1d78c93768aa8e9eaa90c693ed05361c"
+    },
+    {
+      "path": "blueprints/0x000072-agent-bridge.json",
+      "byteLength": 6403,
+      "sha256": "sha256:87faa5341b04a0bd27d60d7bbec1136fa22d77bf2a386a1e2242732faaea9d22"
+    },
+    {
+      "path": "blueprints/0x000073-proxy-server.json",
+      "byteLength": 7959,
+      "sha256": "sha256:bd546dc6b2a96e98e069134fd169a7c2578e5cc41fed9ec3f7db79b9f68a5356"
+    },
+    {
+      "path": "blueprints/0x000074-model-config-ui.json",
+      "byteLength": 5285,
+      "sha256": "sha256:f003483b4ed7741774d2e48ce76a55a79276674f38f585de0ea28955f24785df"
+    },
+    {
+      "path": "blueprints/0x000075-inline-chat.json",
+      "byteLength": 8164,
+      "sha256": "sha256:1e950b1d59e30f555be9117f3e3c769f8322528bea020323efe023911dd6119b"
+    },
+    {
+      "path": "blueprints/0x000076-chat-panel.json",
+      "byteLength": 797,
+      "sha256": "sha256:8179307e3844e979b449d107a5f63d4c64a5cdff49ae7680bbba6bba4781b067"
+    },
+    {
+      "path": "blueprints/0x000077-code-panel.json",
+      "byteLength": 847,
+      "sha256": "sha256:b35c29a398d80b51814ad308062fe96f1185adb762e644a8eee2202e9da5368b"
+    },
+    {
+      "path": "blueprints/0x000078-llm-config-panel.json",
+      "byteLength": 823,
+      "sha256": "sha256:7b4f1f89bdddb5c42e58da0b994b6275a89067a6bd3e7efcbf66052a43a452e1"
+    },
+    {
+      "path": "blueprints/0x000079-python-repl-panel.json",
+      "byteLength": 898,
+      "sha256": "sha256:96512d6fd5804414409c61dbee42bb255bc39984ccf235a776bf50340fa5cb93"
+    },
+    {
+      "path": "blueprints/0x00007A-cognition-panel.json",
+      "byteLength": 3754,
+      "sha256": "sha256:7c417a5a27ed9f822d1f4b6f3b1ae52ad0204a06e28a76a4951be8ff205c734f"
+    },
+    {
+      "path": "blueprints/0x00007B-vfs-panel.json",
+      "byteLength": 825,
+      "sha256": "sha256:a279097f0138c532bb9a6b8910e69954908b4ad7b8b51c6acb183a879c25ad90"
+    },
+    {
+      "path": "blueprints/0x00007C-hot-swappable-neural-compiler.json",
+      "byteLength": 26085,
+      "sha256": "sha256:861057570b5d32b97436ba67ceaf56939f38375cf1e43dabfb653e8155f08efc"
+    },
+    {
+      "path": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.json",
+      "byteLength": 6639,
+      "sha256": "sha256:c7e2709ec6325c27f2b5a70e5535e2a336ed31f8092e798ded2294ddec2c98fd"
+    },
+    {
+      "path": "blueprints/0x00007E-sponsor-peer-protocol.json",
+      "byteLength": 5167,
+      "sha256": "sha256:32b84eb4f7c2e9d6369bc7ac4233207a6a843a6bf8d07e6b55cba3fdbd62f227"
+    },
+    {
+      "path": "blueprints/0x00007F-recursive-gepa-ring.json",
+      "byteLength": 52002,
+      "sha256": "sha256:db717412b8a20b8c3dc4dd6cef8f0ea185269c4d97f16664ef21aa214548b6af"
+    },
+    {
+      "path": "blueprints/0x000080-core-promotion-policy.json",
+      "byteLength": 2552,
+      "sha256": "sha256:997b74687bcc49b4d0169cf047ea88623a938f3acdc3fd96fb4e28a00716349e"
+    },
+    {
+      "path": "blueprints/0x000081-pool-doppler-runtime.json",
+      "byteLength": 6600,
+      "sha256": "sha256:1d4eb26549687989d37131e79bd5f86adaa3a063cf1ef66828723304e0419618"
+    },
+    {
+      "path": "blueprints/0x000082-pool-firebase-auth.json",
+      "byteLength": 2164,
+      "sha256": "sha256:3caa1b928c6fa874d2e66eb0c3a8b2891a38a7f8421758914bf2448eb658a5ab"
+    },
+    {
+      "path": "blueprints/0x000083-pool-identity.json",
+      "byteLength": 2096,
+      "sha256": "sha256:4e252d0f259c27933418544cdeeed186d851eb8cd0a21a0d8d8a8b09d465ddfb"
+    },
+    {
+      "path": "blueprints/0x000084-pool-inference-receipt.json",
+      "byteLength": 2450,
+      "sha256": "sha256:d80ec5de70b6882bfb8868085c6837bbe9d7d0c2435513f4fd75740e93fa43ed"
+    },
+    {
+      "path": "blueprints/0x000085-pool-model-contract.json",
+      "byteLength": 4016,
+      "sha256": "sha256:6aadb95f56d0cb26bf239e7c8100a1ad478fcdc36c9a0bb32a761e6f5a0ce12c"
+    },
+    {
+      "path": "blueprints/0x000086-pool-peer-control-plane.json",
+      "byteLength": 6682,
+      "sha256": "sha256:852c7403495462a9ec0d76efe46f32ef2284af2ce6eb60bf7def9619732e6de8"
+    },
+    {
+      "path": "blueprints/0x000087-ui-pool-home-contribution-state.json",
+      "byteLength": 2171,
+      "sha256": "sha256:8a14182a734ef5960856919100281f54d0ea2511078a713a1736dd45bc3fd1a6"
+    },
+    {
+      "path": "blueprints/0x000089-ui-pool-home-view.json",
+      "byteLength": 3141,
+      "sha256": "sha256:e8fda3fcfa45fb01ccca9048620392e5ba8996fd13781b809228da39c4bb917d"
+    },
+    {
+      "path": "blueprints/0x00008A-capabilities-system-doppler-optimizer.json",
+      "byteLength": 2456,
+      "sha256": "sha256:89ac3f050a805885d755e5e70e7522e23f01393e4ebbf42a38abcb2d52377a6c"
+    },
+    {
+      "path": "blueprints/0x00008B-tools-doppleroptimize.json",
+      "byteLength": 1621,
+      "sha256": "sha256:455152afa57ec76ddd1902d00293b3fa7ad9ae208884671206ee4e7b9f629790"
+    },
+    {
+      "path": "blueprints/0x00008C-ui-proto-optimization.json",
+      "byteLength": 1866,
+      "sha256": "sha256:5d3287b6e11cb87cadf91d930c1169235da6cf96fe344b5af2594d36ac4c08af"
+    },
+    {
+      "path": "blueprints/0x00008E-pool-adapter-pack.json",
+      "byteLength": 2481,
+      "sha256": "sha256:1aacc35c8d7185ee56bc3ce84c2bfeb5670a207ae7aa57772e2bcb4672146fa8"
+    },
+    {
+      "path": "blueprints/0x00008F-pool-adapter-publication.json",
+      "byteLength": 2121,
+      "sha256": "sha256:a5d40d64a1ff05cb436ce91fb353b1a8712bed00be0ae910351aed1752c28e75"
+    },
+    {
+      "path": "blueprints/0x000091-pool-adapter-registry.json",
+      "byteLength": 2888,
+      "sha256": "sha256:e50cbfc2a2bb1313caa176ea90dc26bbdb53418409f8cacbbcddd6e4aadae691"
+    },
+    {
+      "path": "blueprints/0x000093-pool-sequence-workload.json",
+      "byteLength": 2260,
+      "sha256": "sha256:c3a637aa378057d1d6de7cc7dd4b2f8c7e7147563280323be4ec0df2541a4905"
+    },
+    {
+      "path": "blueprints/0x000094-pool-sequence-result.json",
+      "byteLength": 1947,
+      "sha256": "sha256:ab2a2f664b77f09c130cb997e37fe9524379f8433e42220f594b6b6691f2516a"
+    },
+    {
+      "path": "blueprints/0x000095-pool-participation-profile.json",
+      "byteLength": 1964,
+      "sha256": "sha256:ad8320c99b7a0e96ba78601909af3a28ce43637543bcffb74aff0a5c8f1c5548"
+    },
+    {
+      "path": "blueprints/0x000096-pool-device-identity.json",
+      "byteLength": 1886,
+      "sha256": "sha256:5481a5e5c88ce273dd6c3cd40b5087195dd8ac38d0e53ff0d2e46ece57c211c8"
+    },
+    {
+      "path": "blueprints/0x000097-pool-identity-claims.json",
+      "byteLength": 1482,
+      "sha256": "sha256:cd7f749bd44b2d501e234353db17ba1e9a8eeb736e69ab150638bb26d9732455"
+    },
+    {
+      "path": "blueprints/0x000098-pool-artifact-router.json",
+      "byteLength": 2034,
+      "sha256": "sha256:f5ac94606aea8893360b61fb2c5ce3e6eee6de69e87d6d5ca8d2c7c1bcbcf6a9"
+    },
+    {
+      "path": "blueprints/0x000099-pool-adapter-canary-publication.json",
+      "byteLength": 2859,
+      "sha256": "sha256:e6d0610a495770a924c349dd69ee3297c71e5a083b7bd824f6080ff2f354b39e"
+    },
+    {
+      "path": "blueprints/0x00009A-pool-artifact-origin.json",
+      "byteLength": 2094,
+      "sha256": "sha256:21d5a287cb9fb32c62eb4327031efd52e407e09ab479982206d476293f6867a4"
+    },
+    {
+      "path": "blueprints/0x00009B-pool-canonical-json.json",
+      "byteLength": 2148,
+      "sha256": "sha256:d0f412eced6bfe65d2e1f907ac8c57484be0c4932d093b7ffed307963e0bad3c"
+    },
+    {
+      "path": "blueprints/0x00009C-pool-config-contract.json",
+      "byteLength": 1930,
+      "sha256": "sha256:e92387f3cf75e1589a7480658ab1bb785bcb76d7824ce0243162dfdf7f2b6ce9"
+    },
+    {
+      "path": "blueprints/0x00009D-pool-peer-agreement.json",
+      "byteLength": 1694,
+      "sha256": "sha256:2b6ac69d07bc2b2a3a4beb2b3b4ae19990b3a003da1359aedeb482c94bb5e693"
+    },
+    {
+      "path": "blueprints/0x00009E-pool-peer-ledger.json",
+      "byteLength": 1634,
+      "sha256": "sha256:c5e0c97fa4f1c9b0835732ff774dbc5a1592059bb764ab68fbd17e2ece74fe24"
+    },
+    {
+      "path": "blueprints/0x00009F-pool-peer-payload.json",
+      "byteLength": 1627,
+      "sha256": "sha256:517a12ce72458a04fef3e6f80204021f728777bbd8cebc8faf016760b0ceebcb"
+    },
+    {
+      "path": "blueprints/0x0000A0-pool-peer-planning.json",
+      "byteLength": 3788,
+      "sha256": "sha256:5e584c0e57934895ef68d45d694a9491909f9cd60b6c74ec5e0475cab6e9cf39"
+    },
+    {
+      "path": "blueprints/0x0000A1-pool-peer-protocol.json",
+      "byteLength": 1604,
+      "sha256": "sha256:25f571560cb0d65066f663c6e3eb9bbada2856eebd9191b301467df8a4ef79b5"
+    },
+    {
+      "path": "blueprints/0x0000A2-pool-peer-transport.json",
+      "byteLength": 1581,
+      "sha256": "sha256:06075336115ace5e911ff0939312a40fdd4c3d696cc6f8bcc6030d33b6d7b419"
+    },
+    {
+      "path": "blueprints/0x0000A3-core-agent-loop-policies.json",
+      "byteLength": 1656,
+      "sha256": "sha256:a42dc4b822ab7f0254861a5e210502ee460a72e6952768df7552f597ad838ae5"
+    },
+    {
+      "path": "blueprints/0x0000A5-ui-pool-home-record-persistence.json",
+      "byteLength": 1693,
+      "sha256": "sha256:f189adccc2990aec2241c12c09d8aeedd9d435c00dea16e04782e0aa833ed8fa"
+    },
+    {
+      "path": "blueprints/0x0000A6-core-doppler-runtime-service.json",
+      "byteLength": 4334,
+      "sha256": "sha256:f043c406895d12e83729fc023667942287761f089893a73abf9f52cec2e8ff9c"
+    },
+    {
+      "path": "blueprints/0x0000A7-config-clockwork-gamma-receipts.json",
+      "byteLength": 2187,
+      "sha256": "sha256:c81bc0e61f3bf1a615aea520fb13fa80f298682195dd54ef50b09ec83b412e80"
+    },
+    {
+      "path": "blueprints/0x0000A8-pool-evidence-network.json",
+      "byteLength": 8832,
+      "sha256": "sha256:185c12a3185418e645a2d35b7bcbae8cc1966205f9909a09536102de18806455"
+    },
+    {
+      "path": "blueprints/0x0000AA-pool-retry-policy.json",
+      "byteLength": 2353,
+      "sha256": "sha256:5945dc2f33faa6105363fafdfa4e04ad6e0b207759808811608bef865fb8e246"
+    },
+    {
+      "path": "blueprints/0x0000AB-pool-rtc-config.json",
+      "byteLength": 2125,
+      "sha256": "sha256:4e71026870960daccf0cd580c2dd92cd864a0723be44ed07235c2f533185cfca"
+    },
+    {
+      "path": "blueprints/0x0000AC-pool-browser-qualification.json",
+      "byteLength": 7004,
+      "sha256": "sha256:32332ef8cfa3a17256a3fb6b03e7d29896157b7433708f1f99acdddced58ef61"
+    },
+    {
+      "path": "blueprints/0x0000AD-pool-scientific-fitness.json",
+      "byteLength": 3681,
+      "sha256": "sha256:a9e2ba892ec06d5ab60aefabf40012b14df1e7e46614a2937f1dd4b79f1e3f02"
+    },
+    {
+      "path": "blueprints/0x0000AE-pool-model-promotion.json",
+      "byteLength": 3087,
+      "sha256": "sha256:e8c87e086b48b09914f3a7591c7f4f8ec046b02244e6340ab94c297ad391b43d"
+    },
+    {
+      "path": "blueprints/0x0000AF-reploid-rooms-distributed-cognition.json",
+      "byteLength": 19504,
+      "sha256": "sha256:6009ab91493e38303bb5c3170601de69165b148177de1396921861004c3bbf86"
+    },
+    {
+      "path": "blueprints/blueprint-index-contract.json",
+      "byteLength": 4365,
+      "sha256": "sha256:d9e018893bbbf2427819233463319ba0824b7b2a385797b2c7b39e96b2083d79"
+    },
+    {
+      "path": "blueprints/canonical-inventory.json",
+      "byteLength": 37509,
+      "sha256": "sha256:47be6aeca5b5744fc224190de9264e4eeb530b8cdf0ec24977642c4b650cd08c"
+    },
+    {
+      "path": "blueprints/deduplication-audit.json",
+      "byteLength": 37537,
+      "sha256": "sha256:75edc35f2dc3fa1167a591fad16f150ec00d0e0f95508499089a0f7468cfd4c1"
+    },
+    {
+      "path": "blueprints/implementation-status.json",
+      "byteLength": 1867,
+      "sha256": "sha256:3a01ee827fe56ec6c13d3690fb1dd8a6aaeae4432fa4b66c422ad0059ae9d9d6"
+    },
+    {
+      "path": "blueprints/promotion-contract.json",
+      "byteLength": 2748,
+      "sha256": "sha256:af9075fa387ffd619ab33085b98a7c66d2693fd945ec0fc86221faf6918e8bb4"
     },
     {
       "path": "blueprints/README.md",
-      "byteLength": 5157,
-      "sha256": "sha256:e41db52b17115d8169ad134c789596e2bfcb8cdfa94a249f13b6e0fd2b4f2bc1"
+      "byteLength": 5595,
+      "sha256": "sha256:2abf12069c746d8768e98e5ff9f839f9679879c79413f9077950c53394b548e1"
     },
     {
-      "path": "blueprints/rgr-dream-instance-manifest.md",
-      "byteLength": 3234,
-      "sha256": "sha256:244da37d8ccc37d4ea558fbbed0e7f94b8e78fb4acf6b85064d07c516813fad9"
+      "path": "blueprints/rgr-dream-instance-manifest.json",
+      "byteLength": 3755,
+      "sha256": "sha256:c81004aca0eb603a92e7a6897d9e5d9d0be9e58f17a7048b6299c6b1039ece49"
     },
     {
-      "path": "blueprints/rgr-runtime-contract.md",
-      "byteLength": 8249,
-      "sha256": "sha256:7a4443e7966f10211b899613d981b5a01d3067e3df6c4a3697c090af114ad70a"
+      "path": "blueprints/rgr-runtime-contract.json",
+      "byteLength": 9216,
+      "sha256": "sha256:717586dc23e54c42f0007d2c833eb24febea18f23667a29723b4353abaa0f358"
     },
     {
-      "path": "blueprints/rgr-slot-topology.md",
-      "byteLength": 5503,
-      "sha256": "sha256:befe84c9a22f36a94738c58dc003ef1dc901e9067c44a9d7d5da397d07c1d965"
+      "path": "blueprints/rgr-slot-topology.json",
+      "byteLength": 6121,
+      "sha256": "sha256:604d62ff553420f070fcb453b8266cf7805d0d0ed13aa24c70e83e17f3776fd7"
     },
     {
-      "path": "blueprints/tabula-rasa-runtime.md",
-      "byteLength": 3173,
-      "sha256": "sha256:c25e288cbe2b1d2317a51c1f001693a50704888b4a1543f0b33128c40b4dd124"
+      "path": "blueprints/tabula-rasa-runtime.json",
+      "byteLength": 3433,
+      "sha256": "sha256:fa6d3941250def46b82b4d13de24402e2334ee6f70296b796a2c9b14fa244b69"
     },
     {
-      "path": "blueprints/tool-contract.md",
-      "byteLength": 2553,
-      "sha256": "sha256:309b1a7648b6a3eb5cd50036c9f6ce3d5c947a5a3f015ed466aa1873717af031"
+      "path": "blueprints/tool-contract.json",
+      "byteLength": 2684,
+      "sha256": "sha256:4069e033ddce06375ba05f83668253affabd521ebbad8a96553baf46e0ba6a70"
     },
     {
       "path": "boot-helpers/config.js",
@@ -970,8 +970,8 @@
     },
     {
       "path": "bridge.js",
-      "byteLength": 15071,
-      "sha256": "sha256:4b4fecadc324b84610639222cb26b6ef5712f8b0bee2c59d0277fe8ee145aa6d"
+      "byteLength": 15073,
+      "sha256": "sha256:be84c87cdf6ddc9f635303b4ff1b696ee2cd96b446591919cde91b37770dc21d"
     },
     {
       "path": "browse.html",
@@ -1030,8 +1030,8 @@
     },
     {
       "path": "capabilities/cognition/README.md",
-      "byteLength": 997,
-      "sha256": "sha256:600292589c0e326189241b7c4518474805d264e7a4ab73f09d3706c305b36d77"
+      "byteLength": 1007,
+      "sha256": "sha256:1421062aa4422fad56a9ee0e7dcac2b7854abf0a96156a48b89fea4f703c92a3"
     },
     {
       "path": "capabilities/cognition/semantic/embedding-store.js",
@@ -1120,8 +1120,8 @@
     },
     {
       "path": "capabilities/README.md",
-      "byteLength": 983,
-      "sha256": "sha256:a83f94a61c15a7b5c9278c93f0028a30f5a33e0ace63a3c92741599aa2b3b461"
+      "byteLength": 989,
+      "sha256": "sha256:f0a6aecfd3486ec0c44fb79126535dd4d4aa96ed812d82c384caf8ce3048baa7"
     },
     {
       "path": "capabilities/reflection/prompt-score-map.js",
@@ -1220,8 +1220,8 @@
     },
     {
       "path": "config/blueprint-registry.json",
-      "byteLength": 31904,
-      "sha256": "sha256:1916fd0c52ebc0d337d4d25909391e6e65351ead5535b2fc99d348c2897d4ec8"
+      "byteLength": 32088,
+      "sha256": "sha256:9e708a66bee4698803bc9c1b0fa8280f7d3b4d83cedf7b2b2589373312bb9842"
     },
     {
       "path": "config/boot-modes.js",
@@ -1230,8 +1230,8 @@
     },
     {
       "path": "config/boot-seed.js",
-      "byteLength": 5028,
-      "sha256": "sha256:428af59ecf32e073a8e5e3ec60766adfc94c84a0b093c92180718c2ce94184b0"
+      "byteLength": 5038,
+      "sha256": "sha256:e40f23d6b5df972d39186d1af2c6ad969d45050dab1ab393a813861ae9be107b"
     },
     {
       "path": "config/browser-search-copy.js",
@@ -1275,8 +1275,8 @@
     },
     {
       "path": "config/clockwork-gamma-receipts.js",
-      "byteLength": 961,
-      "sha256": "sha256:3817b8edfb5feb704566d0d488cca8c23e1a8314830899e6fad64e4f80ef1ebe"
+      "byteLength": 963,
+      "sha256": "sha256:9168999abbe9fde6fb30e7a6be52edbc222086f2b309a21d4a125b3c19e04f8c"
     },
     {
       "path": "config/computer-preferences.json",
@@ -1345,13 +1345,13 @@
     },
     {
       "path": "config/genesis-levels.json",
-      "byteLength": 14030,
-      "sha256": "sha256:ea2ed53569591c85a538ef896e6e92a02ab7ed60f6343b875e812d025cf52eb9"
+      "byteLength": 14076,
+      "sha256": "sha256:a3e077469bd9419343115acd665af5cc68d4676e566367e3be5ff5fabda6d073"
     },
     {
       "path": "config/genesis-template.json",
-      "byteLength": 8796,
-      "sha256": "sha256:85dc47f538947f9bce3d6753819e3acca8867fdef057b94943a6e246211198bc"
+      "byteLength": 8842,
+      "sha256": "sha256:86d5f6d8626e1eb93de8f56da9929f18825179ee27832d2d9c725b269997e70a"
     },
     {
       "path": "config/hosted-api.js",
@@ -1496,12 +1496,12 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 661877,
-      "sha256": "sha256:666346feaee99bac03cc22bbd0a2816d5fadda75643bc0464732862beeb64dbf"
+      "sha256": "sha256:9eeae967c78d6810219b1e882cb045f356e88d2d64840b8b4e4acb30586126c1"
     },
     {
       "path": "config/module-registry.json",
-      "byteLength": 42359,
-      "sha256": "sha256:4beaa28c74b25467c7c834ef423f4bee743b107b883a76459feec21e493991d2"
+      "byteLength": 42459,
+      "sha256": "sha256:53a68cabeb581346a8e59b67e94da4ea65c7809eb719a54a645bef3f77525a68"
     },
     {
       "path": "config/module-resolution.js",
@@ -1555,13 +1555,13 @@
     },
     {
       "path": "config/self-source-catalog.json",
-      "byteLength": 160203,
-      "sha256": "sha256:3f8be4956de4ea72f0fc830ef57d2e557ff66aa41160e30d8a203ef7d33cb6dd"
+      "byteLength": 160223,
+      "sha256": "sha256:96d7d5953599e0477317051d98e5fe12876ea394fa30a6d4377ce92709f2f6ac"
     },
     {
       "path": "config/self-source-manifest.json",
-      "byteLength": 17796,
-      "sha256": "sha256:75e63a9e3e135235e0a75a2685dc1cf8892255794209d83563a81c343d1b273b"
+      "byteLength": 17800,
+      "sha256": "sha256:6265f64bf07844b6bc7598c20f94ed5695fdc2b39fc426ec6179e9c5a68a89a2"
     },
     {
       "path": "config/service-worker.js",
@@ -1590,13 +1590,13 @@
     },
     {
       "path": "config/vfs-manifest.json",
-      "byteLength": 147779,
-      "sha256": "sha256:d475734358305e94abf44ade7fc96ef7c3f447a38b0b1481e0529ef1f6d28a44"
+      "byteLength": 148141,
+      "sha256": "sha256:8dbadaf615ead9905523b9aa4890571905895712fae43af0ba97b085753291c7"
     },
     {
       "path": "config/vfs-policy.js",
-      "byteLength": 7079,
-      "sha256": "sha256:b311f71da5af57fef74e8640fb39b9b801f0349ea5567b1979dc6172da59f01d"
+      "byteLength": 7081,
+      "sha256": "sha256:97a1b1c356caf451ef8380dbe2074345d745753259be64884ea3da499244d8af"
     },
     {
       "path": "config/web-settings.js",
@@ -1700,8 +1700,8 @@
     },
     {
       "path": "core/promotion-policy.js",
-      "byteLength": 10685,
-      "sha256": "sha256:4e5cdbc0502144bc2170007a0953fb6df0239d15388faa9f43033c849ad2dfa8"
+      "byteLength": 10687,
+      "sha256": "sha256:6b5ff17807acf6da62f0cc839911e5940d16d93b55d55586dde2a16947abd60d"
     },
     {
       "path": "core/provider-registry.js",
@@ -1710,8 +1710,8 @@
     },
     {
       "path": "core/README.md",
-      "byteLength": 715,
-      "sha256": "sha256:7566885f6372ffcc0bee281053035784fba22d27d714d27665f9ab2f24da4e6e"
+      "byteLength": 719,
+      "sha256": "sha256:507d4fe5e935797b9f52d8ebf88f59491a273a04069c41626ae58a5b4196d361"
     },
     {
       "path": "core/response-parser.js",
@@ -1765,8 +1765,8 @@
     },
     {
       "path": "core/tool-capabilities.js",
-      "byteLength": 6057,
-      "sha256": "sha256:2136f99ea3dbf1ee1bf7036d94719e1a8ae440c3fd9ba5015d78ec0cbbd238a7"
+      "byteLength": 6059,
+      "sha256": "sha256:f5e1ce431cf0f7e4c8616f80c5fa5b51e0c0d92081e40401a250e5f03f75f664"
     },
     {
       "path": "core/tool-runner.js",
@@ -1800,8 +1800,8 @@
     },
     {
       "path": "core/verification-manager.js",
-      "byteLength": 11022,
-      "sha256": "sha256:c92b5c03b3a817e9f5cd8da39a89f936bb7899a5a214d16d1273e42d9767d5e5"
+      "byteLength": 11024,
+      "sha256": "sha256:f212c329fe69d85c1677f1ab27e3f6cec138b627783b4d004fe0795e85ff14d5"
     },
     {
       "path": "core/verification-worker.js",
@@ -1850,8 +1850,8 @@
     },
     {
       "path": "dream-instance.js",
-      "byteLength": 8567,
-      "sha256": "sha256:5bb2c1453c1971a067b939a6d4827f97340a69b8094f8a1bd9f5e47bcfabf8fc"
+      "byteLength": 8575,
+      "sha256": "sha256:02e2184ebb5358e674812f59b5b3ecd420bfeee2a88bd4ed7ac98aab97cf0f5d"
     },
     {
       "path": "engine/browser.js",
@@ -1975,8 +1975,8 @@
     },
     {
       "path": "host/browser-tab.js",
-      "byteLength": 2373,
-      "sha256": "sha256:e7673e823215e2275990df5dbf8f59cbe7ffcea51071c3eecf8bda7efe9cc6db"
+      "byteLength": 2375,
+      "sha256": "sha256:22a69fe247215cafee6fc7b7f212009f7eb5b9296374d4aec45d406f12b2ccf6"
     },
     {
       "path": "host/byte-size.js",
@@ -2280,8 +2280,8 @@
     },
     {
       "path": "host/fleet-browser-computer.js",
-      "byteLength": 11705,
-      "sha256": "sha256:0441814ede1dad1601bbe1d5ed055730bbf01e629df85ae8bbe3b7e2e9093023"
+      "byteLength": 11707,
+      "sha256": "sha256:052884497124996d88fd6bbe3b5773ca904f0dcd38ee23ed744f5c5cc0659049"
     },
     {
       "path": "host/governed-chat-adapters.js",
@@ -2641,7 +2641,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:cd341e06e889227327437b7be6b0983b0c4fba9dcfd8c03bcb7865a36a7649e7"
+      "sha256": "sha256:f002130c8e5d9809d67a33f70332919c86e9d6fcf8f08a89da018898f6240057"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2765,8 +2765,8 @@
     },
     {
       "path": "infrastructure/README.md",
-      "byteLength": 769,
-      "sha256": "sha256:a63b9d8535fbb9557e862ebf891edb8abbb14e83568f352c88b87f480f329152"
+      "byteLength": 775,
+      "sha256": "sha256:809e3f4a537570d5cfbb17b4db2032976f7c72f273fb2332f362b978744bc765"
     },
     {
       "path": "infrastructure/replay-engine.js",
@@ -2855,13 +2855,13 @@
     },
     {
       "path": "llms.txt",
-      "byteLength": 2457,
-      "sha256": "sha256:8c835d7d27db960b46bc467003b5d410d179499421b26097bdcc19503d4176dc"
+      "byteLength": 2465,
+      "sha256": "sha256:6bd7fcf4c1c8e77f2469325ba48493678f50055690573c9d93d0185d75f590de"
     },
     {
       "path": "manifest.js",
-      "byteLength": 13301,
-      "sha256": "sha256:a85e24500bcb4deaf383529a6b4eeab5baef18cefed05b546aa0e55bd02a28e4"
+      "byteLength": 13359,
+      "sha256": "sha256:9b3d2316337425f329747ca6e3ee4d0943e060cfca03bd857042eb3354764cda"
     },
     {
       "path": "personas/config.json",
@@ -2886,7 +2886,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:a7095cddfb99f4a61da40187f7f477e14a2b22b02dad2ebc9f10bd67611fa221"
+      "sha256": "sha256:555b402ea3c216b82a00f46448dee4eac887c5a750d085e79f656343ee626603"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -3664,9 +3664,9 @@
       "sha256": "sha256:c834ef61f1d583e347f2caf7b81897fe959dff866c6c288847939b5c74627ede"
     },
     {
-      "path": "prompts/kernel.md",
-      "byteLength": 4360,
-      "sha256": "sha256:c9a174bb88b2cd8bcb921b9ffe6caa389e036f217cf914da85a4a2c10aefa5d0"
+      "path": "prompts/kernel.json",
+      "byteLength": 5102,
+      "sha256": "sha256:8dd440f19a3ea3b6eb76dd26d44f7ec15f4fc107c0976b294bc78280028815b8"
     },
     {
       "path": "providers/doppler-reploid.js",
@@ -3761,7 +3761,7 @@
     {
       "path": "sitemap.xml",
       "byteLength": 464,
-      "sha256": "sha256:0c5bf2928edf60529e8dcebfad989dd587226820a4a07c7ae3a67ad12b9096b3"
+      "sha256": "sha256:ed3b076ae7b378a2ddbce53269fe205d4503eeba81e76b75413004d4788be342"
     },
     {
       "path": "styles/audit.css",
@@ -3940,8 +3940,8 @@
     },
     {
       "path": "testing/arena/README.md",
-      "byteLength": 2002,
-      "sha256": "sha256:2029c30ee51c32362e866b558e439518211839f557cb31a43c898f42c30657f4"
+      "byteLength": 2010,
+      "sha256": "sha256:c822f15df5ad873437a7ccdae546c0ef6594ed472730c5adaab851e1c7bb02c7"
     },
     {
       "path": "testing/arena/vfs-sandbox.js",
@@ -4065,8 +4065,8 @@
     },
     {
       "path": "tools/README.md",
-      "byteLength": 1128,
-      "sha256": "sha256:46631a72570defb78e4d5760a612f1d4cce25a1536a2e4a4d9ab455b06c72b0d"
+      "byteLength": 1132,
+      "sha256": "sha256:8ec737b1cb3073b62add6fe575da6ab567c2987eaa76455c1ee6dc4ad16e9f80"
     },
     {
       "path": "tools/RunGEPA.js",
@@ -4170,8 +4170,8 @@
     },
     {
       "path": "ui/boot-wizard/steps/goal.js",
-      "byteLength": 29338,
-      "sha256": "sha256:b8bef9ee785c0228ffcd0a56806b84c40cbde25653528226f0195650edebd982"
+      "byteLength": 29340,
+      "sha256": "sha256:f6072b686b0731d14d3f1affe2bec992b23a951f1d87964c40c7b814b20539a9"
     },
     {
       "path": "ui/boot-wizard/steps/proxy.js",
@@ -4270,8 +4270,8 @@
     },
     {
       "path": "ui/pool-home/conversation-model-picker.js",
-      "byteLength": 8891,
-      "sha256": "sha256:992cf9316ba39d44ccdb862fe8a685cb9d83b836c302b4e7e24d568177b06cb0"
+      "byteLength": 8893,
+      "sha256": "sha256:f28dd5d79980e2bb0a5dc0b687d9d60a6ce9353eb8d77174a8dbce59d1712ec4"
     },
     {
       "path": "ui/pool-home/execution-activity.js",
@@ -4310,8 +4310,8 @@
     },
     {
       "path": "ui/pool-home/model-providers.js",
-      "byteLength": 4924,
-      "sha256": "sha256:fe83c09a28a348f09a49847864f7f307075ec85ac941b3430778b4ec64568a58"
+      "byteLength": 4926,
+      "sha256": "sha256:2911083a7a3d41e49cd4eea8c2b5f013156e1ef4c0070476067628dc70d3b386"
     },
     {
       "path": "ui/pool-home/network-controls.js",
@@ -4436,7 +4436,7 @@
     {
       "path": "ui/react/app.js",
       "byteLength": 938108,
-      "sha256": "sha256:e19adf0e7c62a3236e44759ce1c074ea2bf1cbc02037f420c6bfc8b1a3da1fca"
+      "sha256": "sha256:d676e5f4e9802fc0f0ba99e710a0972e9c6d0001d17832cac41bb8d3036cf41f"
     },
     {
       "path": "ui/react/chunks/AskRoute-6CKGU7P6.js",
@@ -4469,14 +4469,9 @@
       "sha256": "sha256:ce9dee53db5054dad2881f1b4e16cf0d4363088f5b3f2748abf3512838a003de"
     },
     {
-      "path": "ui/react/chunks/chunk-AJOZVEOV.js",
-      "byteLength": 75458,
-      "sha256": "sha256:dd6741099ce36ef0b190cd78b0ff06c5d156410d53bebf31666bd601ef4635a0"
-    },
-    {
-      "path": "ui/react/chunks/chunk-BYVDAK77.js",
-      "byteLength": 3940,
-      "sha256": "sha256:4e2b4f0a4c496528a06b4da370801b8dc90ca479a97f0d9427993b13180a10a4"
+      "path": "ui/react/chunks/chunk-A6D7YQD5.js",
+      "byteLength": 19939,
+      "sha256": "sha256:dc4d6f1a3696710aa85d46aecc9a5bcb1d2521bfbcc070e7040c924766c42711"
     },
     {
       "path": "ui/react/chunks/chunk-CM4MB3JH.js",
@@ -4549,11 +4544,6 @@
       "sha256": "sha256:aa580aadc83c798cb1631d964022543ca17604fe37335a3ce86cb9e6782dfb12"
     },
     {
-      "path": "ui/react/chunks/chunk-LHYECQ7F.js",
-      "byteLength": 19937,
-      "sha256": "sha256:7a4344e6f5564b63168ff5ed5da05b014a25e84252d464ef5f15f9b8f120639d"
-    },
-    {
       "path": "ui/react/chunks/chunk-MMNJDP56.js",
       "byteLength": 7451,
       "sha256": "sha256:d83fd21b9f4c1c24028e9683e52487069b265bcf794f9363b353a332258bfe08"
@@ -4587,6 +4577,11 @@
       "path": "ui/react/chunks/chunk-QCI7NC2Q.js",
       "byteLength": 8946,
       "sha256": "sha256:8ea637a46884c0b07ca15052f3fbc320317cd60b8de6d465a25d806958970ba1"
+    },
+    {
+      "path": "ui/react/chunks/chunk-RYQ2HUTA.js",
+      "byteLength": 3940,
+      "sha256": "sha256:f0d706069db1fa545927e04d71b76ebef8f3464d378a70c5ffaa41bd8d3d16e1"
     },
     {
       "path": "ui/react/chunks/chunk-SDD3PNAK.js",
@@ -4644,6 +4639,11 @@
       "sha256": "sha256:accf1fa09b4d8464f71bc982babfbab9b9ce5b274f9f45046e5f9db2829fbac2"
     },
     {
+      "path": "ui/react/chunks/chunk-XOBMCMQY.js",
+      "byteLength": 75460,
+      "sha256": "sha256:f6923b7af371573912a38ce05bf0f294f03316a4dd582fd19f9dca2a86510074"
+    },
+    {
       "path": "ui/react/chunks/chunk-YYSF5FBX.js",
       "byteLength": 405,
       "sha256": "sha256:293b3324ed6ff3d63b72210093b02219b516b784791f7eb26ff40bd351dd78cf"
@@ -4679,9 +4679,9 @@
       "sha256": "sha256:73217b5f4cadeb4c67106847b3dc57bc84021a4bd2bf5e2d580e1c66cb2028d4"
     },
     {
-      "path": "ui/react/chunks/ExamplesRoute-WNMWMBKU.js",
-      "byteLength": 66396,
-      "sha256": "sha256:06fb16dfe200df2fdcfa17323dbeb4c50d3ca9b4f12df86d9980d04ba2b0b65d"
+      "path": "ui/react/chunks/ExamplesRoute-L5YPGNRH.js",
+      "byteLength": 66398,
+      "sha256": "sha256:dedb6d8677e66ae697915c11401105a4fd5c4a47e0dfd1634d0b5fb4df41b16b"
     },
     {
       "path": "ui/react/chunks/ExperimentsRoute-NIPCEQ2U.js",
@@ -4694,14 +4694,14 @@
       "sha256": "sha256:205062ecf20b93e117d23e40e683f94b39705755df2f86704d35bc3c570ba781"
     },
     {
-      "path": "ui/react/chunks/ModelsRoute-GPAZHQLU.js",
+      "path": "ui/react/chunks/ModelsRoute-GZUYBRK7.js",
       "byteLength": 19546,
-      "sha256": "sha256:49181c1d5bb9dfa26a2521940a78e2d23590bf1cb0e515a1ebc017c12fb61d24"
+      "sha256": "sha256:4aecfbf931661b78623bcff57decc6b10317b379f0508a8bc6abc1b6f51be978"
     },
     {
-      "path": "ui/react/chunks/OperatorRoute-DQVBS6DF.js",
+      "path": "ui/react/chunks/OperatorRoute-2EDNILBM.js",
       "byteLength": 4648,
-      "sha256": "sha256:04ad78127032d883be5876e2f1621970b34a958a85475dca5e4fc69796fbfdcd"
+      "sha256": "sha256:2cdda0db37ca295cf779e8c3b7f50093cf4e2c93b47041ba2cff0f14e9944019"
     },
     {
       "path": "ui/react/chunks/RecordsRoute-FCJA6FYT.js",
@@ -4720,8 +4720,8 @@
     },
     {
       "path": "ui/react/docs.js",
-      "byteLength": 10561,
-      "sha256": "sha256:c6b75a3ff8ae733b2f293a0eba90de383525103e18ae2982fd9d91b2b5833426"
+      "byteLength": 10569,
+      "sha256": "sha256:f86882014e9de0b64fba4722ee9122c11783aa2318bafd23cbfc221d10b1cdbc"
     },
     {
       "path": "ui/reploid-home/index.js",
@@ -4730,8 +4730,8 @@
     },
     {
       "path": "ui/shared/reploid-contract.js",
-      "byteLength": 3906,
-      "sha256": "sha256:e246744e3c71af08e32cf06effbc59bc71999d64d96a317dfea9918851a12c34"
+      "byteLength": 3936,
+      "sha256": "sha256:e0d2eaa0f442bebf487017f1a6b572dba2c422345927457b737528a9f7cc9583"
     },
     {
       "path": "ui/toast.js",
@@ -12700,8 +12700,8 @@
     },
     {
       "path": "vendor/reploid/chat/send-intent.js",
-      "byteLength": 6556,
-      "sha256": "sha256:a966511fff2afb544ce1653fbf2ab43f7fa6258b7655f39217512b35e7108f7d"
+      "byteLength": 6558,
+      "sha256": "sha256:dcfb73ed74eb7da7022ad4c401d0470694039ba2e76f8a0cd21ceef362432bf9"
     },
     {
       "path": "vendor/reploid/chat/supply-provenance.js",
@@ -12775,8 +12775,8 @@
     },
     {
       "path": "vendor/reploid/contracts/computer-records.js",
-      "byteLength": 21373,
-      "sha256": "sha256:1247c4745c26c985986f4fafdbbd98808fc0de0ea9c8caffea5182e0579d8ac5"
+      "byteLength": 21375,
+      "sha256": "sha256:525a5f8fca39f3c94ccc3a24c12495cdda45695512e76f479ef09b34ac2d6a76"
     },
     {
       "path": "vendor/reploid/contracts/doppler-partitions.provenance.json",
@@ -13255,8 +13255,8 @@
     },
     {
       "path": "vendor/reploid/mesh/protected-generation.js",
-      "byteLength": 59034,
-      "sha256": "sha256:ea590e666bbb2173af7090fbfb5d3637995d9cc90b8672b04acaa275b13a5780"
+      "byteLength": 59036,
+      "sha256": "sha256:ae948cb51c2b999466ac824429acbd8a27ca610bac645e434343409ae9715e04"
     },
     {
       "path": "vendor/reploid/mesh/provider-hardware.js",
@@ -13716,7 +13716,7 @@
     {
       "path": "zero/source.json",
       "byteLength": 21149,
-      "sha256": "sha256:3cd2806730defd304248e3ff9fd5d283cdceb51cd6f20bf374342b62f8fa9120"
+      "sha256": "sha256:0aa46218e766dadc7a144865f5c9ae3f60f4ab08968944673ea6d2a8d0180f36"
     },
     {
       "path": "zero/store.js",
@@ -13744,5 +13744,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:1244f5c99cc1a455085c89f76514a388106b3af0b0ffe21f00b3a54307e0e5e8"
+  "bundleHash": "sha256:64b8ef350776c5efeffb291a38f168078e3ee854f703cedcd41224e16abd173f"
 }

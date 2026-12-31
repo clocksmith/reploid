@@ -1,9 +1,10 @@
 import { execFileSync } from 'node:child_process';
+import { documentText } from './document-text.js';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { PROJECT_ROOT } from './critical-user-journey-contract.js';
 
-export const CATALOGUE_PATH = 'docs/critical-user-journeys.md';
+export const CATALOGUE_PATH = 'docs/critical-user-journeys.json';
 export const EVIDENCE_STATUSES = ['not shown', 'source integration', 'physical acceptance', 'release qualified'];
 
 // Sections that hold catalogue entries, the kind of entry each holds and the one ID prefix its
@@ -107,6 +108,7 @@ function parseRetired(text, errors) {
  *   retired: Map<string, {now: string, what: string}>, errors: string[] }}
  */
 export function parseJourneyCatalogue(text) {
+  text = documentText(text);
   const errors = [];
   const entries = parseEntries(text, errors);
   const retired = parseRetired(text, errors);
@@ -239,9 +241,9 @@ async function checkLinks(text, root, errors) {
     }
     try {
       const [file, fragment] = target.split('#');
-      const resolved = path.resolve(root, 'docs', decodeURIComponent(file || 'critical-user-journeys.md'));
+      const resolved = path.resolve(root, 'docs', decodeURIComponent(file || 'critical-user-journeys.json'));
       if (!resolved.startsWith(`${path.resolve(root)}${path.sep}`)) throw new Error('outside repository');
-      if (!documents.has(resolved)) documents.set(resolved, await readFile(resolved, 'utf8'));
+      if (!documents.has(resolved)) documents.set(resolved, documentText(await readFile(resolved, 'utf8')));
       if (fragment && !anchors(documents.get(resolved)).has(decodeURIComponent(fragment))) throw new Error('missing anchor');
     } catch (error) {
       errors.push(`Broken catalogue link: ${target} (${error.code || error.message})`);
@@ -255,6 +257,7 @@ async function checkLinks(text, root, errors) {
  *   at the base revision; each must still be an entry or a retired alias.
  */
 export async function validateReploidCriticalUserJourneys(text, { root = PROJECT_ROOT, previousIds = [] } = {}) {
+  text = documentText(text);
   const catalogue = parseJourneyCatalogue(text);
   const errors = [...catalogue.errors];
   for (const entry of catalogue.entries.values()) checkEntry(entry, errors);
@@ -276,7 +279,9 @@ export function previousCatalogueIds(root = PROJECT_ROOT, env = process.env) {
       const base = git('merge-base', 'HEAD', 'origin/main');
       ref = base === head ? 'HEAD~1' : base;
     }
-    const previous = git('show', `${ref}:${CATALOGUE_PATH}`);
+    let previous;
+    try { previous = documentText(git('show', `${ref}:${CATALOGUE_PATH}`)); }
+    catch { previous = git('show', `${ref}:docs/critical-user-journeys.md`); }
     return [...previous.matchAll(/^### ([A-Z]+-\d{2})\b/gm)].map(match => match[1]);
   } catch {
     return [];

@@ -1,0 +1,57 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Change Passport Product Intent",
+  "intro": "Status: inactive alternative. Zero and X are minimal and extended configurations\nof the same agent. Preserve this implementation and its independent proof criteria.\nThe pilot manifest and its verifier still use the earlier name \"Agent Release Passport\".",
+  "sections": [
+    {
+      "heading": "Product statement",
+      "level": 2,
+      "body": "Change Passport decides whether an exact versioned agent policy,\ntool, MCP server, permission bundle, or production-agent configuration is\neligible to proceed. It preserves why eligibility was granted and reopens the\ndecision when an authoritative observation invalidates its evidence or policy\nbasis.\n\nThe verified claim is narrow:\n\n> Reploid verifies the declared evidence and policy basis under which a change\n> decision became active.\n\nIt does not prove objective correctness, complete evidence, honest execution,\nor successful rollback."
+    },
+    {
+      "heading": "First user and controlled action",
+      "level": 2,
+      "body": "The first user is an AI platform, developer infrastructure, reliability, or\nsecurity operator. The first controlled actions are promotions of:\n\n- an agent tool or MCP server version;\n- an agent permission or operating policy;\n- production configuration that changes agent behavior.\n\nModel, prompt, and ordinary source-code changes may use the contract later.\n\nThe change is represented in GitHub and evaluated through CI. Ordinary code\nchanges and generic pull-request review may use the same contract later."
+    },
+    {
+      "heading": "Baseline and proof",
+      "level": 2,
+      "body": "The frozen baseline workflow, the comparison, the admission sequence and the\nmeasures are preserved in the archived [external pilot charter](../archive/change-passport-pilot-charter.md)."
+    },
+    {
+      "heading": "User journey",
+      "level": 2,
+      "body": "```text\nagent or human proposes an exact change\n-> Reploid binds candidate, baseline, policy, evaluator, and budget\n-> CI submits included, excluded, failed, and contested evidence\n-> evaluator records a versioned result and limitations\n-> authorized reviewer approves, rejects, or leaves the decision unresolved\n-> Reploid exposes an eligible or blocked required check\n-> an independently authorized system applies or declines the change\n-> Reploid records the deployed effect and observed outcome\n-> a verified trigger reopens the decision when its basis changes\n-> policy requests review, reevaluation, revocation, or controlled rollback\n```\n\nThe passport controls a real gate. A document generated after activation is\nnot the product."
+    },
+    {
+      "heading": "Passport contents",
+      "level": 2,
+      "body": "One passport binds:\n\n- exact proposal and candidate identities;\n- baseline code, model, prompt, tool, configuration, and policy identities;\n- evidence included in and excluded from the decision;\n- failed checks, unresolved conditions, and accountable objections;\n- evaluator identity, version, inputs, outputs, and limitations;\n- reviewer and activation authorities;\n- decision and the policy clauses that permit or block it;\n- applied effect, deployment identity, and rollback target;\n- outcome observations and their source identities;\n- reopening triggers and the action each trigger may request;\n- correction, revocation, rollback, and supersession history."
+    },
+    {
+      "heading": "State model",
+      "level": 2,
+      "body": "The deterministic projection keeps three axes separate.\n\n| Axis | States |\n|------|--------|\n| Evidence | `collecting`, `frozen`, `invalidated`, `superseded` |\n| Decision | `proposed`, `contested`, `approved`, `rejected`, `unresolved`, `reopened`, `revoked` |\n| Effect | `not_applied`, `applied`, `degraded`, `rollback_requested`, `rolled_back`, `rollback_failed` |\n\nExamples:\n\n- An approved decision can remain `not_applied`.\n- A reopened decision can remain `applied` while an operator investigates.\n- A revoked decision can be `rollback_failed`.\n- Superseded evidence does not silently erase the historical decision."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "The policy names these roles explicitly:\n\n| Role | Authority |\n|------|-----------|\n| Proposer | Defines the candidate but cannot approve it |\n| Evidence producer | Attests to one observation but cannot decide admissibility alone |\n| Evaluator | Applies the frozen evaluation contract |\n| Reviewer | Approves, rejects, contests, or leaves unresolved |\n| Activator | Applies the approved change to the named target |\n| Observer | Records post-activation outcomes |\n| Rollback authority | Requests or performs rollback under declared policy |\n\nOne person or service may hold multiple roles only when the frozen policy\nexplicitly permits it. Reploid records that loss of independence rather than\nimplying independent review.\n\nAutomatic reopening is a deterministic decision-state transition. Merge,\ndeployment, permission revocation, and rollback are external effects that\nrequire separately declared authority and idempotent adapters."
+    },
+    {
+      "heading": "Data custody",
+      "level": 2,
+      "body": "The hosted service stores content identities, policy records, attestations,\nstate events, and evidence explicitly admitted by the operator. Source code,\nprompts, credentials, private traces, and configuration payloads remain in the\noperator's existing repository or artifact store by default.\n\nEach evidence reference declares its origin, digest, access requirement,\nretention rule, and whether an offline verifier can retrieve it. Change\nPassport does not send private customer material to Poolday peers."
+    },
+    {
+      "heading": "Relationship to existing Reploid systems",
+      "level": 2,
+      "body": "`rsi.improvement-episode/v1` is the internal Zero and X causal improvement\nrecord. It supplies proven mechanics for frozen baselines, signed event chains,\npaired evaluation, promotion replay, and rollback evidence. It is not the\nexternal customer schema.\n\nChange Passport uses a separate generic contract and authority surface. Zero\nand X instances may produce or evaluate a passport through adapters when\nseparately authorized; their profile names do not establish evaluator independence.\nExternal users must not need either surface. Poolday supplies optional peer\ncollaboration and execution with workflow-specific evidence admission; it does\nnot acquire generic change-control authority."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- General agent identity or access management.\n- Generic trace collection or model observability.\n- Autonomous scientific or production closure.\n- Automatic rollback without explicit authority.\n- Replacing GitHub, CI, deployment systems, or monitoring systems.\n- Claiming correctness from signatures, approvals, or successful deployment.\n- Requiring Poolday, Zero, or X in the customer workflow.\n\n---\n\n*Last updated: November 2026*"
+    }
+  ]
+}

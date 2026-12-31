@@ -29,7 +29,7 @@ describe('developer guide (/docs)', () => {
     expect(root.querySelectorAll('.pool-prose pre')).toHaveLength(5);
     expect(root.querySelectorAll('.pool-prose pre > [data-copy-code]')).toHaveLength(5);
     expect(root.querySelectorAll('.pool-card, .pool-badge, .pool-action-row')).toHaveLength(0);
-    expect(screen.getByRole('link', { name: 'Quick Start Guide' }).getAttribute('href')).toContain('docs/QUICK-START.md');
+    expect(screen.getByRole('link', { name: 'Quick Start Guide' }).getAttribute('href')).toContain('docs/QUICK-START.json');
 
     const nav = screen.getByRole('navigation', { name: DOC_PAGE_COPY.navLabel });
     const current = () => within(nav).getAllByRole('link').filter((link) => link.getAttribute('aria-current'));

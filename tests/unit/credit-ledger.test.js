@@ -1,3 +1,4 @@
+import { documentText } from '../../scripts/document-text.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -683,7 +684,7 @@ describe('product contract version', () => {
   const EARLIER = 'reploid.product-economics/1.4.0';
 
   it('is the version the public contract states', () => {
-    const contract = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/product-specification.md'), 'utf8');
+    const contract = documentText(readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../docs/product-specification.json'), 'utf8'));
     expect(contract.match(/identity `(reploid\.product-economics\/[^`]+)`/)?.[1]).toBe(PRODUCT_ECONOMICS_CONTRACT_ID);
   });
 

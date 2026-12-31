@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Change Passport Interface",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Interfaces](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Let authorized operators inspect and act on Change Passports without collapsing\nevidence validity, decision state, deployed effect state, or source authority."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns the `/passports` presentation, authenticated API interaction, local export\n  verification, and role-scoped operator inputs.\n- Does not grant roles, approve on behalf of users, apply effects, assert source\n  truth, or expose Poolday, Zero, and X as customer dependencies."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Hosted records from the Change Control Service.\n- Offline verification from [change-passport.js](../../core/change-passport.js).\n\nOutputs:\n- Ordered evidence, disagreement, policy, approval, effect, outcome, reopening,\n  rollback, and raw-event views.\n- Authenticated event submissions to the hosted service."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Untrusted record text is escaped before rendering.\n- Access tokens are session-scoped and never rendered or logged.\n- Approval never renders as activation.\n- Reopening never renders as completed rollback.\n- Development-only source markers identify the owning UI source without\n  granting the Visual Feedback Bridge review or effect authority.\n- Failed, excluded, contested, unresolved, and stale evidence remains visible."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Unit tests cover safe rendering and state separation.\n- Browser tests cover connection, selection, review submission, export, and\n  narrow-screen interaction.\n- Evidence: [UI tests](../../../tests/unit/change-passport-ui.test.js) and\n  [browser journey](../../../tests/e2e/cuj-06-tools-and-approvals.spec.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- General compliance dashboards, trace browsing, identity administration, or\n  autonomous production actions."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any implementation is permitted if it preserves these boundaries and passes the\ndeclared acceptance evidence."
+    }
+  ]
+}

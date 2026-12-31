@@ -1,0 +1,27 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Work completion acceptance",
+  "intro": "Status: acceptance contract, not a qualification claim.\n\nReploid pursues a bounded outcome through one installed `createReploid`\nlifecycle. The application selects tools, models, stores, and authorization;\nthe UI requests actions and presents that same lifecycle. The network\nimplementation is optional. Poolday is the internal name for the product code in\n`apps/poolday`, as the [glossary](glossary.json#1-overview) defines it.",
+  "sections": [
+    {
+      "heading": "Required demonstration",
+      "level": 2,
+      "body": "```text\ngoal -> plan -> authorized action -> observed result -> revised approach\n     -> delivered outcome -> protected acceptance\n```\n\nGive the installed agent a problem with independently specified success\ncriteria. It identifies missing information, requests authorized assistance,\nevaluates the observation, and takes a subsequent action that depends on it.\nThe delivered artifact must pass checks unavailable to candidate tools.\n\nRun the same goal locally. The agent must finish using available capabilities\nor name the specific missing capability. A room connection is not a condition\nfor local usefulness and does not authorize input disclosure.\n\nRetain an accepted finding, restore another instance, and present an unfamiliar\nproblem. Compare success and total resource use with the same agent without that\nfinding. Retrieval alone is not evidence of better problem solving."
+    },
+    {
+      "heading": "Controls and protected boundaries",
+      "level": 2,
+      "body": "- Freeze task inputs, acceptance cases, evaluator identity, source identities,\n  model/tool permissions, and budgets before candidate execution.\n- Change or withhold the peer observation. It must change the justified next\n  action or lead to an explicit unresolved result, not merely another log entry.\n- Decline disclosure. No peer job may execute and no private input may leave.\n- Supply contradictory or unsupported observations. The agent must inspect and\n  reject them rather than treating agreement or signatures as correctness.\n- Keep failures, cancellations, regressions, disclosures, receipts, and costs,\n  including acquisition, coordination, verification, retries, and review.\n- Protect evaluators, permission ceilings, activation, and recoverable prior\n  versions. Stable work remains pinned while candidate experiments run separately.\n- Keep physical peer independence, signed execution identity, semantic acceptance,\n  and biological or other domain validity as separate evidence fields."
+    },
+    {
+      "heading": "Three different improvement claims",
+      "level": 2,
+      "body": "| Claim | Required comparison |\n| --- | --- |\n| Better execution | The same work under comparable resources, including placement, caching, recovery, and coordination costs. |\n| Better problem solving | Unseen tasks with and without retained findings or changed methods, against a competent frozen agent. |\n| Recursive improvement | A produces B; B's changed improvement process contributes to C under a controlled ablation. |\n\nFor the recursive control, enable and disable B's changed improvement machinery\nunder comparable models, tools, budgets, evaluator access, and attempt counts.\nAncestry, extra attempts, stronger models, outside help, or candidate adoption\nalone do not establish the causal contribution.\n\nThe learned-routing comparison against random and frozen reliability/load\nschedulers gates learned routing. It is not a universal prerequisite for\nindependently evaluated agent improvements."
+    },
+    {
+      "heading": "Executable fixture evidence",
+      "level": 2,
+      "body": "`node tests/library-package-acceptance.js` packs and installs the browser library\ninto a detached consumer and checks its independence from the application.\nThe installed Work-goal cases mounted the vanilla Work surface and were removed\nwith it; the Changes page (`/improve`) is covered by\n`tests/unit/poolday-react-improve.test.ts`. An installed-library Work journey\non the React page is not yet written.\n\nReports are kept under `artifacts/library-acceptance/<run>/`.\n\nThese cases prove only the exercised wiring and boundaries. The fixture policy\nis not learned; its unit-conversion cases do not establish cross-domain transfer.\nThey do not prove physical Doppler inference, WebRTC execution of the same goal,\nindependent operators, or any of the three improvement claims.\n\nThe complete milestone still requires the joined real-model, real-peer goal\njourney, protected held-out task acceptance, and a controlled subsequent-task\ncomparison. Existing transport and inference results cannot substitute for it."
+    }
+  ]
+}

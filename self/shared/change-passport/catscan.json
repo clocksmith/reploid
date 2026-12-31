@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Shared Change Passport Contract",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Provide one browser-safe Change Passport contract, policy, Zero/X source\nadapter, and Visual Feedback Bridge receipt adapter to browser, server, SDK,\naction, and verifier consumers."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns canonical schemas, normalization, transition validation, hashing,\n  signatures, deterministic projection, policy gates, exports, and source\n  adaptation.\n- Does not own hosted persistence, UI actions, external effects, Poolday\n  evidence, or product claims."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Attributed actor, proposal, evidence, policy, evaluation, decision, effect,\n  outcome, trigger, and rollback records.\n\nOutputs:\n- Replayable `change.passport-event/v1`, `change.passport/v1`, and\n  `change.passport-export/v1` records."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Evidence, decision, and effect state remain separate.\n- Frozen evidence cannot change in place.\n- Source signatures never become external endorsements.\n- Automatic reopening never asserts an external effect.\n- Visual source requests, patch ownership, evaluation, acceptance, render, and\n  reversal receipts remain separate content-addressed records."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Canonical, policy, adversarial, export, and improvement-adapter tests pass.\n- Evidence: [contract tests](../../../tests/unit/change-passport.test.js) and\n  [adapter tests](../../../tests/unit/change-passport-improvement-adapter.test.js).\n- Visual receipt evidence: [workflow integration tests](../../../tests/integration/visual-change-passport.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Hosting, identity provision, deployment truth, or objective correctness."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any browser-safe mechanism is permitted if replay and authority remain exact."
+    }
+  ]
+}

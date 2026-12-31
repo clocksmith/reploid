@@ -1,0 +1,37 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "WebGL Shader Tool Report",
+  "intro": "**Date:** January 18, 2026\n**Cycles:** 36\n**Run JSON:** The run file was not kept in [runs/](runs/README.md).\n**Goal:** Create a WebGL-based tool that renders custom GLSL shaders with live editing in the existing Reploid UI.\n\n---",
+  "sections": [
+    {
+      "heading": "Executive Summary",
+      "level": 2,
+      "body": "The agent successfully built a fully functional `ShaderTool` that allows for live GLSL editing and rendering within the browser. The most impressive aspect of this run was not the graphics, but the **debugging process**. When the agent encountered repeated syntax errors with the system's dynamic tool loader (specifically regarding `export` statements), it paused, inspected the core system code (`/core/tool-runner.js`, `/core/vfs-module-loader.js`), ran experiments with a minimal `TestTool`, and deduced the correct syntax required to make the tool loadable.\n\n---"
+    },
+    {
+      "heading": "Key Artifacts",
+      "level": 2,
+      "body": "| File                   | Purpose                                                                         |\n| ---------------------- | ------------------------------------------------------------------------------- |\n| `/tools/ShaderTool.js` | The final working tool with WebGL rendering, error reporting, and VFS save/load |\n| `/shaders/plasma.glsl` | A demo shader created by the agent to verify functionality                      |\n| `/tools/TestTool.js`   | A minimal reproduction case used to debug the loading error                     |\n\n---"
+    },
+    {
+      "heading": "The \"Self-Debugger\" Narrative",
+      "level": 2,
+      "body": "This run perfectly demonstrates the \"Engineer\" persona. The agent didn't just try to write code; it tried to understand the platform it was running on.\n\n1.  **The Failure:** The agent initially tried to create the tool using standard ESM syntax (`export default ...`). The system rejected this with `Syntax Error: Unexpected token 'export'`.\n2.  **The Investigation:** Instead of halluncinating a fix or retrying blindly, the agent used `ReadFile` to inspect the actual source code of the runtime:\n    - Read `/core/tool-runner.js` to see how tools are instantiated.\n    - Read `/core/vfs-module-loader.js` to understand how Blob URLs were being used.\n    - Read `/core/verification-worker.js` to check for security blocking.\n3.  **The Experiment:** It created `TestTool.js` to isolate the variables.\n4.  **The Comparison:** It read an _existing_ working tool (`/tools/ListFiles.js`) to treat it as a \"golden master\" reference.\n5.  **The Fix:** It aligned its syntax with the existing tools, a specific ordering or wrapping of exports, and succeeded.\n\n---"
+    },
+    {
+      "heading": "Technical Details",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "The Shader Tool Features",
+      "level": 3,
+      "body": "- **Live Compilation:** Compiles Vertex/Fragment shaders on the fly.\n- **Error Reporting:** Captures GLSL compile errors and displays them in the UI (not just the console).\n- **Persistence:** Integrated with the VFS to save/load `.glsl` files.\n- **Draggable UI:** Created a floating, draggable window to avoid blocking the main interface."
+    },
+    {
+      "heading": "Demonstrates",
+      "level": 3,
+      "body": "- **Resilience:** Overcoming platform-specific limitations without user help.\n- **Code Introspection:** Reading own source code to solve problems.\n- **Tooling:** Building complex UI tools (WebGL context) from scratch."
+    }
+  ]
+}

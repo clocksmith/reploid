@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Earning Client",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Product Host](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Connect browser tabs and Node servers to earning routes: partition-attempt spending and contributor claims."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns the host's side of [earning](../../../../docs/open-mesh-architecture.json#earning-vocabulary): sign-in through an injected provider port, session-bound device registration, durable outbox, partition quote acceptance, output acknowledgments, evidence and claim submission.\n- Excludes prices, terms, outcomes, rewards, identity decisions, disclosure permissions and UI."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory, the [client](../../../../shared/host/earning/client.js) both forms use and the Node server's [claims](../../../../server/native-earning-contribution.js)."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: explicit `reploid.earning-client/v1` config; provider/storage/fetch/spending-decision ports; host participant identity; partition route summaries, activity, receipts and failure codes; resident admissions; custody delivery records; whole-model claim references from countersigned execution receipts (resolved by the service to its own kept settlement, never contributor-authored charges).\nOutputs: requests to [earning routes](../../../../server/earning-routes/catscan.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Off unless configured; no default service, provider or spending.\n- Only the host spending port accepts quotes; spending adds no disclosure review nor replaces stored remote permission.\n- Attempts bind exact route recipients after disclosure check and before input leaves the device; refused bindings send nothing.\n- Acknowledge only outputs matching signed final-stage receipts.\n- Explicit retries reuse their failed attempt's open acceptance; other sends get new quotes.\n- Store reports, evidence and claims before sending with stable Idempotency-Keys; remove from outbox only on definite answers.\n- Conversation text never travels."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [execution](../../../../tests/integration/earning-execution.test.js), [evidence](../../../../tests/integration/earning-evidence.test.js), [native wiring](../../../../tests/unit/native-earning.test.js). Real providers, UI and installed hosts qualify separately."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Pricing, settlement decisions, reward validation, UI copy."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

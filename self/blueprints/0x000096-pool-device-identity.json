@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000096",
+  "title": "pool device identity",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/device-identity.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/device-identity.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000096-pool-device-identity.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Bind scoped Poolday roles to one device root with optional passkey protection.\n\n**Target Upgrade:** pool/device-identity.js\n\n**Affected Artifacts:** /pool/device-identity.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Prove key possession and role continuity without claiming unique-human identity."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The browser stores a non-exportable P-256 root in IndexedDB when possible. The\nroot signs requester, provider, publisher, and verifier delegations. A WebAuthn\nassertion may bind the root to a passkey."
+    },
+    {
+      "heading": "3. Constraints",
+      "level": 3,
+      "body": "The exportable fallback is labeled. Passkeys do not prevent Sybil identities.\nDelegations expire and bind an exact participation-profile hash."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] One root delegates distinct role keys\n- [x] Delegations verify role, key, capability, profile, and expiry\n- [x] Protection level remains visible\n\n*Last updated: July 2026*"
+    }
+  ]
+}

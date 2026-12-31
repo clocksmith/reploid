@@ -1,0 +1,106 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000075",
+  "title": "Inline Chat Component",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/styles/proto/inline-chat.css",
+    "/self/ui/components/inline-chat.js"
+  ],
+  "planned": [],
+  "files": [
+    "ui/components/inline-chat.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000075-inline-chat.md"
+  ],
+  "intro": "**Objective:** Human-in-the-loop message injection for real-time agent context modification.\n\n**Target Module:** `InlineChat`\n\n**Implementation:** `/ui/components/inline-chat.js`\n\n**Prerequisites:** `0x00004F` (Event Bus Infrastructure), `0x000003` (Core Utilities)\n\n**Category:** UI\n\n---",
+  "sections": [
+    {
+      "heading": "1. Overview",
+      "level": 2,
+      "body": "The Inline Chat component provides a compact floating input for humans to inject messages into the agent's context during execution. This is essential for HITL (Human-In-The-Loop) intervention, allowing users to provide guidance, corrections, or additional context without interrupting the agent loop.\n\nInline Chat:\n- Queues a `human:message` event for the agent loop instead of calling a model itself\n- Renders in a compact floating panel\n- Is the only chat surface in `self/`; the separate chat panel planned in `0x000076` was retired without code"
+    },
+    {
+      "heading": "2. Module Structure",
+      "level": 2,
+      "body": "```javascript\nconst InlineChat = {\n  metadata: {\n    id: 'InlineChat',\n    version: '1.0.0',\n    dependencies: ['Utils', 'EventBus'],\n    async: false,\n    type: 'ui'\n  },\n  factory: (deps) => { ... }\n};\n```"
+    },
+    {
+      "heading": "3. Public Interface",
+      "level": 2,
+      "body": "```javascript\nconst InlineChat = {\n  init(containerId),  // Initialize in DOM container (string ID or Element)\n  render(),           // Re-render component\n  focus(),            // Focus input field\n  cleanup()           // Remove references and cleanup\n};\n```"
+    },
+    {
+      "heading": "4. DOM Structure",
+      "level": 2,
+      "body": "```html\n<div class=\"inline-chat\">\n  <div class=\"inline-chat-input-row\">\n    <input\n      type=\"text\"\n      class=\"inline-chat-input\"\n      placeholder=\"Type a message to inject into agent context...\"\n      autocomplete=\"off\"\n    />\n    <button class=\"inline-chat-send\" title=\"Send (Enter)\">\n      &#x27A4;  <!-- Right arrow symbol -->\n    </button>\n  </div>\n</div>\n```"
+    },
+    {
+      "heading": "5. Event Flow",
+      "level": 2,
+      "body": "```\nUser types message -> Enter key or Click Send button\n                              |\n                              v\n              EventBus.emit('human:message', {\n                content: '...',\n                type: 'context',\n                timestamp: Date.now()\n              })\n                              |\n                              v\n              EventBus.emit('agent:history', {\n                type: 'human',\n                cycle: '-',\n                content: '...',\n                messageType: 'context',\n                pending: true\n              })\n                              |\n                              v\n              AgentLoop picks up on next cycle\n```"
+    },
+    {
+      "heading": "6. Message Types",
+      "level": 2,
+      "body": "| Type | Description | Priority |\n|------|-------------|----------|\n| `context` | Added to agent context (default) | Normal |\n| `directive` | High-priority instruction | High |\n| `correction` | Override previous output | High |"
+    },
+    {
+      "heading": "7. Event Payloads",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Outgoing: `human:message`",
+      "level": 3,
+      "body": "```javascript\n{\n  content: string,      // Message text\n  type: 'context',      // Message type\n  timestamp: number     // Unix timestamp\n}\n```"
+    },
+    {
+      "heading": "Outgoing: `agent:history`",
+      "level": 3,
+      "body": "```javascript\n{\n  type: 'human',        // Entry type for history panel\n  cycle: '-',           // Not associated with agent cycle\n  content: string,      // Message text\n  messageType: string,  // context | directive | correction\n  pending: true         // Shows as pending until processed\n}\n```"
+    },
+    {
+      "heading": "8. Visual Feedback",
+      "level": 2,
+      "body": "On successful send:\n1. Input field cleared immediately\n2. Send button changes to checkmark\n3. Button gets `.sent` class for 1 second\n4. Input refocused for continued typing\n\n```javascript\nconst sendBtn = _container?.querySelector('.inline-chat-send');\nif (sendBtn) {\n  sendBtn.textContent = '\\u2713';  // Checkmark\n  sendBtn.classList.add('sent');\n  setTimeout(() => {\n    sendBtn.innerHTML = '&#x27A4;';  // Arrow\n    sendBtn.classList.remove('sent');\n  }, 1000);\n}\n```"
+    },
+    {
+      "heading": "9. AgentLoop Integration",
+      "level": 2,
+      "body": "The AgentLoop listens for `human:message` events and incorporates them into the next inference cycle:\n\n```javascript\n// In agent-loop.js\nEventBus.on('human:message', (msg) => {\n  context.push({\n    role: 'user',\n    content: `[Human Intervention]: ${msg.content}`\n  });\n});\n```"
+    },
+    {
+      "heading": "10. Initialization Flow",
+      "level": 2,
+      "body": "```javascript\nconst init = (containerId) => {\n  // 1. Resolve container (string ID or Element)\n  _container = typeof containerId === 'string'\n    ? document.getElementById(containerId)\n    : containerId;\n\n  // 2. Guard against missing container\n  if (!_container) {\n    logger.warn('[InlineChat] Container not found');\n    return false;\n  }\n\n  // 3. Render DOM structure\n  render();\n\n  // 4. Bind event listeners\n  bindEvents();\n\n  logger.info('[InlineChat] Initialized');\n  return true;\n};\n```"
+    },
+    {
+      "heading": "11. Event Binding",
+      "level": 2,
+      "body": "```javascript\nconst bindEvents = () => {\n  // Send button click\n  const sendBtn = _container.querySelector('.inline-chat-send');\n  if (sendBtn) {\n    sendBtn.addEventListener('click', (e) => {\n      e.preventDefault();\n      sendMessage();\n    });\n  }\n\n  // Enter key to send\n  if (_input) {\n    _input.addEventListener('keydown', (e) => {\n      if (e.key === 'Enter' && !e.shiftKey) {\n        e.preventDefault();\n        sendMessage();\n      }\n    });\n  }\n};\n```"
+    },
+    {
+      "heading": "12. Error Handling",
+      "level": 2,
+      "body": "```javascript\nconst sendMessage = () => {\n  const input = _input || _container?.querySelector('.inline-chat-input');\n  if (!input) {\n    console.warn('[InlineChat] Input not found');\n    return;\n  }\n\n  const content = input.value.trim();\n  if (!content) return;\n\n  try {\n    if (EventBus?.emit) {\n      EventBus.emit('human:message', { ... });\n      EventBus.emit('agent:history', { ... });\n    } else {\n      console.warn('[InlineChat] EventBus not available');\n    }\n  } catch (e) {\n    console.error('[InlineChat] Error emitting events:', e);\n  }\n};\n```"
+    },
+    {
+      "heading": "13. Cleanup",
+      "level": 2,
+      "body": "```javascript\nconst cleanup = () => {\n  _container = null;\n  _input = null;\n};\n```"
+    },
+    {
+      "heading": "14. CSS Styling Requirements",
+      "level": 2,
+      "body": "```css\n.inline-chat {\n  /* Compact floating panel styling */\n}\n\n.inline-chat-input-row {\n  display: flex;\n  gap: 8px;\n}\n\n.inline-chat-input {\n  flex: 1;\n  /* Input styling */\n}\n\n.inline-chat-send {\n  /* Button styling */\n}\n\n.inline-chat-send.sent {\n  /* Visual feedback for sent state */\n  color: var(--success-color, #4caf50);\n}\n```"
+    },
+    {
+      "heading": "15. Usage Example",
+      "level": 2,
+      "body": "```javascript\n// Initialize in a container\nconst InlineChat = DIContainer.resolve('InlineChat');\nInlineChat.init('inline-chat-container');\n\n// Focus programmatically\nInlineChat.focus();\n\n// Cleanup when done\nInlineChat.cleanup();\n```\n\n---\n\n**File:** `/ui/components/inline-chat.js`"
+    }
+  ]
+}

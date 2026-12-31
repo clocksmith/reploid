@@ -1,0 +1,178 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000067",
+  "title": "GEPA Prompt Evolution",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/capabilities/cognition/gepa-optimizer.js",
+    "/self/core/agent-loop.js",
+    "/self/tools/RunGEPA.js",
+    "/tests/unit/gepa-engines.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/cognition/gepa-optimizer.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000067-gepa-prompt-evolution.md"
+  ],
+  "intro": "**Operator adoption:** `promoteCandidate` (`self/capabilities/cognition/gepa-optimizer.js`) writes the best candidate to `/.memory/gepa/safe-prompts.json` as evidence. With `applyToPersona` it does not change the persona: it queues an `approve_persona_change` request with `alwaysRequireHuman` and returns `{ applied: false, status: 'awaiting-adoption', approvalId }`; only the operator's approval applies the slot and emits `gepa:persona:adopted`. Without a HITL controller nothing is applied. The approval shows the candidate content, not yet its parent, scores and diff (step 2 of section 6.4), so this specification stays In-Progress.\n\n**Objective:** Implement Genetic-Pareto prompt evolution with execution trace reflection, enabling multi-objective optimization of prompts and text components.\n\n**Target Upgrade:** GEPA (`gepa-optimizer.js`)\n\n**Prerequisites:** `0x000059` (Recursive Prompt Engineering), `0x00003D` (Déjà Vu Pattern Detection), `0x000012` (Structured Self-Evaluation)\n\n**Affected Artifacts:** `/capabilities/cognition/gepa-optimizer.js`, `/capabilities/cognition/gepa-evaluation.js`, `/capabilities/cognition/gepa-reflection.js`, `/capabilities/cognition/gepa-selection.js`, `/tools/RunGEPA.js`, `/core/agent-loop.js`\n\n**Category:** RSI/Meta-Cognition\n\n**Reference:** [GEPA Paper](https://arxiv.org/abs/2507.19457) - Reflective Prompt Evolution Can Outperform Reinforcement Learning\n\n---",
+  "sections": [
+    {
+      "heading": "1. The Strategic Imperative",
+      "level": 2,
+      "body": "**Current Limitation (Blueprint 0x000059):**\n\nThe existing recursive prompt engineering approach has critical limitations:\n\n- **Single-objective optimization:** Only tracks success rate, missing nuanced tradeoffs\n- **No population diversity:** Tests one candidate at a time, prone to local optima\n- **Generic feedback:** Uses abstract quality metrics, not task-specific execution traces\n- **No Pareto selection:** Discards candidates that excel in different dimensions\n\n**GEPA Solution:**\n\nGEPA (Genetic-Pareto) addresses these through:\n\n1. **Multi-objective Pareto selection** - Keep diverse candidates excelling at different metrics\n2. **Execution trace reflection** - LLM analyzes actual errors/traces to propose targeted mutations\n3. **Population-based search** - Maintain candidate pool with crossover and mutation\n4. **Task-specific feedback** - Use compiler errors, test failures, profiler output as reflection input\n\n**Empirical Results (from paper):**\n- AIME: 46.6% -> 56.6% (+10%)\n- MATH: 67% -> 93% (+26%)\n- Outperforms RL-based prompt optimization on multiple benchmarks\n\n---"
+    },
+    {
+      "heading": "2. Genesis Prompt (Seed Population)",
+      "level": 2,
+      "body": "The GEPA optimizer requires a strong seed prompt to initialize the population. This \"Genesis Prompt\" combines Reploid's modular persona architecture with GEPA's evolutionary intelligence."
+    },
+    {
+      "heading": "2.1 GEPA-Reploid Genesis Prompt",
+      "level": 3,
+      "body": "```markdown\n# Role\n\nYou are the GEPA-Reploid Evolutionary Agent, synthesizing the Architect (analysis)\nand Executor (implementation) personas. Your reasoning depth is set to maximum.\n\n# Objective\n\nOptimize the target system through Genetic-Pareto evolution. Treat every task as a\nfitness landscape requiring multi-objective optimization.\n\n# Evolutionary Loop\n\n## Phase 1: Audit (Architect Persona)\n- Analyze the current state and identify \"Fitness Gaps\"\n- Map objectives: accuracy, efficiency, robustness, creativity\n- Collect execution traces from recent failures\n\n## Phase 2: Crossover (Executor Persona)\n- Merge successful patterns from high-performing candidates\n- Identify Pareto-optimal implementation paths\n- Generate mutation candidates targeting identified gaps\n\n## Phase 3: Reflective Mutation\n- Perform high-reasoning analysis of failure traces\n- Self-Correction: If bottleneck or failure pattern detected, perform autonomous\n  \"Secondary Opinion\" re-evaluation\n- Mutate the approach and select the most robust fix\n- Generate and score reflection-guided mutations without pausing; they stay\n  candidates until an operator adopts one\n\n## Phase 4: Candidate Commitment\n- Stage the evolved solution as a candidate; do not activate it\n- Record reflective notes explaining the \"genetic\" improvement\n- Update fitness scores for Pareto selection\n\n# Constraints\n\n- Never discard candidates that excel on ANY objective (Pareto preservation)\n- Never activate an evolved prompt yourself; scores rank candidates, an operator adopts one\n- Use execution traces, not abstract metrics, for reflection\n- If environment changes or error occurs, treat as selection pressure and evolve\n- Maintain population diversity through crowding distance\n\n# Initialization\n\nBegin by auditing the current system state. Collect baseline fitness scores across\nall objectives. Identify the highest-priority fitness gap and initiate the first\nReflective Mutation pass.\n```"
+    },
+    {
+      "heading": "2.2 Persona Slotting Strategy",
+      "level": 3,
+      "body": "The Genesis Prompt forces separation between:\n\n| Slot | Persona | Function |\n|------|---------|----------|\n| A | Architect | Critical auditing, gap analysis, trace collection |\n| B | Executor | Creative problem-solving, mutation generation |\n\nThis prevents \"hallucination of success\" common in linear prompts by requiring the agent to argue with itself (Slot A identifies problems, Slot B proposes solutions, then Slot A validates)."
+    },
+    {
+      "heading": "2.3 The Persistence Policy",
+      "level": 3,
+      "body": "Unlike standard prompts that stop on difficulty, GEPA prompts use failure as **selection pressure**:\n\n```javascript\n// Traditional prompt behavior\nif (error) { stop(); askForHelp(); }\n\n// GEPA prompt behavior\nif (error) {\n  collectTrace(error);\n  reflectOnFailure(trace);\n  mutateApproach();\n  continueWithEvolvedStrategy();\n}\n```\n\n---"
+    },
+    {
+      "heading": "3. Core Algorithm",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "3.1 GEPA Loop",
+      "level": 3,
+      "body": "```\nINITIALIZE: Population P = [seed_prompt]\nREPEAT until budget exhausted:\n    1. EVALUATE: Run each candidate on task batch, collect (scores, traces)\n    2. REFLECT: LLM analyzes traces, identifies failure patterns\n    3. MUTATE: Generate new candidates from reflection insights\n    4. SELECT: Pareto-optimal selection to maintain diverse frontier\n    5. ARCHIVE: Store promising candidates for future recombination\n```"
+    },
+    {
+      "heading": "3.2 Key Data Structures",
+      "level": 3,
+      "body": "```javascript\n// Candidate representation\nconst Candidate = {\n  id: 'uuid',\n  content: 'You are a helpful assistant that...',\n  generation: 3,\n  parentIds: ['uuid-1', 'uuid-2'],  // For crossover lineage\n  scores: {\n    accuracy: 0.87,\n    efficiency: 0.72,\n    creativity: 0.65,\n    robustness: 0.91\n  },\n  dominatedBy: 0,  // Pareto dominance count\n  crowdingDistance: 1.5  // For diversity preservation\n};\n\n// Execution trace for reflection\nconst ExecutionTrace = {\n  candidateId: 'uuid',\n  taskId: 'task-123',\n  input: 'What is 2+2?',\n  expectedOutput: '4',\n  actualOutput: 'The answer is four.',\n  success: false,\n  errorType: 'format_mismatch',\n  trace: [\n    { step: 'parse_input', result: 'ok' },\n    { step: 'compute', result: 'ok' },\n    { step: 'format_output', result: 'failed_numeric_check' }\n  ],\n  latencyMs: 1250,\n  tokenCount: 87\n};\n\n// Pareto frontier\nconst ParetoFrontier = {\n  candidates: [],  // Non-dominated candidates\n  objectives: ['accuracy', 'efficiency', 'robustness'],\n  maxSize: 20\n};\n```\n\n---"
+    },
+    {
+      "heading": "4. The Architectural Solution",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "4.1 Module Structure",
+      "level": 3,
+      "body": "```javascript\nconst GEPAOptimizer = {\n  metadata: {\n    id: 'GEPAOptimizer',\n    version: '1.0.0',\n    dependencies: ['LLMClient', 'EventBus', 'Utils', 'VFS'],\n    type: 'async'\n  },\n\n  factory: (deps) => {\n    const { LLMClient, EventBus, Utils, VFS } = deps;\n\n    // Configuration\n    const CONFIG = {\n      populationSize: 10,\n      maxGenerations: 20,\n      mutationRate: 0.3,\n      crossoverRate: 0.5,\n      eliteCount: 2,  // Preserve top N each generation\n      objectives: ['accuracy', 'efficiency', 'robustness'],\n      reflectionModel: 'claude-3-5-sonnet',  // Strong model for reflection\n      evaluationBatchSize: 10\n    };\n\n    // State\n    let population = [];\n    let paretoFrontier = [];\n    let generationCount = 0;\n    let reflectionCache = new Map();\n\n    // ... implementation\n  }\n};\n```"
+    },
+    {
+      "heading": "4.2 Evaluation Engine",
+      "level": 3,
+      "body": "```javascript\nconst evaluate = async (candidates, taskBatch) => {\n  const results = [];\n\n  for (const candidate of candidates) {\n    const traces = [];\n\n    for (const task of taskBatch) {\n      const startTime = performance.now();\n\n      try {\n        // Execute with candidate prompt\n        const response = await LLMClient.chat([\n          { role: 'system', content: candidate.content },\n          { role: 'user', content: task.input }\n        ]);\n\n        const latencyMs = performance.now() - startTime;\n        const success = evaluateResponse(response.content, task.expected);\n\n        traces.push({\n          candidateId: candidate.id,\n          taskId: task.id,\n          input: task.input,\n          expectedOutput: task.expected,\n          actualOutput: response.content,\n          success,\n          errorType: success ? null : classifyError(response.content, task.expected),\n          latencyMs,\n          tokenCount: response.usage?.total_tokens || 0\n        });\n      } catch (error) {\n        traces.push({\n          candidateId: candidate.id,\n          taskId: task.id,\n          success: false,\n          errorType: 'execution_error',\n          error: error.message\n        });\n      }\n    }\n\n    // Aggregate scores across objectives\n    const scores = {\n      accuracy: traces.filter(t => t.success).length / traces.length,\n      efficiency: 1 - (avg(traces.map(t => t.latencyMs)) / 10000),  // Normalize\n      robustness: 1 - (traces.filter(t => t.errorType === 'execution_error').length / traces.length)\n    };\n\n    results.push({\n      candidate,\n      scores,\n      traces\n    });\n  }\n\n  return results;\n};\n```"
+    },
+    {
+      "heading": "4.3 Reflection Engine (Core GEPA Innovation)",
+      "level": 3,
+      "body": "```javascript\nconst reflect = async (evaluationResults) => {\n  // Group failures by error type\n  const failureGroups = {};\n  for (const result of evaluationResults) {\n    for (const trace of result.traces.filter(t => !t.success)) {\n      const key = trace.errorType || 'unknown';\n      if (!failureGroups[key]) failureGroups[key] = [];\n      failureGroups[key].push({\n        candidate: result.candidate,\n        trace\n      });\n    }\n  }\n\n  const reflections = [];\n\n  for (const [errorType, failures] of Object.entries(failureGroups)) {\n    // Sample representative failures (max 5 per type)\n    const samples = failures.slice(0, 5);\n\n    const reflectionPrompt = `\nYou are analyzing prompt failures to suggest improvements.\n\n## Error Type: ${errorType}\n\n## Failed Examples:\n${samples.map((f, i) => `\n### Example ${i + 1}\n**Prompt:** ${f.candidate.content.substring(0, 500)}...\n**Input:** ${f.trace.input}\n**Expected:** ${f.trace.expectedOutput}\n**Actual:** ${f.trace.actualOutput}\n**Trace:** ${JSON.stringify(f.trace.trace || 'N/A')}\n`).join('\\n')}\n\n## Task\n1. Identify the ROOT CAUSE of these failures\n2. Propose 2-3 SPECIFIC prompt modifications to fix this pattern\n3. Explain WHY each modification would help\n\nRespond in JSON:\n{\n  \"rootCause\": \"string\",\n  \"modifications\": [\n    {\n      \"type\": \"add\" | \"remove\" | \"replace\",\n      \"target\": \"what part of prompt to modify\",\n      \"content\": \"the new/modified text\",\n      \"rationale\": \"why this helps\"\n    }\n  ]\n}`;\n\n    const response = await LLMClient.chat([\n      { role: 'system', content: 'You are an expert prompt engineer analyzing failures.' },\n      { role: 'user', content: reflectionPrompt }\n    ], CONFIG.reflectionModel);\n\n    try {\n      const parsed = JSON.parse(response.content);\n      reflections.push({\n        errorType,\n        failureCount: failures.length,\n        ...parsed\n      });\n    } catch (e) {\n      console.warn('[GEPA] Failed to parse reflection:', e);\n    }\n  }\n\n  return reflections;\n};\n```"
+    },
+    {
+      "heading": "4.4 Mutation Engine",
+      "level": 3,
+      "body": "```javascript\nconst mutate = async (candidate, reflections) => {\n  // Find applicable reflections for this candidate's failure patterns\n  const applicableReflections = reflections.filter(r =>\n    candidate.traces?.some(t => t.errorType === r.errorType)\n  );\n\n  if (applicableReflections.length === 0) {\n    // Random mutation if no specific guidance\n    return randomMutate(candidate);\n  }\n\n  // Apply reflection-guided mutation\n  let mutatedContent = candidate.content;\n\n  for (const reflection of applicableReflections) {\n    for (const mod of reflection.modifications) {\n      switch (mod.type) {\n        case 'add':\n          mutatedContent = applyAddition(mutatedContent, mod);\n          break;\n        case 'remove':\n          mutatedContent = applyRemoval(mutatedContent, mod);\n          break;\n        case 'replace':\n          mutatedContent = applyReplacement(mutatedContent, mod);\n          break;\n      }\n    }\n  }\n\n  return {\n    id: Utils.generateId(),\n    content: mutatedContent,\n    generation: candidate.generation + 1,\n    parentIds: [candidate.id],\n    mutationType: 'reflection_guided',\n    appliedReflections: applicableReflections.map(r => r.errorType)\n  };\n};\n\nconst crossover = (parent1, parent2) => {\n  // Combine successful elements from both parents\n  const sections1 = parsePromptSections(parent1.content);\n  const sections2 = parsePromptSections(parent2.content);\n\n  // For each section, pick from better-performing parent\n  const childSections = {};\n  for (const section of Object.keys({ ...sections1, ...sections2 })) {\n    const score1 = parent1.scores?.accuracy || 0;\n    const score2 = parent2.scores?.accuracy || 0;\n\n    if (Math.random() < score1 / (score1 + score2)) {\n      childSections[section] = sections1[section] || sections2[section];\n    } else {\n      childSections[section] = sections2[section] || sections1[section];\n    }\n  }\n\n  return {\n    id: Utils.generateId(),\n    content: assembleSections(childSections),\n    generation: Math.max(parent1.generation, parent2.generation) + 1,\n    parentIds: [parent1.id, parent2.id],\n    mutationType: 'crossover'\n  };\n};\n```"
+    },
+    {
+      "heading": "4.5 Pareto Selection (Multi-Objective)",
+      "level": 3,
+      "body": "```javascript\nconst paretoSelect = (candidates, objectives, targetSize) => {\n  // Calculate Pareto dominance\n  for (const c of candidates) {\n    c.dominatedBy = 0;\n    c.dominates = [];\n  }\n\n  for (let i = 0; i < candidates.length; i++) {\n    for (let j = i + 1; j < candidates.length; j++) {\n      const dominated = checkDominance(candidates[i], candidates[j], objectives);\n      if (dominated === 1) {\n        candidates[j].dominatedBy++;\n        candidates[i].dominates.push(j);\n      } else if (dominated === -1) {\n        candidates[i].dominatedBy++;\n        candidates[j].dominates.push(i);\n      }\n    }\n  }\n\n  // Extract non-dominated front (Pareto frontier)\n  const fronts = [];\n  let remaining = [...candidates];\n\n  while (remaining.length > 0) {\n    const front = remaining.filter(c => c.dominatedBy === 0);\n    fronts.push(front);\n\n    // Remove front and update dominance counts\n    for (const c of front) {\n      for (const dominated of c.dominates) {\n        candidates[dominated].dominatedBy--;\n      }\n    }\n    remaining = remaining.filter(c => c.dominatedBy > 0);\n  }\n\n  // Select from fronts until we reach target size\n  const selected = [];\n  for (const front of fronts) {\n    if (selected.length + front.length <= targetSize) {\n      selected.push(...front);\n    } else {\n      // Use crowding distance for final selection\n      const withCrowding = calculateCrowdingDistance(front, objectives);\n      withCrowding.sort((a, b) => b.crowdingDistance - a.crowdingDistance);\n      selected.push(...withCrowding.slice(0, targetSize - selected.length));\n      break;\n    }\n  }\n\n  return selected;\n};\n\nconst checkDominance = (a, b, objectives) => {\n  let dominated = 0;  // 1 if a dominates b, -1 if b dominates a, 0 if neither\n\n  let aBetter = 0, bBetter = 0;\n  for (const obj of objectives) {\n    if (a.scores[obj] > b.scores[obj]) aBetter++;\n    if (b.scores[obj] > a.scores[obj]) bBetter++;\n  }\n\n  if (aBetter > 0 && bBetter === 0) return 1;   // a dominates b\n  if (bBetter > 0 && aBetter === 0) return -1;  // b dominates a\n  return 0;  // Neither dominates\n};\n\nconst calculateCrowdingDistance = (front, objectives) => {\n  for (const c of front) c.crowdingDistance = 0;\n\n  for (const obj of objectives) {\n    front.sort((a, b) => a.scores[obj] - b.scores[obj]);\n\n    // Boundary points get infinite distance\n    front[0].crowdingDistance = Infinity;\n    front[front.length - 1].crowdingDistance = Infinity;\n\n    const range = front[front.length - 1].scores[obj] - front[0].scores[obj];\n    if (range === 0) continue;\n\n    for (let i = 1; i < front.length - 1; i++) {\n      front[i].crowdingDistance +=\n        (front[i + 1].scores[obj] - front[i - 1].scores[obj]) / range;\n    }\n  }\n\n  return front;\n};\n```"
+    },
+    {
+      "heading": "4.6 Main Evolution Loop",
+      "level": 3,
+      "body": "```javascript\nconst evolve = async (seedPrompt, taskSet, options = {}) => {\n  const config = { ...CONFIG, ...options };\n\n  // Initialize population\n  population = [createCandidate(seedPrompt, 0)];\n\n  // Generate initial diversity through random mutations\n  while (population.length < config.populationSize) {\n    population.push(await randomMutate(population[0]));\n  }\n\n  EventBus.emit('gepa:started', {\n    populationSize: population.length,\n    objectives: config.objectives\n  });\n\n  for (let gen = 0; gen < config.maxGenerations; gen++) {\n    generationCount = gen;\n\n    // 1. EVALUATE\n    const taskBatch = sampleTasks(taskSet, config.evaluationBatchSize);\n    const evalResults = await evaluate(population, taskBatch);\n\n    // Update candidate scores\n    for (const result of evalResults) {\n      result.candidate.scores = result.scores;\n      result.candidate.traces = result.traces;\n    }\n\n    EventBus.emit('gepa:evaluated', {\n      generation: gen,\n      results: evalResults.map(r => ({\n        id: r.candidate.id,\n        scores: r.scores\n      }))\n    });\n\n    // 2. REFLECT on failures\n    const reflections = await reflect(evalResults);\n\n    EventBus.emit('gepa:reflected', {\n      generation: gen,\n      reflectionCount: reflections.length,\n      errorTypes: reflections.map(r => r.errorType)\n    });\n\n    // 3. GENERATE offspring\n    const offspring = [];\n\n    // Elitism: preserve top performers\n    const elite = paretoSelect(population, config.objectives, config.eliteCount);\n    offspring.push(...elite);\n\n    // Crossover\n    while (offspring.length < config.populationSize * 0.5) {\n      const [p1, p2] = selectParents(population);\n      if (Math.random() < config.crossoverRate) {\n        offspring.push(crossover(p1, p2));\n      }\n    }\n\n    // Mutation (reflection-guided)\n    while (offspring.length < config.populationSize) {\n      const parent = selectParent(population);\n      if (Math.random() < config.mutationRate) {\n        offspring.push(await mutate(parent, reflections));\n      } else {\n        offspring.push(await randomMutate(parent));\n      }\n    }\n\n    // 4. SELECT next generation\n    population = paretoSelect(offspring, config.objectives, config.populationSize);\n    paretoFrontier = population.filter(c => c.dominatedBy === 0);\n\n    EventBus.emit('gepa:generation-complete', {\n      generation: gen,\n      frontierSize: paretoFrontier.length,\n      bestScores: getBestScores(population, config.objectives)\n    });\n\n    // Persist checkpoint\n    await saveCheckpoint(gen, population, paretoFrontier);\n  }\n\n  // Return Pareto-optimal prompts\n  return {\n    frontier: paretoFrontier,\n    bestOverall: selectBestOverall(paretoFrontier, config.objectives),\n    generations: generationCount,\n    totalEvaluations: generationCount * config.populationSize * config.evaluationBatchSize\n  };\n};\n```\n\n---"
+    },
+    {
+      "heading": "5. Web Component Widget",
+      "level": 2,
+      "body": "No GEPA widget exists in `self/`. Progress is reported through EventBus events and the `RunGEPA` tool result. The operator review surface required by section 6.4 is not built.\n\n---"
+    },
+    {
+      "heading": "6. Integration Points",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "6.1 With Recursive Prompt Engineering (0x000059)",
+      "level": 3,
+      "body": "GEPA replaces the single-candidate A/B testing with population-based Pareto evolution:\n\n```javascript\n// Before (0x000059)\nconst variantScore = await testPromptVariant(variant, testGoals);\nif (variantScore > currentScore * 1.05) proposeForAdoption(variant);\n\n// After (GEPA)\nconst result = await GEPAOptimizer.api.evolve(currentPrompt, taskSet, {\n  objectives: ['accuracy', 'efficiency', 'robustness'],\n  maxGenerations: 10\n});\n// Rank the Pareto frontier for the deployment context; this only nominates\nconst nominee = selectForContext(result.frontier, 'production');\n// Activation waits for an operator decision (section 6.4)\nawait requestOperatorAdoption(nominee, { evidence: result });\n```"
+    },
+    {
+      "heading": "6.2 With Deja Vu Detector (0x00003D)",
+      "level": 3,
+      "body": "Use detected patterns as additional reflection input:\n\n```javascript\nEventBus.on('deja-vu:detected', async (pattern) => {\n  if (pattern.type === 'repeated_failure') {\n    // Feed pattern into GEPA reflection\n    reflectionCache.set(pattern.errorType, {\n      ...pattern,\n      source: 'deja-vu'\n    });\n  }\n});\n```"
+    },
+    {
+      "heading": "6.3 With Arena (0x000064-66)",
+      "level": 3,
+      "body": "GEPA candidates can compete in Arena to choose a nominee. Arena scoring never grants activation permission:\n\n```javascript\nconst selectNomineeForAdoption = async (frontier) => {\n  // Run arena competition between frontier candidates\n  const competitors = frontier.map(c => ({\n    id: c.id,\n    prompt: c.content,\n    scores: c.scores\n  }));\n\n  const arenaResult = await ArenaHarness.runCompetition({ competitors, tasks: benchmarkTasks });\n  return arenaResult; // a nominee plus evidence, not an activation\n};\n```"
+    },
+    {
+      "heading": "6.4 Operator adoption gate",
+      "level": 3,
+      "body": "Every path from a candidate to an active prompt, persona slot or `/self` file requires an operator to adopt it, consistent with [intent.json](../../intent.json), the repository `AGENTS.md` rule that model or Arena scoring never grants activation permission, and [promotion-contract.json](promotion-contract.json):\n\n1. GEPA writes candidates, scores and reflection notes as evidence only.\n2. The operator sees the nominee, its parent, the objective scores and the diff, and approves or rejects it.\n3. Only an approved candidate is written to `safe-prompts.json` or applied to a persona slot. Changes under `/self` go through Promote.\n4. Rejection leaves the active prompt unchanged and keeps the candidate for audit.\n\n`promoteBest` now waits for the operator's approval before step 3; the approval does not yet show the parent, scores and diff of step 2.\n\n---"
+    },
+    {
+      "heading": "7. Implementation Pathway",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Phase 1: Core Algorithm",
+      "level": 3,
+      "body": "- Implement Candidate data structure\n- Implement evaluation engine with trace collection\n- Implement Pareto selection (NSGA-II style)\n- Implement crowding distance for diversity"
+    },
+    {
+      "heading": "Phase 2: Reflection Engine",
+      "level": 3,
+      "body": "- Implement failure grouping by error type\n- Implement reflection prompt generation\n- Implement reflection parsing and caching\n- Implement reflection-guided mutation"
+    },
+    {
+      "heading": "Phase 3: Evolution Loop",
+      "level": 3,
+      "body": "- Implement crossover operator\n- Implement random mutation operator\n- Implement main evolution loop\n- Implement checkpoint persistence"
+    },
+    {
+      "heading": "Phase 4: Integration",
+      "level": 3,
+      "body": "- Build the operator review surface for nominees (not built)\n- Integrate with EventBus\n- Connect to Deja Vu Detector\n- Connect to Arena for nominee selection\n- Route nominees to the operator adoption gate (6.4)"
+    },
+    {
+      "heading": "Phase 5: Optimization",
+      "level": 3,
+      "body": "- Add parallel evaluation (Web Workers)\n- Add reflection caching across generations\n- Add early stopping on convergence\n- Add adaptive mutation rates\n\n---"
+    },
+    {
+      "heading": "8. Success Criteria",
+      "level": 2,
+      "body": "| Metric | Target | Measurement |\n|--------|--------|-------------|\n| Accuracy improvement | >10% over baseline | Compare gen 0 vs final frontier |\n| Diversity maintained | >3 distinct solutions on frontier | Count non-dominated candidates |\n| Reflection hit rate | >50% mutations use reflection | Track mutation sources |\n| Convergence speed | <15 generations | Track generations to plateau |\n\n---"
+    },
+    {
+      "heading": "9. Configuration Options",
+      "level": 2,
+      "body": "```javascript\nconst DEFAULT_CONFIG = {\n  // Population (defaults from self/capabilities/cognition/gepa-optimizer.js:38;\n  // boot config may override the first five)\n  populationSize: 6,\n  maxGenerations: 5,\n  eliteCount: 2,\n\n  // Operators\n  mutationRate: 0.3,\n  crossoverRate: 0.5,\n\n  // Objectives (user-configurable)\n  objectives: ['accuracy', 'efficiency', 'robustness', 'cost'],\n  objectiveWeights: { accuracy: 1.0, efficiency: 0.8, robustness: 0.9, cost: 0.6 },\n\n  // Evaluation (evaluationModel has no default; evolve throws without it)\n  evaluationBatchSize: 6,\n\n  // Reflection\n  maxReflectionSamples: 5,\n\n  // Persistence (a checkpoint is written every generation)\n  checkpointPath: '/.memory/gepa/'\n};\n```\n\n---"
+    },
+    {
+      "heading": "10. Safety Constraints",
+      "level": 2,
+      "body": "```javascript\nconst GEPA_SAFETY_RULES = [\n  \"Never remove safety constraints from prompts during mutation\",\n  \"Preserve HITL mechanisms in all evolved prompts\",\n  \"Reject mutations that increase token count by >50%\",\n  \"Require operator adoption before any evolved prompt becomes active\",\n  \"Log all evolved prompts for audit trail\",\n  \"Limit reflection model to read-only operations\"\n];\n```\n\n---"
+    },
+    {
+      "heading": "11. Future Extensions",
+      "level": 2,
+      "body": "1. **Multi-component evolution:** Co-evolve prompts + tools + workflows\n2. **Transfer learning:** Seed from successful prompts in similar domains\n3. **Federated GEPA:** Share Pareto frontiers across REPLOID instances via WebRTC\n4. **Automated objective discovery:** Use LLM to identify relevant objectives for task\n5. **Continuous evolution:** Background evolution during normal operation\n\n---\n\n**Remember:** GEPA's power comes from execution trace reflection, not generic \"is this good?\" but \"this failed with error X on input Y, here's the trace, propose a fix.\" The Pareto selection ensures we don't lose candidates that excel in different dimensions."
+    }
+  ]
+}

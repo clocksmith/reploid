@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000084",
+  "title": "pool inference receipt",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/inference-receipt.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/inference-receipt.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000084-pool-inference-receipt.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json)). The source file lives in `shared/pool/` (served at `/self/pool/`), whose modules keep the [Poolday Evidence Runtime](../../apps/poolday/pool/catscan.json) contracts ([shared/catscan.json](../../shared/catscan.json)).\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Bind provider execution to an inspectable, workload-specific signed receipt.\n\n**Target Upgrade:** pool/inference-receipt.js\n\n**Affected Artifacts:** /pool/inference-receipt.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Make model, runtime, input, output, adapter, device, and policy claims\nindependently verifiable without placing private input or unbounded output data\nin the receipt."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "All workloads bind model and manifest identity, input and generation hashes,\ntranscript hash, provider signature, and runtime profile. Text adds output and\ntoken hashes. Embedding adds `vectorHash`. Biological sequence work adds a\nrequest hash, sequence metadata, per-output hashes, and\n`sequenceResultHash`.\n\nAdapter execution adds exact pack/publication identity, requester-use approval,\nactive state, and verified cache, peer, or origin acquisition evidence."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "Quorum selects its agreement field from the workload. Raw prompts, sequences,\nembedding vectors, token vectors, and logits are not signed receipt fields.\nRequester acceptance binds the compact agreement, receipt set, and point split."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Receipt construction recomputes sequence-result identity\n- [x] Browser and server verification require matching sequence evidence\n- [x] Commit-reveal binds the workload-specific result hash\n- [x] Adapter acquisition evidence remains mandatory\n\n*Last updated: July 2026*"
+    }
+  ]
+}

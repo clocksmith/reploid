@@ -3,7 +3,7 @@
  * Enforces an exact 1:1 bijection between `docs/status/playwright-cuj-map.json`
  * and `tests/e2e/*.spec.js`, and ensures UI config and CUJ/claim registries
  * only reference canonical CUJ specs that exist on disk. Specs and the public-page runner cite
- * catalogue entries (docs/critical-user-journeys.md) by ID; every journey, shared check and
+ * catalogue entries (docs/critical-user-journeys.json) by ID; every journey, shared check and
  * network scenario is covered by a spec or listed in `uncovered` with a reason.
  *
  *   node scripts/verify-cuj-map.mjs [ROOT]

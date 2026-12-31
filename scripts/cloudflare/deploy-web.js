@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Release reploid-web, the public site from Cloudflare alone (server/cloudflare/CATSCAN.md), from a clean checkout with
+ * Release reploid-web, the public site from Cloudflare alone (server/cloudflare/catscan.json), from a clean checkout with
  * its packages installed. The site is packaged once, served on this computer by wrangler and checked there. It is
  * published only if the commit, the checkout and the packaged site are still what was checked, and the published address
  * is then checked the same way.

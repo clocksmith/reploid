@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Poolday Product Contracts",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Documentation](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Document the specialist-route coordinator and research lane ([naming](../glossary.json#1-overview), [index](README.md)) through voluntary storage, computation, agent\nwork and evaluated improvement. Standalone usefulness belongs to participants."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns network workflows, evidence semantics and claim boundaries. Does not own\nimplementation/deployment status or repository-wide strategy."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: [goals](../../README.md#project-goals) and [runtime charter](../../apps/poolday/pool/catscan.json).\nOutputs: [public product contract](../product-specification.json), [bounded claims](claims-and-nonclaims.json), and [coordinator protocol](coordinator-protocol.md)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Accepted means admissible under a named policy, not globally true.\n- Receipt, agreement, review, laboratory and biological claims remain distinct.\n- Public-sequence support cannot imply private-sequence protection.\n- Distinguish shard custody, whole requests, computational partitions and agent subtasks.\n- Bayesian coordination preserves uncertainty, provenance and dependent observations.\n- Mechanism changes require independent evaluation and authorized adoption; weight changes require separate evaluation. Granted adaptation/adoption are CI-independent.\n- Pack identity and qualification differ from availability and successful execution.\n- Work, Network and Improve are connected activities.\n- Recent jobs remains execution-only."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Measure capability and efficiency against strongest feasible local execution and,\nseparately, equivalent centralized resources. Count communication, verification,\nfailures and human intervention.\nPreserve job/recovery/research/claim contracts.\nEvidence: [peer-room](../../tests/unit/pool-peer-room.test.js),\n[research-cycle](../../tests/unit/pool-research-cycle.test.js) and\n[surface-claim](../../tests/unit/surface-claim-index.test.js) tests."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Advertising Zero, X, peer count, trustlessness, hardware attestation or scientific\ntruth as the product."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and evidence."
+    }
+  ]
+}

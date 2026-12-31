@@ -1,7 +1,7 @@
 /**
  * This browser as a computer on its own service-credit account, so a tab earns credits by answering.
  *
- * Enrollment reuses the account service's pairing routes (docs/self-serve-credits.md): the browser makes a code with
+ * Enrollment reuses the account service's pairing routes (docs/self-serve-credits.json): the browser makes a code with
  * its account key, claims it with its own computer key, checks the fingerprint the service reports against that key,
  * and confirms with a signed ownership grant. No route is added and no key leaves the browser. The ledger then treats
  * this key like any paired computer: it earns on answers to other accounts and never on its own account's requests.

@@ -87,7 +87,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000008-agent-cognitive-cycle.md"
+      "blueprint": "blueprints/0x000008-agent-cognitive-cycle.json"
     },
     "ArenaCompetitor": {
       "id": "ArenaCompetitor",
@@ -106,7 +106,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000064-arena-competitor.md"
+      "blueprint": "blueprints/0x000064-arena-competitor.json"
     },
     "ArenaHarness": {
       "id": "ArenaHarness",
@@ -146,7 +146,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000066-arena-harness.md"
+      "blueprint": "blueprints/0x000066-arena-harness.json"
     },
     "ArenaMetrics": {
       "id": "ArenaMetrics",
@@ -161,7 +161,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000065-arena-metrics.md"
+      "blueprint": "blueprints/0x000065-arena-metrics.json"
     },
     "AuditLogger": {
       "id": "AuditLogger",
@@ -188,7 +188,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00002B-audit-logging-policy.md"
+      "blueprint": "blueprints/0x00002B-audit-logging-policy.json"
     },
     "BrowserAPIs": {
       "id": "BrowserAPIs",
@@ -211,7 +211,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000037-browser-api-integration.md"
+      "blueprint": "blueprints/0x000037-browser-api-integration.json"
     },
     "CircuitBreaker": {
       "id": "CircuitBreaker",
@@ -230,7 +230,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00005C-circuit-breaker-pattern.md"
+      "blueprint": "blueprints/0x00005C-circuit-breaker-pattern.json"
     },
     "CognitionAPI": {
       "id": "CognitionAPI",
@@ -265,7 +265,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000063-cognition-api.md"
+      "blueprint": "blueprints/0x000063-cognition-api.json"
     },
     "Consensus": {
       "id": "Consensus",
@@ -320,7 +320,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00003A-context-management.md"
+      "blueprint": "blueprints/0x00003A-context-management.json"
     },
     "DIContainer": {
       "id": "DIContainer",
@@ -335,7 +335,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000042-dependency-injection-container.md"
+      "blueprint": "blueprints/0x000042-dependency-injection-container.json"
     },
     "DopplerOptimizer": {
       "id": "DopplerOptimizer",
@@ -374,7 +374,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00008A-capabilities-system-doppler-optimizer.md"
+      "blueprint": "blueprints/0x00008A-capabilities-system-doppler-optimizer.json"
     },
     "DopplerToolbox": {
       "id": "DopplerToolbox",
@@ -412,7 +412,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00005E-embedding-store.md"
+      "blueprint": "blueprints/0x00005E-embedding-store.json"
     },
     "EpisodicMemory": {
       "id": "EpisodicMemory",
@@ -462,7 +462,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00006C-error-store.md"
+      "blueprint": "blueprints/0x00006C-error-store.json"
     },
     "EventBus": {
       "id": "EventBus",
@@ -477,7 +477,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00004F-event-bus-infrastructure.md"
+      "blueprint": "blueprints/0x00004F-event-bus-infrastructure.json"
     },
     "FederatedLearning": {
       "id": "FederatedLearning",
@@ -550,7 +550,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.md"
+      "blueprint": "blueprints/0x00007D-capabilities-intelligence-functiongemma-orchestrator.json"
     },
     "GEPAOptimizer": {
       "id": "GEPAOptimizer",
@@ -593,7 +593,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000067-gepa-prompt-evolution.md"
+      "blueprint": "blueprints/0x000067-gepa-prompt-evolution.json"
     },
     "GenesisSnapshot": {
       "id": "GenesisSnapshot",
@@ -616,7 +616,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00003C-genesis-snapshot-system.md"
+      "blueprint": "blueprints/0x00003C-genesis-snapshot-system.json"
     },
     "HITLController": {
       "id": "HITLController",
@@ -635,7 +635,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000049-hitl-controller.md"
+      "blueprint": "blueprints/0x000049-hitl-controller.json"
     },
     "HybridRetrieval": {
       "id": "HybridRetrieval",
@@ -774,7 +774,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000060-knowledge-graph.md"
+      "blueprint": "blueprints/0x000060-knowledge-graph.json"
     },
     "KnowledgeTree": {
       "id": "KnowledgeTree",
@@ -805,7 +805,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000068-hierarchical-memory-architecture.md"
+      "blueprint": "blueprints/0x000068-hierarchical-memory-architecture.json"
     },
     "LLMClient": {
       "id": "LLMClient",
@@ -836,7 +836,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000007-api-client-and-communication.md"
+      "blueprint": "blueprints/0x000007-api-client-and-communication.json"
     },
     "MemoryManager": {
       "id": "MemoryManager",
@@ -871,7 +871,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000068-hierarchical-memory-architecture.md"
+      "blueprint": "blueprints/0x000068-hierarchical-memory-architecture.json"
     },
     "MultiModelEvaluator": {
       "id": "MultiModelEvaluator",
@@ -945,7 +945,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00007C-hot-swappable-neural-compiler.md"
+      "blueprint": "blueprints/0x00007C-hot-swappable-neural-compiler.json"
     },
     "Observability": {
       "id": "Observability",
@@ -984,7 +984,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00006D-observability.md"
+      "blueprint": "blueprints/0x00006D-observability.json"
     },
     "PerformanceMonitor": {
       "id": "PerformanceMonitor",
@@ -1007,7 +1007,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000023-performance-monitoring-stack.md"
+      "blueprint": "blueprints/0x000023-performance-monitoring-stack.json"
     },
     "PersonaManager": {
       "id": "PersonaManager",
@@ -1030,7 +1030,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000043-persona-management-system.md"
+      "blueprint": "blueprints/0x000043-persona-management-system.json"
     },
     "PolicyEngine": {
       "id": "PolicyEngine",
@@ -1141,7 +1141,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000029-rate-limiting-strategies.md"
+      "blueprint": "blueprints/0x000029-rate-limiting-strategies.json"
     },
     "ReflectionAnalyzer": {
       "id": "ReflectionAnalyzer",
@@ -1160,7 +1160,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000032-reflection-store-architecture.md"
+      "blueprint": "blueprints/0x000032-reflection-store-architecture.json"
     },
     "ReflectionStore": {
       "id": "ReflectionStore",
@@ -1183,7 +1183,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000032-reflection-store-architecture.md"
+      "blueprint": "blueprints/0x000032-reflection-store-architecture.json"
     },
     "ReplayEngine": {
       "id": "ReplayEngine",
@@ -1222,7 +1222,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00006E-replay-engine.md"
+      "blueprint": "blueprints/0x00006E-replay-engine.json"
     },
     "ResponseParser": {
       "id": "ResponseParser",
@@ -1237,7 +1237,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00006A-response-parser.md"
+      "blueprint": "blueprints/0x00006A-response-parser.json"
     },
     "RuleEngine": {
       "id": "RuleEngine",
@@ -1264,7 +1264,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000061-rule-engine.md"
+      "blueprint": "blueprints/0x000061-rule-engine.json"
     },
     "SchemaRegistry": {
       "id": "SchemaRegistry",
@@ -1287,7 +1287,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00006B-schema-registry.md"
+      "blueprint": "blueprints/0x00006B-schema-registry.json"
     },
     "SchemaValidator": {
       "id": "SchemaValidator",
@@ -1329,7 +1329,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00005F-semantic-memory.md"
+      "blueprint": "blueprints/0x00005F-semantic-memory.json"
     },
     "StateHelpersPure": {
       "id": "StateHelpersPure",
@@ -1339,7 +1339,7 @@
       ],
       "introduced": "tabula",
       "dependencies": [],
-      "blueprint": "blueprints/0x000006-pure-state-helpers.md"
+      "blueprint": "blueprints/0x000006-pure-state-helpers.json"
     },
     "StateManager": {
       "id": "StateManager",
@@ -1370,7 +1370,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000005-state-management-architecture.md"
+      "blueprint": "blueprints/0x000005-state-management-architecture.json"
     },
     "StreamParser": {
       "id": "StreamParser",
@@ -1380,7 +1380,7 @@
       ],
       "introduced": "reflection",
       "dependencies": [],
-      "blueprint": "blueprints/0x000039-streaming-response-handler.md"
+      "blueprint": "blueprints/0x000039-streaming-response-handler.json"
     },
     "SubstrateLoader": {
       "id": "SubstrateLoader",
@@ -1412,7 +1412,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000071-substrate-loader.md"
+      "blueprint": "blueprints/0x000071-substrate-loader.json"
     },
     "SwarmSync": {
       "id": "SwarmSync",
@@ -1489,7 +1489,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000062-symbol-grounder.md"
+      "blueprint": "blueprints/0x000062-symbol-grounder.json"
     },
     "TelemetryTimeline": {
       "id": "TelemetryTimeline",
@@ -1512,7 +1512,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00006F-telemetry-timeline.md"
+      "blueprint": "blueprints/0x00006F-telemetry-timeline.json"
     },
     "ToolExecutor": {
       "id": "ToolExecutor",
@@ -1539,7 +1539,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000070-tool-executor.md"
+      "blueprint": "blueprints/0x000070-tool-executor.json"
     },
     "ToolRunner": {
       "id": "ToolRunner",
@@ -1654,7 +1654,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x00000A-tool-runner-engine.md"
+      "blueprint": "blueprints/0x00000A-tool-runner-engine.json"
     },
     "ToolWriter": {
       "id": "ToolWriter",
@@ -1681,7 +1681,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000015-dynamic-tool-creation.md"
+      "blueprint": "blueprints/0x000015-dynamic-tool-creation.json"
     },
     "TraceStore": {
       "id": "TraceStore",
@@ -1723,7 +1723,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x00005D-transformers-client.md"
+      "blueprint": "blueprints/0x00005D-transformers-client.json"
     },
     "Utils": {
       "id": "Utils",
@@ -1733,7 +1733,7 @@
       ],
       "introduced": "tabula",
       "dependencies": [],
-      "blueprint": "blueprints/0x000003-core-utilities-and-error-handling.md"
+      "blueprint": "blueprints/0x000003-core-utilities-and-error-handling.json"
     },
     "VFS": {
       "id": "VFS",
@@ -1752,7 +1752,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000011-advanced-storage-backend-indexeddb.md"
+      "blueprint": "blueprints/0x000011-advanced-storage-backend-indexeddb.json"
     },
     "VFSSandbox": {
       "id": "VFSSandbox",
@@ -1771,7 +1771,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000040-verification-manager.md"
+      "blueprint": "blueprints/0x000040-verification-manager.json"
     },
     "VerificationManager": {
       "id": "VerificationManager",
@@ -1794,7 +1794,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000040-verification-manager.md"
+      "blueprint": "blueprints/0x000040-verification-manager.json"
     },
     "WebRTCSwarm": {
       "id": "WebRTCSwarm",
@@ -1813,7 +1813,7 @@
           "optional": false
         }
       ],
-      "blueprint": "blueprints/0x000038-webrtc-swarm-transport.md"
+      "blueprint": "blueprints/0x000038-webrtc-swarm-transport.json"
     },
     "WorkerManager": {
       "id": "WorkerManager",
@@ -1865,7 +1865,7 @@
           "optional": true
         }
       ],
-      "blueprint": "blueprints/0x000047-worker-pool-parallelization.md"
+      "blueprint": "blueprints/0x000047-worker-pool-parallelization.json"
     }
   }
 }

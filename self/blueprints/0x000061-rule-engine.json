@@ -1,0 +1,66 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000061",
+  "title": "Rule Engine",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/capabilities/cognition/symbolic/rule-engine.js",
+    "/tests/unit/rule-engine.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/cognition/symbolic/rule-engine.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000061-rule-engine.md"
+  ],
+  "intro": "**Module:** `RuleEngine` (version 3.0.0, type `service`)\n**File:** `self/capabilities/cognition/symbolic/rule-engine.js`, with helpers `symbolic/rule-unification.js` (matching, unification, pattern finding) and `symbolic/rule-context.js` (path lookup, templates, condition operators)\n**Genesis level:** `cognition` (`self/config/genesis-levels.json`)\n**Dependencies:** `Utils`, `VFS`, `EventBus`, `KnowledgeGraph`; optional `HITLController`, `VerificationManager`, `ToolRunner`, `StateManager`\n**Purpose:** Datalog-style forward chaining over knowledge-graph triples, constraint checks, rule induction from examples, action policies, and declarative agent rules.",
+  "sections": [
+    {
+      "heading": "Contract",
+      "level": 2,
+      "body": "The module holds six collections: rules, constraints, induced rules, policies, examples and agent rules (`:42-49`). They have different shapes; there is no single `addRule(name, condition, action)` with JavaScript callbacks.\n\n| Collection | Shape | Used by |\n| --- | --- | --- |\n| Rule | `{ id, head: { predicate, args }, body: [atoms], priority = 50, confidence = 1.0, source, enabled }`; variables are strings starting with `?` | `infer`, `queryWithInference` |\n| Constraint | `{ id, body: [atoms], message, severity = 'error' }`; a match is a violation | `validate` |\n| Policy | `{ id, name, trigger: atom, action: 'log' \\| 'deny' \\| 'require_approval', level: 'L1'–'L3' }` | `checkPolicy`, `enforcePolicy` |\n| Agent rule | `{ id, name, conditions: [{ path, op, value }], actions: [{ type, params }], priority, once, tags }` | `evaluateAgentRules` |\n\nBuilt-ins added at `init` (`:251-305`, `:1434-1494`): rules `builtin-isa-transitive` and `builtin-avoid-failing-tool`; policy `builtin-substrate-approval` (writes under `/core/` or to a path containing `agent-loop` require L3 approval); agent rules `builtin-high-cycle-warning` (cycle ≥ 40, fires once) and `builtin-tool-error-tracking`. Built-in rules cannot be removed."
+    },
+    {
+      "heading": "Inference",
+      "level": 3,
+      "body": "`infer(maxIterations = 10)` (`:450-523`) loads every triple as a fact `{ predicate, args: [subject, object] }`, applies enabled rules by descending priority, and repeats until no new facts appear. Derived facts get confidence `rule.confidence × 0.9`. Two-argument derived facts are written back to the knowledge graph with source `inferred` and provenance `Rule: <id>`; facts with other arities stay in the returned list only."
+    },
+    {
+      "heading": "Induction and approval",
+      "level": 3,
+      "body": "`addExample` and every new triple (`cognition:symbolic:add`, handled at `:114-119`) call `checkForInductionOpportunity` (`:688-728`). Three or more positive examples with the same output predicate and a common body pattern induce a rule with priority 30. `induceRule` (`:612-661`) requests `approve_induced_rules` from HITLController only when security is enabled and HITLController says approval is required; otherwise the rule is active immediately.\n\n`enforcePolicy` (`:964-1025`) resolves `require_approval` through HITLController (2-minute timeout), then VerificationManager, and otherwise denies. With security disabled it returns `allowed: true, securityDisabled: true` without asking anyone.\n\nThe `approve_rule_changes` capability is registered with HITLController (`:96-100`) but no code path requests it: `addRule`, `addConstraint`, `addPolicy` and `addAgentRule` apply immediately."
+    },
+    {
+      "heading": "Agent rules and actions",
+      "level": 3,
+      "body": "`evaluateAgentRules(context, { tags, dryRun, maxRules, stopOnFirst })` (`:1290-1385`) matches every condition with `matchCondition` (operators `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `nin`, `contains`, `startsWith`, `endsWith`, `exists` and others in `rule-context.js:130-247`) and runs actions. Default action handlers (`:1033-1126`): `log`, `setState`, `emit`, `executeTool`, `addFact`, `sequence`, `conditional`; `registerActionHandler` adds more. `executeTool` calls `ToolRunner.execute` directly, so an agent rule can run a tool without a separate approval step."
+    },
+    {
+      "heading": "Current callers",
+      "level": 2,
+      "body": "Only `CognitionAPI` calls this module (`init`, `infer`, `validate`, `addRule`, `addConstraint`, `getStats`; see [0x000063](0x000063-cognition-api.json)). Nothing in `self/` outside this file calls `checkPolicy`, `enforcePolicy` or `evaluateAgentRules`. `infrastructure/policy-engine.js` lists `RuleEngine` as an optional dependency but does not call it. Policies and agent rules are therefore available but not wired into tool execution."
+    },
+    {
+      "heading": "Storage",
+      "level": 2,
+      "body": "| Path | Content | Source |\n| --- | --- | --- |\n| `/.memory/rules.json` | All six collections | `:38`, `:201-219` |\n| `/rules/*.json` | Rule sets loaded at `init`; written by `saveRulesToVFS(filename, rules)` | `:39`, `:127-199`, `:221` |\n| `/rules/policies/*.json` | Policy sets; written by `savePoliciesToVFS` | `:40`, `:237` |"
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "Returned object at `rule-engine.js:1604-1659`, grouped as in the source:\n\n| Group | Exports |\n| --- | --- |\n| Lifecycle | `init` (66) |\n| Rules | `addRule` (313), `removeRule` (347), `getRules` (365), `getRule` (372), `setRuleEnabled` (380) |\n| Constraints | `addConstraint` (400), `removeConstraint` (434), `getConstraints` (427) |\n| Inference | `infer` (450), `queryWithInference` (530), `validate(facts?)` (552) |\n| Induction | `induceRule` (612), `addExample` (671), `learnFromExamples(examples, { minSupport = 3, minConfidence = 0.7 })` (735), `getInducedRules`, `getExamples`, `clearExamples` |\n| Policies | `addPolicy` (827), `removePolicy` (857), `getPolicies` (873), `checkPolicy(action)` (884), `enforcePolicy(action, onApproved, onDenied)` (964) |\n| Agent rules | `addAgentRule` (1193), `removeAgentRule` (1233), `getAgentRules(tags)` (1250), `getAgentRule` (1263), `setAgentRuleEnabled` (1271), `evaluateAgentRules` (1290), `createContext(sources)` (1399), `registerActionHandler` (1128) |\n| Persistence | `saveRulesToVFS`, `savePoliciesToVFS`, `exportRules` (1534), `importRules(data, merge = true)` (1549) |\n| Utilities | `getStats` (1500), `clear` (1517, keeps built-ins) |"
+    },
+    {
+      "heading": "Events",
+      "level": 2,
+      "body": "| Direction | Event | Line |\n| --- | --- | --- |\n| Listens | `cognition:symbolic:add` (triples trigger induction checks) | 104 |\n| Emits | `cognition:symbolic:add` `{ type: 'rule', id }` | 336 |\n| Emits | `cognition:symbolic:infer` `{ inputFacts, inferredFacts }` | 516 |\n| Emits | `cognition:symbolic:validate` `{ valid, violations }` | 575 |\n| Emits | `cognition:learning:rule` `{ id, rule }` | 641, 658 |\n| Emits | `cognition:policy:triggered`, `cognition:policy:denied`, `cognition:policy:approved`, `cognition:policy:rejected` | 923, 931, 994, 1000 |\n| Emits | `rule:agent:added`, `rule:agent:fired`, `rule:agent:evaluated` | 1222, 1359, 1378 |\n| Emits | `rule:action:log`, `rule:action:setState`, `rule:action:tool`, and any event named by an `emit` action | 1038, 1053, 1077, 1064 |"
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x000060 Knowledge Graph](0x000060-knowledge-graph.json): fact source and inference sink.\n- [0x000049 Human-in-the-Loop Controller](0x000049-hitl-controller.json): approval for induced rules and policies.\n- [0x000040 Verification Manager](0x000040-verification-manager.json): fallback approval path in `enforcePolicy`.\n- [0x00004F Event Bus Infrastructure](0x00004F-event-bus-infrastructure.json)."
+    }
+  ]
+}

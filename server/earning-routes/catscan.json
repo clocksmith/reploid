@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Earning Routes",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Authenticated HTTP for accounts, devices, quotes, reservations, reports, balances, offers, claims, top-ups, payment notifications and operator funding, settlement and links."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns [earning](../../docs/open-mesh-architecture.json#earning-vocabulary) transport: route authentication/authorization, body bounds, rate limits, Idempotency-Key bindings, refusal statuses, the off-by-default mount.\n- Excludes identity, balances, prices, outcomes, reward validation, funding decisions, operator credential holders."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Operations of [accounts](../accounts/catscan.json), [ledger](../ledger/catscan.json), [rewards](../rewards/catscan.json), [payments](../payments/catscan.json) and [Community Access](../community-access/catscan.json); explicit limits; quote-terms and operator-authority ports.\n\nOutputs:\n- `/v1` routes from [router.js](router.js), [session-routes.js](session-routes.js) and [provider-routes.js](provider-routes.js); [mount.js](mount.js) mounts them when `REPLOID_EARNING_ROUTES=enabled`."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Account and device come from the session, operator actors from the credential, neither from bodies.\n- Spending, attempts, reports, claims, evidence need active device sessions; only the accepting device binds and reports, evidence also comes from recipients.\n- Clients never author quote, offer or checkout terms, outcomes or route summaries.\n- An Idempotency-Key binds route, caller and canonical request; a different request conflicts. Only definite no-effect failures free it; ambiguous ones reconcile under the same component key.\n- Unauthenticated bodies are never parsed; upstream-parsed ones are refused.\n- No local-development or loopback bypass; never mounted under `/pool`.\n- Production refuses missing or test-only sign-in, test-only payments, memory stores."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [route](../../tests/integration/earning-routes.test.js) and [execution](../../tests/integration/earning-execution.test.js) tests on memory and Firestore.\n- Limits: live providers, shared rate limiting, installed hosts await acceptance."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- UI, provider adapters, credential issuance, pricing."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

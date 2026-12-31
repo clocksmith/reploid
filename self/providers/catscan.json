@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Model Providers",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Adapt named model providers into explicit runtime contracts with bounded identity, configuration, and failure semantics."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns provider adapters and translation between provider APIs and Reploid runtime contracts.\n- Does not own model truth, provider honesty, scientific interpretation, or evidence admission."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Provider configuration through [doppler-reploid.js](doppler-reploid.js).\n- Calls from the [agent core](../core/catscan.json).\n\nOutputs:\n- Typed provider responses and explicit provider failures."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Provider and model identity must remain attached to outputs.\n- Authentication, quota, timeout, and transport errors cannot be collapsed into model results.\n- Catalog adapter bytes are size/hash checked; Doppler owns compatibility and\n  tensor identity. The pinned scoped API supplies actual adapter identity through\n  generation evidence. A bounded configured readiness probe precedes advertising\n  the adapter; streamed chat remains provisional until its evidence matches.\n- Adapter removal and conversation reset complete within the resident lease.\n  Failed cleanup retires the session; base-model requests never inherit an adapter."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- The Doppler adapter preserves request, response, and failure boundaries.\n- Evidence: [provider adapter tests](../../tests/unit/doppler-reploid-provider.test.js).\n- Resident isolation: [resident tests](../../tests/unit/work-resident-provider.test.js),\n  [catalog acquisition tests](../../tests/unit/work-adapter.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Certifying provider execution or converting model responses into accepted scientific evidence."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

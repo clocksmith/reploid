@@ -6,7 +6,7 @@
  *   node scripts/settlement/verify-trade.js DIRECTORY
  *
  * which replays the signed records with both verifiers and compares the debit and payout with the ledger's journal
- * (docs/verify-a-trade.md). Nothing here decides an amount: a receipt whose records are incomplete says so in
+ * (docs/verify-a-trade.json). Nothing here decides an amount: a receipt whose records are incomplete says so in
  * `label` and does not verify.
  */
 import { isParticipantId, operationRoles } from '../../packages/reploid/src/contracts/computer-records.js';
@@ -32,7 +32,7 @@ export const INCOMPLETE_EXPORT_SCHEMA = 'reploid.settlement-records-incomplete/v
 const CLOSE = 'reploid.stage-receipt/v1';
 
 /**
- * The same request as a records-only export (scripts/settlement/verify-records.js; docs/verify-a-trade.md, "Records
+ * The same request as a records-only export (scripts/settlement/verify-records.js; docs/verify-a-trade.json, "Records
  * only"): the signed records, the enrollment the ledger states for the two keys, and the ledger's amounts and
  * remaining hold as the publisher's statement. The whole-model ledger does not replay the records, so for a charge of
  * zero it has no word for the replay's `settled` or `expired`: the export states the one the held records imply (a
@@ -59,7 +59,7 @@ export function buildRecordsExport({ id, label, records, trace, statement = null
 }
 
 /**
- * The records-only file a person hands an outsider for one request (docs/verify-a-trade.md, "Run a trade"): the
+ * The records-only file a person hands an outsider for one request (docs/verify-a-trade.json, "Run a trade"): the
  * export above with the coordinator's statement when the ledger signed one. Its `label` says plainly when records are
  * missing or no statement was signed, and why; the verifier still decides from the records alone. With no signed
  * records, or no ledger record to state amounts from, there is nothing to export: the result then says so

@@ -8,7 +8,7 @@ type Props = { readonly services: ComputersServices };
 
 /**
  * /operator: the tools for someone who runs computers for others, kept out of the asker's Chat,
- * Computers and Settings (apps/poolday-ui/INTENT.md, "Who it is for").
+ * Computers and Settings (apps/poolday-ui/intent.json, "Who it is for").
  */
 export function OperatorPage({ services }: Props, scope: Scope): HTMLElement {
   const jobsSlot = createScopedSlot(scope);

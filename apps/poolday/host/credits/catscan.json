@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Browser Credits",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Product Host](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "A browser signs in, sees its balance and journal, tops up and spends credits under its own standing limit."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns choosing the sign-in provider from the page server's published service, the local test sign-in port, this profile's registered participant identity, the account model and the spending decision.\n- Excludes prices, outcomes, rewards, identity decisions, disclosure permissions and UI markup."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- `GET /v1/client` from the page's own server; the [earning client](../earning/catscan.json); [Supabase sign-in](../supabase-sign-in.js).\n\nOutputs:\n- `openBrowserEarning` and `deferredEarning` in [browser.js](browser.js) for the product session and the Settings credits panel ([hostSettings.ts](../../../poolday-ui/src/features/settings/infrastructure/hostSettings.ts))."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Off unless the page's server publishes the service; failures leave the product unchanged.\n- Supabase when offered; local test sign-in only on loopback pages.\n- One persistent participant identity per profile registers the device; the swarm requests as it, so routes name the paying account.\n- Quotes above the person's standing limit, or with none set, are declined before anything is sent.\n- Community Access only when offered and the balance cannot cover the quote.\n- Checkout pages open only over https or the service's own origin.\n- Provider sign-out ends the device's service session.\n- Conversation text never travels."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Evidence: [identity](../../../../tests/unit/product-session-registered-identity.test.js), [deadline](../../../../tests/unit/earning-first-output.test.js) and [panel](../../../../tests/unit/settings-account-data.test.ts) tests.\n- Limits: live Supabase and Stripe, installed browsers and physical devices await acceptance."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Pricing, settlement, reward validation, product copy."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

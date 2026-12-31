@@ -11,9 +11,9 @@ Purpose: Cross-cutting services for boot, runtime coordination, and observabilit
 ## Modules and genesis levels
 
 Which module loads at which level, and where each file lives:
-[genesis levels](../../docs/system-architecture.md#3-genesis-levels-configgenesis-levelsjson).
+[genesis levels](../../docs/system-architecture.json#3-genesis-levels-configgenesis-levelsjson).
 
 ## Related
 
-- [Blueprint 0x000042: Dependency Injection Container](../blueprints/0x000042-dependency-injection-container.md)
-- [Blueprint 0x00004F: Event Bus Infrastructure](../blueprints/0x00004F-event-bus-infrastructure.md)
+- [Blueprint 0x000042: Dependency Injection Container](../blueprints/0x000042-dependency-injection-container.json)
+- [Blueprint 0x00004F: Event Bus Infrastructure](../blueprints/0x00004F-event-bus-infrastructure.json)

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Agent Core",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Execute bounded agent cycles and tool calls under explicit verification and resource contracts."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns application adapters, prompts, context and protected activation policy.\n- `packages/reploid/` owns reusable agent, VFS, tool and signed-episode implementations.\n- Excludes Poolday admission, Zero objectives, X evaluation and product claims."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Loop constraints and tool contracts.\n\nOutputs:\n- Auditable cycles and verified VFS mutations.\n- Browser/VFS compatibility export ([change-passport.js](change-passport.js)) for the\n  [shared Change Passport contract](../shared/change-passport/catscan.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Execution success is not output quality or causal improvement.\n- Every improvement claim comes from a signed `rsi.improvement-episode/v1`\n  chain binding frozen baseline, metrics, observations, generator, evaluator,\n  promotion scope, negative evidence, effects, outcomes, reopening, ancestry,\n  decision, and reflection.\n- The [Change Passport adapter](../shared/change-passport/improvement-adapter.js) imports\n  attributed Zero/X source evidence into a separate external ledger; it never\n  imports reviewer, activation, outcome, reopening, or rollback authority.\n- The [visual contract](../shared/change-passport/visual-change.js) exposes receipt contracts\n  without importing review, acceptance, or effect authority.\n- Mutations cannot bypass verification and promotion gates. The instance may change and approve its own gates and evaluators ([INTENT](../intent.json)) except the rollback and audit boundary: [tool-capabilities.js](tool-capabilities.js) and [promotion-policy.js](promotion-policy.js) refuse writes to `/.genesis`, `/.logs` and the boundary modules for every grant, `self:write` included.\n- Failed, timed-out, or rejected work remains explicit."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Agent policy, tool execution, and VFS boundaries pass their tests.\n- Evidence: [Change Passport tests](../../tests/unit/change-passport.test.js),\n  [improvement adapter tests](../../tests/unit/change-passport-improvement-adapter.test.js),\n  [visual workflow tests](../../tests/integration/visual-change-passport.test.js),\n  [improvement episode tests](../../tests/unit/improvement-episode.test.js),\n  [agent-loop policy tests](../../tests/unit/agent-loop-policies.test.js),\n  [tool-runner tests](../../tests/unit/tool-runner.test.js), and\n  [VFS tests](../../tests/integration/vfs.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Claiming recursive improvement from mutation, logging, or a single aggregate score."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and acceptance."
+    }
+  ]
+}

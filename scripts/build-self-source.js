@@ -21,7 +21,7 @@ const baseEntries = [
   'config/genesis-levels.json', 'config/module-registry.json',
   'config/vfs-manifest.json', 'config/self-source-manifest.json',
   'config/self-source-catalog.json', 'config/file-tool-schemas.json',
-  'personas/config.json', 'prompts/kernel.md',
+  'personas/config.json', 'prompts/kernel.json',
   // Classic Worker/importScripts edges are not static ES-module imports.
   'core/verification-worker.js', 'core/vendor/acorn.js', 'core/vendor/ACORN-LICENSE.txt',
   'styles/rd.css', 'styles/boot.css', 'styles/zero.css'

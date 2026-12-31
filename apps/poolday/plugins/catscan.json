@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Built-in Activities",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Poolday Product](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Supply versioned research experiments and games for the shared plugin host."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns activity rules, frozen protocols and participant projections. Host capabilities\nown execution, consent and storage; interfaces render projections."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Trusted built-ins in this directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: explicit configurations and recorded events.\n\nOutputs: deterministic transitions, capability requests and participant views."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- No network, storage, credentials or model execution inside plugins.\n- Pin models, prompts, conditions and scoring before a trial starts.\n- Keep example prompts separate from held-out tasks.\n- Retain failed and cancelled work; exclude neither silently.\n- Hide assignment and timing until judgment. Reveal only after the whole study.\n- Same-model controls are distinct from target-versus-imitation trials.\n- A game score is not model identity proof or scientific acceptance."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [imitation tests](../../../tests/unit/model-imitation-plugin.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Arbitrary downloaded plugins, scientific administration, automated publication or training."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve the plugin capability and evidence contracts."
+    }
+  ]
+}

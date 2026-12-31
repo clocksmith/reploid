@@ -75,7 +75,7 @@ export function checkedSuites(value) {
 export async function readSuites(file) {
   let text;
   try { text = await fs.readFile(file, 'utf8'); }
-  catch (error) { throw error.code === 'ENOENT' ? new Error(`Write what this computer runs in ${file} (reploid checks in docs/native-participant.md shows one)`) : error; }
+  catch (error) { throw error.code === 'ENOENT' ? new Error(`Write what this computer runs in ${file} (reploid checks in docs/native-participant.json shows one)`) : error; }
   return checkedSuites(JSON.parse(text));
 }
 

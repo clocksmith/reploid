@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Blueprint Registry",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Preserve discoverable design records for runtime modules without substituting design descriptions for current proof."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns blueprint identifiers, module design descriptions, and the generated blueprint registry.\n- Does not own runtime status, product intent, or acceptance evidence."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Documentation rules from the [documentation index](../../docs/README.md).\n- Blueprint source files in this directory.\n\nOutputs:\n- The generated [blueprint registry](../config/blueprint-registry.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Blueprint identifiers remain unique and resolvable.\n- A blueprint documents intended mechanics; it cannot prove that code is current, deployed, or accepted."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Every registered blueprint resolves to its declared source and module identity.\n- Evidence: [blueprint registry](../config/blueprint-registry.json)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Acting as a roadmap, component charter, or live status report."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

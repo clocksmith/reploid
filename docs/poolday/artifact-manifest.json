@@ -1,0 +1,37 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Poolday Artifact Custody and Manifest",
+  "intro": "Poolday treats models and adapters as content-addressed packages, never as\ntrusted URLs. Doppler owns technical artifact identity. Reploid owns the\nsigned publication, entitlement, routing, revocation, and execution receipt.",
+  "sections": [
+    {
+      "heading": "Storage Roles",
+      "level": 2,
+      "body": "| Store | Role | Identity pin |\n|---|---|---|\n| `clocksmith/rdrr` on Hugging Face | Public or shared RDRR model packages | Full Hugging Face commit and SHA-256 package identity |\n| Clocksmith adapter repositories on Hugging Face | Private custody and PEFT interoperability | Full Hugging Face commit, path, adapter SHA-256 |\n| Private GCS bucket | Columbo and entitled Reploid delivery | Bucket, object, object generation, adapter SHA-256 |\n| Browser OPFS | Verified local cache | Artifact SHA-256 only |\n\nHugging Face branch names such as `main` are discovery aliases, not artifact\nidentity. GCS object names without a generation are also mutable aliases.\nNeither is valid in an AdapterPack."
+    },
+    {
+      "heading": "Package Shape",
+      "level": 2,
+      "body": "```text\nmanifest.json\ntokenizer.json\nshards/*\n```\n\nThe manifest must bind:\n\n- model id\n- model hash\n- manifest hash\n- tokenizer hash\n- shard paths\n- shard hashes\n- runtime compatibility metadata\n- license metadata when available\n- policy metadata when available"
+    },
+    {
+      "heading": "Provider Startup",
+      "level": 2,
+      "body": "Provider startup must:\n\n1. fetch the manifest\n2. verify the manifest hash\n3. fetch tokenizer files\n4. verify tokenizer hashes\n5. fetch shards\n6. verify shard hashes\n7. assemble the artifact\n8. verify model identity\n9. cache verified bytes in OPFS\n10. advertise capability only after verification\n\nThe coordinator can provide artifact hints.\nIt is not the source of truth for artifact identity."
+    },
+    {
+      "heading": "Adapter packages",
+      "level": 2,
+      "body": "The adapter pack contents, the exact base it binds and the promotion evidence it\nneeds are in [Trained adapter promotion](../trained-adapter-promotion.json). This\npage covers only where adapter bytes are kept and how they are delivered. A\nstored adapter package holds:\n\n```text\nadapter_model.safetensors\nadapter_config.json\nsource-training-manifest.json\ntraining-export-receipt.json\nruntime-adapter-manifest.json\n```"
+    },
+    {
+      "heading": "Origin Rules",
+      "level": 2,
+      "body": "Public artifacts may use a commit-pinned Hugging Face or generation-pinned GCS\nprimary origin. Private and entitled browser delivery uses GCS. The coordinator\nissues an assignment-bound, short-lived V4 read URL for the exact signed object\ngeneration. That URL is authorization material: it is never signed into the\npack, cached as artifact identity, advertised to peers, or stored in an\nacquisition receipt.\n\nPreservation mirrors are evidence and recovery locations. The runtime never\nsilently falls back from a failed primary origin to a mirror. A replacement\norigin requires a new signed publication so operators and receipts can observe\nthe change."
+    },
+    {
+      "heading": "GCS Deployment Controls",
+      "level": 2,
+      "body": "Use a dedicated artifact bucket with uniform bucket-level access, public access\nprevention, object versioning, retention appropriate to the campaign, and\nservice-account read permission only for the coordinator signer. Uploads must\nuse a create-only generation precondition, then record the returned generation\nand checksums before publication. Enable coordinator delivery with:\n\n```bash\nREPLOID_ADAPTER_GCS_SIGNED_URLS=true\nREPLOID_ADAPTER_SIGNED_URL_TTL_MS=300000\n```\n\nThe signer rejects TTLs over 15 minutes and signs the exact object generation.\nIf GCS signing is requested but Firebase Admin storage cannot initialize, the\ncoordinator fails startup rather than exposing a different delivery path.\n\n*Last updated: July 2026*"
+    }
+  ]
+}

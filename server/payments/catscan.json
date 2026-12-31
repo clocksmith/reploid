@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Purchase Reconciliation",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Confirmed one-time top-ups issue purchased credit exactly once, and refunds and chargebacks reverse it, behind a processor interface."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns checkout records, notification authenticity through the processor port, authoritative-status reconciliation, polling recovery and the ledger's purchased `issuanceAuthority`.\n- Excludes prices (explicit policy), rate values ([conversion records](../ledger/conversion/catscan.json)), real processors, keys, taxes, terms, balances and spent-credit treatment."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- This directory; [test-processor.js](test-processor.js) serves local runs and tests only."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Explicit payment policy, the [processor port](processor-contract.js) and an account port for authenticated participants.\n- Processor notifications and authoritative payment status.\n\nOutputs:\n- Operations in [store-contract.js](store-contract.js); purchased issuance and reversals in the [ledger](../ledger/catscan.json)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Only port-verified notifications count; they only name a purchase its processor reconciles.\n- Effects follow fetched authoritative status, so repeated, reordered and replayed notifications converge.\n- Checkouts quote and stamp credits under the conversion record in effect; later records never change them.\n- One purchased lot per purchase, minted after confirmation at the checkout's amount and stamped credits.\n- Polling recovers missed notifications; restarts resume without second effects.\n- Full refunds and chargebacks reverse the lot; partial reversals and amount mismatches await review.\n- Top-ups never recur."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Memory and Firestore stores pass identical scenarios.\n- Evidence: [reconciliation](../../tests/unit/payment-reconciliation.test.js), [Stripe](../../tests/unit/stripe-processor.test.js) tests.\n- Real processors need live authenticity, refund, chargeback, tax and terms acceptance."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Moving money, card data, tax calculation, pricing or dispute representation."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries; pass acceptance."
+    }
+  ]
+}

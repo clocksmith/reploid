@@ -1,0 +1,56 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00007E",
+  "title": "Quorum-Controlled Community Key",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [
+    "capabilities/identity/peer-identity.js",
+    "capabilities/crypto/shamir.js",
+    "capabilities/communication/community-key.js",
+    "capabilities/communication/gemini-relay.js"
+  ],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00007E-sponsor-peer-protocol.md"
+  ],
+  "intro": "**Objective:** A free tier for Zero and X in which a shared, cloud-restricted Gemini key is\nsplit among peers with Shamir's Secret Sharing and used only after a quorum of witnesses\nchecks policy and a signed usage log.\n\n**Prerequisites:** `0x000038` (WebRTC Swarm Transport), `0x000007` (API Client and Communication)\n\n---",
+  "sections": [
+    {
+      "heading": "1. Status",
+      "level": 2,
+      "body": "None of this exists in code. There is no community-key, Shamir, peer-identity or relay\nmodule in `self/`, no `qkey:*` message type in\n`self/capabilities/communication/swarm-transport.js`, and no community provider in\n`self/core/llm-client.js`. This blueprint is design intent only. It is separate from\nPoolday's peer identity and transport (`apps/poolday`, `packages/reploid/src/transport`)."
+    },
+    {
+      "heading": "2. Premise",
+      "level": 2,
+      "body": "One peer always sees the full key in memory while it makes the call, and the JavaScript\ngarbage collector may keep copies. The design does not promise secrecy. It aims for bounded,\naudited, policy-gated use of a demo key, and the real cap is on the cloud side: the key is\nreferrer-locked to the hosted origin, limited to the Generative Language API, locked to one\nFlash model and given a low quota."
+    },
+    {
+      "heading": "3. Roles",
+      "level": 2,
+      "body": "No peer class is privileged; roles are taken per request.\n\n| Role | Does | Declared capability |\n| --- | --- | --- |\n| Requester | Asks for inference | None |\n| Executor | Collects shares, calls the API, streams the reply, signs a usage receipt | `gemini_executor` |\n| Witness | Holds one share; releases it only after checking policy and the receipt log | `key_custody` |"
+    },
+    {
+      "heading": "4. Design",
+      "level": 2,
+      "body": "- **Key buckets.** Each key is held by a small committee (3 to 10 custodians, `t`-of-`n`).\n  Capacity grows by adding buckets, each with its own quota, log and failure domain, not by\n  adding custodians to one key.\n- **Custody.** Shares are split over GF(256) and stored AES-GCM wrapped with a device-local\n  key. Rotation re-deals the shares and invalidates old ones.\n- **Leases.** One quorum round grants a lease for a batch (for example 10 requests in 5\n  minutes). Requests within the lease are signed by the requester and carry a sequence\n  number; replies stream in 16 KB chunks.\n- **Receipt log.** Each completed call produces an executor-signed, hash-chained receipt.\n  Quotas are a per-bucket G-Counter merged by taking the maximum per peer. A witness refuses\n  to release a share when its log head diverges from the executor's by more than a set\n  number of entries, or when the requester's quota is spent.\n- **Scoped egress.** A `GeminiRelay` capability may call only the Generative Language\n  endpoint over HTTPS, only with a valid lease.\n- **Limits.** One Flash model, 2048 output and 8192 input tokens per request, one stream per\n  peer, a daily output budget, no Arena and no self-modification beyond L0. Bringing one's\n  own key removes these limits."
+    },
+    {
+      "heading": "5. First version scope",
+      "level": 2,
+      "body": "Own devices only: one bucket, 3 to 5 tabs, 2-of-3 or 3-of-5 quorum, BroadcastChannel\ntransport, a manual key deal, and an in-memory receipt log. Not included: several buckets,\nautomatic rotation, cross-device WebRTC, log persistence, public discovery or Sybil\nresistance beyond per-key quotas."
+    },
+    {
+      "heading": "6. Verification requirements",
+      "level": 2,
+      "body": "- Peer identity persists across reloads.\n- Shamir split and reconstruct round-trip for `t`-of-`n`.\n- Shares are AES-GCM wrapped at rest.\n- A witness refuses release when the receipt log diverges or the requester's quota is spent.\n- The executor reconstructs, calls, and zeroizes its buffers.\n- Chunks with envelope stay under the 64 KB transport limit.\n- Receipt logs merge correctly.\n- One quorum round covers a whole lease."
+    },
+    {
+      "heading": "7. Threats",
+      "level": 2,
+      "body": "| Threat | Mitigation | Residual risk |\n| --- | --- | --- |\n| Executor keeps the key | Re-deal, lease expiry | Garbage-collected copies; accepted |\n| Sybil peers | Per-key quotas, receipt log | New identities get fresh small quotas |\n| Receipt log fork | Witnesses refuse on divergence | Short loss of availability during resync |\n| Executor and witnesses collude | Cloud-side quota | Bounded by the cloud restrictions |\n| Shares accumulate | Re-deal on rotation | The first version trusts its own tabs |\n\n*Last updated: November 2026*"
+    }
+  ]
+}

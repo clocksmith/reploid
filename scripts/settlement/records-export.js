@@ -1,5 +1,5 @@
 /**
- * Builds records-only trade exports (docs/verify-a-trade.md, "Records only"): what an outsider is given instead of a
+ * Builds records-only trade exports (docs/verify-a-trade.json, "Records only"): what an outsider is given instead of a
  * receipt. An export holds the public policy, the signed settlement records of each attempt, the published enrollment
  * or grouping of keys into accounts, and the publisher's stated amounts. It holds no prompt, no answer text, no token
  * IDs, no workload description and no ledger journal.

@@ -1,0 +1,32 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Cloudflare discovery and TURN migration",
+  "intro": "**Migration record (September 2026).** This records how signaling rendezvous and TURN\ncredential issuance moved to Cloudflare. The current owner is\n[`server/cloudflare/catscan.json`](../server/cloudflare/catscan.json); the live browser\nconfiguration is [`shared/config/swarm-bootstrap.json`](../shared/config/swarm-bootstrap.json).\nSince 2026-11-30 (a656bb0af) the Poolday APIs and coordinator records also run on\nCloudflare, in the `reploid-api` Worker; see [deploy/README.md](../deploy/README.md). The\nboundary below describes September 2026.",
+  "sections": [
+    {
+      "heading": "Boundary",
+      "level": 2,
+      "body": "The migration gave Cloudflare signaling rendezvous and temporary TURN credential issuance,\nnot inference. Firebase Hosting, identity, Firestore and the other Poolday APIs kept their\nowners. The conversation interface and resource grants did not change.\n\nEach public/private namespace was routed to its own SQLite-backed `SwarmRoom` Durable\nObject. Hibernating WebSocket attachments retain membership and limits; a private\ncapability hash persists after clients leave. `SwarmAdmission` coordinates only\nbounded admission leases and credential quotas, not messages or conversations.\nDiscovery rejects application relay payloads. TURN relays encrypted WebRTC packets;\nit does not execute models or replace recipient disclosure grants. Origin admission\nis not identity.\n\nTURN issuance verifies Firebase signatures, issuer, audience and expiration, then\nrequests 600-second credentials with a server-only Cloudflare key. Rate limits and\nbounded response parsing precede delivery. The browser receives temporary ICE\ncredentials, never the signing key. Credential failure remains explicit."
+    },
+    {
+      "heading": "Deployment inputs",
+      "level": 2,
+      "body": "- Account: `a83dfba998fd42d3dab5dc607e7c6b60`.\n- Worker: `reploid-swarm`; config: `deploy/cloudflare/wrangler.jsonc`.\n- Discovery: `wss://reploid-swarm.reploid.workers.dev/swarm`.\n- Credential URL: `https://reploid-swarm.reploid.workers.dev/rtc-config`.\n- Secret: `TURN_KEY_SECRET`, stored only as a Worker secret. `TURN_KEY_ID` is public\n  configuration. Do not commit credentials or paste their values into chat.\n- Worker health is public and returns its release marker; all discovery/credential\n  requests enforce the bootstrap policy's exact origins.\n\nThe browser cutover changed only `signalingUrl` and `rtcConfigUrl` in\n`shared/config/swarm-bootstrap.json`, followed by inventory/bundle regeneration and\nHosting deployment. Explicit private invitation endpoints remained explicit. A\nroom ID in the WebSocket URL selects the object, not its admission capability."
+    },
+    {
+      "heading": "Commands and qualification",
+      "level": 2,
+      "body": "```sh\nnpm run verify:swarm-cloudflare\nnpm run verify:swarm-bootstrap\nnpm run build:swarm-cloudflare\nnpm run deploy:swarm-cloudflare\nnode scripts/verify-cloudflare-swarm.js\nnode scripts/verify-cloudflare-swarm.js --deployed\n```\n\nThe staged browser check substituted the SDK, join policy, generated transport and\nbootstrap JSON inside isolated contexts of the existing `https://replo.id` application. It\ndid not change production Hosting and never manually started discovery. Default mode\nrequires Cloudflare TURN and relay candidate pairs with transferred bytes.\n`--discovery-only` explicitly retains the previous Poolday credential issuer. It\nqualifies discovery integration only, not Cloudflare TURN.\n\nThe tests covered automatic discovery, private isolation, contribution remaining off,\nno implicit weight download, persistent disconnect, deliberate reconnect and a\nsimulated network interruption. Three contexts shared one physical machine. They\ndo not establish different-network connectivity, inference, LoRA or layer splitting.\nThe runtime suite separately checks hibernation, admission, rejection and limits."
+    },
+    {
+      "heading": "Rollback",
+      "level": 2,
+      "body": "The previous source overlay and bundle record were retained as\n`artifacts/chat-files-2026-09-25/`, now listed in the\n[evidence catalog](evidence-catalog/README.md) and restorable with\n`node scripts/restore-evidence.js artifacts/chat-files-2026-09-25`. Remote `main` does not\nreconstruct it. Cloud Run deployment configs (`deploy/cloud-run-service.yaml`, `deploy/cloudbuild.yaml`) were later retired in commit `a656bb0af` (2026-11-30).\n\nAn explicit historical rollback would require restoring a signaling server and updating the bootstrap signaling URL, removing\n`rtcConfigUrl`, then regenerating the browser bundle and redeploying Hosting. The SDK then uses\nthe authenticated `/pool/rtc-config` route. Do not add runtime fallback between issuers.\nWorker code rollback does not undo Durable Object data or migration bindings."
+    },
+    {
+      "heading": "Release evidence",
+      "level": 2,
+      "body": "See [the migration handoff](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/cloudflare-2026-09-26/README.md) for the\ndeployed Worker, completed browser qualification, retained failures and rollback.\nConfiguration alone is not a deployment or end-to-end capability claim.\n\n*Last updated: November 2026*"
+    }
+  ]
+}

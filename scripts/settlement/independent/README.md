@@ -6,7 +6,7 @@ verifier. This directory tests that sentence.
 | File | What it is |
 | --- | --- |
 | [replay.js](replay.js) | A settlement verifier written from the document alone. Node built-ins only. |
-| [DOC-GAPS.md](DOC-GAPS.md) | Every place the document did not decide the behaviour, listed by the verifier's author before any comparison. |
+| [DOC-GAPS.json](DOC-GAPS.json) | Every place the document did not decide the behaviour, listed by the verifier's author before any comparison. |
 | [differential.js](differential.js) | Runs this verifier and the service's (`server/fleet/settlement-replay.js`) on the same signed record sets and reports every difference. |
 | [receipts/differential.json](receipts/differential.json) | The committed output of that run. |
 | [ledger-differential.js](ledger-differential.js) | Drives the fleet credit service that posts non-cash fleet credits (`server/fleet/credits.js`) through the same attempts and compares what it posts with what the service's replay computes. |
@@ -27,7 +27,7 @@ Plain Node, about 10 seconds, no model, no GPU, no network.
   independent party, and this is not a third-party replay.
 - **What the author read.** Only `docs/settlement-replay.md`, first at commit 20121ae60 and again in full at
   4ee9dd6b2, c29bc5d44, a25242bc3 and 955bd5f7a when the document changed. For the owner's decided
-  unfinished-answer rule (1281fdd47) a fresh session read only the document, `replay.js` and `DOC-GAPS.md`, with no
+  unfinished-answer rule (1281fdd47) a fresh session read only the document, `replay.js` and `DOC-GAPS.json`, with no
   git and no code search. It was told not to open the service's verifier, the signers, the tests, the
   scenario builder, the attack matrix, this directory's comparison or any diff, and it reported opening none of
   them. That boundary is self-reported. Each later round, the last for the requester's own stages under the
@@ -77,7 +77,7 @@ deadline, the release window and the clock allowance have passed.
 The family "terms signed before K" signs every base attempt's terms again without `maxUnacknowledgedOutputs`, as the
 first split trades of 2026-11-25 did: under the older unfinished-answer terms against a policy that publishes no `K`
 (both verifiers read them), against a policy that publishes `K` (`invalid`), and under the base attempt's own terms
-(malformed unless those are the older ones). Gap 82 of [DOC-GAPS.md](DOC-GAPS.md), step 9 naming a member such terms
+(malformed unless those are the older ones). Gap 82 of [DOC-GAPS.json](DOC-GAPS.json), step 9 naming a member such terms
 lack, was answered in the document in the same change; the second verifier had already read it that way.
 
 The family "signed accounts" signs every base attempt's terms again with the requester's `debitAccount` and each
@@ -85,7 +85,7 @@ acceptance with its stage's `payoutAccount`: every party under its own account, 
 (the first, then the final), all stages sharing one, a stage naming none or two, terms without an account beside
 acceptances with one, and the same records judged with an enrollment (`accountOf`) that agrees with what was signed,
 places a stage or the requester under another account, or places nobody. 399 judgments. The `accounts` row member is
-compared like the others. Gap 89 of [DOC-GAPS.md](DOC-GAPS.md), found by the second verifier's author, is why the
+compared like the others. Gap 89 of [DOC-GAPS.json](DOC-GAPS.json), found by the second verifier's author, is why the
 enrollment test exists: without it a signed account is only what its signer asked for.
 
 The family "failed stages" signs every base attempt again under the failed-stage terms
@@ -196,7 +196,7 @@ difference between implementations.
 
 ## What the document still leaves open
 
-[DOC-GAPS.md](DOC-GAPS.md) numbers its items across every version of the document; the status paragraphs at its head
+[DOC-GAPS.json](DOC-GAPS.json) numbers its items across every version of the document; the status paragraphs at its head
 give the current counts. This section was written for the text with the decided rule. None of the open ones changed
 a result in that run. Those most likely to matter to another implementer:
 

@@ -10,14 +10,9 @@ import { auditRegistry, registryExitCode } from '../../scripts/validate-registry
 
 const fixtures = [];
 const json = (file, value) => writeFile(file, JSON.stringify(value, null, 2) + '\n');
-const blueprint = (id, owned, { status = 'Implemented', verified = '`/self/pool/helper.js`', planned = 'None' } = {}) => `# Blueprint ${id}: Fixture
-
-**Classification:** Canonical Full Specification
-**Implementation Status:** ${status}
-**Owned Source Files:** ${owned}
-**Verified Artifacts:** ${verified}
-**Planned Artifacts:** ${planned}
-`;
+const blueprint = (id, owned, { status = 'Implemented', verified = ['/self/pool/helper.js'], planned = [] } = {}) =>
+  JSON.stringify({ schema: 'reploid.blueprint/v1', id, title: 'Fixture', classification: 'Canonical Full Specification',
+    status, files: owned ? [owned] : [], verified, planned, formerPaths: [], sections: [] });
 const source = (dependencies = '[]') => `export default {
   metadata: { id: 'Fixture', dependencies: ${dependencies}, genesis: { introduced: 'minimal' } }
 };\n`;
@@ -28,7 +23,7 @@ async function fixture() {
   await Promise.all(['config', 'blueprints', 'pool'].map((dir) => mkdir(path.join(selfDir, dir))));
   await writeFile(path.join(selfDir, 'pool/helper.js'), 'export const helper = true;\n');
   await writeFile(path.join(selfDir, 'pool/entry.js'), source());
-  await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.md'), blueprint('0x000000', 'None'));
+  await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.json'), blueprint('0x000000', null));
   const genesis = { levels: { minimal: { modules: ['Fixture'] } }, moduleFiles: { Fixture: ['pool/entry.js'] } };
   await json(path.join(selfDir, 'config/genesis-levels.json'), genesis);
   await regenerate(selfDir);
@@ -40,7 +35,7 @@ async function regenerate(selfDir) {
   const { registry, declarations } = await buildBlueprintRegistry({ selfDir, inventory });
   await json(path.join(selfDir, 'config/module-inventory.json'), inventory);
   await json(path.join(selfDir, 'config/blueprint-registry.json'), registry);
-  await writeFile(path.join(selfDir, 'blueprints/canonical-inventory.md'), renderBlueprintInventory(declarations));
+  await writeFile(path.join(selfDir, 'blueprints/canonical-inventory.json'), renderBlueprintInventory(declarations));
   await json(path.join(selfDir, 'config/module-registry.json'), await buildModuleRegistry({ selfDir }));
   await json(path.join(selfDir, 'config/vfs-manifest.json'), { version: 1, files: inventory.modules.map((entry) => entry.path) });
 }
@@ -62,8 +57,8 @@ describe('source-owned registry contracts', () => {
 
   it('takes ownership only from maintained declarations, never old output or affected-artifact mentions', async () => {
     const selfDir = await fixture();
-    const declared = blueprint('0x000000', '`pool/helper.js`') + '\n**Affected Artifacts:** pool/entry.js\n';
-    await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.md'), declared);
+    const declared = JSON.stringify({ ...JSON.parse(blueprint('0x000000', 'pool/helper.js')), intro: 'Affected Artifacts: pool/entry.js' });
+    await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.json'), declared);
     await json(path.join(selfDir, 'config/blueprint-registry.json'), { version: 1, features: [{ id: '0xFFFFFF', files: ['pool/helper.js'] }] });
     const { registry } = await buildBlueprintRegistry({ selfDir });
     expect(registry.features).toHaveLength(1);
@@ -73,28 +68,37 @@ describe('source-owned registry contracts', () => {
     expect((await auditRegistry({ selfDir })).issues).toEqual([]);
   });
 
+  it('rejects a mismatched blueprint ID and duplicate path declarations', async () => {
+    const selfDir = await fixture();
+    const file = path.join(selfDir, 'blueprints/0x000000-fixture.json');
+    await writeFile(file, blueprint('0x000002', null));
+    await expect(buildBlueprintRegistry({ selfDir })).rejects.toThrow('ID');
+    await writeFile(file, blueprint('0x000000', null, { verified: ['a', 'a'] }));
+    await expect(buildBlueprintRegistry({ selfDir })).rejects.toThrow('expected unique paths');
+  });
+
   it('rejects duplicate owners and declarations for missing sources', async () => {
     const selfDir = await fixture();
-    await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.md'), blueprint('0x000000', '`pool/helper.js`'));
-    await writeFile(path.join(selfDir, 'blueprints/0x000001-second.md'), blueprint('0x000001', '`pool/helper.js`'));
+    await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.json'), blueprint('0x000000', 'pool/helper.js'));
+    await writeFile(path.join(selfDir, 'blueprints/0x000001-second.json'), blueprint('0x000001', 'pool/helper.js'));
     await expect(buildBlueprintRegistry({ selfDir })).rejects.toThrow('Duplicate owner');
-    await writeFile(path.join(selfDir, 'blueprints/0x000001-second.md'), blueprint('0x000001', '`pool/missing.js`'));
+    await writeFile(path.join(selfDir, 'blueprints/0x000001-second.json'), blueprint('0x000001', 'pool/missing.js'));
     await expect(buildBlueprintRegistry({ selfDir })).rejects.toThrow('owned source does not exist');
   });
 
   it('rejects a status that its listed artifacts contradict', async () => {
     const selfDir = await fixture();
     const build = async (fields) => {
-      await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.md'), blueprint('0x000000', '`pool/helper.js`', fields));
+      await writeFile(path.join(selfDir, 'blueprints/0x000000-fixture.json'), blueprint('0x000000', 'pool/helper.js', fields));
       return buildBlueprintRegistry({ selfDir });
     };
-    const planned = '`pool/later.js`';
-    await expect(build({ verified: 'None' })).rejects.toThrow('Implemented needs a verified artifact');
+    const planned = ['pool/later.js'];
+    await expect(build({ verified: [] })).rejects.toThrow('Implemented needs a verified artifact');
     await expect(build({ planned })).rejects.toThrow('Implemented needs a verified artifact');
-    await expect(build({ status: 'In-Progress', verified: 'None', planned })).rejects.toThrow('In-Progress needs a verified artifact');
+    await expect(build({ status: 'In-Progress', verified: [], planned })).rejects.toThrow('In-Progress needs a verified artifact');
     await expect(build({ status: 'Proposed', planned })).rejects.toThrow('Proposed cannot list a verified artifact');
     await expect(build({ status: 'In-Progress', planned })).resolves.toBeTruthy();
-    await expect(build({ status: 'Proposed', verified: 'None', planned })).resolves.toBeTruthy();
+    await expect(build({ status: 'Proposed', verified: [], planned })).resolves.toBeTruthy();
   });
 
   it('does not hide stale or missing helpers in the inventory classification', async () => {

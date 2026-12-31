@@ -1,0 +1,67 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Offline Wikipedia-leads search: experiment contract",
+  "intro": "**Status:** choices recorded; not frozen until the remaining items below are filled in. No corpus, question set,\ncode or result exists.",
+  "sections": [
+    {
+      "heading": "Question",
+      "level": 2,
+      "body": "Does searching a small Wikipedia index inside an ordinary Reploid tab, with no network request, make\nanswers from the smallest chat model materially better?"
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "In: local search in a tab, its effect on answers, and one offline phone demonstration.\n\nOut: peer-executed search, shard signing and distribution, model-initiated search, live web and product\nUI. A local miss never falls back to another route. Passing decides only whether that work is worth\nproposing."
+    },
+    {
+      "heading": "Arms",
+      "level": 2,
+      "body": "All arms use the same model, `qwen-3-5-0-8b-q4k-ef16-af32-vf16`, at one pinned identity, with the same\ndeterministic generation settings, question wording and permission to answer \"I don't know\".\n\n| Arm | Passages given to the model |\n| --- | --- |\n| 1. No retrieval | None |\n| 2. BM25 | Top passages from a tuned BM25 ranker |\n| 3. Proposed ranker | Top passages from the proposed ranker |\n\nArms 2 and 3 use the same corpus, passage count and context budget, and may tune only on the tuning set."
+    },
+    {
+      "heading": "Corpus",
+      "level": 2,
+      "body": "- English Wikipedia lead sections from one pinned snapshot.\n- Articles are chosen by a rule written before any question is seen.\n- Everything a tab must download to search, text and index together, is at most 150 MB. This is a\n  ceiling, not a target.\n- Each passage keeps its article title, link and revision. Attribution and share-alike duties are\n  reviewed before anything is published.\n- Articles are assigned to shards at random. Shards are fetched by manifest hash, all of them or in an\n  order that does not depend on the question.\n- The corpus is hashed before any question is sampled."
+    },
+    {
+      "heading": "Questions",
+      "level": 2,
+      "body": "- Sampled from Natural Questions after the corpus is hashed: 1,000 held-out questions and a separate\n  tuning set, each hashed.\n- Answerability is labelled against the exact lead text shipped. An answer found elsewhere in the\n  article does not count as covered.\n- Questions the leads cannot answer stay in every overall result.\n- Natural Questions is several years old. The snapshot matches its 2018-19 period if one is available;\n  otherwise a current snapshot is pinned and time-dependent questions are dropped by a rule written\n  before any scoring.\n\nSample size: if two arms disagree on 20% of questions, detecting a 5-point difference with 80% power\nneeds about 620 pairs; at 30%, about 930. With 1,000 pairs and 25% disagreement, a true gain of 5 points\nmeets a 5-point estimate only about half the time; about 6.3 points meets it about 80% of the time."
+    },
+    {
+      "heading": "Measures",
+      "level": 2,
+      "body": "- **Correct:** the answer matches a reference answer. Graders do not see which arm produced it and use\n  the same rules for every arm.\n- **Confidently wrong:** any incorrect answer other than \"I don't know\".\n- **Supported:** for a correct answer from arm 2 or 3, the cited passage states it. Arm 1 cites nothing\n  and has no support score.\n- **Answer in text:** for a covered question, a retrieved passage contains the answer.\n- **Warm search time:** from query to ranked passages with the index loaded, outside the main thread.\n  Cold start is reported separately."
+    },
+    {
+      "heading": "Gates",
+      "level": 2,
+      "body": "The experiment passes for an arm (2 or 3) only if every gate holds on the held-out set.\n\n| Gate | Requirement |\n| --- | --- |\n| Accuracy | At least 5 percentage points above arm 1 over all questions, and the paired 95% interval is above zero |\n| Wrong answers | Confidently wrong rate at most 2 percentage points above arm 1; its interval is reported |\n| Citation support | At least 90% of correct answers supported |\n| Speed | Warm search at most 300 ms at the 95th percentile on a named mid-range phone |\n| Size | At most 150 MB |\n| Privacy | Zero network requests during search and answer |\n\nA ranking improvement is claimed only if arm 3's accuracy exceeds arm 2's with a paired 95% interval\nabove zero. If arm 2 passes and arm 3 does not beat it, arm 2 is the result.\n\nCoverage is measured before any model is scored. If fewer than 30% of held-out questions are covered, a\n5-point overall gain needs about 17 points or more on the covered ones: stop and issue a new contract\nversion instead of adjusting a gate."
+    },
+    {
+      "heading": "Order",
+      "level": 2,
+      "body": "1. Fill in the remaining items below. The owner signs this version; it is then frozen.\n2. Build and hash the corpus.\n3. Sample, label, split and hash the questions.\n4. Report coverage and apply the stop rule.\n5. Tune arms 2 and 3 on the tuning set only.\n6. Score all three arms once on the held-out set and publish every result, including failures.\n7. Run the phone demonstration.\n\nAny change after step 1 is a new version with its reason. Held-out questions already scored are not\nreused."
+    },
+    {
+      "heading": "Phone demonstration",
+      "level": 2,
+      "body": "In a Reploid tab that is already open, with the model and one shard already stored: disconnect the\nphone, ask a question not used in tuning, and get a cited answer. A request log shows zero requests.\nOpening the site while offline is not part of this test."
+    },
+    {
+      "heading": "What a pass would not show",
+      "level": 2,
+      "body": "- That the index is complete, current or true. Whoever builds it decides what it contains.\n- That it works beyond these questions, or replaces general web search.\n- Anything about peers. A signed passage can show that it belongs to a pinned index; it cannot show that\n  a peer returned the best matches."
+    },
+    {
+      "heading": "Choices",
+      "level": 2,
+      "body": "| Item | Choice |\n| --- | --- |\n| Snapshot | The 2018-19 period if available; otherwise a pinned current one with the rule above |\n| Speed-test device | The owner's Android phone in Chrome; record exact model, memory, Chrome version, cold and warm runs |\n| Grading | Reference match, then two blind graders and a tie-breaker for the rest |\n| Numbers | 1,000 held-out questions, 5-point accuracy gain, 90% citation support, 2-point wrong-answer cap, 30% coverage stop rule |\n| Licence review | Required before publishing any corpus or index |"
+    },
+    {
+      "heading": "Remaining before freezing",
+      "level": 2,
+      "body": "- The exact snapshot and the written article rule.\n- The exact phone, entered from the device.\n\nPassage count and context budget are set on the tuning set, then fixed for both retrieval arms. The\nproposed ranker is described in writing before step 5."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "reploid.blueprint-contract/v1",
+  "title": "Promotion Contract",
+  "intro": "**Classification:** Index & Meta Contract\n\n`Promote` ([`self/tools/Promote.js`](../tools/Promote.js)) is the model-visible request path for durable `/self` changes on every surface that exposes it: Reploid, and X at the `reflection` level or higher ([`self/config/tool-surfaces.js`](../config/tool-surfaces.js)).\n\nOne exception exists in code. In minimal Zero/X (`spark`), which has no `Promote`, `CreateTool` installs a verified, replayed new tool directly at `/self/tools/<Name>.js` without calling `Promote`. It refuses existing or protected targets (\"requires promotion\") and quarantines validator targets. See [`tool-contract.json`](tool-contract.json) and `activateZeroTool` in [`self/core/create-tool.js`](../core/create-tool.js).",
+  "sections": [
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Evidence makes a promotion eligible; it does not grant it. Model output, candidate scores and Arena results never grant activation permission ([`intent.json`](../../intent.json): evolution requires independent evaluation and operator adoption within explicit, reversible grants). In code, `Promote` runs only when the host authorizes it: the default Reploid self authorization in [`self/tool-authorization.js`](../tool-authorization.js) allows only `ReadFile` and `WriteFile`, and the tool runner asks the HITL controller for approval of `Promote`, `CreateTool`, `WriteFile` and the other critical tools when an approval mode other than `autonomous` is configured (`CRITICAL_TOOLS` in [`self/core/tool-runner.js`](../core/tool-runner.js)). Validator mutations are rejected by `Promote` as requiring external review."
+    },
+    {
+      "heading": "Required Inputs",
+      "level": 2,
+      "body": "- Candidate path under `/shadow`.\n- Target path under `/self`.\n- Evidence path under `/artifacts`."
+    },
+    {
+      "heading": "Default Behavior",
+      "level": 2,
+      "body": "- Deny missing candidates.\n- Deny missing evidence.\n- Deny direct `/self` writes from ordinary model tools.\n- Leave `/self` unchanged on denial.\n- Return machine-readable approval or rejection reasons.\n- Preserve the prior target bytes and hash before replacing an existing target.\n- Write rollback metadata under `/artifacts/promotions/<promotion-id>/` before changing `/self`.\n- Fail promotion if rollback evidence cannot be persisted.\n\nRuntime-profile promotion is two-stage: `Promote` installs the exact staged bytes after human approval, then Doppler reruns the frozen canary contract. Canary rejection restores the previous active-profile pointer and records the rollback reason.\n\n*Last updated: November 2026*"
+    }
+  ]
+}

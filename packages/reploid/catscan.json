@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Reploid Browser Library",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Implement cooperating agents solving useful problems and improving individual\nand collective methods through evaluated changes."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns orchestration/evolution/lifecycle/protocols. Hosts own credentials,\npermissions, sessions, isolation and activation. Doppler defines/executes\nlayer groups, experts, tensor interfaces and continuation state; Reploid selects\neligible placements."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Source, declarations, schemas and assets."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: validated JSON and host ports.\nPartition runners require host-supplied Doppler codecs/comparison; mesh imports never load Doppler.\nOutputs: explicit ESM APIs, distinct assignment/swarm protocols and signed\nrsi.improvement-episode/v1 evidence.\n\n[Inference](src/inference/catscan.json). Distinct: [weight-shard custody](src/artifacts/custody/catscan.json),\n[whole requests](src/mesh/jobs/catscan.json), [Doppler-defined computational partitions](src/mesh/partitions/catscan.json),\nand [agent subtasks](src/agent/catscan.json). [Transport](src/transport/catscan.json)\nmoves artifacts, intermediate results and messages with bounded recovery."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Every component: inert imports without application/server dependencies or global credentials;\n  candidates never expand permissions or self-approve; cancellation never claims borrowed-work\n  termination; record identities and recovery stay compatible.\n- JSON owns policy; JavaScript orchestrates.\n- Isolate instances; close owned resources, never borrowed ones.\n- Configuration cannot broaden grants; custody, execution and candidate sharing require distinct grants.\n- Eligibility precedes ranking; Bayesian estimates retain priors, uncertainty, dependencies,\n  provenance and costs. Duplicates are not independent observations.\n- Freeze objectives, workloads, thresholds and independent evaluators before generation.\n- Algorithm changes require protected evaluation and reversible grants.\n- Ancestry/adoption prove no capability."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Require unfamiliar-task transfer, separate causal-recursion evidence and\nroot comparisons/cost accounting.\nEvidence: [package acceptance](../../tests/library-package-acceptance.js),\napplication/installed consumers, reports and [matrix](README.md)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Hosting, routes, catalogs, domain workflows or Simulatte integration."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and recorded contracts.\n\n*Last updated: September 2026*"
+    }
+  ]
+}

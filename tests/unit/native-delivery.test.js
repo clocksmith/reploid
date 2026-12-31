@@ -47,7 +47,7 @@ it('delivers the same native source and all catalog metadata outside the checkou
   expect(files).toContain('server/fleet/service.js');
   expect(files).toContain('README.md');
   expect(files).toContain('LICENSE');
-  expect(files).toContain('docs/fleet-service.md');
+  expect(files).toContain('docs/fleet-service.json');
   expect(files.some(name => /shard_.*\.bin$/.test(name))).toBe(false);
   expect(files.filter(name => name.includes('/model-pieces/')).length).toBeGreaterThan(0);
   const catalog = JSON.parse(contents.get('shared/config/chat-models.json'));

@@ -3,7 +3,7 @@
   "title": "Reploid · Doppler · Doe",
   "subtitle": "Products that stand alone. Cooperation that earns its benefits.",
   "status": "intended-architecture",
-  "basis": "Reploid improvement ownership checked against GOALS.md, work-collaboration.md, rsi-improvement-episodes.md and the retained continuing-improvement report at 49425e01. Diagram validation is not a rerun of product, model, performance or independent-recipient experiments.",
+  "basis": "Reploid improvement ownership checked against README.md#project-goals, work-collaboration.json, rsi-improvement-episodes.json and the retained continuing-improvement report at 49425e01. Diagram validation is not a rerun of product, model, performance or independent-recipient experiments.",
   "defaultView": "ecosystem",
   "coordinates": {
     "origin": "top-left",
@@ -891,17 +891,17 @@
       "references": [
         {
           "label": "Reploid goals and operator authority",
-          "url": "https://github.com/clocksmith/reploid/blob/49425e01/GOALS.md",
+          "url": "https://github.com/clocksmith/reploid/blob/49425e01/README.md#project-goals",
           "kind": "intent"
         },
         {
           "label": "Work tool evaluation, adoption and rollback",
-          "url": "https://github.com/clocksmith/reploid/blob/49425e01/docs/work-collaboration.md",
+          "url": "https://github.com/clocksmith/reploid/blob/49425e01/docs/work-collaboration.json",
           "kind": "implementation"
         },
         {
           "label": "Zero/X protected improvement episodes",
-          "url": "https://github.com/clocksmith/reploid/blob/49425e01/docs/rsi-improvement-episodes.md",
+          "url": "https://github.com/clocksmith/reploid/blob/49425e01/docs/rsi-improvement-episodes.json",
           "kind": "implementation"
         },
         {
@@ -1311,22 +1311,22 @@
       "references": [
         {
           "label": "Reploid goals and operator authority",
-          "url": "https://github.com/clocksmith/reploid/blob/49425e01/GOALS.md",
+          "url": "https://github.com/clocksmith/reploid/blob/49425e01/README.md#project-goals",
           "kind": "intent"
         },
         {
           "label": "Work tool evaluation, adoption and rollback",
-          "url": "https://github.com/clocksmith/reploid/blob/49425e01/docs/work-collaboration.md",
+          "url": "https://github.com/clocksmith/reploid/blob/49425e01/docs/work-collaboration.json",
           "kind": "implementation"
         },
         {
           "label": "Doppler Rig / Capsule / Run ownership",
-          "url": "https://github.com/clocksmith/doppler/blob/473bb358/docs/architecture.md",
+          "url": "https://github.com/clocksmith/doppler/blob/473bb358/docs/architecture.json",
           "kind": "implementation"
         },
         {
           "label": "Doe ordinary execution and integration goals",
-          "url": "https://github.com/clocksmith/fawn/blob/89ecba41/GOALS.md",
+          "url": "https://github.com/clocksmith/fawn/blob/89ecba41/README.md#project-goals",
           "kind": "intent"
         }
       ]
@@ -3026,9 +3026,9 @@
       "evaluationOwner": "Protected independent host evaluator",
       "adoptionOwner": "Recipient operator under explicit reversible grants",
       "contracts": [
-        "GOALS.md",
-        "docs/work-collaboration.md",
-        "docs/rsi-improvement-episodes.md"
+        "README.md#project-goals",
+        "docs/work-collaboration.json",
+        "docs/rsi-improvement-episodes.json"
       ],
       "evidence": "artifacts/continuing-improvement-2026-09-20/report.json"
     },

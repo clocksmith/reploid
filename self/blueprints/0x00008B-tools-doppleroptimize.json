@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00008B",
+  "title": "DopplerOptimize Tool",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/tools/DopplerOptimize.js"
+  ],
+  "planned": [],
+  "files": [
+    "tools/DopplerOptimize.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00008B-tools-doppleroptimize.md"
+  ],
+  "intro": "**Objective:** Give the X agent a bounded interface to run and inspect Doppler runtime-profile searches.\n\n**Target Upgrade:** tools/DopplerOptimize.js\n\n**Affected Artifacts:** /tools/DopplerOptimize.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Expose `run`, `status`, `list`, `cancel`, and `prepare-promotion`. The tool may stage a selected profile but cannot activate it."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The tool delegates to `DopplerOptimizer`. It is present only on the X optimization surface. Activation stays behind the separate critical `Promote` tool and its HITL controller."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "The input contract is explicit JSON. Unknown actions fail closed. `prepare-promotion` returns paths and hashes for review; it never writes the active pointer."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Tool is registered only on X\n- [x] DopplerOptimizer dependency is injected through ToolRunner\n- [x] Promote remains a distinct human-approved call\n\n*Last updated: July 2026*"
+    }
+  ]
+}

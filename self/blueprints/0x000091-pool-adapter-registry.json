@@ -1,0 +1,43 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000091",
+  "title": "pool adapter registry",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/pool/adapter-registry.js"
+  ],
+  "planned": [],
+  "files": [
+    "pool/adapter-registry.js",
+    "pool/adapter-execution-policy.js",
+    "pool/adapter-execution.js",
+    "pool/peer-adapter-execution.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000091-pool-adapter-registry.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Maintain private publication metadata and a verified local adapter-byte cache.\n\n**Target Upgrade:** pool/adapter-registry.js\n\n**Affected Artifacts:** /pool/adapter-registry.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Resolve adapter artifacts in cache, then peer, then primary-origin order without allowing\nan unverified source to reach Doppler."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The registry verifies signed publications, hashes bytes before caching, stores\nacquisition evidence, and deletes bytes on signed revocation.\n`acquireAdapterForAssignment()` checks the assignment requirement at every\nsource boundary. Browser discovery lists only signed public publications for an\nexact base-model identity. The registry resolves the one signed primary origin,\nuses the SDK to obtain assignment-bound private delivery when required, then\nverifies bytes before caching. Preservation mirrors never become silent runtime\nfallbacks.\nEvery acquisition record binds the assignment's route-decision hash."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "The default registry is memory-local. Optional read/write/delete callbacks own\ndurable browser storage. Publication metadata is distinct from adapter bytes.\n\nRemote complete jobs resolve one exact publication against the exact public base\nmodel identity. Configuration owns formats, fetching and byte limits; adapter\ncombinations are explicitly disabled. The provider resolver requires a currently\nadmitted publication, acquires its independent artifact set through generic\n`peer-pack-custody.js`, and reuses native verified checkpoints after restart.\nCustody grants and permitted suppliers come from application authorization.\nBase weights never enter the adapter artifact set."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Corrupt or substituted bytes fail closed\n- [x] Cache, peer, and origin produce receipt-visible source evidence\n- [x] Revocation removes cached execution material\n- [x] Ephemeral private URLs are not stored as artifact identity\n\n*Last updated: July 2026*"
+    }
+  ]
+}

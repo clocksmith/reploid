@@ -1,6 +1,6 @@
 # Independence runs
 
-Dated runs behind the [independence checklist](../../deco-only-cutover.md), newest first, as they were written at the
+Dated runs behind the [independence checklist](../../deco-only-cutover.json), newest first, as they were written at the
 time. The checklist holds the current state of each gate.
 
 ## Browser guests on a second computer over an owned LAN, 2026-12-29
@@ -38,7 +38,7 @@ Safari, cellular links or TURN traversal across public networks.
 ## Three-stage 27B answer with signaling down, 2026-12-29
 
 On `a4774a772`, Suby, Venus and Pluto ran `split 27b --plan three` with a
-signaling address that refused connections. Signed [introductions](../../native-participant.md#your-own-computers-while-discovery-is-down)
+signaling address that refused connections. Signed [introductions](../../native-participant.json#your-own-computers-while-discovery-is-down)
 used loopback endpoints and SSH forwards. All three stages reported direct,
 authenticated WebRTC connections. `--no-relay` disabled TURN. Built-in STUN
 remained available.
@@ -53,7 +53,7 @@ default model directory was empty after teardown.
 ## The runnable entry
 
 **The runnable entry, 2026-12-21.** Until now both sides existed only behind
-the test fixture. [`reploid jobs`](../../native-participant.md#signed-jobs-between-paired-computers)
+the test fixture. [`reploid jobs`](../../native-participant.json#signed-jobs-between-paired-computers)
 ([command](../../../server/jobs/jobs-command.js), [composition](../../../server/jobs/paired-computers.js))
 is the shipped one: a provider with its own room, a list of the requesters it
 answers and a drain on stop, and a requester that pairs, submits, reads and
@@ -68,7 +68,7 @@ pairing, the signed job, its signed failure and the drain worked, and Doppler
 refused the model. ESM-2 35M, the one enabled model with a signed binding, is
 qualified for browsers and not for a Node server, so `provide` now refuses it at
 startup. A browser tab tried as the provider refused it too: the pinned Doppler
-does not accept [the hashes in its manifest](../../native-participant.md#signed-jobs-between-paired-computers).
+does not accept [the hashes in its manifest](../../native-participant.json#signed-jobs-between-paired-computers).
 That proof stays open until a corrected model is signed, listed in the catalog and
 qualified for the form that provides it.
 

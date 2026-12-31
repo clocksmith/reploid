@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "X Operator Workbench",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Interfaces](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Let operators inspect the full causal improvement episode, compare generations,\nquarantine, replay, promote, and roll back substrate candidates without crossing\ninto product admission."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns X-facing candidate, telemetry, replay, worker, and VFS inspection controls.\n- Does not own candidate generation, evaluator truth, or Poolday policy admission."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "- Includes this directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs:\n- Evaluation and runtime state projected through [index.js](index.js).\n- Candidate comparison state from [optimization.js](optimization.js).\n\nOutputs:\n- Operator decisions and explicit requests to governed promotion mechanisms."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Inside its own instance a candidate may change evaluators and approve itself ([INTENT](../../intent.json)); it cannot edit the Genesis snapshot or the audit log, so every change stays undoable and inspectable.\n- Baseline, candidate, rejection, quarantine, and rollback states remain distinguishable.\n- One workbench exposes objective and criteria, baseline comparison, semantic\n  patch impact, raw evaluator evidence, and promotion, rollback, and reflection\n  history."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Optimization views preserve candidate evidence and gated operator actions.\n- Evidence: [optimization UI tests](../../../tests/unit/doppler-optimization-ui.test.js) and [safe-candidate journey](../../../tests/e2e/cuj-08-self-improvement.spec.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Claiming causal self-improvement without frozen paired evaluation and independent authority."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000044",
+  "title": "HITL Control Panel UI",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000044-hitl-control-panel-ui.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/hitl-control-panel.js`, a panel for switching modules between approval and autonomous modes and working an approval queue. That module does not exist. The approval controller is `self/infrastructure/hitl-controller.js`, described in [0x000049](0x000049-hitl-controller.json)."
+    }
+  ]
+}

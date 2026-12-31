@@ -1,0 +1,188 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000068",
+  "title": "Hierarchical Memory Architecture",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/capabilities/cognition/knowledge-tree.js",
+    "/self/core/memory-manager.js",
+    "/tests/unit/knowledge-tree.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/cognition/knowledge-tree.js",
+    "core/memory-manager.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000068-hierarchical-memory-architecture.md"
+  ],
+  "intro": "**Incomplete boundary:** the section 8 success criteria are unmeasured: no test drives `MemoryManager` with a real model to measure memory reuse rate, reconstruction accuracy or latency. The specification stays In-Progress until those measurements exist.\n\n**Objective:** Implement a three-tier memory system (Working/Episodic/Semantic) enabling effectively infinite context through intelligent storage, summarization, and retrieval.\n\n**Target Upgrade:** MMAN (`memory-manager.js`)\n\n**Prerequisites:** `0x00005E` (Embedding Store), `0x00005F` (Semantic Memory), `0x00003A` (Context Management), `0x000060` (Knowledge Graph)\n\n**Affected Artifacts:** `/core/memory-manager.js`, `/capabilities/cognition/knowledge-tree.js`, `/memory/`\n\n**Category:** State & Memory\n\n**Phase:** 4 research design\n\n---",
+  "sections": [
+    {
+      "heading": "1. The Strategic Imperative",
+      "level": 2,
+      "body": "LLM context windows are finite. Current approaches have critical limitations:\n\n| Approach | Problem |\n|----------|---------|\n| Truncation | Loses historical context |\n| Sliding window | No long-term memory |\n| Pure RAG | 0% memory reuse, stateless |\n| Simple summarization | Lossy, no retrieval of originals |\n\n**Goal:** Implement a memory system that provides:\n- Unbounded history (full messages stored)\n- Constant working memory (fits in context window)\n- Multi-resolution access (summaries + details)\n- Temporal coherence (narrative arc preserved)\n- Semantic access (find by meaning)\n\n---"
+    },
+    {
+      "heading": "2. Research Foundation",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "2.1 RAPTOR (Tree-Organized Retrieval)",
+      "level": 3,
+      "body": "```\n                    [Global Summary]\n                          |\n            +-------------+-------------+\n            v             v             v\n      [Cluster A]   [Cluster B]   [Cluster C]\n       Summary       Summary       Summary\n          |             |             |\n    +-----+-----+  +----+----+  +----+----+\n    v     v     v  v    v    v  v    v    v\n  [Chunk][Chunk]  [Chunk][Chunk] [Chunk][Chunk]\n   Full   Full     Full   Full    Full   Full\n```\n\n**How it works:**\n1. Embed all text chunks\n2. Cluster similar chunks (UMAP + GMM)\n3. Summarize each cluster\n4. Recursively cluster and summarize summaries\n5. At query time: search ALL levels (collapsed tree)\n\n**Results:** 20% absolute accuracy improvement on QuALITY benchmark."
+    },
+    {
+      "heading": "2.2 MemGPT (OS-Inspired Hierarchy)",
+      "level": 3,
+      "body": "```\n+-----------------------------------------------------------+\n|                 Main Context (RAM)                         |\n|   Fixed window - what LLM \"sees\" during inference          |\n|   +-------------+-------------+-----------------------+    |\n|   | System      | Core Memory | Recent Messages       |    |\n|   | Instructions| (Persona)   | (Working Memory)      |    |\n|   +-------------+-------------+-----------------------+    |\n+-----------------------------------------------------------+\n                    ^                    |\n                    | load               | evict + summarize\n                    |                    v\n+-----------------------------------------------------------+\n|              External Context (Disk)                       |\n|   +-----------------------+---------------------------+    |\n|   |   Recall Memory       |    Archival Memory        |    |\n|   |  (Conversation DB)    |   (Long-term Knowledge)   |    |\n|   |   - Full messages     |   - Searchable facts      |    |\n|   |   - Recursive sums    |   - User preferences      |    |\n|   +-----------------------+---------------------------+    |\n+-----------------------------------------------------------+\n```\n\n**Key mechanism:** Recursive summarization on eviction."
+    },
+    {
+      "heading": "2.3 Cognitive Workspace (2025)",
+      "level": 3,
+      "body": "Most advanced approach with active memory management.\n\n| Feature | RAG | MemGPT | Cognitive Workspace |\n|---------|-----|--------|---------------------|\n| Memory Reuse | 0% | 10-20% | **54-60%** |\n| State Persistence | None | Session | **Continuous** |\n| Retrieval | Passive | Reactive | **Anticipatory** |\n| Forgetting | None | LRU | **Adaptive curves** |\n\n**Key innovations:**\n- Anticipatory retrieval (predict future needs)\n- Selective consolidation (compress frequent patterns)\n- Adaptive forgetting (task-specific decay)"
+    },
+    {
+      "heading": "2.4 EM-LLM (Human Episodic Memory)",
+      "level": 3,
+      "body": "- No fixed chunk sizes\n- Detects event boundaries via Bayesian surprise\n- Retrieval mimics human free recall (temporal contiguity)\n- No fine-tuning required\n\n---"
+    },
+    {
+      "heading": "3. Architectural Design",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "3.1 Memory Manager Module",
+      "level": 3,
+      "body": "```\n+---------------------------------------------------------------------+\n|                        Reploid Agent Loop                            |\n+---------------------------------------------------------------------+\n                                |\n                                v\n+---------------------------------------------------------------------+\n|                   Memory Manager (New Module)                        |\n|---------------------------------------------------------------------|\n|                                                                      |\n|  +----------------------------------------------------------------+  |\n|  |                    Working Memory                              |  |\n|  |  Current context window (fits in LLM)                          |  |\n|  |  - System prompt                                               |  |\n|  |  - Active tool schemas                                         |  |\n|  |  - Recent messages (last N turns)                              |  |\n|  |  - Retrieved context (from below)                              |  |\n|  +----------------------------------------------------------------+  |\n|                              ^                                       |\n|                    retrieve  |  evict + summarize                    |\n|                              |                                       |\n|  +----------------------------------------------------------------+  |\n|  |                   Episodic Memory                              |  |\n|  |  VFS: /memory/episodes/                                        |  |\n|  |  - Full conversation turns (JSON)                              |  |\n|  |  - Recursive summaries (updated on eviction)                   |  |\n|  |  - Temporal index (timestamps)                                 |  |\n|  |  - Embeddings (via EmbeddingStore)                             |  |\n|  +----------------------------------------------------------------+  |\n|                              ^                                       |\n|                    retrieve  |  consolidate                          |\n|                              |                                       |\n|  +----------------------------------------------------------------+  |\n|  |                   Semantic Memory                              |  |\n|  |  VFS: /memory/knowledge/                                       |  |\n|  |  - Extracted facts (from conversations)                        |  |\n|  |  - User preferences                                            |  |\n|  |  - Learned patterns                                            |  |\n|  |  - RAPTOR-style summary tree                                   |  |\n|  +----------------------------------------------------------------+  |\n|                                                                      |\n+---------------------------------------------------------------------+\n                                |\n                                v\n                      Existing: SemanticMemory, EmbeddingStore\n```"
+    },
+    {
+      "heading": "3.2 Memory Tiers",
+      "level": 3,
+      "body": "| Tier | Storage | Capacity | Access Pattern |\n|------|---------|----------|----------------|\n| Working | Context window | ~8K tokens | Always loaded |\n| Episodic | VFS `/memory/episodes/` | Unlimited | Evict + retrieve |\n| Semantic | VFS `/memory/knowledge/` | Unlimited | Consolidate + search |\n\n---"
+    },
+    {
+      "heading": "4. Implementation",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "4.1 Core Module: MemoryManager",
+      "level": 3,
+      "body": "```javascript\n// core/memory-manager.js\nconst MemoryManager = {\n  metadata: {\n    id: 'MemoryManager',\n    dependencies: ['Utils', 'VFS', 'EmbeddingStore', 'LLMClient'],\n    type: 'service'\n  },\n\n  factory: (deps) => {\n    const { Utils, VFS, EmbeddingStore, LLMClient } = deps;\n    const { logger } = Utils;\n\n    const WORKING_LIMIT = 8000; // tokens\n    let workingMemory = [];\n    let episodicSummary = '';\n\n    // --- Eviction with Recursive Summarization ---\n\n    const evictOldest = async (count) => {\n      const evicted = workingMemory.splice(0, count);\n\n      // Recursive summarization\n      const newSummary = await LLMClient.generate({\n        prompt: `Previous summary:\\n${episodicSummary}\\n\\nNew messages:\\n${formatMessages(evicted)}\\n\\nUpdate the summary to include the new information concisely:`,\n        temperature: 0  // Deterministic for consistency\n      });\n\n      episodicSummary = newSummary;\n\n      // Persist\n      await VFS.write('/memory/episodes/summary.md', newSummary);\n      await VFS.append('/memory/episodes/full.jsonl',\n        evicted.map(JSON.stringify).join('\\n') + '\\n');\n\n      // Index for retrieval\n      await EmbeddingStore.add(evicted.map(m => ({\n        text: m.content,\n        metadata: { timestamp: Date.now(), role: m.role }\n      })));\n\n      logger.info(`[MemoryManager] Evicted ${count} messages, summary updated`);\n    };\n\n    // --- Retrieval with Summary + Full Context ---\n\n    const retrieve = async (query, options = {}) => {\n      const { maxTokens = 4000, includeSummary = true } = options;\n\n      let context = [];\n      let tokenCount = 0;\n\n      // 1. Always include current summary (high-level context)\n      if (includeSummary && episodicSummary) {\n        context.push({ type: 'summary', content: episodicSummary });\n        tokenCount += estimateTokens(episodicSummary);\n      }\n\n      // 2. Semantic search for relevant full messages\n      const relevant = await EmbeddingStore.search(query, { limit: 20 });\n\n      // 3. Add full messages until token budget exhausted\n      for (const result of relevant) {\n        const tokens = estimateTokens(result.content);\n        if (tokenCount + tokens > maxTokens) break;\n        context.push({ type: 'episode', content: result.content, score: result.score });\n        tokenCount += tokens;\n      }\n\n      return context;\n    };\n\n    // --- Working Memory Management ---\n\n    const add = (message) => {\n      workingMemory.push(message);\n      // Auto-evict if over limit\n      const tokens = estimateTokens(workingMemory);\n      if (tokens > WORKING_LIMIT) {\n        const toEvict = Math.ceil(workingMemory.length / 4);\n        evictOldest(toEvict);\n      }\n    };\n\n    const getContext = async (query) => {\n      // Combine working memory + retrieved context\n      const retrieved = await retrieve(query);\n      return {\n        working: workingMemory,\n        retrieved,\n        summary: episodicSummary\n      };\n    };\n\n    return {\n      add,\n      evictOldest,\n      retrieve,\n      getContext,\n      getWorking: () => [...workingMemory],\n      getSummary: () => episodicSummary,\n    };\n  }\n};\n```"
+    },
+    {
+      "heading": "4.2 RAPTOR-Style Knowledge Tree",
+      "level": 3,
+      "body": "```javascript\n// capabilities/cognition/knowledge-tree.js\n\nconst buildKnowledgeTree = async (documents, deps) => {\n  const { EmbeddingStore, LLMClient } = deps;\n\n  // Level 0: Original chunks\n  let currentLevel = await Promise.all(documents.map(async d => ({\n    content: d,\n    embedding: await EmbeddingStore.embed(d),\n    children: []\n  })));\n\n  const tree = [currentLevel];\n\n  // Build levels until single root\n  while (currentLevel.length > 1) {\n    // Cluster current level (simple k-means for browser)\n    const clusters = clusterByEmbedding(currentLevel, {\n      targetSize: Math.ceil(currentLevel.length / 3)\n    });\n\n    // Summarize each cluster\n    const nextLevel = await Promise.all(clusters.map(async cluster => {\n      const summary = await LLMClient.generate({\n        prompt: `Summarize these related items:\\n${cluster.map(n => n.content).join('\\n\\n')}`,\n        temperature: 0\n      });\n      return {\n        content: summary,\n        embedding: await EmbeddingStore.embed(summary),\n        children: cluster\n      };\n    }));\n\n    tree.push(nextLevel);\n    currentLevel = nextLevel;\n  }\n\n  return tree;\n};\n\nconst queryTree = async (tree, query, deps) => {\n  const { EmbeddingStore } = deps;\n  const queryEmb = await EmbeddingStore.embed(query);\n\n  // Collapsed tree retrieval: search ALL levels\n  const allNodes = tree.flat();\n  const scored = allNodes.map(node => ({\n    ...node,\n    score: cosineSimilarity(queryEmb, node.embedding)\n  }));\n\n  return scored.sort((a, b) => b.score - a.score).slice(0, 5);\n};\n```"
+    },
+    {
+      "heading": "4.3 Enhanced EmbeddingStore",
+      "level": 3,
+      "body": "Add temporal indexing to existing EmbeddingStore:\n\n```javascript\n// Extend EmbeddingStore with temporal features\nconst addWithTimestamp = async (items) => {\n  const timestamped = items.map(item => ({\n    ...item,\n    metadata: {\n      ...item.metadata,\n      timestamp: Date.now(),\n      sessionId: getCurrentSessionId()\n    }\n  }));\n  return EmbeddingStore.add(timestamped);\n};\n\n// Temporal contiguity retrieval\nconst searchWithContiguity = async (query, options = {}) => {\n  const { limit = 10, contiguityBoost = 0.2 } = options;\n\n  // Get semantic matches\n  const semantic = await EmbeddingStore.search(query, { limit: limit * 2 });\n\n  // Boost temporally adjacent items\n  const boosted = semantic.map((item, i) => {\n    let boost = 0;\n    // If previous/next items are also in results, boost this one\n    const timestamps = semantic.map(s => s.metadata?.timestamp);\n    const myTime = item.metadata?.timestamp;\n    if (myTime) {\n      const hasAdjacent = timestamps.some(t =>\n        t && Math.abs(t - myTime) < 60000 // Within 1 minute\n      );\n      if (hasAdjacent) boost = contiguityBoost;\n    }\n    return { ...item, score: item.score + boost };\n  });\n\n  return boosted.sort((a, b) => b.score - a.score).slice(0, limit);\n};\n```\n\n---"
+    },
+    {
+      "heading": "5. Integration Points",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "5.1 With Agent Loop",
+      "level": 3,
+      "body": "```javascript\n// In agent-loop.js\nconst MemoryManager = await container.resolve('MemoryManager');\n\n// Before each turn\nconst context = await MemoryManager.getContext(userMessage);\nconst history = [\n  ...context.retrieved.map(r => ({ role: 'system', content: `[Memory] ${r.content}` })),\n  ...context.working\n];\n\n// After each turn\nMemoryManager.add({ role: 'user', content: userMessage });\nMemoryManager.add({ role: 'assistant', content: response });\n```"
+    },
+    {
+      "heading": "5.2 With Context Manager",
+      "level": 3,
+      "body": "Update existing Context Manager to delegate to MemoryManager:\n\n```javascript\n// Context Manager becomes a thin wrapper\nconst autoManageContext = async (history, modelName) => {\n  // Delegate eviction decisions to MemoryManager\n  const stats = getContextStats(history, modelName);\n  if (stats.needsPruning) {\n    await MemoryManager.evictOldest(Math.ceil(history.length / 4));\n  }\n  return MemoryManager.getWorking();\n};\n```"
+    },
+    {
+      "heading": "5.3 With Existing SemanticMemory",
+      "level": 3,
+      "body": "SemanticMemory becomes a specialized view into the Semantic tier:\n\n```javascript\n// SemanticMemory delegates to MemoryManager's knowledge tree\nconst recall = async (query, topK = 5) => {\n  const tree = await VFS.readJSON('/memory/knowledge/tree.json');\n  return queryTree(tree, query);\n};\n```\n\n---"
+    },
+    {
+      "heading": "6. Implementation Pathway",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Phase 1: Core MemoryManager",
+      "level": 3,
+      "body": "- Implement MemoryManager module\n- Working Memory tier (context window - 8K tokens)\n- Eviction with recursive summarization (temp=0)\n- VFS persistence to `/memory/episodes/`"
+    },
+    {
+      "heading": "Phase 2: Episodic Memory",
+      "level": 3,
+      "body": "- Full message storage (VFS `/memory/episodes/full.jsonl`)\n- Temporal indexing via EmbeddingStore\n- Hybrid retrieval: summary + semantic search"
+    },
+    {
+      "heading": "Phase 3: RAPTOR Knowledge Tree",
+      "level": 3,
+      "body": "- Implement hierarchical clustering (simple k-means)\n- Recursive summarization to build tree levels\n- Collapsed tree retrieval (search ALL levels)\n- Persist tree structure in VFS `/memory/knowledge/tree.json`\n- Incremental updates (add documents without full rebuild)"
+    },
+    {
+      "heading": "Phase 4: Enhanced Retrieval",
+      "level": 3,
+      "body": "- Temporal contiguity boost\n- Anticipatory retrieval (predict future needs based on task)\n- Adaptive forgetting curves (not just LRU)"
+    },
+    {
+      "heading": "Phase 5: Integration & Testing",
+      "level": 3,
+      "body": "- Wire into agent-loop for automatic context management\n- Benchmark: memory reuse rate (target >50%)\n- Benchmark: context reconstruction accuracy (target >90%)\n- Long-session tests (100+ turns without degradation)\n\n---"
+    },
+    {
+      "heading": "7. Alternatives Considered",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Alternative 1: Reversible Compression via Temperature 0",
+      "level": 3,
+      "body": "**Hypothesis:** Summarize with temperature 0 (deterministic), then \"reverse\" to recover original.\n\n**Why it doesn't work:**\n- Temperature 0 = deterministic forward mapping, NOT reversible\n- Many inputs can produce the same summary (many-to-one)\n- Information theory: cannot losslessly compress below entropy\n\n**Verdict:** Rejected. Use storage + retrieval instead."
+    },
+    {
+      "heading": "Alternative 2: Pure RAG (No Summaries)",
+      "level": 3,
+      "body": "**Why summaries help:**\n- RAG has 0% memory reuse (stateless)\n- No narrative coherence\n- Missing high-level context\n\n**Verdict:** Use hybrid (summary + retrieval), not pure RAG."
+    },
+    {
+      "heading": "Alternative 3: Sliding Window Only",
+      "level": 3,
+      "body": "**Problems:**\n- Loses all historical context\n- No multi-session continuity\n\n**Verdict:** Rejected for agents."
+    },
+    {
+      "heading": "Alternative 4: Single-Level Summarization",
+      "level": 3,
+      "body": "**Why hierarchical is better:**\n- Multi-resolution access (global + local)\n- Clustering groups related content\n- 20% accuracy gain in RAPTOR experiments\n\n**Verdict:** Use RAPTOR-style tree.\n\n---"
+    },
+    {
+      "heading": "8. Success Criteria",
+      "level": 2,
+      "body": "| Metric | Target | Measurement |\n|--------|--------|-------------|\n| Memory reuse rate | >50% | % of queries answered from cache vs fresh retrieval |\n| Context reconstruction accuracy | >90% | Semantic similarity of retrieved vs original |\n| Max session length | 100+ turns | Turns before quality degradation |\n| Eviction latency | <100ms | Time to summarize and store evicted messages |\n| Retrieval latency | <50ms | Time to search and return context |\n\n---"
+    },
+    {
+      "heading": "9. References",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Primary Research",
+      "level": 3,
+      "body": "- [RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval](https://arxiv.org/abs/2401.18059) - ICLR 2024\n- [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560) - UC Berkeley\n- [Cognitive Workspace: Active Memory Management for LLMs](https://arxiv.org/abs/2508.13171) - 2025\n- [EM-LLM: Human-like Episodic Memory for Infinite Context](https://arxiv.org/abs/2407.09450)"
+    },
+    {
+      "heading": "Implementations",
+      "level": 3,
+      "body": "- [RAPTOR GitHub](https://github.com/parthsarthi03/raptor)\n- [Letta (MemGPT)](https://docs.letta.com/)\n- [EM-LLM GitHub](https://github.com/em-llm/EM-LLM-model)"
+    },
+    {
+      "heading": "Related Blueprints",
+      "level": 3,
+      "body": "- [0x00005F: Semantic Memory](0x00005F-semantic-memory.json)\n- [0x00003A: Context Management](0x00003A-context-management.json)\n- [0x00005E: Embedding Store](0x00005E-embedding-store.json)\n- [0x000060: Knowledge Graph](0x000060-knowledge-graph.json)\n\n---\n\n**Remember:** This architecture replaces simple truncation with intelligent eviction + retrieval. The key insight is that summaries provide high-level context while full messages remain searchable for details."
+    }
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00005C",
+  "title": "Circuit Breaker Pattern",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/infrastructure/circuit-breaker.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/circuit-breaker.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00005C-circuit-breaker-pattern.md"
+  ],
+  "intro": "**Module ID:** `CircuitBreaker` (version 2.0.0, genesis level `spark`, type `utility`; dependencies `Utils`, optional `EventBus`)\n\n**Source:** `self/infrastructure/circuit-breaker.js`\n\n---",
+  "sections": [
+    {
+      "heading": "Purpose",
+      "level": 2,
+      "body": "A circuit breaker stops the agent from calling something that keeps failing. Each breaker tracks any number of keys (for example tool names). After enough failures for a key it rejects that key for a cooldown, then lets a limited number of probe calls through to test recovery.\n\nThe breaker does not wrap or run the call. The caller asks `isOpen(key)` before calling and reports the outcome with `recordSuccess(key)` or `recordFailure(key, error)`.\n\nThe agent's tool path creates one breaker named `AgentToolCircuit` with `threshold: 3` and `resetMs: 60000`, keyed by tool name (`packages/reploid/src/agent/lab-strategy-tools.js:34-39`)."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "The factory returns `{ create, State, DEFAULTS }`.\n\n- `State`: `{ CLOSED: 'closed', OPEN: 'open', HALF_OPEN: 'half_open' }`.\n- `DEFAULTS`: `{ threshold: 3, resetMs: 60000, successThreshold: 2, halfOpenMaxConcurrent: 1, useExponentialBackoff: true, maxResetMs: 300000, backoffMultiplier: 2 }`.\n- `create(options)`: returns a breaker. Options are the `DEFAULTS` keys plus `name` (default `'CircuitBreaker'`, used in logs and event payloads) and `emitEvents` (default `true`).\n\nA breaker exposes `isOpen`, `recordFailure`, `recordSuccess`, `getState`, `reset`, `getTrackedKeys`, `acquireProbe`, `releaseProbe`, `forceState`, `State`, and the getters `size` and `config`."
+    },
+    {
+      "heading": "State machine",
+      "level": 2,
+      "body": "Per key:\n\n1. **Closed.** Not tracked, or tracked with fewer than `threshold` consecutive failures. `recordSuccess` deletes the record.\n2. **Open.** Entered when failures reach `threshold`. `isOpen` returns `true` until the cooldown has passed. The cooldown is `resetMs` on the first trip and, with exponential backoff, `resetMs * backoffMultiplier^(trips - 1)` capped at `maxResetMs`.\n3. **Half-open.** The first `isOpen` after the cooldown moves the key here and admits one probe. Further calls are admitted only while fewer than `halfOpenMaxConcurrent` probes are in flight. A failure re-opens the key and counts another trip; `successThreshold` successes close it and delete the record.\n\n`acquireProbe` and `releaseProbe` let a caller manage half-open slots explicitly. `forceState(key, state)` sets a state by hand and throws on an unknown state. `getState(key)` returns `{ state, failures, lastError, isOpen, tripTime, testSuccesses, consecutiveTrips, currentBackoffMs, remainingMs, halfOpenConcurrent, totalFailures }`, or a closed default for an untracked key. `reset()` clears every key."
+    },
+    {
+      "heading": "Events",
+      "level": 2,
+      "body": "Emitted on `EventBus` when present and `emitEvents` is true; every payload includes `breaker: name` and `key`:\n\n`circuit:open`, `circuit:half_open`, `circuit:half_open_progress`, `circuit:reopen`, `circuit:closed`, `circuit:force_closed`, `circuit:force_open`, `circuit:force_half_open`."
+    },
+    {
+      "heading": "Boundaries",
+      "level": 2,
+      "body": "- State is in memory and per breaker instance; it does not survive a reload and is not shared between tabs or peers.\n- An open circuit means \"stop calling for now\". It says nothing about why the target failed.\n- Agent-loop behavior with the breaker is exercised in `tests/integration/agent-loop.test.js`; there is no dedicated unit test for this module."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x00000A Tool Runner Engine](0x00000A-tool-runner-engine.json): runs the tools the agent breaker guards.\n- [0x000029 Rate Limiting Strategies](0x000029-rate-limiting-strategies.json): limits call rate rather than reacting to failures."
+    }
+  ]
+}

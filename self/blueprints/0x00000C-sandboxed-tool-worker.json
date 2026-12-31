@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00000C",
+  "title": "Sandboxed Tool Worker",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00000C-sandboxed-tool-worker.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/core/tool-worker.js`, a Web Worker that ran dynamically created tools away from the main thread. That module does not exist. Tools are loaded and run by the tool runner ([0x00000A](0x00000A-tool-runner-engine.json)). New tool code is checked by the Verification Worker before it loads, as described in [0x000015](0x000015-dynamic-tool-creation.json) and [0x000040](0x000040-verification-manager.json); the worker checks code, it does not host running tools."
+    }
+  ]
+}

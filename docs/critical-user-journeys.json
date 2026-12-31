@@ -1,0 +1,232 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Reploid Critical User Journeys",
+  "intro": "What people do with Reploid, by ID, and when each passes. Tests and the public-page runner\n([`skills/public-journeys/journeys.json`](../skills/public-journeys/journeys.json)) cite these IDs.",
+  "sections": [
+    {
+      "heading": "The public-page bar",
+      "level": 2,
+      "body": "These four promises describe the owner's requirements for a first visit to\n[replo.id](https://replo.id). Amend them on the owner's direction. Promise *n* has the stable\nID FIRST-0*n*. They are a release checklist, not separate journeys: each names the catalogue\njourneys whose criteria define it, and it passes when every one of those passes.\n\n<!-- owner-text:start -->\n1. **First visit → join the mesh.** When replo.id opens, the browser automatically joins the\n   peer network and discovers available model storage and compute. No Join button or network\n   setup. Reploid honors a saved choice to stay off the public network.\n2. **Join → ask → get an answer.** The visitor types and sends. Reploid picks defaults\n   automatically using what the browser can detect or infer about the device and what's\n   available on the mesh. The visitor can change the model or request settings, but neither is\n   a prerequisite for sending. Do not infer a privacy preference or budget. The answer appears\n   in the conversation, where the visitor can continue chatting.\n3. **Use the mesh → contribute.** Serving requests, sharing available model files, automatic\n   model downloads and helping peers connect are on by default, and the Computers page says\n   so before the switches (owner decision 2026-12-11). People can see what their device actually offers, turn\n   each activity off independently, and keep those choices when they return.\n4. **Inspect the mesh.** When curious or troubleshooting, a visitor can see which devices are\n   ready and what each offers. This is optional; it never gates Ask.\n\n**Acceptance:** A first-time visitor can open replo.id and get an answer without configuring\nanything. They can see what their device contributes and change its settings from the same page.\n<!-- owner-text:end -->"
+    },
+    {
+      "heading": "FIRST-01: First visit → join the mesh",
+      "level": 3,
+      "body": "- **Owner's journey:** 1.\n- **Covers:** REQ-01, GIVE-06, GIVE-05"
+    },
+    {
+      "heading": "FIRST-02: Join → ask → get an answer",
+      "level": 3,
+      "body": "- **Owner's journey:** 2.\n- **Covers:** REQ-01, REQ-03, CHECK-01"
+    },
+    {
+      "heading": "FIRST-03: Use the mesh → contribute",
+      "level": 3,
+      "body": "- **Owner's journey:** 3.\n- **Covers:** GIVE-01, GIVE-02, GIVE-05, REQ-03"
+    },
+    {
+      "heading": "FIRST-04: Inspect the mesh",
+      "level": 3,
+      "body": "- **Owner's journey:** 4.\n- **Covers:** GIVE-06"
+    },
+    {
+      "heading": "Rules that follow from them",
+      "level": 3,
+      "body": "- **Mesh opens first; asking is one press away.** Since 2026-12-22 the first page is Mesh, and Chat is one of its applications. Joining the network still takes no press, and nothing in Mesh has to be chosen before asking.\n- **Type and send.** In Chat, one press of Send produces the answer; nothing stands in between.\n- **The page may choose the model; it names it.** The model shown before Send is the one that answers.\n- **A pick is kept.** When nothing serves a picked model, the page says so and sends nowhere else.\n- **In Chat, the conversation first and diagnostics on demand.** The chat shows the conversation, where a message goes, who can read it, and the next action. Everything else stays behind Details.\n\n`npm run verify:public-answer` walks these on a deployed site; `npm run deploy` runs it after each deploy."
+    },
+    {
+      "heading": "Catalogue",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Requester",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "REQ-01: Ask and continue without downloading model weights",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. A fresh requester on phone or desktop asks and follows up with no coaching, invitation, placement or model download.\n  2. When nothing can answer, the page says so once, keeps the draft, and sends nothing later on its own.\n  3. Using the mesh is distinct from contributing to it.\n  4. Unfamiliar people are observed on real phones and desktops, with failures retained.\n  5. The answer is useful, or says it does not know.\n  6. Opening the page joins the network with no Join step; a saved choice to stay off holds across reloads.\n  7. One press of Send produces the answer; nothing stands in between.\n  8. With nothing picked, the page picks a ready model and names it before Send; that model is the one that answers.\n  9. Before Send, the composer shows where the message goes and who can read it.\n  10. No privacy preference or budget is inferred or asked for.\n  11. The answer stays in the conversation and the composer stays usable.\n  12. A follow-up uses the saved, authorized context and is saved once.\n  13. Two conversations running at once never touch each other.\n  14. A follow-up reuses resident weights.\n  15. After a reload only published output is shown; a lost attempt is retried as a new attempt.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "REQ-02: Ask about a saved attachment",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. Before execution the request binds the attachment's input scope, the operation, the model and the recipients; changed input, wrong operation, expired or revoked permission are refused before anything is sent.\n  2. Authorized passages arrive in order and nothing is dropped silently to fit a route.\n  3. Every material claim in the answer is supported by a cited passage, or the answer says the evidence is insufficient; citations open the supporting source. Citation presence alone does not pass.\n  4. After a failure the attachment and draft are kept.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "REQ-03: Start with another supported model",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. Only models that are actually available are offered as ready; the selected model is the one that executes, by the answer's record and receipt.\n  2. A pick that nothing serves is never replaced: the page says so and sends to no other model.\n  3. A pick stays a pick across a reload; a choice the page made is not remembered as one.\n  4. If preparation fails, the draft and the original conversation are kept.\n  5. An explicit download for chat shows its confirmation and live progress; the exact downloaded model becomes selected on this device, the draft is kept throughout, and nothing is sent until Send.\n  6. A device that cannot run the downloaded model says why (a GPU limit is distinct from missing files) and keeps the files without offering to download them again.\n  7. Answer on keeps model, LoRA and computer overrides optional. For a chosen LoRA, an eligible provider reuses the active adapter or verifies and prepares the exact cached or fetchable pack. The answer names the executed adapter; if unavailable, keep the draft and explain why without substituting.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "REQ-04: Inspect and copy an answer",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Streaming and completed answers keep stable message nodes, readable prose and code, working source links, selection and scroll position, and a visible composer with keyboard focus.\n  2. Copy yields exactly the visible accepted text.\n  3. Assigned contributors and unknown metrics are distinguishable in the details; missing timing stays unknown.\n  4. Copy and details stay available after the contributors leave, on both themes and at phone widths.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "REQ-05: Reopen and manage saved history",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. After a reload, browser restart or upgrade, the same committed messages and drafts return.\n  2. No old request is sent again on reopening.\n  3. A storage failure is reported; unreadable history is never overwritten with an empty success state.\n  4. A successful request after an interruption still works in the reopened app.\n  5. Rename, archive and export affect only the selected thread.\n  6. An export contains exactly that thread's retained accepted messages.\n  7. Archiving an active thread does not cancel its inference.\n  8. A failed storage write is reported and leaves the thread unchanged.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "REQ-06: Stop one response",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. After Stop no further output is published for that attempt.\n  2. Stopping is visibly distinct from settled; partial text stays.\n  3. Unrelated conversations and resident weights survive.\n  4. Unknown or failed cleanup stays visible and charged, with Retry stopping where supported.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "REQ-07: Reconnect or retry an interrupted answer",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. Retry is a new attempt with its own identity; the earlier response and its partial text stay separate and inspectable.\n  2. The retry uses only authorized context; changed recipients need fresh permission.\n  3. Changed bindings are refused; there is no silent continuation from lost model state, and warm weights are not treated as restored conversation state.\n  4. A replacement that cannot be prepared is reported as unavailable capacity, and the original published answer is kept.\n  5. Losing signaling does not end healthy authorized execution.\n  6. Losing an executing contributor is reported as lost, not as an answer; published output stays.\n  7. A lost transport never counts as proof that remote GPU work was cleaned up: unknown remote allocations stay owned and charged until settlement.\n  8. Recovery is an explicit, newly authorized retry.\n  9. Stop, a reload and a lost answering computer each keep the draft, the saved conversation and the answer text already shown.\n  10. A retry that would reach a different recipient shows who can read the prompt and is sent only after the requester confirms it.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "Contributor",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "GIVE-01: Offer compute",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. An eligible browser can serve by default within its limits. A saved compute opt-out prevents it from advertising or starting compute after reload.\n  2. The device reports ready only after execution preparation completes, and other peers see it offering exactly what was chosen.\n  3. It serves admitted work within its limits and idles when no work needs it.\n  4. Failed preparation and missing supply are shown; readiness is never advertised falsely, and a rejected offer is withdrawn.\n  5. Stop is responsive and does not cancel the owner's own conversations.\n  6. The path to contribute is on the same page, without leaving the experience.\n  7. On a fresh profile, on desktop and on mobile, serving, file sharing and automatic downloads are on; turning any one off and reopening the page keeps that choice.\n  8. The browser applies saved settings before offering cached resources, and an empty cache alone cannot make the device ready. Each offer becomes ready only when its resources are available; file sharing with compute off serves files alone.\n  9. Another peer sees the device offering exactly what it offers.\n  10. This computer shows what it actually offers and the output tokens it used and served, including when it does both.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "GIVE-02: Offer verified model files",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Cached-only sharing serves only bytes already cached and verified, never fetches missing metadata or pieces, and leaves a piece without local verification material unavailable.\n  2. Bounded acquisition covers metadata, pieces and retries under an explicit allowance whose usage persists across reloads and competing tabs, so concurrent activity cannot overspend it; interrupted transfers, exhausted budgets and retry accounting are tested.\n  3. Full-model seeding is a separate grant that shows its resource scope before approval; neither cached-only nor bounded sharing implies it.\n  4. After a reload or interruption the inventory is rebuilt from verified metadata and actual cached bytes; stale inventory is not proof of custody.\n  5. A restart does not silently renew the allowance, and Stop aborts an in-flight transfer while keeping its charges.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "GIVE-03: Ask while contributing",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. With contribution on, the owner's own conversation is served without exposing unrelated histories or exceeding admitted capacity.\n  2. Stopping the personal answer does not withdraw contribution.\n  3. Withdrawing compute settles the affected work explicitly and does not cancel the personal conversation.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "GIVE-04: Set contribution limits and see what contributing costs",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Approved schedules, power, temperature and memory bounds, bandwidth rates and cumulative transfer allowances are enforced where the platform supports them; unsupported sensors and controls are declared, and a setting alone is not claimed as enforcement.\n  2. Equipment and network authorization is required, including for workplace resources.\n  3. Foreground activity or a crossed limit reduces new admission, settles owned work safely and keeps unknown cleanup owned.\n  4. Limits survive a restart; lowering a limit never erases outstanding ownership or claims immediate GPU preemption.\n  5. Actual resource consumption is measured and reported alongside any reward.\n  6. Each measurement names its scope; connected peers, allocated bytes, physical memory, GPU time and token rate are never conflated.\n  7. Missing measurements stay unknown, and lost contact is never shown as freed resources.\n  8. A contributor can see the actual resource consumption of their contribution, including foreground impact where it can be measured.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "GIVE-05: Pause or withdraw contribution",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Stop contribution shows affected work settling and reports idle only after owned resources settle.\n  2. Overlapping stops coalesce, and an older stop cannot close a newer contribution.\n  3. Failed cleanup stays owned and retryable; file supply follows its own permission.\n  4. Unrelated conversations survive.\n  5. Pause stops the device and another peer sees it stop; Pause all persists across a reload, and asking still works after it.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "GIVE-06: See which computers are ready and what each offers",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. The view opens from the same page, without leaving the experience.\n  2. Each ready computer shows the model it serves, and whether it supplies model files.\n  3. This device's own state (sharing or not) is shown.\n  4. Send stays usable while the view is open and after it closes.\n  5. Without any press, the page finds the computers that are ready, the models they serve and the peers that supply model files.\n  6. A computer offering both compute and model files is one entry; turning its compute off leaves its file sharing on that entry.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "Operator: delegated work",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "JOB-01: Submit an independent job and inspect its results",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Each unit has exactly one accepted result; retries need not imply exactly-once remote execution.\n  2. Committed units survive contributor loss and reload; only unfinished units are retried.\n  3. Results are collected in original order; duplicate inclusion and superseded attempts are rejected.\n  4. Generation permission does not authorize another operation.\n  5. Unit outcomes, failed experiments and unqualified capabilities are distinguishable.\n  6. Missing evidence is reported as missing.\n  7. A departed worker does not erase committed results, and accepted results can be used or exported.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "JOB-02: Let an agent coordinate bounded subtasks",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. The agent acts only within the permitted operations, budgets and completion criteria; delegation never grants it extra authority.\n  2. The combined result distinguishes completed, failed and uncertain work, with evidence for each.\n  3. Cancel stops remaining subtasks while committed subresults and unresolved ownership are kept.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "JOB-03: Approve a tool action",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. Only the approved action, with the approved arguments and recipients, executes; a model score never substitutes for permission.\n  2. Changed arguments or recipients need fresh approval.\n  3. If the tool may have run before its response was lost, the outcome is reported unknown and reconciled by operation identity before any retry; non-idempotent effects are never replayed blindly.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "JOB-05: Cancel unfinished delegated work",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Through the application's job controls, Cancel stops admission of new units.\n  2. Committed units stay inspectable across reload; unfinished units can be replaced or retried, with original order restored.\n  3. Storage failure and revoked read permission are handled without losing committed results.\n  4. Unknown remote execution stays charged until observed settlement; unrelated conversations survive.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "JOB-06: Build and check a change with coding tools",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. Reading files, running tools and writing real folders are separately authorized.\n  2. A reviewable diff is shown before any change is applied, and the applied files match the approved diff.\n  3. Preview isolation, denied and outside-root writes, stale file versions, failed tests, cancellation and unknown tool outcomes are each tested, with reconciliation before retry.\n  4. Prior files are preserved and failures are reported as failures, on frozen real tasks on the supported model.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "Operator: trust, change and integration",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "OPS-01: Revoke a reusable grant",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. The permission and its disclosure scope are visible and revocable in Settings.\n  2. Revoking a permission also turns network answers off: new remote disclosures stop and a remote Send is refused with an inline explanation until the person turns network answers on again, after which the next Send records a fresh permission. Revocation never silently changes an active request's route.\n  3. Outstanding execution ownership still settles; already disclosed bytes are not claimed to be recalled.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "OPS-02: Evaluate a proposed improvement",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Evaluation is independent of the proposer, against a declared baseline and held-out cases.\n  2. Results are attributable, and failed experiments stay recorded.\n  3. No result activates a candidate; an interrupted evaluation is never relabeled as acceptance.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "OPS-03: Adopt or restore an accepted version",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Only a configuration that passed its applicable gates is promoted, with explicit deployment authorization.\n  2. After deployment, the served application and package identities match the intended bytes.\n  3. A fresh browser works, and saved history and drafts stay usable, as do successful requests after an interruption.\n  4. A failed rollout keeps the prior accepted configuration, with recovery evidence.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "OPS-04: Earn credits by serving, spend them, and have an outsider verify the charge",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. The earner and the spender are two different people on their own machines with their own keys.\n  2. The spender spends credits the same account earned by serving, or the result states explicitly which account earned and which spent.\n  3. Both run one pinned commit.\n  4. The outside verifier is a third person who does not run the ledger and verifies, from signed records only, without ledger or coordinator database access and with the coordinator's key obtained independently, the debit, every payout and the hold release.\n  5. The route is the ordinary whole-model route, and the page discloses before Send that the serving computer can read the request; this is not confidential split inference.\n  6. Completion, Stop during streaming and silent provider failure each settle correctly, with no hold left.\n  7. For the split variant only, show the maximum charge and any adapter charge before Send. The signed records account for the total debit, each contributor’s share and any released hold. This does not replace the whole-model launch trade.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "OPS-05: Use Reploid inside my application",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. An application composes the library through its public interfaces only, with its own host, storage and authorization ports.\n  2. It receives only accepted results; failed or unknown storage outcomes never publish candidates.\n  3. Cancel and shutdown settle owned resources without disrupting other consumers; uncertain remote ownership stays charged.\n  4. An installed package outside the repository passes the same checks.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "OPS-06: Connect an existing model client",
+      "level": 3,
+      "body": "- **Shared checks:** CHECK-01\n- **Acceptance criteria:**\n  1. Versioned OpenAI Chat Completions/Responses and Anthropic Messages adapters cover streaming event order, completion reasons, cancellation, tool-call and result boundaries, structured outputs, errors and usage.\n  2. A published parameter matrix maps each sampling control faithfully or rejects it before execution; nothing is silently ignored.\n  3. Host-owned credentials, grants and durable accepted output are preserved.\n  4. Model-backed sessions through installed SDKs and clients pass, including tool results, continuation, cancellation and recovery. Protocol similarity is not conformance.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "Shared checks",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "CHECK-01: Control disclosure to contributors",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Before Send, the page shows where the request goes and who can read it.\n  2. Settings explain the network-answers setting (on by default): what is sent and who receives it. With it on, the first Send records the contributor permission that covers the request and later Sends it covers reuse it, with no permission screen; each attempt's record cites the permission and names its recipients.\n  3. Execution uses exactly the authorized recipients, model and inputs; a changed placement, disclosure kind, sharing scope or model needs renewed permission before disclosure.\n  4. Nothing leaves the device without a stored permission that covers it, and none is recorded while network answers are off.\n  5. Whether the device or another computer will read the prompt is shown beside Send. With no local model ready the draft is kept and the next step is shown, and no prompt traffic leaves the device to any peer or relay; with a local model ready the answer is produced on the device.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "Network acceptance scenarios",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "NET-01: Receive service while others are active",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Two separate people with distinct, independently checkable tasks, histories and permissions send overlapping requests over shared physical contributors.\n  2. Capacity joining, an idle supplier withdrawing, one request cancelled and an assigned executor lost, each as a separate control, leave unaffected work correct and durably saved.\n  3. Affected output stays separate, replacement needs a fresh authorized attempt, and reservations settle or stay charged as unknown.\n  4. Host failure domains, route and replica choices and per-person results are recorded, with no weights downloaded by either requester. Source runs and two tabs on one machine do not pass.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "NET-02: Access a model my device cannot run",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Each participating executor fails to run the model alone for a measured memory reason at the same pinned model, context and precision, under fixed per-contributor budgets.\n  2. The combined route returns a complete, useful answer under the same budgets, without raising budgets or trimming prompts.\n  3. Missing stages are reported, and replacement after lost state is a new authorized attempt.\n- **Evidence status:** physical acceptance, once, on three Node servers with the 27B and plan `three`. Criteria 1 and 2 and a loss during an answer were shown at `d7d7f23c4`, criterion 3 and a loss between answers at `b0586d496` ([runs](evidence/node-server-runs/README.md)). Not shown: other models, and the web page naming a missing stage."
+    },
+    {
+      "heading": "NET-03: Join a busy network",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Opening the page joins the network without a Join step. The browser applies saved opt-outs before reconnecting or offering resources.\n  2. The page shows actual compatible availability: busy, preparing and unavailable are distinguishable, and peer count is not presented as available compute.\n  3. Stale advertisements never turn into silent dispatch or replacement.\n  4. A request is admitted, waits in a bounded queue, or is refused with a stated reason.\n  5. When both are eligible, compare whole-model and split routes on the same [answer objective](poolday/participation-identity-routing.json#answer-priority-across-route-types). Answer priority is optional; lack of an eligible route still queues or refuses the request, and ranking cannot change who receives it without permission.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "NET-04: Help make a missing model available",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. Acquisition prioritizes pieces that complete a useful route, then GPU preparation; the model is shown usable only when a full route is executable.\n  2. Missing file consent and supplier departure are visible; authorized transfers resume, verified pieces survive restarts, and unverified partial data never becomes executable.\n  3. Time and bytes to a runnable route are recorded, including unsuccessful preparation.\n  4. Cold complementary stages are assigned automatically, without manual placement.\n- **Evidence status:** not shown."
+    },
+    {
+      "heading": "NET-05: Wait for capacity without losing my request",
+      "level": 3,
+      "body": "- **Acceptance criteria:**\n  1. A request that finds its route full waits in a bounded first-in-first-out queue and shows Queued, instead of failing.\n  2. Overflow, wait timeout and capacity refusal each fail with a declared reason.\n  3. A queued attempt that never runs settles at zero charge with its hold released.\n  4. Cancelling a wait means the request is never dispatched later; competing requests do not starve.\n- **Evidence status:** source integration."
+    },
+    {
+      "heading": "Retired IDs",
+      "level": 2,
+      "body": "These IDs were merged into another entry or renamed, and are never reused. Recorded runs and older notes\nthat cite them refer to the entry named here.\n\n| Retired ID | Now | What moved |\n| --- | --- | --- |\n| CHAT-02 | REQ-01 | Continue my conversation: its criteria are the follow-up criteria of REQ-01. |\n| KEEP-02 | REQ-07 | Reconnect during a request: its criteria are the reconnecting criteria of REQ-07. |\n| KEEP-05 | REQ-05 | Manage retained conversations: its criteria are the thread-management criteria of REQ-05. |\n| JOB-04 | JOB-01 | Inspect a delegated result: its criteria are the result-inspection criteria of JOB-01. |\n| TRUST-03 | GIVE-04 | Inspect contribution and execution costs: its criteria are the cost criteria of GIVE-04. |\n| CHAT-01 | REQ-01 | Renamed when each section got one prefix: Ask and continue without downloading model weights. |\n| CHAT-03 | REQ-02 | Renamed when each section got one prefix: Ask about a saved attachment. |\n| CHAT-04 | REQ-03 | Renamed when each section got one prefix: Start with another supported model. |\n| CHAT-05 | REQ-04 | Renamed when each section got one prefix: Inspect and copy an answer. |\n| KEEP-01 | REQ-05 | Renamed when each section got one prefix: Reopen and manage saved history. |\n| KEEP-03 | REQ-06 | Renamed when each section got one prefix: Stop one response. |\n| KEEP-04 | REQ-07 | Renamed when each section got one prefix: Reconnect or retry an interrupted answer. |\n| CONTRIB-01 | GIVE-01 | Renamed when each section got one prefix: Offer compute. |\n| CONTRIB-02 | GIVE-02 | Renamed when each section got one prefix: Offer verified model files. |\n| CONTRIB-03 | GIVE-03 | Renamed when each section got one prefix: Ask while contributing. |\n| CONTRIB-04 | GIVE-04 | Renamed when each section got one prefix: Set contribution limits and see what contributing costs. |\n| CONTRIB-05 | GIVE-05 | Renamed when each section got one prefix: Pause or withdraw contribution. |\n| MESH-06 | GIVE-06 | Renamed when each section got one prefix: See which computers are ready and what each offers. |\n| TRUST-02 | OPS-01 | Renamed when each section got one prefix: Revoke a reusable grant. |\n| TRUST-04 | OPS-02 | Renamed when each section got one prefix: Evaluate a proposed improvement. |\n| TRUST-05 | OPS-03 | Renamed when each section got one prefix: Adopt or restore an accepted version. |\n| TRUST-06 | OPS-04 | Renamed when each section got one prefix: Earn credits by serving, spend them, and have an outsider verify the charge. |\n| DEV-01 | OPS-05 | Renamed when each section got one prefix: Use Reploid inside my application. |\n| DEV-02 | OPS-06 | Renamed when each section got one prefix: Connect an existing model client. |\n| TRUST-01 | CHECK-01 | Renamed when each section got one prefix: Control disclosure to contributors. |\n| MESH-01 | NET-01 | Renamed when each section got one prefix: Receive service while others are active. |\n| MESH-02 | NET-02 | Renamed when each section got one prefix: Access a model my device cannot run. |\n| MESH-03 | NET-03 | Renamed when each section got one prefix: Join a busy network. |\n| MESH-04 | NET-04 | Renamed when each section got one prefix: Help make a missing model available. |\n| MESH-05 | NET-05 | Renamed when each section got one prefix: Wait for capacity without losing my request. |"
+    },
+    {
+      "heading": "Scenarios",
+      "level": 2,
+      "body": "| Scenario | Journeys exercised | Deployment variant | Acceptance boundary |\n| --- | --- | --- | --- |\n| Independent users under churn | REQ-01, REQ-06, REQ-07, NET-01, GIVE-05 | Distinct users and tasks over shared physical contributors; join, withdrawal, cancellation and assigned-owner loss | Useful survivor answers, isolated histories/grants, fresh retry and observed settlement; source simulation remains separate. |\n| Existing client integration | OPS-06, JOB-03, REQ-06 | Versioned compatibility adapters, streaming, tools and structured outputs | Declared protocol and parameter semantics must pass installed-consumer checks; unsupported settings reject explicitly. |\n| Bounded coding task | JOB-06, JOB-03, CHECK-01 | Authorized files, isolated preview, console feedback and reviewed real-folder writes | Complete task behavior and effect reconciliation require evidence; optional after basic chat. |\n| Application composition | OPS-05, REQ-06, OPS-01 | Browser-tab and Node-server consumers with host-owned ports and independently installed packages | Public import, accepted delivery, persistence failures and settled shutdown require exact-package evidence. |\n| Ordinary conversation | REQ-01, REQ-04, REQ-05, REQ-06, REQ-07 | Launch route: remote solo, one peer runs the whole model ([route table](product-specification.json#5-contribution-and-execution)); a two-stage browser-tab and Node-server split is a separate route that is not qualified | Existing scoped numerical/physical receipts must not be combined into an unrun signed release claim. |\n| Acquire once, serve repeatedly | GIVE-01, GIVE-02, NET-04, REQ-01 | Cold route acquisition, interrupted supply, contributor restart, then prepared repeated requests | Verify piece retention and resumed transfer; measure acquisition, GPU preparation, route readiness and generation separately. Prepared requests must avoid repeated weight downloads. This acceptance remains open. |\n| Replace with warm or cold capacity | REQ-07, NET-03, NET-04, CHECK-01 | Weights present/state absent versus both absent; long contexts and overlapping conversations | Explicit authorized retry, separate reconstruction cost and honest unavailable capacity; warm weights never imply transferred GPU state. Preserve prior output and unaffected conversations. Physical acceptance remains open. |\n| Ordered network | REQ-01, GIVE-03, NET-01, REQ-07 | Two through seven stages; two overlapping requesters; signaling loss | [Actual source integration](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/automatic-ordered-participation-20261013/README.md) uses injected numerical stages. Independent physical hosts and signed delivery remain separate. |\n| Replicated larger model | NET-01, NET-02, NET-03, NET-05 | Twelve computers, three stages, four prepared replicas per stage | Intended capacity scenario; full-route admission, useful answers and independent failure domains need evidence. |\n| Sustained concurrent demand | NET-01, NET-05, GIVE-04, GIVE-05, REQ-06, REQ-07 | Twenty conversations, sixty stage states, five states per computer on twelve computers | Intended scenario, not a supported setting. Prove memory, fair progress and settlement before increasing admission limits. Active states do not mean simultaneous GPU operations. |\n| Mixed large mesh | REQ-03, GIVE-01, GIVE-02, NET-03, NET-04 | One hundred computers, several models, mixed file supply and compute | Intended scenario. Prove bounded discovery, compatible routing, preparation and replication within grants; do not broadcast every request to everyone. |"
+    }
+  ]
+}

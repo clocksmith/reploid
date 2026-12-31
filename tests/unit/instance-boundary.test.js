@@ -1,6 +1,6 @@
 /**
  * Zero and X may change anything in their instance except the Genesis rollback snapshot
- * and the audit log (self/INTENT.md). These tests pin that no tool write path, whatever
+ * and the audit log (self/intent.json). These tests pin that no tool write path, whatever
  * its grant, reaches either record or the modules that enforce the limit.
  */
 import { describe, it, expect, vi } from 'vitest';

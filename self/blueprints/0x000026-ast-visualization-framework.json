@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000026",
+  "title": "AST Visualization Framework",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000026-ast-visualization-framework.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/ui/panels/ast-visualizer.js`, which rendered JavaScript syntax trees for inspection. That module does not exist; the page and stylesheet the old metadata cited do not implement it. The repository vendors acorn (`shared/core/vendor/acorn.js`) for the Verification Worker ([0x00002A](0x00002A-module-integrity-verification.json)), not for display. No current blueprint covers AST display."
+    }
+  ]
+}

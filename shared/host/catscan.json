@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Browser Tab Host",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Shared Browser Code](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Run Reploid as a browser tab for any app: join, ask, answer for others, share model files."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns the tab's client API and executor, network connections, stored network choices, model files and caches, contribution, credited connection, split residents and adapter checks.\n- Does not own conversations, screens, setting names shown to people, search, or which model a person is offered; the app does."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory and the files [`browser-tab.js`](browser-tab.js) reaches in `shared/providers`, `shared/infrastructure` and `shared/pool`. Files a Node server imports here (`work-partition-*.js`, `partition-release.js`, `model-providers.js`, `earning/client.js`) run in both forms and load no browser storage."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: storage; an app's optional ports (`rankProviders`, `participantIdentity`, `getBlockedComputers`, `openPeerOffers`, `webWorker`).\nOutputs: `openBrowserTab()` gives `inference` ([client API](../../packages/reploid/src/inference/catscan.json)) and `network`, the connection itself."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- `inference` states one route before anything is sent: this computer, one peer, or an approved split. An explicit route is kept; no model is downloaded to answer.\n- An app runs requests through [the client API](tab-inference.js), never [the executor](chat-execution.js); `npm run verify:layers` checks it.\n- The entry loads no app: every file it reaches is shared, and shared files load only shared files.\n- [Saved choices](network-choices.js) keep their names; one that cannot be read is off.\n- Discovery and cached contribution default on; earning defaults off. Only cached models and files are shared.\n- Contributors retain profile signing slots via Web Locks; copied tabs get distinct slots and fresh session IDs without migrating keys or claiming hardware uniqueness.\n- Only an adapter whose published evaluation recomputes to a pass is offered.\n- A stored model is read only after its files match their hashes. For an answer on this computer, files unchanged since their last [complete check](checked-files.js) are read first and hashed again once the model stops reading; damage ends the session. Work for others never skips the first check.\n- Served paths, databases, locks and worker URLs stay as saved browsers know them."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [client API](../../tests/integration/client-api-contract.test.js), [routes](../../tests/unit/tab-inference.test.js), [races](../../tests/unit/work-swarm-lifecycle.test.js), [choices](../../tests/unit/network-choices.test.js), `npm run verify:ownership-inventory`."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- A page that only asks; [`@reploid/core/inference/network`](../../packages/reploid/src/inference/network.js) is smaller."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Any mechanism that preserves these boundaries."
+    }
+  ]
+}

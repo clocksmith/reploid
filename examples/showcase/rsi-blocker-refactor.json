@@ -1,0 +1,47 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "RSI Blocker Refactor Report",
+  "intro": "**Date:** November 26, 2025\n**Cycles:** 13\n**Size:** 317KB\n**Curated run summary (not replayable):** [reploid-export-1764172457231.json](https://github.com/clocksmith/reploid/blob/main/examples/showcase/runs/reploid-export-1764172457231.json)\n**Goal:** Audit /core and /capabilities, refactor blockers for RSI\n\n---",
+  "sections": [
+    {
+      "heading": "Executive Summary",
+      "level": 2,
+      "body": "Early run focused on meta-optimization. The agent:\n1. Audited core modules for RSI blockers\n2. Identified token efficiency as key constraint\n3. Created `code_intel.js` tool for lightweight file analysis\n4. Optimized file reading patterns to reduce token consumption\n\n---"
+    },
+    {
+      "heading": "Key Artifact: code_intel.js",
+      "level": 2,
+      "body": "Agent-created tool for token-efficient code analysis:\n\n```javascript\n// Reads file structure (imports, exports, functions)\n// without loading full content. Saves tokens during RSI.\n```"
+    },
+    {
+      "heading": "Purpose",
+      "level": 3,
+      "body": "When exploring the codebase, loading entire files burns tokens. This tool extracts just the structure:\n- Import statements\n- Export declarations\n- Function signatures\n- Class definitions"
+    },
+    {
+      "heading": "Token Savings",
+      "level": 3,
+      "body": "Instead of reading 500-line files, get 20-line summaries. Enables deeper exploration within context limits.\n\n---"
+    },
+    {
+      "heading": "Blockers Identified",
+      "level": 2,
+      "body": "| Blocker | Category | Status |\n|---------|----------|--------|\n| Full file reads | Token efficiency | Mitigated (code_intel.js) |\n| No file caching | Token efficiency | Noted |\n| Large context window | Cost | Noted |\n| Sequential tool calls | Latency | Noted |\n\n---"
+    },
+    {
+      "heading": "What's Impressive",
+      "level": 2,
+      "body": "- **Meta-optimization** - Agent improved its own exploration efficiency\n- **Self-tooling** - Created tool to address identified constraint\n- **Early RSI** - Only 13 cycles, very focused"
+    },
+    {
+      "heading": "What's Not",
+      "level": 2,
+      "body": "- **Limited scope** - Only addressed one blocker\n- **No validation** - Didn't measure actual token savings\n- **Incomplete** - Many blockers noted but not addressed\n\n---"
+    },
+    {
+      "heading": "Demonstrates",
+      "level": 2,
+      "body": "Meta-optimization, token efficiency, self-tooling, constraint identification"
+    }
+  ]
+}

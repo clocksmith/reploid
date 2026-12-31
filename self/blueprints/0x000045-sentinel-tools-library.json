@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000045",
+  "title": "Sentinel Tools Library",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000045-sentinel-tools-library.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/sentinel-tools.js`, tools for a Sentinel agent's research, synthesis and implementation workflow. That module does not exist, and no Sentinel code exists in the repository. Agent tools are individual modules in `self/tools/`, loaded by the tool runner ([0x00000A](0x00000A-tool-runner-engine.json)); the agent cycle is [0x000008](0x000008-agent-cognitive-cycle.json)."
+    }
+  ]
+}

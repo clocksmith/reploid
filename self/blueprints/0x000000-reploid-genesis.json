@@ -1,0 +1,152 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000000",
+  "title": "REPLOID Genesis",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/config/genesis-levels.json",
+    "/self/core/agent-loop.js",
+    "/self/host/start-app.js",
+    "/self/host/reploid-launch.js",
+    "/self/boot-helpers/index.js"
+  ],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000000-reploid-genesis.md"
+  ],
+  "intro": "**Objective:** Define the foundational architecture, philosophy, and design principles of REPLOID - a browser-native recursive self-improving agent substrate.\n\n**Target Upgrade:** Genesis (System-wide)\n\n**Prerequisites:** None (This is the root blueprint)\n\n**Affected Artifacts:** All artifacts in the REPLOID system\n\n---",
+  "sections": [
+    {
+      "heading": "1. The Strategic Imperative",
+      "level": 2,
+      "body": "REPLOID exists to answer a fundamental question: **Can an AI agent safely improve itself within a constrained environment?**\n\nTraditional software is static - written by humans, executed by machines. REPLOID inverts this paradigm: the agent reads, reasons about, and modifies its own source code. This is **Recursive Self-Improvement (RSI)** - the ability to enhance one's own cognitive architecture.\n\nThe browser provides an ideal sandbox for this experiment:\n- **Isolation**: Browser security model provides containment\n- **Persistence**: IndexedDB enables durable state without external dependencies\n- **Accessibility**: No installation, runs anywhere with a browser\n- **Observability**: All operations are visible, debuggable, and reversible\n\n---"
+    },
+    {
+      "heading": "2. Core Philosophy",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "2.1 The RSI Thesis",
+      "level": 3,
+      "body": "REPLOID is built on the thesis that safe RSI requires:\n\n1. **Transparency**: Every modification is logged, diff-able, and reversible\n2. **Gradual Capability**: Start minimal, earn capabilities through demonstrated safety\n3. **Human Oversight**: Critical operations require HITL (Human-in-the-Loop) approval\n4. **Verification**: Code changes pass through sandbox verification before execution\n5. **Rollback**: Genesis snapshots enable recovery from any failure\n6. **Operator Authority**: Model output, Arena scores and peer consensus inform a decision; only operator adoption, within an explicit and reversible grant, activates a change (see [intent.json](../../intent.json))"
+    },
+    {
+      "heading": "2.2 The OODA Loop",
+      "level": 3,
+      "body": "REPLOID's cognitive architecture follows the OODA loop:\n\n```\nOBSERVE  ->  ORIENT  ->  DECIDE  ->  ACT\n   |            |           |         |\n   v            v           v         v\n[Read VFS]  [Analyze]  [Plan]    [Execute]\n   |                               |\n   +---------- FEEDBACK ----------+\n```\n\nEach cycle:\n1. **Observe**: Read current state, goals, and environment\n2. **Orient**: Analyze situation, identify options\n3. **Decide**: Select action based on goals and constraints\n4. **Act**: Execute chosen action (tool use, code modification, etc.)"
+    },
+    {
+      "heading": "2.3 Cyclical Naming",
+      "level": 3,
+      "body": "REPLOID uses recursive acronyms to reinforce the self-referential nature:\n\n- **REPLOID**: Recursive Evolution Protocol Loop Orchestrating Inference DOPPLER\n- **DOPPLER**: DOPPLER Orchestrates Parallel Processing for LLM Execution in REPLOID\n\n---"
+    },
+    {
+      "heading": "3. System Architecture",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "3.1 Directory Structure",
+      "level": 3,
+      "body": "```\n\nself/\n|-- host/start-app.js       # Boot host: route home, awaken trigger, Zero/X boot\n|-- host/reploid-launch.js  # Reploid runtime and capsule UI launcher\n|-- entry/start-app.js      # One-line forwarder to host/start-app.js\n|-- boot-helpers/index.js   # boot(): genesis level, module registration, VFS, snapshot\n|-- sw-module-loader.js     # Service worker for VFS modules\n|\n|-- core/                   # Agent substrate\n|   |-- agent-loop.js       # Cognitive cycle (Think -> Act -> Observe)\n|   |-- vfs.js              # Virtual filesystem (IndexedDB)\n|   |-- llm-client.js       # Multi-provider LLM abstraction\n|   |-- tool-runner.js      # Dynamic tool loading/execution\n|   |-- state-manager.js    # Centralized state management\n|   +-- verification-manager.js  # Pre-flight safety checks\n|\n|-- infrastructure/         # Support services\n|   |-- di-container.js     # Dependency injection\n|   |-- hitl-controller.js  # Human-in-the-loop oversight\n|   +-- audit-logger.js     # Execution logging\n|\n|-- capabilities/           # Extended capabilities\n|   +-- communication/      # Swarm sync, WebRTC transport\n|\n|-- tools/                  # Agent tools (CamelCase)\n|   |-- ReadFile.js\n|   |-- WriteFile.js\n|   |-- CreateTool.js\n|   +-- ...\n|\n|-- config/                 # Configuration\n|   +-- genesis-levels.json # Module/worker/role definitions\n|\n|-- ui/                     # Boot homes, wizard, proto and Zero UI\n|\n|-- testing/arena/          # Arena harness and VFS sandbox\n|\n+-- blueprints/             # Architectural specifications (this directory)\n    +-- 0x000000-reploid-genesis.json  # You are here\n\nshared/\n|-- core/utils.js           # Utilities and error types\n|-- core/verification-worker.js\n+-- infrastructure/event-bus.js  # Pub/sub event system\n```\n\nFiles under `shared/` are served at the same `/self/...`-relative paths as files under `self/`; one served tree overlays both."
+    },
+    {
+      "heading": "3.2 Module Architecture",
+      "level": 3,
+      "body": "Every REPLOID module follows the factory pattern:\n\n```javascript\nconst ModuleName = {\n  metadata: {\n    id: 'ModuleName',\n    version: '1.0.0',\n    genesis: { introduced: 'spark' },   // lowest genesis level that loads it\n    dependencies: ['Dep1', 'Dep2?'],     // '?' marks an optional dependency\n    async: false,\n    type: 'core|infrastructure|capability|utility'\n  },\n  factory: (deps = {}) => {\n    // Private state (closure)\n    const _state = {};\n\n    // The factory returns the module's public API\n    return { /* public methods */ };\n  }\n};\n```"
+    },
+    {
+      "heading": "3.3 Key Subsystems",
+      "level": 3,
+      "body": "| Subsystem | Blueprint | Purpose |\n|-----------|-----------|---------|\n| Agent Loop | [0x000008](0x000008-agent-cognitive-cycle.json) | Core cognitive cycle |\n| VFS | [0x000011](0x000011-advanced-storage-backend-indexeddb.json) | Virtual file system (IndexedDB) |\n| State Manager | [0x000005](0x000005-state-management-architecture.json) | Centralized state |\n| LLM Client | [0x000007](0x000007-api-client-and-communication.json) | Multi-provider inference |\n| Tool Runner | [0x00000A](0x00000A-tool-runner-engine.json) | Dynamic tool execution |\n| DI Container | [0x000042](0x000042-dependency-injection-container.json) | Dependency injection |\n| Event Bus | [0x00004F](0x00004F-event-bus-infrastructure.json) | Pub/sub messaging |\n| HITL Controller | [0x000049](0x000049-hitl-controller.json) | Human oversight |\n| Verification Manager | [0x000040](0x000040-verification-manager.json) | Safety sandbox |\n| Genesis Snapshot | [0x00003C](0x00003C-genesis-snapshot-system.json) | Rollback system |\n\n---"
+    },
+    {
+      "heading": "4. RSI Levels",
+      "level": 2,
+      "body": "REPLOID categorizes self-modification by risk level:\n\n| Level | Name | Scope | Gate |\n|-------|------|-------|------|\n| **L0** | Basic Functions | CreateTool, Web APIs, new tools | Verification Worker sandbox |\n| **L1** | Meta Tooling | Modify tool-writer, improve CreateTool | Verification Worker sandbox (VFSSandbox + VerificationManager) |\n| **L2** | Self-Modification (Substrate) | Edit core modules, runtime patches | Verification Worker sandbox + Genesis rollback |\n| **L3** | Weak RSI (Iterative) | Bounded feedback loops, self-improvement | Signed improvement episode, protected evaluator, paired evaluation, generation rollback and explicit operator promotion |\n| **L4** | Weak AGI | Broad autonomous planning, system-building, and self-directed experimentation | N/A |\n\nHigher levels require progressively stronger safety mechanisms. The gates are the ones in [SECURITY.json](../../docs/SECURITY.json#rsi-level-policy) and [RSI improvement episodes](../../docs/rsi-improvement-episodes.json).\n\nA gate can only block. Passing verification, an Arena ranking, a model's recommendation or agreement among peers is evidence for a decision; none of them grants activation or adoption. Activation of a change requires operator adoption within an explicit, reversible grant.\n\n---"
+    },
+    {
+      "heading": "5. Safety Architecture",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "5.1 Containment Layers",
+      "level": 3,
+      "body": "1. **Browser Sandbox**: OS-level isolation\n2. **VFS Isolation**: All files in IndexedDB, no real filesystem access\n3. **Verification Worker**: Executes code in isolated Web Worker before commit\n4. **Genesis Snapshot**: Immutable recovery point\n5. **Governance Gates**: Verification, rollback and operator adoption for critical operations; scores and consensus inform the operator and never adopt a change themselves"
+    },
+    {
+      "heading": "5.2 Genesis Kernel",
+      "level": 3,
+      "body": "The Genesis Kernel is an immutable snapshot of the minimal viable agent. It cannot be modified and serves as the ultimate recovery mechanism. If the agent enters an unrecoverable state, it can be restored to Genesis.\n\nSee [0x00003C](0x00003C-genesis-snapshot-system.json) for details."
+    },
+    {
+      "heading": "5.3 Circuit Breaker",
+      "level": 3,
+      "body": "The circuit breaker pattern prevents cascading failures:\n\n- **Closed**: Normal operation\n- **Open**: Too many failures, stop executing\n- **Half-Open**: Test recovery before resuming\n\nSee [0x00005C](0x00005C-circuit-breaker-pattern.json) for implementation.\n\n---"
+    },
+    {
+      "heading": "6. The Blueprint System",
+      "level": 2,
+      "body": "Blueprints are knowledge artifacts that document architectural decisions and implementation patterns. They enable:\n\n- **Knowledge Transfer**: Agent can learn from blueprints\n- **Self-Documentation**: System describes itself\n- **Evolution Tracking**: Changes are recorded over time\n- **Reproducibility**: Agent can rebuild capabilities from blueprints"
+    },
+    {
+      "heading": "6.1 Numbering",
+      "level": 3,
+      "body": "IDs are identity, not categories. Canonical blueprints are numbered contiguously from `0x000000`, and a new blueprint takes the next ID. See the [blueprint README](README.md) and the [index contract](blueprint-index-contract.json)."
+    },
+    {
+      "heading": "6.2 Blueprint Structure",
+      "level": 3,
+      "body": "Every numbered blueprint starts with the metadata the registry checker reads:\n\n```markdown\n# Blueprint 0xNNNNNN: Title\n\n**Classification:** Canonical Full Specification\n**Implementation Status:** Implemented | In-Progress | Proposed\n**Verified Artifacts:** existing files that implement the described module, or None\n**Planned Artifacts:** absent files, or None\n**Owned Source Files:** self-relative JavaScript paths, or None\n**Former Blueprint Paths:** previous paths of this file\n```\n\nThe body states the objective, the design and its verification conditions.\n\n---"
+    },
+    {
+      "heading": "7. Key Concepts",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "7.1 Virtual File System (VFS)",
+      "level": 3,
+      "body": "The VFS is REPLOID's memory. All artifacts - source code, configuration, state - exist as files in the VFS backed by IndexedDB. The agent can read and write any file, enabling true self-modification."
+    },
+    {
+      "heading": "7.2 Tools",
+      "level": 3,
+      "body": "Tools are the agent's hands. Each tool is a JavaScript module that performs a specific action:\n\n- **ReadFile**: Read file content\n- **WriteFile**: Write file content\n- **CreateTool**: Create new tools (L1 RSI)\n- **Grep / Find / ListFiles**: Search the VFS\n- **SpawnWorker / AwaitWorkers**: Run typed sub-agents\n\nThe full set is in `self/tools/`."
+    },
+    {
+      "heading": "7.3 Personas",
+      "level": 3,
+      "body": "Personas define the agent's identity and behavior:\n\n- System prompt template\n- Default goals\n- Capability restrictions\n- UI theme"
+    },
+    {
+      "heading": "7.4 UI",
+      "level": 3,
+      "body": "Modules do not ship their own widgets. The boot homes, wizard, proto and Zero views under `self/ui/` read module state through the DI container and the event bus.\n\n---"
+    },
+    {
+      "heading": "8. Boot Sequence",
+      "level": 2,
+      "body": "```\n1. The page loads host/start-app.js (entry/start-app.js only forwards to it)\n2. start-app.js shows the route's boot home (Reploid home, Zero home, locked home or wizard)\n3. The operator's Awaken calls window.triggerAwaken(goal)\n4. Reploid mode: reploid-launch.js imports runtime.js and the capsule UI, mounts the UI and starts the runtime\n5. Zero/X modes: boot-helpers boot() loads the genesis level, registers modules in the DI container,\n   resolves the VFS, resets session files, creates the genesis snapshot and resolves core services\n6. completeAwaken() mounts the UI and runs the agent loop with the goal\n```\n\nSee [0x000002](0x000002-application-orchestration.json) for details.\n\n---"
+    },
+    {
+      "heading": "9. Optional contract extensions",
+      "level": 2,
+      "body": "REPLOID is designed for continuous evolution:\n\n1. **Tool Creation**: Agent creates tools to extend capabilities\n2. **Meta-Learning**: Agent improves its learning algorithms\n3. **Architecture Evolution**: Core substrate can be upgraded\n4. **Multi-Agent Swarms**: Multiple agents collaborate\n5. **External Integration**: MCP servers for real-world access\n\n---"
+    },
+    {
+      "heading": "10. Getting Started",
+      "level": 2,
+      "body": "To understand REPLOID, read blueprints in this order:\n\n1. **0x000000** (This document) - System overview\n2. [0x000002](0x000002-application-orchestration.json) - Boot and orchestration\n3. [0x000011](0x000011-advanced-storage-backend-indexeddb.json) - VFS architecture\n4. [0x000005](0x000005-state-management-architecture.json) - State management\n5. [0x000008](0x000008-agent-cognitive-cycle.json) - Agent cognitive cycle\n6. [0x000040](0x000040-verification-manager.json) - Verification and safety\n7. [0x000049](0x000049-hitl-controller.json) - HITL oversight\n8. [0x000015](0x000015-dynamic-tool-creation.json) - Dynamic tool creation (L1 RSI)\n\n---"
+    },
+    {
+      "heading": "11. Status display",
+      "level": 2,
+      "body": "No Genesis status widget exists. Module status is shown by the UI surfaces under `self/ui/`.\n\n---\n\n*Blueprint 0x000000 - The Genesis of REPLOID*"
+    }
+  ]
+}

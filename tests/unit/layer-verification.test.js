@@ -17,10 +17,10 @@ const repoRoot = path.resolve('/workspace/reploid');
 
 describe('layer verification', () => {
   it('requires a real exception owner and a concrete removal condition', () => {
-    const exceptions = { loaders: [{ source: 'probe.js', expression: 'loader', owner: 'missing/CATSCAN.md', contract: 'A scoped loader' }], cycles: [] };
+    const exceptions = { loaders: [{ source: 'probe.js', expression: 'loader', owner: 'missing/catscan.json', contract: 'A scoped loader' }], cycles: [] };
     const violations = validateArchitectureExceptions(exceptions, repoRoot);
     expect(violations.map(row => row.reason)).toEqual([
-      'exception requires removalCondition', 'exception owner does not exist inside repository: missing/CATSCAN.md'
+      'exception requires removalCondition', 'exception owner does not exist inside repository: missing/catscan.json'
     ]);
   });
   it('retains computed URL assets for the owned-loader check', () => {

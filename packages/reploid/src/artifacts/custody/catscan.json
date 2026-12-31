@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Artifact Custody",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Exchange authorized model shards and retain useful pieces across network participants without redundant downloads where verified custody permits reuse."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns authorized chunk requests, integrity, checkpoints and artifact reconstruction. Custody does not grant execution or redistribution authority; Doppler verifies final Pack bytes."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory and unchartered descendants."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: immutable policy and explicit host ports.\nOutputs: bounded operations, state, failures and retained evidence.\nThe exchange composition discovers bounded file inventories and binds per-file\nv2 grants to actual requesters and suppliers. Host ports pin expected file\nidentity and verify final bytes; inventory possession grants no redistribution.\nWeight supply offers empty caches under-supplied pieces, held under a signed\nstorage cap; served bytes only from confirmed transfers."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- [Library invariants](../../../catscan.json#invariants) apply.\n- Certificates travel beside grants, never inside; unbound ones are dropped; certified requesters attest exact receipts.\n- Storage shards do not establish computational partitions. Retention and redistribution remain bounded by participant grants; placement cannot infer execution permission from possession.\n- Pausing supply never stops consumption.\n- Advertisements do not acquire bytes. Explicit offers bound supply budgets and\n  simultaneous transfers. Dedicated byte channels reuse signed chunk custody and\n  checkpoint validation. Stop revokes outstanding supply; close settles owned work."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [contract tests](../../../../../tests/unit/pool-peer-pack-custody.test.js).\nExchange: [tests](../../../../../tests/unit/custody-exchange.test.js).\nWeight supply: [acceptance](../../../../../tests/integration/weight-supply-transport.test.js), [fast](../../../../../tests/integration/weight-supply-acceptance.test.js).\nRun tests/unit/pool-peer-pack-custody.test.js and tests/e2e/cuj-04-contribute.spec.js from the repository root."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Application catalogs, credentials, product UI, scientific truth and deployment claims."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve these boundaries and executable acceptance."
+    }
+  ]
+}

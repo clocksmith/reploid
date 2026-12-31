@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000087",
+  "title": "ui pool home contribution state",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/ui/pool-home/contribution-state.js"
+  ],
+  "planned": [],
+  "files": [
+    "ui/pool-home/contribution-state.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000087-ui-pool-home-contribution-state.md"
+  ],
+  "intro": "Owner: apps/poolday (see [apps/poolday/catscan.json](../../apps/poolday/catscan.json))\n\n\n\n\n\n\n\n\n\n\n\n\n**Objective:** Hold browser-local contribution state and recent receipt counters for the Poolday Home view.\n\n**Target Upgrade:** ui/pool-home/contribution-state.js\n\n**Affected Artifacts:** /ui/pool-home/contribution-state.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Keep browser-local contribution state and recent receipt counters available to\nthe Poolday Home presentation."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "`contribution-state.js` owns the in-memory live state and local receipt history.\n`view.js` renders that snapshot as readable status text and optional activity\nmetrics. The status text itself carries the restrained state color treatment.\nDo not add a separate decorative state lamp or duplicate the written state."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "- Render no global status when contribution is not enabled.\n- Use the explicit labels `Starting`, `Available`, `Answering`, and\n  `Needs attention`.\n- Keep decoration subordinate to the readable label. State must remain clear\n  without color.\n- Show hour, day, and recent-work metrics only when data exists."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Non-contributing tabs render no global status\n- [x] Contributing tabs expose state through text and `data-contribution-state`\n- [x] Status presentation contains no redundant decorative state lamp\n- [x] Optional metrics render only when populated\n\n*Last updated: July 2026*"
+    }
+  ]
+}

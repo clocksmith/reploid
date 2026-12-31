@@ -12,41 +12,21 @@ import {
   validateCatscanRepository
 } from '../../scripts/verify-catscan.js';
 
-const validCharter = ({ component, parent = 'none', evidence = 'evidence.test.js' }) => `# CATSCAN: ${component}
-
-Parent: ${parent}
-
-## Target
-
-Produce one bounded observable outcome.
-
-## Authority
-- Owns its declared state.
-- Does not own adjacent policy.
-
-## Scope
-- Includes the fixture component.
-
-## Contracts
-Inputs:
-- Declared input.
-
-Outputs:
-- Declared output.
-
-## Invariants
-- Evidence and claims remain distinct.
-
-## Acceptance
-- The bounded outcome is observable.
-- Evidence: [focused test](${evidence}).
-
-## Non-goals
-- Adjacent policy.
-
-## Freedom
-Any mechanism is permitted if it preserves these boundaries and passes the acceptance evidence.
-`;
+const validCharter = ({ component, parent = 'none', evidence = 'evidence.test.js', omit }) => JSON.stringify({
+  schema: 'deco.catscan/v1',
+  title: component,
+  sections: Object.entries({
+    Parent: parent,
+    Target: 'Produce one bounded observable outcome.',
+    Authority: 'Owns its declared state.',
+    Scope: 'Includes the fixture component.',
+    Contracts: 'Inputs:\n- Declared input.\nOutputs:\n- Declared output.',
+    Invariants: 'Evidence and claims remain distinct.',
+    Acceptance: 'Evidence: [focused test](' + evidence + ').',
+    'Non-goals': 'Adjacent policy.',
+    Freedom: 'Any mechanism is permitted within these boundaries.'
+  }).filter(([heading]) => heading !== omit).map(([heading, body]) => ({ heading, body, level: 2 }))
+});
 
 describe('CATSCAN component charters', () => {
   it('validates the repository charter graph and generated index', async () => {
@@ -68,11 +48,11 @@ describe('CATSCAN component charters', () => {
     const charter = (filePath, target) => ({ filePath: path.join(root, filePath), component: filePath,
       fields: { Parent: 'none', Target: target } });
     const index = renderComponentIndex([
-      charter('CATSCAN.md', 'See [the spec](docs/product-specification.md#scope) and [site](https://example.org).'),
-      charter('self/ui/CATSCAN.md', 'Follow [the view](view.js) and [this](#local).')
+      charter('catscan.json', 'See [the spec](docs/product-specification.json#scope) and [site](https://example.org).'),
+      charter('self/ui/catscan.json', 'Follow [the view](view.js) and [this](#local).')
     ], { root });
 
-    expect(index).toContain('[the spec](product-specification.md#scope)');
+    expect(index).toContain('[the spec](product-specification.json#scope)');
     expect(index).toContain('[site](https://example.org)');
     expect(index).toContain('[the view](../self/ui/view.js)');
     expect(index).toContain('[this](#local)');
@@ -84,9 +64,9 @@ describe('CATSCAN component charters', () => {
       .map((charter) => path.relative(PROJECT_ROOT, charter.filePath).split(path.sep).join('/'));
 
     expect(chain).toEqual([
-      'CATSCAN.md',
-      'apps/poolday/CATSCAN.md',
-      'apps/poolday/ui/pool-home/CATSCAN.md'
+      'catscan.json',
+      'apps/poolday/catscan.json',
+      'apps/poolday/ui/pool-home/catscan.json'
     ]);
   });
 
@@ -94,15 +74,16 @@ describe('CATSCAN component charters', () => {
     const fixtureRoot = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-catscan-'));
     try {
       await fs.writeFile(path.join(fixtureRoot, 'evidence.test.js'), 'export {}\n');
-      await fs.writeFile(path.join(fixtureRoot, 'CATSCAN.md'), validCharter({ component: 'Fixture Root' }));
+      await fs.writeFile(path.join(fixtureRoot, 'catscan.json'), validCharter({ component: 'Fixture Root' }));
       await fs.mkdir(path.join(fixtureRoot, 'child'));
       const invalidChild = validCharter({
         component: 'Fixture Root',
-        parent: '[Missing](../missing/CATSCAN.md)',
-        evidence: 'missing-evidence.test.js'
-      }).replace(/## Invariants\n- Evidence and claims remain distinct\.\n\n/, '');
-      await fs.writeFile(path.join(fixtureRoot, 'child', 'CATSCAN.md'), invalidChild);
-      await fs.writeFile(path.join(fixtureRoot, 'AGENTS.md'), '[Owner](child/CATSCAN.md) [Gone](gone/CATSCAN.md#target) [Web](https://example.com)\n');
+        parent: '[Missing](../missing/catscan.json)',
+        evidence: 'missing-evidence.test.js',
+        omit: 'Invariants'
+      });
+      await fs.writeFile(path.join(fixtureRoot, 'child', 'catscan.json'), invalidChild);
+      await fs.writeFile(path.join(fixtureRoot, 'AGENTS.md'), '[Owner](child/catscan.json) [Gone](gone/catscan.json#target) [Web](https://example.com)\n');
 
       const { errors } = await validateCatscanRepository({
         root: fixtureRoot,
@@ -110,12 +91,12 @@ describe('CATSCAN component charters', () => {
       });
 
       expect(errors).toEqual(expect.arrayContaining([
-        'child/CATSCAN.md: component identifier duplicates CATSCAN.md',
-        'child/CATSCAN.md: missing Invariants field',
-        'child/CATSCAN.md: Parent must reference CATSCAN.md',
-        'child/CATSCAN.md: local link is missing: ../missing/CATSCAN.md',
-        'child/CATSCAN.md: local link is missing: missing-evidence.test.js',
-        'AGENTS.md: local link is missing: gone/CATSCAN.md#target'
+        'child/catscan.json: component identifier duplicates catscan.json',
+        'child/catscan.json: missing Invariants field',
+        'child/catscan.json: Parent must reference catscan.json',
+        'child/catscan.json: local link is missing: ../missing/catscan.json',
+        'child/catscan.json: local link is missing: missing-evidence.test.js',
+        'AGENTS.md: local link is missing: gone/catscan.json#target'
       ]));
       expect(errors.filter((error) => error.startsWith('AGENTS.md'))).toHaveLength(1);
     } finally {
@@ -130,7 +111,7 @@ describe('CATSCAN component charters', () => {
       const longDetails = Array.from({ length: 280 }, (_, idx) => `detail${idx}`).join(' ');
       const longCharter = validCharter({ component: 'Long Valid Root' })
         .replace('Produce one bounded observable outcome.', `Produce one bounded observable outcome. ${longDetails}`);
-      await fs.writeFile(path.join(fixtureRoot, 'CATSCAN.md'), longCharter);
+      await fs.writeFile(path.join(fixtureRoot, 'catscan.json'), longCharter);
       const { errors } = await validateCatscanRepository({ root: fixtureRoot, checkIndex: false });
       expect(errors).toEqual([]);
     } finally {
@@ -145,10 +126,10 @@ describe('CATSCAN component charters', () => {
       // Packaging and deployment snapshots are not repository implementation owners.
       for (const directory of ['.tmp', '.deployment-checkouts']) {
         await fs.mkdir(path.join(fixtureRoot, directory));
-        await fs.writeFile(path.join(fixtureRoot, directory, 'CATSCAN.md'), 'incomplete copied charter');
+        await fs.writeFile(path.join(fixtureRoot, directory, 'catscan.json'), 'incomplete copied charter');
       }
       await fs.writeFile(path.join(fixtureRoot, 'evidence.test.js'), 'export {}\n');
-      await fs.writeFile(path.join(fixtureRoot, 'CATSCAN.md'), validCharter({ component: 'Fixture Root' }));
+      await fs.writeFile(path.join(fixtureRoot, 'catscan.json'), validCharter({ component: 'Fixture Root' }));
       const nested = path.join(fixtureRoot, '.checkouts', 'candidate');
       await fs.mkdir(nested, { recursive: true });
       if (gitKind === 'file') {
@@ -156,13 +137,13 @@ describe('CATSCAN component charters', () => {
       } else {
         await fs.mkdir(path.join(nested, '.git'));
       }
-      await fs.writeFile(path.join(nested, 'CATSCAN.md'), validCharter({ component: 'Fixture Root' }));
+      await fs.writeFile(path.join(nested, 'catscan.json'), validCharter({ component: 'Fixture Root' }));
       await fs.writeFile(path.join(nested, 'evidence.test.js'), 'export {}\n');
       const hidden = path.join(fixtureRoot, '.component');
       await fs.mkdir(hidden);
-      await fs.writeFile(path.join(hidden, 'CATSCAN.md'), validCharter({
+      await fs.writeFile(path.join(hidden, 'catscan.json'), validCharter({
         component: 'Hidden Component',
-        parent: '[Root](../CATSCAN.md)',
+        parent: '[Root](../catscan.json)',
         evidence: '../evidence.test.js'
       }));
 
@@ -176,9 +157,9 @@ describe('CATSCAN component charters', () => {
       expect(nestedResult.charters).toHaveLength(1);
 
       // Discovery must still report invalid charters in ordinary hidden directories.
-      await fs.writeFile(path.join(hidden, 'CATSCAN.md'), '# CATSCAN: Broken\n');
+      await fs.writeFile(path.join(hidden, 'catscan.json'), validCharter({ component: 'Broken', omit: 'Target' }));
       const invalid = await validateCatscanRepository({ root: fixtureRoot, checkIndex: false });
-      expect(invalid.errors).toContain('.component/CATSCAN.md: missing Target field');
+      expect(invalid.errors).toContain('.component/catscan.json: missing Target field');
     } finally {
       await fs.rm(fixtureRoot, { recursive: true, force: true });
     }
@@ -188,11 +169,11 @@ describe('CATSCAN component charters', () => {
 it('ignores root output snapshots while retaining ordinary source charters', async () => {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-catscan-output-'));
   try {
-    await fs.writeFile(path.join(root, 'CATSCAN.md'), validCharter({ component: 'Root' }));
+    await fs.writeFile(path.join(root, 'catscan.json'), validCharter({ component: 'Root' }));
     await fs.mkdir(path.join(root, 'output', 'source'), { recursive: true });
-    await fs.writeFile(path.join(root, 'output', 'source', 'CATSCAN.md'), 'malformed copied charter');
+    await fs.writeFile(path.join(root, 'output', 'source', 'catscan.json'), 'malformed copied charter');
     await fs.mkdir(path.join(root, 'src'));
-    await fs.writeFile(path.join(root, 'src', 'CATSCAN.md'), validCharter({ component: 'Child', parent: '[Root](../CATSCAN.md)' }));
+    await fs.writeFile(path.join(root, 'src', 'catscan.json'), validCharter({ component: 'Child', parent: '[Root](../catscan.json)' }));
     const charters = await loadCatscans(root);
     expect(charters.map(c => c.component)).toEqual(['Root', 'Child']);
   } finally {
@@ -207,10 +188,10 @@ it('rejects broken markdown section anchors and missing plain-text test paths', 
     await fs.writeFile(path.join(root, 'guide.md'), '# Guide\n\n## Real Section\n');
     const badCharter = validCharter({ component: 'Root' })
       .replace('Produce one bounded observable outcome.', 'See [guide](guide.md#missing-section) and tests/unit/does-not-exist.test.js.');
-    await fs.writeFile(path.join(root, 'CATSCAN.md'), badCharter);
+    await fs.writeFile(path.join(root, 'catscan.json'), badCharter);
     const { errors } = await validateCatscanRepository({ root, checkIndex: false });
-    expect(errors).toContain('CATSCAN.md: broken section anchor: guide.md#missing-section');
-    expect(errors).toContain('CATSCAN.md: test path is missing: tests/unit/does-not-exist.test.js');
+    expect(errors).toContain('catscan.json: broken section anchor: guide.md#missing-section');
+    expect(errors).toContain('catscan.json: test path is missing: tests/unit/does-not-exist.test.js');
   } finally {
     await fs.rm(root, { recursive: true, force: true });
   }

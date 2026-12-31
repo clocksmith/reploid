@@ -157,7 +157,7 @@
   },
   "files": [
     "src",
-    "!src/**/CATSCAN.md",
+    "!src/**/catscan.json",
     "README.md",
     "LICENSE"
   ],

@@ -14,7 +14,7 @@ export async function openBrowserWebWorker({ profileDirectory, launch, pageFetch
   if (entries.length && !entries.includes(MARKER)) throw new Error('Refusing a browser profile not created for Reploid search');
   await fs.writeFile(path.join(profileDirectory, MARKER), 'Dedicated Reploid public search profile; do not sign in.\n', { mode: 0o600 });
   if (!launch) {
-    const { chromium } = await import('playwright').catch(() => { throw new Error('Browser search requires Playwright and Chrome; see docs/native-participant.md'); });
+    const { chromium } = await import('playwright').catch(() => { throw new Error('Browser search requires Playwright and Chrome; see docs/native-participant.json'); });
     launch = chromium.launchPersistentContext.bind(chromium);
   }
   const context = await launch(profileDirectory, { channel: 'chrome', headless: false, serviceWorkers: 'block' });

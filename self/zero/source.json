@@ -14,8 +14,8 @@
     },
     {
       "path": "config/clockwork-gamma-receipts.js",
-      "bytes": 961,
-      "sha256": "3817b8edfb5feb704566d0d488cca8c23e1a8314830899e6fad64e4f80ef1ebe"
+      "bytes": 963,
+      "sha256": "9168999abbe9fde6fb30e7a6be52edbc222086f2b309a21d4a125b3c19e04f8c"
     },
     {
       "path": "config/reploid-library.json",
@@ -34,8 +34,8 @@
     },
     {
       "path": "config/vfs-policy.js",
-      "bytes": 7079,
-      "sha256": "b311f71da5af57fef74e8640fb39b9b801f0349ea5567b1979dc6172da59f01d"
+      "bytes": 7081,
+      "sha256": "97a1b1c356caf451ef8380dbe2074345d745753259be64884ea3da499244d8af"
     },
     {
       "path": "core/create-tool.js",
@@ -49,8 +49,8 @@
     },
     {
       "path": "core/promotion-policy.js",
-      "bytes": 10685,
-      "sha256": "4e5cdbc0502144bc2170007a0953fb6df0239d15388faa9f43033c849ad2dfa8"
+      "bytes": 10687,
+      "sha256": "6b5ff17807acf6da62f0cc839911e5940d16d93b55d55586dde2a16947abd60d"
     },
     {
       "path": "core/schema-check.js",
@@ -64,8 +64,8 @@
     },
     {
       "path": "core/tool-capabilities.js",
-      "bytes": 6057,
-      "sha256": "2136f99ea3dbf1ee1bf7036d94719e1a8ae440c3fd9ba5015d78ec0cbbd238a7"
+      "bytes": 6059,
+      "sha256": "f5e1ce431cf0f7e4c8616f80c5fa5b51e0c0d92081e40401a250e5f03f75f664"
     },
     {
       "path": "core/tool-writer.js",
@@ -84,8 +84,8 @@
     },
     {
       "path": "core/verification-manager.js",
-      "bytes": 11022,
-      "sha256": "c92b5c03b3a817e9f5cd8da39a89f936bb7899a5a214d16d1273e42d9767d5e5"
+      "bytes": 11024,
+      "sha256": "f212c329fe69d85c1677f1ab27e3f6cec138b627783b4d004fe0795e85ff14d5"
     },
     {
       "path": "core/verification-worker.js",
@@ -269,8 +269,8 @@
     },
     {
       "path": "vendor/reploid/contracts/computer-records.js",
-      "bytes": 21373,
-      "sha256": "1247c4745c26c985986f4fafdbbd98808fc0de0ea9c8caffea5182e0579d8ac5"
+      "bytes": 21375,
+      "sha256": "525a5f8fca39f3c94ccc3a24c12495cdda45695512e76f479ef09b34ac2d6a76"
     },
     {
       "path": "vendor/reploid/contracts/error.js",

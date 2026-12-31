@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000062",
+  "title": "Symbol Grounder",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/capabilities/cognition/symbolic/symbol-grounder.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/cognition/symbolic/symbol-grounder.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000062-symbol-grounder.md"
+  ],
+  "intro": "**Module:** `SymbolGrounder` (version 1.0.0, type `service`)\n**File:** `self/capabilities/cognition/symbolic/symbol-grounder.js`\n**Genesis level:** `cognition` (`self/config/genesis-levels.json`)\n**Dependencies:** `Utils`, `EventBus` (declared, unused), `KnowledgeGraph`, `SemanticMemory`\n**Purpose:** Turn model output text into knowledge-graph entities, relations and facts using regular expressions.",
+  "sections": [
+    {
+      "heading": "Contract",
+      "level": 2,
+      "body": "The grounder does not map symbols to tools or callbacks; there is no `ground(symbol, grounding)`, `resolve` or `execute`, and it does not depend on `ToolRunner`. It reads text and proposes graph content.\n\n`ground(text, context)` (`:42-77`) returns `{ entities, newEntities, relations, facts }` in four steps:\n\n1. **Mentions** (`extractMentions`, `:81-124`). Regular expressions in `PATTERNS` (`:22-29`) find tool names after `TOOL_CALL:` or `TOOL:`, file paths, backtick code references, `Error:`/`Exception:`/`Failed:` messages, URLs and numbers; each gets confidence 0.9. Capitalized phrases longer than three characters, except common sentence starters, get confidence 0.6 (`:126-145`).\n2. **Linking** (`linkMention`, `:149-231`). A mention links to an existing entity when its label match score exceeds 0.8 (`computeMatchScore`, `:233`). If the best score is below 0.6, it tries `SemanticMemory.search(mention, { topK: 1 })` and links when similarity exceeds 0.7 and an entity has that label. Otherwise a mention with confidence above 0.7 becomes a new entity with source `grounding`.\n3. **Relations** (`extractRelations`, `:276-328`). Patterns for `isA`, `uses`, `dependsOn`, `produces` and `failedWith` connect two linked mentions with confidence 0.7 and source `pattern-extraction`.\n4. **Facts** (`extractFacts`, `:332-375`). `toolExecuted(tool, cycle)`, `failedExecution(tool, cycle)` when the text contains `Error:` or `Failed`, and `fileModified(path, cycle)` after \"wrote\", \"created\" or \"modified\".\n\n`integrateGrounding(grounding)` (`:390-420`) writes relations and two-argument facts to the knowledge graph as triples."
+    },
+    {
+      "heading": "Side effects and limits",
+      "level": 2,
+      "body": "- Grounding is not read-only. Step 2 calls `KnowledgeGraph.addEntity` for every new high-confidence mention, before the caller decides whether to integrate. Because every pattern match has confidence 0.9, each new number, path, URL or backtick span in the text becomes an entity.\n- Tool detection recognizes only the legacy `TOOL_CALL:` / `TOOL:` markers. The primary `REPLOID/0` response format (see [0x00006A](0x00006A-response-parser.json)) produces no `toolExecuted` or `failedExecution` facts.\n- Linking scans every entity for every mention; cost grows with graph size."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "Returned object at `symbol-grounder.js:422-429`.\n\n| Export | Line | Behavior |\n| --- | --- | --- |\n| `ground(text, context)` | 42 | Full pipeline; empty or non-string text returns empty lists. |\n| `groundBatch(texts, context)` | 379 | Sequential `ground` over a list. |\n| `extractMentions(text)` | 81 | Step 1 only. |\n| `extractRelations(text, groundedEntities)` | 276 | Step 3 only. |\n| `extractFacts(text, context)` | 332 | Step 4 only. |\n| `integrateGrounding(grounding)` | 390 | Writes relations and facts to the graph. |\n\nThe module emits no events itself; `KnowledgeGraph` emits `cognition:symbolic:add` for each entity and triple it creates."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x000060 Knowledge Graph](0x000060-knowledge-graph.json): entity and triple store.\n- [0x00005F Semantic Memory](0x00005F-semantic-memory.json): fallback linking.\n- [0x000063 Cognition API](0x000063-cognition-api.json): the only caller, through `symbolic.validate` and `learning.extract`."
+    }
+  ]
+}

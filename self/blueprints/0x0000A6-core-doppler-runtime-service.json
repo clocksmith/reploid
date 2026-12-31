@@ -1,0 +1,46 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x0000A6",
+  "title": "core doppler runtime service",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/config/doppler-local-models.js",
+    "/self/config/doppler-execution-contracts.js",
+    "/self/core/doppler-runtime-service.js",
+    "/self/infrastructure/doppler-runtime-service.js"
+  ],
+  "planned": [],
+  "files": [
+    "config/doppler-local-models.js",
+    "config/doppler-execution-contracts.js",
+    "core/doppler-runtime-service.js",
+    "infrastructure/doppler-runtime-service.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x0000A6-core-doppler-runtime-service.md"
+  ],
+  "intro": "**Objective:** Define the single Reploid owner for Doppler imports and scoped\nmodel sessions.\n\n**Target Upgrade:** infrastructure/doppler-runtime-service.js\n\n**Affected Artifacts:** /infrastructure/doppler-runtime-service.js, /core/doppler-runtime-service.js, /config/doppler-local-models.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Local chat, Poolday, Zero, Semantic Memory, and inspection may apply different\npolicies, but they must not independently select Doppler versions or own hidden\nGPU-session caches. This module centralizes those mechanics without merging the\nauthority of those surfaces.\n\nThe implementation lives in infrastructure so Poolday and core consumers share\nit without crossing their dependency boundary. The former core path is a thin\ncompatibility export."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "The service:\n\n- Imports the one configured immutable Doppler module.\n- Verifies the exact runtime version.\n- Uses scoped `dr.open` for legacy and RSI consumers. Checked-in execution-contract\n  JSON maps each signed format to its public `openPack` or `openCapsule` method,\n  session, operation, receipt, and adapter schema. Unknown formats fail explicitly.\n- Prepares signed runtimes without requiring an unrelated legacy `dr.open` method.\n- Revalidates signed model eligibility on every opening and serializes scope replacements.\n- Owns one session per explicit Reploid scope.\n- Reuses a session only when the scope and source identity match.\n- Closes replaced sessions and supports `closeAll`.\n\nCallers retain workload and evidence policy. Poolday still owns assignments and\nrequester acceptance. Zero still owns VFS mutation, Shadow isolation,\nverification, and promotion."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "- The package name, version, spec, tarball, integrity, browser module and\n  kernel base come from `config/doppler-local-models.js`, which reads\n  [`shared/config/doppler-package.json`](../../shared/config/doppler-package.json).\n  That file is the one pin: it names the `dopplerx` package and its tarball\n  integrity. Node installs that tarball through the root `package.json`\n  dependency, and the browser module and kernel URLs live under\n  `/vendor/doppler/<version>/`, so both bind the same immutable package. Do not\n  repeat the version in prose.\n- Different scopes can keep text and protein sessions independently.\n- Legacy handle adaptation exists only under Vitest and never runs in the\n  deployed browser.\n- Unsupported or mixed Doppler versions fail before model loading.\n- Pack and Capsule identities remain distinct. Existing signed files and history\n  retain their original fields; new Capsules require publisher-issued identities."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Unit tests cover reuse, scope separation, close, and fail-closed identity.\n- [x] Local provider and Poolday adapters use the scoped API.\n- [x] Runtime-config synchronization binds Node and browser imports to the one\n  package pinned in `shared/config/doppler-package.json`.\n- [x] Real two-browser text and protein lanes pass after deployment.\n- [x] A real two-provider ring quorum passes through the deployed server relay\n  with signed requester acceptance.\n- [ ] Real Zero bounded RSI passes after deployment. Open: no retained receipt\n  exists, so this declared verification boundary keeps the status In-Progress.\n\n*Last updated: July 2026*"
+    }
+  ]
+}

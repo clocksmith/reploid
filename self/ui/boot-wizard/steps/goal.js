@@ -398,7 +398,7 @@ const buildSelfBrowserData = (state) => {
  * Render GOAL step
  */
 export function renderGoalStep(state, options = {}) {
-  const levelsDocUrl = 'https://github.com/clocksmith/reploid/blob/main/docs/RSI-LEVELS.md';
+  const levelsDocUrl = 'https://github.com/clocksmith/reploid/blob/main/docs/RSI-LEVELS.json';
   const hideBootInternals = options.hideBootInternals === true;
   const showMinimalAwakenedFiles = options.showMinimalAwakenedFiles !== false;
   const isZero = state.mode === 'zero';

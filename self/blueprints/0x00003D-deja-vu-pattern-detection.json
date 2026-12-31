@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00003D",
+  "title": "Déjà Vu Pattern Detection",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00003D-deja-vu-pattern-detection.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/cognition/deja-vu-detector.js`, which detected repeated patterns in the agent's actions and suggested automating them. That module does not exist; the agent loop the old metadata cited does not implement it. Self-improvement analysis is consolidated in the Proposed [0x00003E](0x00003E-meta-cognitive-coordination.json)."
+    }
+  ]
+}

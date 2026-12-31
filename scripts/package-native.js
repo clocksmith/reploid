@@ -99,10 +99,10 @@ export async function collectNativeFiles(sourceRoot, { omitModels = [] } = {}) {
   retained.set(archive, archiveBytes);
   selected.add('README.md');
   selected.add('LICENSE');
-  selected.add('docs/native-participant.md');
+  selected.add('docs/native-participant.json');
   selected.add('docs/examples/doppler-gpu-suites.json');
   selected.add('docs/examples/fawn-gpu-suites.json');
-  selected.add('docs/fleet-service.md');
+  selected.add('docs/fleet-service.json');
   const files = [...selected].sort();
   const contents = new Map(await Promise.all(files.map(async name => [name, retained.get(name) || await fs.readFile(path.join(sourceRoot, name))])));
   // Bind the retained bytes, not a subsequent checkout read, to the runtime pin.

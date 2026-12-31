@@ -1,5 +1,5 @@
 /**
- * Reploid as a browser tab, for any app (INTENT.md, "Browser tab host"): it joins the network, asks, and, as the person
+ * Reploid as a browser tab, for any app (intent.json, "Browser tab host"): it joins the network, asks, and, as the person
  * chose (network-choices.js), answers for others, shares model files and introduces computers. It loads no app: the
  * ownership inventory counts every file this entry reaches as shared, and shared files load only shared files.
  *

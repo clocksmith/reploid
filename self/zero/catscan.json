@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Zero Capsule",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Assemble a small fresh Zero from its saved configuration, UI and agent capsules."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns explicit browser composition and source-only reproduction. The shared agent\nengine owns execution; the existing verification and activation owners gate tools."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This subtree. Fresh `/zero` and fresh `/x` at `spark` (\"None: Zero core\") boot this capsule;\nreturning legacy instances, upgraded `/x` (`reflection..full`) and Poolday retain their own startup.\n[zero-extension.json](../../docs/x/zero-extension.json) records `/x`'s two-file upgrade-selector\nadapter and `npm run verify:x-extension` keeps Zero's closure free of X-only imports and branches."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: a complete hash-bound source descriptor and explicitly selected inference.\nOutputs: a preserved VFS, conversation and reproducible source image."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Never clear, migrate or overwrite an existing instance to install this seed. The one exception is a saved\n  capsule whose source is still an issued stock descriptor byte for byte (`managedSeeds` in\n  [boot.js](boot.js)): boot moves it to the current stock source, keeps its state, and reports the\n  change (`upgradedFrom`, a console line and the boot status). A capsule its instance changed is never upgraded.\n- Configuration and exports never contain credentials or private run state.\n- Missing verification, changed bytes or rejected activation cannot install tools.\n- Model turns ([mesh.js](mesh.js)) reach the network only through the [client API](../../packages/reploid/src/inference/catscan.json).\n  [request-inference.js](request-inference.js) joins this browser's network through the library's client for a page that only asks; a Node server can take its place.\n- Capsules receive only scoped host ports; source hashes prove integrity, not trust.\n- Count host, provider and verification dependencies separately from assembly code."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Fresh and returning boot, verified tool creation, disposal, source reproduction,\ntamper rejection and legacy preservation pass focused capsule tests.\n\nEvidence: [boot preservation](../../tests/unit/zero-capsule-boot.test.js),\n[real verification and scoped tools](../../tests/unit/zero-capsule-tools.test.js),\n[source-only image](../../tests/unit/zero-capsule-image.test.js),\n[RD styling and capsule stylesheets](../../tests/unit/rd-design-system.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Upgrading changed, authored or exported capsules, arbitrary JavaScript isolation, L1/L2/L3 qualification, deployment."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Keep the composition compact and readable without hiding required dependencies."
+    }
+  ]
+}

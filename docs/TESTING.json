@@ -1,0 +1,97 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "REPLOID Testing Guide",
+  "intro": "Follow the [test-value rules](style-guide.json#test-value). Choose focused checks\nunder `AGENTS.md`; full suites are not a prerequisite for ordinary commits.",
+  "sections": [
+    {
+      "heading": "Generated library delivery",
+      "level": 2,
+      "body": "`packages/reploid/src/` is the browser library, served at `/vendor/reploid/` from that source\n(`server/browser-roots.js`). Only the engine package has a generated copy, `shared/vendor/engine-doppler/`,\nbecause a page resolves no package names. Edit the source and run `npm run sync:library`;\n`npm run verify:library` checks the copy without writing and rejects missing, changed or unexpected files. Run\n`node --test tests/scripts/sync-reploid-library.test.js` when changing the sync tool.\n\nThe application/native delivery version comes from the root package; the\nbrowser library version comes from `packages/reploid/package.json`. They describe\ndifferent delivery artifacts and need not be bumped together. A version difference\nis not evidence of stale bytes; the mirror check compares the library source and\nits own metadata."
+    },
+    {
+      "heading": "Test Architecture",
+      "level": 2,
+      "body": "```\n┌─────────────────────────────────────────────────────────────┐\n│                    REPLOID Test Pyramid                      │\n├─────────────────────────────────────────────────────────────┤\n│                                                             │\n│  ┌─────────────────────────────────────────────────────┐   │\n│  │              End-to-End Browser Tests               │   │\n│  │                tests/e2e/*.spec.js                  │   │\n│  │         Boot → Agent → UI → Goal completion         │   │\n│  └─────────────────────────────────────────────────────┘   │\n│                           │                                 │\n│  ┌─────────────────────────────────────────────────────┐   │\n│  │              Integration Tests                      │   │\n│  │            tests/integration/*.test.js              │   │\n│  │    AgentLoop, LLM client, GEPA, Arena harness       │   │\n│  └─────────────────────────────────────────────────────┘   │\n│                           │                                 │\n│  ┌─────────────────────────────────────────────────────┐   │\n│  │                   Unit Tests                        │   │\n│  │              tests/unit/*.test.js                   │   │\n│  │     DI, EventBus, VFS, tools, state management      │   │\n│  └─────────────────────────────────────────────────────┘   │\n│                                                             │\n└─────────────────────────────────────────────────────────────┘\n```\n\n---"
+    },
+    {
+      "heading": "Which checks to run",
+      "level": 2,
+      "body": "[AGENTS.md \"Run and verify\"](../AGENTS.md#run-and-verify) lists which check to run for which\nchange, the contract checks per behavior, and what opens a GPU device. The scripts are in\n`package.json` (`test`, `test:unit`, `test:integration`, `test:heavy`, `test:e2e`,\n`test:watch`, `test:coverage`, `test:scripts`).\n\n---\n\nThe [physical device protocols](device-qualification.json) cover pre-choice phone offers with fresh and cached weights, laptop whole-model load and memory measurements, and the LoRA admission evidence."
+    },
+    {
+      "heading": "Runner ownership",
+      "level": 2,
+      "body": "| Scope | Entry | Boundary |\n| --- | --- | --- |\n| Default unit/integration checks | `tests/vitest.config.js` | Node by default; a file that needs a page asks for happy-dom |\n| Retained-artifact/process checks | `tests/vitest.heavy.config.js` | Extends the default config; explicit `npm run test:heavy` |\n| Tooling checks using `node:test` | `npm run test:scripts` | Native Node runner; excluded from Vitest |\n| Cloudflare Worker contracts | `tests/cloudflare/vitest.config.js` | Worker runtime and bindings, separately opted in |\n| Browser journeys | `tests/playwright.config.js` | Controlled browser/server fixture |\n| Browser UI set | `tests/playwright.ui.config.js` | The `@ui` journeys (`npm run test:e2e:ui`) |\n| Fresh visitor | `tests/first-visitor.playwright.config.js` | Separate clean visitor fixture |\n\nBare `.js` files under `tests/`, `tests/e2e/` and `tests/contracts/` are\nstandalone controllers or exported qualification harnesses. For example,\n`tests/e2e/debug-console.js` launches its own browser, while\n`tests/contracts/doppler-partition-session.js` exports a caller-configured\nqualification function. They are not Playwright specs to rename mechanically.\nPhysical controllers require their explicit model/device/environment inputs;\ndefault software tests do not select or run them. Reploid tests and tools are\nJavaScript only (`npm run verify:js-only`); a former Python reference stays only\nas retained evidence, never as a runner.\n\nTests live under `tests/` and import the library, application or substrate owners.\nA source directory without colocated tests does not imply that its code is\nuntested. Unit/integration files with the same stem protect different boundaries;\nchoose by the behavior being changed, not the basename alone."
+    },
+    {
+      "heading": "Test Layers",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "1. Unit Tests (`tests/unit/`)",
+      "level": 3,
+      "body": "Isolated tests for individual modules with mocked dependencies.\n\nRepresentative test areas include:\n- Infrastructure: `di-container.test.js`, `event-bus.test.js`, `context-manager.test.js`\n- Core modules: `state-manager.test.js`, `utils-core.test.js`, `vfs-module-loader.test.js`\n- Tools: `tools/read-file.test.js`, `tools/write-file.test.js`, `tools/edit-file.test.js`, `tools/list-files.test.js`, `tools/grep.test.js`, `tools/find.test.js`\n- Execution: `tool-runner.test.js`, `response-parser.test.js`, `schema-validator.test.js`\n- UI/UX: `toast.test.js`, `doppler-optimization-ui.test.js`\n- Capabilities: `audit-logger.test.js`, `rate-limiter.test.js`, `rule-engine.test.js`, `policy-engine.test.js`, `gepa-engines.test.js`, `episodic-memory.test.js`, `hybrid-retrieval.test.js`, `knowledge-tree.test.js`, `observability.test.js`, `verification-manager.test.js`\n- Browser: `browser-apis.test.js`, `core-hardening.test.js`\n- Networking: `webrtc-swarm.test.js`, `swarm-sync.test.js`\n\n**Run:**\n```bash\nnpm run test:unit\n```\n\n**Framework:** Vitest 4.x; happy-dom where a file asks for it"
+    },
+    {
+      "heading": "2. Integration Tests (`tests/integration/`)",
+      "level": 3,
+      "body": "Multi-module workflow tests with realistic state management.\n\nRepresentative integration areas:\n- Service API: `chat-completions.test.js`, `messages.test.js`, `responses.test.js`\n- Fleet and credits: `fleet-service.test.js`, `fleet-self-serve.test.js`\n- Memory & state: `prompt-memory.test.js`, `replay-engine.test.js`, `vfs.test.js`\n- Networking: `signaling-server.test.js`, `public-swarm-server.test.js`\n- Routing: `websocket-routing.test.js`\n\n**Run:**\n```bash\nnpm run test:integration\n```"
+    },
+    {
+      "heading": "3. E2E Tests (`tests/e2e/`)",
+      "level": 3,
+      "body": "Full browser automation with Playwright.\n\nOne spec per critical user journey, `cuj-01-first-visit-and-mesh.spec.js` to\n`cuj-09-durable-jobs-handoff.spec.js`; `npm run verify:cuj-map` keeps them matched to the\njourneys.\n\n**Run:**\n```bash\nnpm run test:e2e\n```\n\n**Debug console controller.** `node tests/e2e/debug-console.js` is a standalone script, not a\nPlaywright spec: it streams the browser console to the terminal. It reads these variables\n(`npm run test:e2e` does not):\n\n| Variable | Description | Default |\n|----------|-------------|---------|\n| `HEADLESS` | Run without visible browser | `true` |\n| `TEST_AWAKEN` | Run with default goal | `false` |\n| `GOAL` | Goal preset or custom text | - |\n| `TIMEOUT` | Test timeout in ms | `60000` |\n| `GENESIS` | Genesis level to use | `full` |\n| `BASE_URL` | Server URL | `http://localhost:8080` |\n\n**Goal Presets:**\n- `hello` - Basic greeting\n- `list` - List files\n- `read` - Read a file\n- `rsi` - Self-improvement test\n- `toolchain` - Tool creation\n- `selfaudit` - Self-audit\n- `map` - Codebase mapping\n- `deps` - Dependency analysis\n- `security` - Security scan\n- `refactor` - Code refactoring\n- `testgen` - Test generation\n- `docs` - Documentation\n- `parallel` - Parallel tasks\n\n**Example:**\n```bash\n# Run with visible browser and RSI goal\nHEADLESS=false TEST_AWAKEN=true GOAL=rsi node tests/e2e/debug-console.js\n```"
+    },
+    {
+      "heading": "4. Arena Testing (`self/testing/arena/`)",
+      "level": 3,
+      "body": "Multi-model consensus for RSI safety validation.\n\n**Purpose:** Ensures risky L2/L3 operations are validated by multiple models before execution.\n\n**See:** [Arena Source](../self/testing/arena/)\n\n---"
+    },
+    {
+      "heading": "Writing Tests",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Unit Test Template",
+      "level": 3,
+      "body": "```javascript\nimport { describe, it, expect, vi, beforeEach } from 'vitest';\n\ndescribe('ModuleName', () => {\n  let mockDependency;\n  let moduleUnderTest;\n\n  beforeEach(() => {\n    mockDependency = {\n      method: vi.fn().mockReturnValue('mocked')\n    };\n    moduleUnderTest = createModule({ dependency: mockDependency });\n  });\n\n  it('should do something', () => {\n    const result = moduleUnderTest.doSomething();\n    expect(result).toBe('expected');\n    expect(mockDependency.method).toHaveBeenCalled();\n  });\n});\n```"
+    },
+    {
+      "heading": "Integration Test Template",
+      "level": 3,
+      "body": "```javascript\nimport { describe, it, expect, beforeEach, afterEach } from 'vitest';\n\ndescribe('AgentLoop Integration', () => {\n  let agent;\n  let vfs;\n\n  beforeEach(async () => {\n    vfs = await createMockVFS();\n    agent = await createAgent({ vfs });\n  });\n\n  afterEach(async () => {\n    await agent.destroy();\n  });\n\n  it('should complete a goal', async () => {\n    const result = await agent.runGoal('Create a file named test.txt');\n    expect(result.success).toBe(true);\n    expect(await vfs.exists('/test.txt')).toBe(true);\n  });\n});\n```\n\n---"
+    },
+    {
+      "heading": "CI",
+      "level": 2,
+      "body": "The [Smoke workflow](../.github/workflows/test.yml) defines the automatic checks.\n[AGENTS.md \"Run and verify\"](../AGENTS.md#run-and-verify) summarizes their scope.\nBefore a deployment, `npm run prepare:hosting` runs `verify:browser-bundle:local`\nand `package:hosting`. These commands verify the hosting payload. Browser\nexecution, model and GPU qualification, physical peer acceptance, and production\ndeployment each require their own evidence.\n\n---"
+    },
+    {
+      "heading": "Configuration",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "tests/vitest.config.js",
+      "level": 3,
+      "body": "Read the file for the exact settings. In outline:\n\n- `root` is the repository root. A resolver plugin maps older test imports such as\n  `../../core/...` to whichever served browser root (`BROWSER_ROOTS` in\n  `server/browser-roots.js`) holds the path.\n- `@reploid/poolday-ui` resolves to `packages/poolday-ui/src/index.ts`, with no JSX.\n- `include`: `tests/**/*.test.js` and `tests/**/*.test.ts`. `exclude`: `tests/scripts/**`\n  (the `node:test` runner) and the exported `heavyTests` list, which\n  `tests/vitest.heavy.config.js` runs.\n- `environment: node`, `globals: true`, a 5 s test timeout (20 s under CI).\n- Coverage (`npm run test:coverage`): provider `v8`, thresholds 60% for lines, functions,\n  branches and statements.\n\n---"
+    },
+    {
+      "heading": "Troubleshooting",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Common Issues",
+      "level": 3,
+      "body": "**Tests hang on LLM calls:**\n- Ensure mock LLM client is configured\n- Check `TEST_MODE=true` environment variable\n\n**VFS tests fail:**\n- Clear IndexedDB between tests\n- Use `createMockVFS()` helper\n\n**E2E browser not launching:**\n- Install Playwright browsers: `npx playwright install`\n- Check DISPLAY variable on Linux\n\n---"
+    },
+    {
+      "heading": "Related Documentation",
+      "level": 2,
+      "body": "- Ouroboros Architecture (internal)\n- [Arena Source](../self/testing/arena/)\n- [Style Guide](./style-guide.json)"
+    }
+  ]
+}

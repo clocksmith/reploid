@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000065",
+  "title": "Arena Metrics",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/testing/arena/arena-metrics.js"
+  ],
+  "planned": [],
+  "files": [
+    "testing/arena/arena-metrics.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000065-arena-metrics.md"
+  ],
+  "intro": "**Module:** `ArenaMetrics` (version 1.0.0, type `utility`)\n**File:** `self/testing/arena/arena-metrics.js`\n**Genesis level:** `full` (`self/config/genesis-levels.json`)\n**Dependencies:** `Utils` (declared, unused)\n**Purpose:** Result records, ranking and summary statistics for Arena runs.",
+  "sections": [
+    {
+      "heading": "Contract",
+      "level": 2,
+      "body": "Metrics are pass/fail first, then speed or token count. There is no weighted rubric, no `scoreCompetitor`, and no speed, efficiency, code-quality or creativity score. A result passes only when the harness's verification passes.\n\n`Status` (`:19-23`) is `PASS`, `FAIL` or `ERROR`.\n\n`createResult(competitorName, status, details)` (`:32-44`) returns `{ competitorName, status, verificationPassed, executionMs, tokenCount, model, provider, errors, warnings, solution, timestamp }`, with zero, `null` or empty-list defaults.\n\n`rankResults(results, sortBy = 'speed')` (`:52-64`) puts `PASS` before everything else, then sorts by `executionMs` (or `tokenCount` when `sortBy` is `'tokens'`). `FAIL` and `ERROR` are not ordered relative to each other.\n\n`summarize(results)` (`:71-110`) returns:\n\n| Field | Meaning |\n| --- | --- |\n| `total`, `passed`, `failed`, `errors` | Counts by status |\n| `passRate` | Rounded percentage of `PASS` |\n| `fastestPassing` | Name of the passing result with the lowest `executionMs`, or `null`; the harness reports this as the winner |\n| `mostEfficient` | Name of the passing result with the lowest `tokenCount` |\n| `avgExecutionMs`, `avgTokens` | Rounded means over passing results only |\n| `rankings` | `{ name, status, ms, tokens }` in `rankResults` order |\n\n`compare(summary1, summary2)` (`:118-124`) returns `passRateDiff`, `speedDiff` and `tokenDiff` (second minus first) and `improved`, which is true when the pass rate rose, or stayed equal while mean time fell."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "A summary, a winner or `improved: true` is evaluation evidence only. It does not grant activation: durable changes still need operator adoption through `Promote` under [promotion-contract.json](promotion-contract.json)."
+    },
+    {
+      "heading": "Exports",
+      "level": 2,
+      "body": "Returned object at `arena-metrics.js:126-132`: `Status`, `createResult`, `rankResults`, `summarize`, `compare`. The module emits no events."
+    },
+    {
+      "heading": "Related blueprints",
+      "level": 2,
+      "body": "- [0x000066 Arena Harness](0x000066-arena-harness.json): the producer of results.\n- [0x000064 Arena Competitor](0x000064-arena-competitor.json): the source of `executionMs` and `tokenCount`."
+    }
+  ]
+}

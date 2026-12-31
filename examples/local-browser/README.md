@@ -54,7 +54,7 @@ Set `MODEL` to the file and choose a free port. Wait until the server has loaded
 npm run browse -- --connected
 ```
 
-This starts the [Connected Agent mailbox](../../docs/x/external-brain.md#controller-contract) with a separate controller key. Connect your own responder. There is no automatic connection to a signed-in account or a mesh. A responder can forward anything it receives, so use only one you trust.
+This starts the [Connected Agent mailbox](../../docs/x/external-brain.json#controller-contract) with a separate controller key. Connect your own responder. There is no automatic connection to a signed-in account or a mesh. A responder can forward anything it receives, so use only one you trust.
 
 - Poll `GET /api/external-brain/requests` on the printed loopback origin. Use `Authorization: Bearer <controller key>` and `X-Reploid-External-Brain: 1` on controller requests.
 - Inspect the question, title, link labels, destination hostnames and excerpts. The link tool appears only when links are available.

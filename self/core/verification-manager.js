@@ -285,7 +285,7 @@ const VerificationManager = {
      */
     const getCapabilitiesForPath = (path) => {
       // Tools and apps never write /.logs/: the audit log stays out of the instance's reach
-      // (self/INTENT.md), and the tool VFS refuses it at runtime (config/vfs-policy.js).
+      // (self/intent.json), and the tool VFS refuses it at runtime (config/vfs-policy.js).
       const rules = {
         '/tools/': { canWrite: ['/tools/', '/apps/'], canNetwork: false, canEval: false },
         '/apps/': { canWrite: ['/apps/'], canNetwork: false, canEval: false },

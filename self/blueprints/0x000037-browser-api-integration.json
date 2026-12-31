@@ -1,0 +1,36 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000037",
+  "title": "Browser API Integration Layer",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/infrastructure/browser-apis.js",
+    "/tests/unit/browser-apis.test.js"
+  ],
+  "planned": [],
+  "files": [
+    "infrastructure/browser-apis.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000037-browser-api-integration.md"
+  ],
+  "intro": "**Objective:** Wrap browser capabilities (File System Access, notifications, clipboard, Web Share, storage, wake lock, visibility, online state, fullscreen, permissions) behind one module that detects what is available and reports each operation on the event bus.\n\n**Prerequisites:** [0x00004F](0x00004F-event-bus-infrastructure.json) (event bus), [0x000005](0x000005-state-management-architecture.json) (state)\n\n---",
+  "sections": [
+    {
+      "heading": "1. Module",
+      "level": 3,
+      "body": "`self/infrastructure/browser-apis.js` registers `BrowserAPIs` (genesis level `substrate`, async, dependencies `Utils`, `EventBus`, `StateManager`). `init()` runs the detectors (`fileSystemAccess`, `notifications`, `clipboard`, `webShare`, `storageEstimation`, `wakeLock`, `visibility`, `online`, `vibration`, `fullscreen`, `permissions`, `deviceMemory`, `hardwareConcurrency`) and emits `browser-apis:initialized` with the result.\n\nThe factory returns:\n\n| Area | Functions | Event |\n| --- | --- | --- |\n| Capabilities | `init`, `getCapabilities`, `generateReport` | `browser-apis:initialized` |\n| File System Access | `requestDirectoryAccess(mode = 'readwrite')`, `getDirectoryHandle`, `writeFile(path, content)`, `readFile(path)`, `syncArtifactToFilesystem(artifactPath)` | `browser-apis:filesystem:granted`, `browser-apis:filesystem:write` |\n| Notifications | `requestNotificationPermission`, `showNotification(title, options)` | `browser-apis:notifications:permission`, `browser-apis:notifications:shown` |\n| Clipboard | `writeToClipboard(text)`, `readFromClipboard` | `browser-apis:clipboard:write` |\n| Web Share | `share(data)` | `browser-apis:share:success` |\n| Storage | `getStorageEstimate`, `requestPersistentStorage` | `browser-apis:storage:estimate`, `browser-apis:storage:persist` |\n| Wake Lock | `requestWakeLock`, `releaseWakeLock` | `browser-apis:wakelock:acquired`, `browser-apis:wakelock:released` |\n| Visibility, online | `isPageVisible`, `onVisibilityChange(cb)`, `isOnline`, `onOnlineChange(cb)` | `browser-apis:visibility`, `browser-apis:online` |\n| Fullscreen | `requestFullscreen(element)`, `exitFullscreen`, `isFullscreen` | `browser-apis:fullscreen` |\n| Other | `queryPermission(name)`, `getDeviceInfo`, `vibrate(pattern)` | |\n\nFile writes go only into the directory the user picked with `requestDirectoryAccess`; without a handle, `writeFile` and `readFile` log an error and return `false` or `null`. Directory access and notification permission need a user gesture, as the browser requires. The module has no UI of its own."
+    },
+    {
+      "heading": "2. Known gaps",
+      "level": 3,
+      "body": "- `syncArtifactToFilesystem` reads the artifact through `VFS` (`VFS.exists`, then `VFS.read`) and returns `false` for a missing path; `tests/unit/browser-apis.test.js` covers it.\n- No other module or tool calls `BrowserAPIs`; it is loaded by genesis level but unused."
+    },
+    {
+      "heading": "3. Verification conditions",
+      "level": 3,
+      "body": "- Capability detection reflects the running browser and emits `browser-apis:initialized` once per `init()`.\n- `writeFile` creates nested directories under the chosen handle and writes nowhere else.\n- Clipboard, share and storage calls return `false` or `null` when the API is missing, without throwing."
+    }
+  ]
+}

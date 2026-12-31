@@ -1,5 +1,5 @@
 // @vitest-environment node
-// The outsider's trade check (docs/verify-a-trade.md) on a receipt the Stage 1 harness wrote on three local processes
+// The outsider's trade check (docs/verify-a-trade.json) on a receipt the Stage 1 harness wrote on three local processes
 // with a fake runtime (tests/fixtures/stage1-trade). Proves the check passes an honest receipt and refuses edited
 // amounts, policies and records; it does not prove anything about a physical trade. The older-rules cases at the end
 // use records signed here with test keys.

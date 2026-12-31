@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00004B",
+  "title": "git-based Virtual File System",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00004B-git-vfs-version-control.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/core/git-vfs.js`, commit history and rollback for the VFS built on isomorphic-git. That module does not exist. The `self/tools/git.js` tool expects an optional `gitTools` dependency, and no module provides it, so the tool reports that git is not available. Rollback is provided by genesis snapshots ([0x00003C](0x00003C-genesis-snapshot-system.json)); VFS storage is [0x000011](0x000011-advanced-storage-backend-indexeddb.json)."
+    }
+  ]
+}

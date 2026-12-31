@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Runtime Host",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Browser Runtime](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Boot trusted seeds."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns substrate seeding and startup from the VFS.\n- Product conversations, network participation and contribution belong to the [product host](../../apps/poolday/host/catscan.json).\n- Excludes policy/module semantics/recovery-root mutation."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Subtree."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: [seed](../config/boot-seed.js), [start-app.js](start-app.js).\n\nOutputs: [X capsule entry](boot-x.js), [VFS](seed-vfs.js), [startup](start-reploid.js)."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Explicit seeds; no missing/unverified module substitutions.\n- Lab images export complete self-source; builds never delete existing work.\n- A stored product mode opens the product entry; the substrate loads no product module.\n- Files grant no permissions/correctness.\n- Candidate delivery grants no evaluation/adoption authority."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "- Complete seeds; VFS round-trips.\n- Evidence: [boot](../../tests/unit/boot-seed.test.js), [VFS](../../tests/integration/vfs.test.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "- Scientific question/model policy/promotion."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve."
+    }
+  ]
+}

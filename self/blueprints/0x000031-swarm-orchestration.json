@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000031",
+  "title": "Swarm Orchestration",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x000031-swarm-orchestration.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/capabilities/communication/webrtc-coordinator.js`, which split agent tasks across peers over WebRTC, shared reflections and asked peers to vote on risky modifications. That module does not exist. Two of its rules also contradict current authority and are withdrawn: a timed-out vote fell back to approval, and peers ran tasks delegated to them. Admission to a room or swarm never grants execution (`packages/reploid/src/transport/message-types.js`), and peer agreement or model scores never grant activation; the operator adopts changes (see [intent.json](../../intent.json)). Peer transport is `packages/reploid/src/transport/swarm.js`, with [0x000038](0x000038-webrtc-swarm-transport.json) for the X swarm transport and [0x0000A2](0x0000A2-pool-peer-transport.json) for signed peer-control transport."
+    }
+  ]
+}

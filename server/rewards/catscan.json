@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Contribution Rewards",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Hosted Services](../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Credit only for validated, demanded contribution under accepted offers within capacity-bounded issuance bases."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "- Owns what [earns](../../docs/open-mesh-architecture.json#earning-vocabulary): offers, per-category claim validation, contract challenges, readiness probes, funding reservations, delivery evidence and ledger `issuanceAuthority`.\n- Excludes balances, prices, reward amounts, identity, capacity admission and quality adjudication."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "Directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: reward/issuance policy and offer terms; [Ledger](../ledger/catscan.json) settlements, route summaries or kept stage receipts, attested REP-5 receipts, certified custody keys, probe ports, capacity evidence.\nOutputs: [store operations](store-contract.js); earned/subsidized issuance decisions."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Only policy-enabled categories earn, never online time.\n- Evidence roots: ledger settlement, recipient-attested receipts (from attesting devices only), or store-run challenges/probes; signatures alone never suffice.\n- Whole-model inference requires an explicit whole-model offer, the accounting owner's kept measured receipt, a policy-bound quality decision and the settled requester quote (never inventing a partition stage or earning on missing evidence).\n- Readiness requires admission/execution/settlement probes, never stored bytes; storage is accessible delivery, not local-custody proof.\n- Missed/failed obligations reduce or void rewards; rejections, voids and declines persist; disputes earn only after review.\n- Subsidized credit draws open, authority-approved [register](../ledger/funding/catscan.json) allocations within admitted capacity.\n- One reward per work unit; same account, owner, participant or named link earns nothing."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: memory and Firestore pass identical [inference](../../tests/unit/contribution-rewards.test.js), [category](../../tests/unit/contribution-reward-categories.test.js) and [delivery](../../tests/unit/custody-delivery-attribution.test.js) tests. Known-link rejection is partial collusion defense; only `failureCompensation: none`."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Reward amounts, payments, clawback, local-retention proof or attested hardware."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and acceptance."
+    }
+  ]
+}

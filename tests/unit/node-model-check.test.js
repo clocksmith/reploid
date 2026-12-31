@@ -1,3 +1,4 @@
+import { documentText } from '../../scripts/document-text.js';
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
 import { assertRunsOnNode } from '../../server/jobs/node-model-check.js';
@@ -62,7 +63,7 @@ describe('a signed model on a Node server', () => {
     });
 
   it('is what the guide says of every enabled model', async () => {
-    const guide = await readFile('docs/native-participant.md', 'utf8');
+    const guide = documentText(await readFile('docs/native-participant.json', 'utf8'));
     expect(guide).toContain('No enabled model can run this way on a Node server yet');
     for (const enabled of listPoolModels({ enabledOnly: true })) {
       expect(guide).toContain(enabled.modelId);

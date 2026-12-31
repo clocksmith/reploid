@@ -12,7 +12,7 @@ permissions.
 
 It imports published entries of `@reploid/core` and nothing else of Reploid. It
 loads `dopplerx` only when a host passes no runtime. See
-[typed decisions and scoring](../../docs/doppler-choice-scoring.md).
+[typed decisions and scoring](../../docs/doppler-choice-scoring.json).
 
 ## Doppler generation and streaming
 

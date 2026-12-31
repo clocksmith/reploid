@@ -60,7 +60,7 @@ export const ALLOWED_TARGET_EXTENSIONS = Object.freeze([
 
 /**
  * Promotion may replace anything in the instance, evaluators and grants included
- * (self/INTENT.md), except the modules that keep the Genesis snapshot and the audit
+ * (self/intent.json), except the modules that keep the Genesis snapshot and the audit
  * log out of reach. Those are quarantined, never installed: the instance cannot
  * approve a change to its own rollback and audit boundary.
  */

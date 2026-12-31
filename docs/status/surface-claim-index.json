@@ -1,7 +1,7 @@
 {
   "schema": "reploid/surface-claim-index/v2",
   "journeyRegistries": {
-    "/": "docs/critical-user-journeys.md",
+    "/": "docs/critical-user-journeys.json",
     "/zero": "docs/status/zero-critical-user-journeys.json",
     "/x": "docs/status/x-critical-user-journeys.json"
   },
@@ -32,8 +32,8 @@
         "tests/unit/pool-research-lifecycle.test.js",
         "tests/e2e/cuj-01-first-visit-and-mesh.spec.js",
         "tests/unit/pool-routes.test.js",
-        "docs/critical-user-journeys.md",
-        "docs/poolday/claims-and-nonclaims.md"
+        "docs/critical-user-journeys.json",
+        "docs/poolday/claims-and-nonclaims.json"
       ],
       "blockers": [],
       "claimPermission": true
@@ -118,7 +118,7 @@
         "self/ui/change-passport/index.js",
         "tests/integration/visual-change-passport.test.js",
         "scripts/verify-visual-change-passport-dogfood.js",
-        "docs/change-passport/runtime-contract.md"
+        "docs/change-passport/runtime-contract.json"
       ],
       "blockers": [],
       "claimPermission": false,
@@ -128,8 +128,8 @@
       "surface": "change-passport-commercial-proof",
       "status": "blocked",
       "evidencePaths": [
-        "docs/change-passport/product-intent.md",
-        "docs/change-passport/runtime-contract.md",
+        "docs/change-passport/product-intent.json",
+        "docs/change-passport/runtime-contract.json",
         "docs/archive/change-passport-pilot-charter.md",
         "docs/change-passport/pilot-manifest.json",
         "docs/status/change-passport-github-installation-2026-08-23.json",
@@ -227,7 +227,7 @@
       "surface": "wire-visibility",
       "status": "supported",
       "evidencePaths": [
-        "docs/wire-visibility.md",
+        "docs/wire-visibility.json",
         "scripts/verify-wire-visibility.js",
         "tests/integration/wire-visibility.test.js",
         "reports/release-015-qualification/wire-visibility-audit.json",
@@ -257,7 +257,7 @@
       "evidencePaths": [
         "shared/pool/p2p-transport.js",
         "tests/integration/signaling-server.test.js",
-        "docs/browser-inference-pool.md"
+        "docs/browser-inference-pool.json"
       ],
       "blockers": [
         "Cross-host WebRTC rendezvous still requires signaling."

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Service Measurement",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid Browser Library](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Measure useful service against the capacity kept ready for it, from exported records."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns capacity-weighted readiness utilization and the readiness records hosts write and read back.\nResidents own admission; requesters own attempts and provenance; reward services own contracts; quality policies own satisfaction; hosts own sinks."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: `reploid.readiness-span/v1` spans or copies, reservation records or `reploid.stage-admission/v1` copies, attempt outcomes with optional quality decisions and answer supply, accepted readiness contracts; recorders observe partition and resident states.\nOutputs: `reploid.capacity-utilization/v1` per contributor stage, contributor and route; [CLI](../../../../scripts/capacity-utilization.js); record copies."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- Uncovered time, undeclared capacity, open admissions and undecided outcomes stay unknown, never zero; affected ratios are null with reasons.\n- Records count only through their last observation; crashes and unobserved gaps while ready stay unknown.\n- Records carry identities, times and slot counts, never conversation text, thread/requester identities or error text.\n- Only satisfactory completions are useful; failed, cancelled and duplicate work stay counted as consumption.\n- Paid readiness requires an accepted contract for that exact stage.\n- Hosted and unknown answer supply never count as mesh.\n- No prices, plans or funding values; capacity-seconds only.\n- Contradictory or overlapping records are refused, not reconciled silently."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [utilization](../../../../tests/unit/capacity-utilization.test.js), [records](../../../../tests/unit/readiness-records.test.js).\nSynthetic records and injected sessions only; physical readiness and quality evidence need separate qualification."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Admission, pricing, rewards, quality judgment, economic acceptance."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve boundaries and acceptance."
+    }
+  ]
+}

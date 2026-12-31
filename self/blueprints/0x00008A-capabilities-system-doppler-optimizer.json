@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00008A",
+  "title": "Doppler Runtime Optimizer",
+  "classification": "Canonical Full Specification",
+  "status": "Implemented",
+  "verified": [
+    "/self/capabilities/system/doppler-optimizer.js"
+  ],
+  "planned": [],
+  "files": [
+    "capabilities/system/doppler-optimizer.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x00008A-capabilities-system-doppler-optimizer.md"
+  ],
+  "intro": "**Objective:** Search runtime-owned Doppler configuration under a frozen parity and benchmark contract.\n\n**Target Upgrade:** capabilities/system/doppler-optimizer.js\n\n**Affected Artifacts:** /capabilities/system/doppler-optimizer.js\n\n---",
+  "sections": [
+    {
+      "heading": "1. Intent",
+      "level": 3,
+      "body": "Persist every candidate, accepted or rejected receipt, selection decision, promotion descriptor, canary result, and rollback result. Doppler owns contract validation and measurement. Reploid owns orchestration and durable history."
+    },
+    {
+      "heading": "2. Architecture",
+      "level": 3,
+      "body": "`DopplerToolbox` forwards the public Doppler tooling API. `DopplerOptimizer` enumerates candidates, evaluates them sequentially, and stores candidates under `/shadow/doppler` with receipts under `/artifacts/doppler`. A selected candidate becomes a hashed runtime-profile file. It does not become active until `Promote` succeeds and a fresh canary receipt accepts it."
+    },
+    {
+      "heading": "3. Implementation Notes",
+      "level": 3,
+      "body": "- The v1 contract mutates runtime-owned config only. It rejects execution graphs, kernel paths, harness settings, and evaluator policy.\n- One candidate failure produces a rejected attempt record and does not erase later candidates.\n- The active pointer binds model, profile, candidate, and canary receipt hashes.\n- Boot restores only pointers in `active` state. A stale `canary` pointer never activates implicitly.\n- Canary rejection restores the previous pointer or the base runtime and writes a rollback receipt."
+    },
+    {
+      "heading": "4. Verification requirements",
+      "level": 3,
+      "body": "- [x] Candidate and receipt persistence has unit coverage\n- [x] Evaluation failures remain visible and the search continues\n- [x] Promotion requires exact candidate bytes and human approval\n- [x] Canary acceptance and rollback have regression coverage\n\n*Last updated: July 2026*"
+    }
+  ]
+}

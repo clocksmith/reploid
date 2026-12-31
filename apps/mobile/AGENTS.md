@@ -4,7 +4,7 @@ The repository's [AGENTS.md](../../AGENTS.md) applies. This file adds what is
 specific to the Flutter app.
 
 - This is flutter-starter adopted as is. Follow
-  [docs/architecture.md](docs/architecture.md); `tool/architecture.json` is the
+  [docs/architecture.json](docs/architecture.json); `tool/architecture.json` is the
   checked policy. Do not add exemptions to make a check pass.
 - `packages/core` is pure Dart. `packages/ui` holds every visual decision;
   feature presentation composes ui components and imports no visual symbols.

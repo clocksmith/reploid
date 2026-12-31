@@ -1,0 +1,12 @@
+{
+  "schema": "reploid.blueprint-contract/v1",
+  "title": "Blueprint implementation status",
+  "intro": "**Classification:** Index & Meta Contract\n\nThis file keeps no counts of its own. Status counts and the per-blueprint status table are generated into [`canonical-inventory.json`](canonical-inventory.json) by `node scripts/build-blueprint-registry.js` from each numbered blueprint's metadata. That metadata and the generated `self/config/blueprint-registry.json` are authoritative. A hand-copied count drifts as soon as a status changes, which is why the earlier figures here were removed.\n\nStatus meanings are defined in [`README.md`](README.md#status) and [`blueprint-index-contract.json`](blueprint-index-contract.json#status-contract). See [`deduplication-audit.json`](deduplication-audit.json) for the migration record.",
+  "sections": [
+    {
+      "heading": "Verification commands",
+      "level": 2,
+      "body": "```bash\nnpm run build:blueprints   # regenerates the inventory, registry and canonical-inventory.json\nnpm run verify:registry    # read-only: registry --check, then scripts/validate-registry.js\n```\n\nRun these commands from the Reploid root. For a read-only audit, use\n`npm run verify:registry`. It exits nonzero if the blueprint registry is stale or\nthe validator reports unresolved graph issues. Report the issue categories and\naffected paths from the validator output.\n\nWhen a canonical registry input changes or regeneration is requested, check the\nworktree for concurrent edits before running the generators in dependency order:\n\n```bash\nnpm run build:genesis\nnpm run build:blueprints\nnpm run build:module-registry\nnpm run build:vfs-manifest\nnpm run verify:registry\n```\n\nReview the generated JSON and inventory diff. Repeating the generators against\nthe same inputs should produce the same files."
+    }
+  ]
+}

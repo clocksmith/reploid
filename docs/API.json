@@ -1,0 +1,77 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "REPLOID API Documentation",
+  "intro": "This document is a current module map for the live Reploid tree. It is intentionally less exhaustive than older versions: source files and `self/config/module-registry.json` are the source of truth for exact wiring.\n\n---",
+  "sections": [
+    {
+      "heading": "Reploid and Doppler chat boundary",
+      "level": 2,
+      "body": "Ordinary chat uses Doppler's public scoped session. The host owns the model\nlease, permissions and conversation identity. Doppler owns chat templates,\ntokenization, numerical execution and Unicode decoding.\n\n```javascript\nsession.stream([{ role: 'user', content: 'Question' }], {\n  ...generationOptions, signal\n});\n// Ordered events, schema: 'doppler.generation-event/v1':\n// { type: 'phase', phase: 'preparing' | 'thinking' | 'writing' }\n// { type: 'text-delta', text: 'An addition to the answer', ... }\n// { type: 'complete', outputText: 'The entire answer', completion?, ... }\n```\n\n`consumeWorkGenerationStream` in\n[`generation-completion.js`](../shared/infrastructure/generation-completion.js)\naccepts only that schema and those three event types; the implementation is in\n[`shared/infrastructure/generation-completion.js`](../shared/infrastructure/generation-completion.js). Text additions are bounded and\ndelivered in order, awaiting each consumer. Exactly one completion must follow;\nits output must equal the accumulated text. Missing completion, unknown events,\nevents after completion and contradictory output fail the request. Exceptions\nremain failures, not answer text. Aborting waits for iterator and session cleanup.\n\nThe optional Doppler `completion` record preserves its stop reason and raw prompt\nand generated token counts. Older pinned runtimes may omit it; absence remains\nunknown. Chunk count and text length never stand in for token usage. Adapter\ngeneration additionally checks Doppler's model and adapter evidence. Signed\nCapsule operations retain their separate verified event and receipt contracts.\n\n[`chat-execution.js`](../shared/host/chat-execution.js) attaches `threadId`,\n`attemptId` and an increasing `sequence` to text additions. Local and whole-model\npeer results share one mapper for `content`, model and adapter identities,\ncompletion, stop reason and reported timing. On this computer\n`maxOutputTokens` maps to Doppler's `maxTokens`, capped by host generation policy;\na whole-model peer receives the limit with the request, and a split or a private\ncomputer refuses it;\nit does not mutate the resident model's configuration for the next request.\nThe scheduler retains its slot until execution and cleanup settle.\n\nTests: [stream boundary and installed Doppler session](../tests/unit/work-generation-completion.test.js),\n[resident lifecycle](../tests/unit/work-resident-provider.test.js).\nThese exercise contracts with injected model execution, not model quality.\n\n---"
+    },
+    {
+      "heading": "Inference API (`@reploid/core/inference`)",
+      "level": 2,
+      "body": "Browser chat, `reploid ask`, the HTTP routes and SDK callers share one\nrequester-side API. Its requirements (`protection`, `route`, `participants`,\n`allowMetadata`), `listModels`, `listCapabilities`, `prepare`, `run`, display names, refusal\ncodes, the execution receipt and who can read what are specified once, in\n[confidential-execution.json](confidential-execution.json). Hosts supply\n`resolveRoute` and `execute` ports: [`chat-execution.js`](../shared/host/chat-execution.js)\nfor the browser, [`native-node-ask.js`](../server/native-node-ask.js) for the CLI\nand [`text-requester.js`](../server/text-requester.js) for HTTP.\n\nStarting, streaming, cancelling and rejoining a whole-model request on another\ncomputer behave the same in both forms. The browser tab's entry is\n`openBrowserTab({ storage }).inference`\n([`browser-tab.js`](../shared/host/browser-tab.js)), which answers on this computer\nwhen it holds the model, and otherwise on one other computer or an approved split.\nIt also answers for others and shares model files as the person chose, and loads no\nPoolday code. Poolday's conversations use the same API\n([`tab-inference.js`](../shared/host/tab-inference.js)). A tab that\nonly asks, as Zero and X do, uses `openNetworkInference({ room }).inference` from\n`@reploid/core/inference/network`; `room` returns the signaling URL, room and token to join\n([Zero's](../self/zero/request-inference.js)). The Node server's is `createParticipantInference({ participant })`\n([`participant-inference.js`](../server/participant-inference.js)). A page or\nprogram elsewhere uses the Node server through\n`createInferenceClient({ baseUrl, token })`, which has the same methods, events\nand refusal codes ([over HTTP](confidential-execution.json#the-same-api-over-http)).\n[`client-api-contract.test.js`](../tests/integration/client-api-contract.test.js)\nruns the same cases against all four, and\n[`zero-client-api.test.js`](../tests/integration/zero-client-api.test.js) runs\nZero's own model turns through the page and through a Node server.\n\n---"
+    },
+    {
+      "heading": "Source of Truth",
+      "level": 2,
+      "body": "Use these files first:\n- `self/config/module-registry.json` for runtime module identity and dependencies\n- `self/config/genesis-levels.json` for level composition\n- `self/core/`, `self/infrastructure/`, `self/capabilities/`, `self/testing/arena/`, and `self/ui/` for implementation\n- `self/blueprints/` for architectural intent\n\n---"
+    },
+    {
+      "heading": "Module Conventions",
+      "level": 2,
+      "body": "Most runtime modules follow the standard metadata/factory pattern:\n\n```javascript\nconst ExampleModule = {\n  metadata: {\n    id: 'ExampleModule',\n    version: '1.0.0',\n    genesis: { introduced: 'spark' },\n    dependencies: ['Utils'],\n    async: true,\n    type: 'core'\n  },\n\n  factory: (deps) => {\n    return {\n      init() {\n        return true;\n      }\n    };\n  }\n};\n\nexport default ExampleModule;\n```\n\nTools are file-based modules under `self/tools/` and typically export a `tool`\nobject and its `call` function as the default export:\n\n```javascript\nasync function call(args = {}, deps = {}) {\n  return result;\n}\n\nexport const tool = {\n  name: 'ToolName',\n  description: 'What the tool does',\n  inputSchema: { type: 'object', properties: {} },\n  call\n};\n\nexport default call;\n```\n\nSome tools also declare `readOnly` or `capabilities` (for example `['vfs:write']`)\non `tool`.\n\n---"
+    },
+    {
+      "heading": "Core Runtime Modules",
+      "level": 2,
+      "body": "| Module | Path | Purpose |\n|--------|------|---------|\n| Utils | `shared/core/utils.js` | Error classes, logging, helpers |\n| StateManager | `self/core/state-manager.js` | Session and artifact state |\n| PersonaManager | `self/core/persona-manager.js` | System prompt composition, persona overrides |\n| AgentLoop | `self/core/agent-loop.js` | Main think -> act -> observe loop |\n| VFS | `self/core/vfs.js` | IndexedDB-backed virtual filesystem |\n| ToolRunner | `self/core/tool-runner.js` | Tool discovery, registration, execution |\n| WorkerManager | `self/core/worker-manager.js` | Worker orchestration and tool filtering |\n| LLMClient | `self/core/llm-client.js` | Model-provider abstraction |\n| ResponseParser | `self/core/response-parser.js` | Tool-call and JSON response parsing |\n| SchemaRegistry | `self/core/schema-registry.js` | Runtime schema validation |\n| VerificationManager | `self/core/verification-manager.js` | Pre-write validation and policy checks |\n| MultiModelEvaluator | `self/core/multi-model-evaluator.js` | Task-suite evaluation across models |\n| FunctionGemmaOrchestrator | `self/core/functiongemma-orchestrator.js` | Multi-expert orchestration surface |\n\n---"
+    },
+    {
+      "heading": "Infrastructure Modules",
+      "level": 2,
+      "body": "| Module | Path | Purpose |\n|--------|------|---------|\n| EventBus | `shared/infrastructure/event-bus.js` | Pub/sub for runtime coordination |\n| DIContainer | `self/infrastructure/di-container.js` | Dependency resolution |\n| HITLController | `self/infrastructure/hitl-controller.js` | Approval-mode control |\n| AuditLogger | `self/infrastructure/audit-logger.js` | Audit log persistence |\n| CircuitBreaker | `self/infrastructure/circuit-breaker.js` | Failure throttling and isolation |\n| RateLimiter | `self/infrastructure/rate-limiter.js` | Request pacing |\n| TraceStore | `self/infrastructure/trace-store.js` | Structured execution traces |\n| BrowserAPIs | `self/infrastructure/browser-apis.js` | File System Access, notifications, storage, clipboard, wake lock |"
+    },
+    {
+      "heading": "Core Evidence Modules",
+      "level": 2,
+      "body": "| Module | Path | Purpose |\n|--------|------|---------|\n| ImprovementEpisodeLedger | `self/core/improvement-episode.js` | Signed append-only improvement episodes, metric contracts, generation ancestry, promotion readiness, rollback, and algorithm manifests |\n\n---"
+    },
+    {
+      "heading": "Capability Modules",
+      "level": 2,
+      "body": "| Module | Path | Purpose |\n|--------|------|---------|\n| GEPAOptimizer | `self/capabilities/cognition/gepa-optimizer.js` | Prompt evolution and candidate scoring |\n| SemanticMemory | `self/capabilities/cognition/semantic/semantic-memory-llm.js` | Semantic retrieval |\n| KnowledgeGraph | `self/capabilities/cognition/symbolic/knowledge-graph.js` | Symbolic entity and relationship storage |\n| RuleEngine | `self/capabilities/cognition/symbolic/rule-engine.js` | Deterministic symbolic reasoning |\n| ReflectionStore | `self/capabilities/reflection/reflection-store.js` | Persistent observations plus structured hypothesis reflections; not promotion authority |\n| PerformanceMonitor | `self/capabilities/performance/performance-monitor.js` | Metrics collection and reporting |\n| IntentBundleLoRA | `self/capabilities/intelligence/intent-bundle-lora.js` | Intent-bundle gated LoRA activation |\n\n---"
+    },
+    {
+      "heading": "Experimental Modules",
+      "level": 2,
+      "body": "These modules are real code but remain outside the main stable capability tree:\n\n| Module | Path | Purpose |\n|--------|------|---------|\n| NeuralCompiler | `self/experimental/intelligence/neural-compiler.js` | LoRA routing and adapter scheduling |\n\nTreat experimental paths as implementation details until they move into the main capability tree.\n\n---"
+    },
+    {
+      "heading": "UI Modules",
+      "level": 2,
+      "body": "| Module | Path | Purpose |\n|--------|------|---------|\n| Proto UI | `self/ui/proto/index.js` | Main operator UI |\n\n---"
+    },
+    {
+      "heading": "Tool Surface",
+      "level": 2,
+      "body": "Current built-in tool files under `self/tools/`:\n\n- `AwaitWorkers.js`\n- `CopyFile.js`\n- `CreateTool.js`\n- `DeleteFile.js`\n- `DopplerOptimize.js`\n- `EditFile.js`\n- `FileOutline.js`\n- `Find.js`\n- `Grep.js`\n- `Head.js`\n- `ListFiles.js`\n- `ListKnowledge.js`\n- `ListMemories.js`\n- `ListTools.js`\n- `ListWorkers.js`\n- `LoadModule.js`\n- `MakeDirectory.js`\n- `MoveFile.js`\n- `Promote.js`\n- `ReadFile.js`\n- `RunGEPA.js`\n- `SpawnWorker.js`\n- `SwarmGetStatus.js`\n- `SwarmListPeers.js`\n- `SwarmRequestFile.js`\n- `SwarmShareFile.js`\n- `Tail.js`\n- `WriteFile.js`\n- `git.js`\n\nAt runtime, tool visibility is filtered by genesis level and worker type.\n\n---"
+    },
+    {
+      "heading": "Persistence Paths",
+      "level": 2,
+      "body": "Important runtime storage paths:\n\n| Path | Purpose |\n|------|---------|\n| `/.memory/persona-overrides.json` | Persona overrides |\n| `/.memory/multi-model-eval/` | Multi-model evaluation runs |\n| `/.memory/neural-compiler/adapters.json` | Adapter registry |\n| `/.memory/traces/` | Structured trace sessions |\n| `/.logs/audit/` | Audit logs |\n| `/.system/intent-bundle.json` | Default intent bundle path |\n\n---"
+    },
+    {
+      "heading": "Status Notes",
+      "level": 2,
+      "body": "- `FunctionGemmaOrchestrator` is a live runtime module at `self/core/functiongemma-orchestrator.js`.\n- `NeuralCompiler` currently lives under `self/experimental/intelligence/`, not `self/capabilities/intelligence/`.\n- There is no standalone runtime module at `self/infrastructure/introspector.js`.\n- There is no standalone runtime module at `self/core/sentinel-fsm.js`; the current reference is the blueprint `self/blueprints/0x000050-sentinel-fsm.json`.\n- Older docs may refer to `ui/diff-generator.js`; the current operator UI lives under `self/ui/proto/`.\n\n---"
+    },
+    {
+      "heading": "Related Docs",
+      "level": 2,
+      "body": "- [QUICK-START.json](./QUICK-START.json)\n- [CONFIGURATION.json](./CONFIGURATION.json)\n- [system-architecture.json](./system-architecture.json)\n- [multi-model-evaluation.json](./multi-model-evaluation.json)\n- [intent-bundle-lora.json](./intent-bundle-lora.json)\n- [SECURITY.json](./SECURITY.json)\n\n---\n\n*Last updated: March 2026*"
+    }
+  ]
+}

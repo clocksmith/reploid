@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * One host process of the one-operator rehearsal (rehearsal.js; docs/verify-a-trade.md, "Rehearse it on one machine").
+ * One host process of the one-operator rehearsal (rehearsal.js; docs/verify-a-trade.json, "Rehearse it on one machine").
  *
  *   node scripts/settlement/rehearsal-host.js /absolute/host.json
  *

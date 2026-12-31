@@ -1,0 +1,192 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Agent and VFS Architecture",
+  "intro": "**[Back to Main Project](../README.md)**\n\n---",
+  "sections": [
+    {
+      "heading": "Overview",
+      "level": 2,
+      "body": "This document describes the separate Zero/X agent substrate. For the computer\nnetwork and model execution, start with [concepts and code](glossary.json) and\n[open mesh architecture](open-mesh-architecture.json).\n\nREPLOID includes an internal browser-native environment for bounded recursive\nself-improvement research without giving agents raw operating-system access.\nMutation is not an improvement claim. X requires a signed causal improvement\nepisode with a frozen baseline, paired evaluation, protected evaluator,\npromotion decision, and generation rollback. See\n[RSI improvement episodes](./rsi-improvement-episodes.json).\n\n```\n┌─────────────────────────────────────────────────────────────────┐\n│                        BROWSER ORIGIN                           │\n├─────────────────────────────────────────────────────────────────┤\n│                                                                 │\n│  ┌──────────────┐    ┌──────────────┐    ┌──────────────┐      │\n│  │   Proto UI   │    │  Agent Loop  │    │   Workers    │      │\n│  │  (ui/proto)  │◄──►│ (core/agent) │◄──►│ (WorkerMgr)  │      │\n│  └──────────────┘    └──────────────┘    └──────────────┘      │\n│         │                   │                   │               │\n│         ▼                   ▼                   ▼               │\n│  ┌─────────────────────────────────────────────────────────┐   │\n│  │                     Tool Runner                          │   │\n│  │            (dynamic loading, arena gating)               │   │\n│  └─────────────────────────────────────────────────────────┘   │\n│         │                   │                   │               │\n│         ▼                   ▼                   ▼               │\n│  ┌──────────────┐    ┌──────────────┐    ┌──────────────┐      │\n│  │     VFS      │    │  Verification│    │    Audit     │      │\n│  │  (IndexedDB) │    │    Worker    │    │    Logger    │      │\n│  └──────────────┘    └──────────────┘    └──────────────┘      │\n│                                                                 │\n└─────────────────────────────────────────────────────────────────┘\n```\n\n---"
+    },
+    {
+      "heading": "Boot Sequence",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "1. Entry Point (`self/zero.html`, `self/x.html` + `entry/seed-vfs.js`)",
+      "level": 3,
+      "body": "Zero's page `self/zero.html` boots Zero on `/zero` (`self/zero/boot.js`), and X's page `self/x.html` boots X on\n`/x` (`self/host/boot-x.js`, which continues in `self/kernel/boot.js` for an upgrade); `/` is the Poolday product,\nwhose pages load no substrate module. `self/entry/seed-vfs.js` forwards to\n`self/host/seed-vfs.js`. The boot UI allows operators to configure:\n- **Genesis Level**: `tabula` through `full`\n- **Primary Reploid Launch**: attach a local executor, enable remote ring slots, or optionally unlock a sponsor access window\n- **Research Connection Type**: direct cloud API, proxy server, or Doppler local model\n- **Concurrency Limits**: Max workers, iteration caps\n- **Goal Chips**: Pre-defined or custom goals"
+    },
+    {
+      "heading": "2. VFS-First Boot (`entry/seed-vfs.js` → `entry/start-app.js`)",
+      "level": 3,
+      "body": "On page load, the bootstrapper seeds the VFS and loads the boot UI. When \"Awaken\" is pressed:\n\n1. **VFS Hydration**: Fetch `config/vfs-manifest.json` and write all listed `self/` files into IndexedDB\n2. **VFS Module Loader**: Ensure `sw-module-loader.js` controls the page (VFS-only module serving)\n3. **Boot from VFS**: Load `entry/start-app.js` from VFS and resolve the DI container\n4. **Genesis Snapshot**: Capture pristine state for rollback\n5. **Capsule or Runtime UI Mount**: Initialize the selected shell into `#app`\n6. **WorkerManager Init**: Seed worker types and model roles\n7. **Agent Loop Start**: Begin Think → Act → Observe cycle\n\nModules are imported from VFS based on `config/genesis-levels.json` for the selected genesis level."
+    },
+    {
+      "heading": "3. Genesis Levels (`config/genesis-levels.json`)",
+      "level": 3,
+      "body": "[`self/config/genesis-levels.json`](../self/config/genesis-levels.json) is the source for the\nlevels, their order (`tabula`, `capsule`, `spark`, `reflection`, `cognition`, `substrate`,\n`full`; each `extends` the previous one), their descriptions and their module lists. To print\nthe cumulative module count of each level:\n\n```sh\nnode -e 'const L=require(\"./self/config/genesis-levels.json\").levels;const all=k=>[...(L[k].extends?all(L[k].extends):[]),...L[k].modules];for(const k in L)console.log(k,all(k).length)'\n```\n\nEach level defines:\n- `modules`: what that level adds to the one it extends. `moduleFiles` maps each module to\n  its files.\n\n[`module-inventory.json`](../self/config/module-inventory.json) lists every file with its owner\nand imports (`npm run build:module-inventory`). Its paths are served paths: one URL tree overlays\n`self/`, `shared/` and `apps/poolday/`, so a module listed under `core/` may live in\n`shared/core/`. [The ownership inventory](ownership-inventory.json) gives each file's source.\n\nThe same config file also defines:\n- `workerTypes`: Permission configurations\n- `modelRoles`: Model assignments (orchestrator, fast, code, local)\n\n---"
+    },
+    {
+      "heading": "Core Modules",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "`core/agent-loop.js`",
+      "level": 3,
+      "body": "The cognitive orchestrator implementing Think → Act → Observe:\n\n```javascript\nasync run(goal) {\n  // 1. Get system prompt from PersonaManager\n  // 2. Record goal in context\n  // 3. Loop: query LLM → parse tools → execute → observe\n  // 4. Enforce breakers: iteration caps, timeouts, circuit breakers\n}\n```\n\n**Key Features:**\n- Multi-model support with consensus strategies (arena, majority vote)\n- Both OpenAI-style native tool calls and text-based `TOOL_CALL:` parsing\n- EventBus integration for UI reactivity\n- Streaming support with tokens/sec tracking"
+    },
+    {
+      "heading": "`core/vfs.js`",
+      "level": 3,
+      "body": "Virtual File System backed by IndexedDB:\n\n- **Operations**: read, write, delete, list, stat\n- **VFS Hydration**: Populate from `config/vfs-manifest.json` before boot\n- **Snapshots**: GenesisSnapshot for offline rollback\n- **Watchers**: EventBus events (`vfs:write`, `vfs:delete`)\n\nMost module imports are intercepted by the service worker and served from VFS. The module loader is VFS-only after bootstrap, and VFS blob imports (tools and SubstrateLoader) bypass the service worker."
+    },
+    {
+      "heading": "`core/tool-runner.js`",
+      "level": 3,
+      "body": "Dynamic tool loading and execution:\n\n- **Discovery**: Scan `/tools/` directory at init\n- **Schema Registration**: Extract tool schemas for LLM\n- **Permission Filtering**: Workers receive filtered tool lists\n- **Arena Gating**: High-risk modifications can require arena consensus\n- **Verification Pipeline**: Pre-flight checks before VFS writes"
+    },
+    {
+      "heading": "`core/worker-manager.js`",
+      "level": 3,
+      "body": "Multi-agent orchestration:\n\n```javascript\n// Worker Types (from genesis-levels.json)\n{\n  \"explore\": { allowedTools: [\"ReadFile\", \"ListFiles\", \"Grep\", \"Find\"] },\n  \"analyze\": { allowedTools: [\"ReadFile\", \"ListFiles\", \"Grep\", \"FileOutline\"] },\n  \"execute\": { allowedTools: \"*\" }\n}\n\n// Model Roles\n{\n  \"orchestrator\": \"Full-power model for main agent\",\n  \"fast\": \"Lightweight model for simple tasks\",\n  \"code\": \"Code-specialized model\",\n  \"local\": \"WebLLM/Ollama for offline\"\n}\n```\n\n**Constraints:**\n- Max concurrency (default 10)\n- Flat hierarchy (workers cannot spawn workers)\n- All actions flow through audit pipeline"
+    },
+    {
+      "heading": "`core/llm-client.js`",
+      "level": 3,
+      "body": "Multi-provider abstraction:\n\n| Provider | Mode | Notes |\n|----------|------|-------|\n| OpenAI | Cloud direct | GPT-4, etc. |\n| Anthropic | Cloud direct | Claude models |\n| Gemini | Cloud direct | Google models |\n| Ollama | Local | Self-hosted models |\n| WebLLM | Browser | WebGPU-accelerated |\n| Transformers.js | Browser | ONNX Runtime Web |\n| Proxy | Server | Via `server/proxy.js` |"
+    },
+    {
+      "heading": "`core/persona-manager.js`",
+      "level": 3,
+      "body": "System prompt customization:\n\n- Loads `/personas/config.json` and persists overrides in `/.memory/persona-overrides.json`\n- Injects RSI-focused identity, tool-writing instructions\n- Enforces CamelCase naming for tools\n- Includes verification loop reminders and safety rules"
+    },
+    {
+      "heading": "`core/response-parser.js`",
+      "level": 3,
+      "body": "Parses LLM output for tool calls:\n\n- OpenAI-style JSON tool calls\n- Text-based `TOOL_CALL: ToolName` fragments\n- Handles multi-tool responses\n\n---"
+    },
+    {
+      "heading": "Infrastructure",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "`shared/infrastructure/event-bus.js`",
+      "level": 3,
+      "body": "Pub/sub system for decoupled communication:\n\n```javascript\nEventBus.emit('agent:status', { state: 'RUNNING' });\nEventBus.on('tool:file_written', (data) => { ... });\n```"
+    },
+    {
+      "heading": "`infrastructure/di-container.js`",
+      "level": 3,
+      "body": "Dependency injection for module resolution:\n\n```javascript\nconst vfs = container.resolve('VFS');\nconst toolRunner = container.resolve('ToolRunner');\n```"
+    },
+    {
+      "heading": "`infrastructure/hitl-controller.js`",
+      "level": 3,
+      "body": "Human-in-the-loop oversight:\n\nModes and behavior table: see `substrate.json#hitl-modes`."
+    },
+    {
+      "heading": "`infrastructure/audit-logger.js`",
+      "level": 3,
+      "body": "Comprehensive execution logging:\n\n- Tool calls with sanitized args\n- Duration and success/failure\n- Persisted to `/.logs/audit/YYYY-MM-DD.jsonl`"
+    },
+    {
+      "heading": "`infrastructure/circuit-breaker.js`",
+      "level": 3,
+      "body": "Failure tracking and recovery:\n\n- Track consecutive failures per tool\n- Trip breaker after threshold\n- Emit `circuit:open` (the error store records it as a warning)"
+    },
+    {
+      "heading": "`infrastructure/rate-limiter.js`",
+      "level": 3,
+      "body": "API flood prevention with configurable limits.\n\n---"
+    },
+    {
+      "heading": "Safety Stack",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "1. VFS Containment",
+      "level": 3,
+      "body": "All file I/O is virtualized. No access to the underlying filesystem."
+    },
+    {
+      "heading": "2. Service Worker Interception",
+      "level": 3,
+      "body": "Most ES6 imports are served from IndexedDB. A small allowlist always stays on network, and blob-imported VFS modules do not pass through the service worker."
+    },
+    {
+      "heading": "3. Genesis Snapshots",
+      "level": 3,
+      "body": "Instant rollback to pristine state, works offline."
+    },
+    {
+      "heading": "4. Verification Worker",
+      "level": 3,
+      "body": "Pre-flight checks in isolated Web Worker:\n- Syntax validation\n- Forbidden pattern detection (eval, Function, __proto__)\n- Policy violation checks"
+    },
+    {
+      "heading": "5. Arena Gating",
+      "level": 3,
+      "body": "High-risk modifications require consensus:\n- Multiple model candidates compete\n- Only verified solutions commit\n- Toggle via `localStorage.REPLOID_ARENA_GATING`"
+    },
+    {
+      "heading": "6. VFSSandbox",
+      "level": 3,
+      "body": "Test changes in disposable clone:\n\n```javascript\nconst sandbox = await VFSSandbox.create();\nawait sandbox.apply(changes);\nconst valid = await sandbox.verify();\nif (!valid) await sandbox.restore();\n```"
+    },
+    {
+      "heading": "7. Circuit Breakers",
+      "level": 3,
+      "body": "Prevent runaway failures with automatic recovery."
+    },
+    {
+      "heading": "8. HITL Controller",
+      "level": 3,
+      "body": "Human approval gates for sensitive operations.\n\nFor full security documentation, see [SECURITY.json](./SECURITY.json).\n\n---"
+    },
+    {
+      "heading": "UI Architecture",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Proto UI (`ui/proto/`)",
+      "level": 3,
+      "body": "The operator's control room:\n\n```\n┌─────────────────────────────────────────────────────────────┐\n│  [History] [Reflections] [Status] [Workers] [Debug]         │\n├─────────────────────────────────────────────────────────────┤\n│                                                             │\n│  ┌─────────────┐  ┌─────────────────────┐  ┌─────────────┐ │\n│  │   Sidebar   │  │   VFS Content       │  │   Active    │ │\n│  │   (Tabs)    │  │   Panel             │  │   Tab       │ │\n│  │             │  │   - EditFile        │  │   Content   │ │\n│  │             │  │   - Preview         │  │             │ │\n│  │             │  │   - Diff            │  │             │ │\n│  │             │  │   - Snapshots       │  │             │ │\n│  └─────────────┘  └─────────────────────┘  └─────────────┘ │\n│                                                             │\n│  ┌─────────────────────────────────────────────────────────┐│\n│  │  Workspace Header: Goal | Tokens | State | Workers      ││\n│  └─────────────────────────────────────────────────────────┘│\n└─────────────────────────────────────────────────────────────┘\n```"
+    },
+    {
+      "heading": "Tabs",
+      "level": 3,
+      "body": "| Tab | Content |\n|-----|---------|\n| **History** | LLM responses, tool calls/results, arena outcomes, streaming |\n| **Reflections** | Learning entries with success/error coloring |\n| **Status** | Agent state, token usage, model info, error list |\n| **Workers** | Active/completed workers, per-worker logs, progress |\n| **Improvement Episodes** | Objective, baseline comparison, algorithm impact, raw evidence, evaluator decision, promotion, rollback, and reflection |\n| **Debug** | System prompt, conversation context, model config |"
+    },
+    {
+      "heading": "EventBus Subscriptions",
+      "level": 3,
+      "body": "Proto subscribes to:\n- `agent:status`, `agent:history`, `agent:stream`\n- `tool:error`, `tool:file_written` (circuit-breaker trips reach the Status tab through the error store's `circuit:open` warning)\n- `worker:spawned`, `worker:progress`, `worker:completed`\n- `vfs:write`, `vfs:artifact`\n- `reflection:added`\n- `rsi:improvement-episode`"
+    },
+    {
+      "heading": "Command Palette (Ctrl+K)",
+      "level": 3,
+      "body": "Quick commands: start/stop, export, clear history, refresh VFS, toggle panels.\n\n---"
+    },
+    {
+      "heading": "Tools Architecture",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Dynamic Loading",
+      "level": 3,
+      "body": "All tools loaded from `/tools/` at boot. No hardcoded tools.\n\n[API.json](API.json#tool-surface) lists the built-in tools and the shape a tool file exports.\n[`genesis-levels.json`](../self/config/genesis-levels.json) sets the level that adds each group: memory and\nknowledge tools at `cognition`, workers at `substrate`, swarm tools at `full`.\n\n---"
+    },
+    {
+      "heading": "Key Principles",
+      "level": 2,
+      "body": "1. **Containment First**: Everything runs in browser sandbox\n2. **Observable**: Full audit trail, UI instrumentation\n3. **Recoverable**: Genesis snapshots, instant rollback\n4. **Multi-Model**: Provider flexibility, cost optimization\n5. **Self-Modifying**: RSI capability with gates\n6. **Decoupled**: EventBus + DI for modularity\n\n---\n\n*Last updated: November 2026*"
+    }
+  ]
+}

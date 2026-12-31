@@ -1,0 +1,32 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Browser library extraction",
+  "intro": "> **Dated record (September 2026), superseded in part.** Complete peer jobs, custody, the\n> durable job journal and replay have since been extracted into the package\n> ([`packages/reploid/src/mesh/jobs/catscan.json`](../packages/reploid/src/mesh/jobs/catscan.json),\n> [`packages/reploid/src/artifacts/custody/catscan.json`](../packages/reploid/src/artifacts/custody/catscan.json)).\n> The [package README](../packages/reploid/README.md) and `catscan.json` files are current.",
+  "sections": [
+    {
+      "heading": "Ownership",
+      "level": 2,
+      "body": "packages/reploid is the publishable browser package. The root package is the\nprivate application and development workspace. self/ remains the static host\nsurface; server/ and deployment tooling remain outside the library.\n\nJavaScript implementations and declaration files live together in the package.\nSchemas, profiles and selectable policies are JSON. Application-only configuration\nis shared/config/reploid-library.json. Legacy URL, localStorage, credential and\ninstance translation is confined to application adapters."
+    },
+    {
+      "heading": "Extracted owners",
+      "level": 2,
+      "body": "- Minimal agent runtime and the dependency-injected Zero/X agent loop.\n- Response parsing, cycle artifacts and tool execution with explicit loader ports.\n- VFS and explicit memory/IndexedDB persistence.\n- Assignment WebRTC/signaling and separate swarm WebRTC/BroadcastChannel protocols.\n- Whole-request peer generation requests, streaming, receipt exchange and bounded in-memory duplicate handling.\n- Contribution heuristics and explicit local/remote placement.\n- Identity signature primitives and the signed improvement episode ledger.\n\nOld modules forward to the package source. Application prompts, catalog\nselection, provider policy, credentials, startup and routes stay application-owned.\nThe application consumes createReploid; its legacy createSelfRuntime signature\nadapts existing UI callers. Zero/X retain the exported low-level AgentLoop factory\nwhile their broader dependency graph is migrated."
+    },
+    {
+      "heading": "Deliberately unfinished boundaries",
+      "level": 2,
+      "body": "Complete peer jobs (request, provider, cancellation, replay and episode verification) now\nlive in `packages/reploid/src/mesh/jobs/`, custody in `packages/reploid/src/artifacts/custody/`,\nand the durable job journal in `packages/reploid/src/artifacts/job-journal.js`. The host\nstill supplies operation contracts, policy, consent, model admission and execution ports. The\nlegacy generation duplicate cache is not a substitute for the journal. Multi-model experimental\ncoordination has not been repackaged or qualified.\n\nThe improvement ledger moved without making its recorder an independent evaluator.\nProtected execution, external evaluator attestation, approval/activation adapters\nand Genesis recovery integration still require migration. Existing guards remain\nwith their current owners. Package extraction does not prove recursive improvement.\n\nInitial extraction boundary; subsequent library verification lives in [`packages/reploid/README.md`](../packages/reploid/README.md) and [`catscan.json`](../catscan.json).\nExisting routes and public model admission are not intentionally changed.\nSimulatte is untouched."
+    },
+    {
+      "heading": "Asset and loader contract",
+      "level": 2,
+      "body": "The application serves the package source itself at /vendor/reploid/, so there is no\ncopy to keep in step. Importing the package does not register a service worker or\ntake ownership of an embedding application's root.\n\nVFS module loading is a host port with explicit path authorization. The existing\napplication keeps its current VFS/service-worker loader. Generated candidate code\nmust be evaluated under a host-provided isolation contract, not assumed safe merely\nbecause a worker or blob URL is involved."
+    },
+    {
+      "heading": "Acceptance status",
+      "level": 2,
+      "body": "At the initial extraction snapshot, tests and packaging checks had not yet run; CI now runs `npm run verify:library`, `npm run verify:library-types`, and `npm run test:library` / `node tests/library-package-acceptance.js` against [`packages/reploid/README.md`](../packages/reploid/README.md). Source generation alone is not deployment permission."
+    }
+  ]
+}

@@ -2,6 +2,7 @@
  * The "Who can read it?" names, the "Where it runs" route labels and the code texts have one source
  * (inference/protections.js). The docs quote them verbatim.
  */
+import { documentText } from '../../scripts/document-text.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +10,7 @@ import { PROTECTION_DISPLAY, ROUTE_DISPLAY, SPLIT_DISPLAY, READER_ROLE_DISPLAY, 
 import { PROTECTIONS, PROTECTION_ROUTES } from '../../packages/reploid/src/chat/execution-policy.js';
 import { READER_ROLES, ASSUMPTIONS } from '../../packages/reploid/src/inference/contract.js';
 
-const doc = readFileSync(resolve(process.cwd(), 'docs/confidential-execution.md'), 'utf8');
+const doc = documentText(readFileSync(resolve(process.cwd(), 'docs/confidential-execution.json'), 'utf8'));
 
 describe('protection display names in the docs', () => {
   it('lists every protection value with its label and line in one table row', () => {

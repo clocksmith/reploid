@@ -1,0 +1,40 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x000005",
+  "title": "State Management Architecture",
+  "classification": "Canonical Full Specification",
+  "status": "In-Progress",
+  "verified": [
+    "/self/core/state-manager.js"
+  ],
+  "planned": [],
+  "files": [
+    "core/state-manager.js"
+  ],
+  "formerPaths": [
+    "self/blueprints/0x000005-state-management-architecture.md"
+  ],
+  "intro": "**Objective:** Keep the agent's high-level state (cycle count, current goal, session and counters) in one object persisted to the VFS, and expose a small API to read and change it.\n\n**Prerequisites:** [0x000006](0x000006-pure-state-helpers.json) (Pure State Helpers), [0x000011](0x000011-advanced-storage-backend-indexeddb.json) (VFS), [0x00004F](0x00004F-event-bus-infrastructure.json) (EventBus), [0x00002B](0x00002B-audit-logging-policy.json) (AuditLogger, optional)\n\n**Affected Artifacts:** `self/core/state-manager.js`, `/.system/state.json` (VFS)\n\n---",
+  "sections": [
+    {
+      "heading": "1. Module",
+      "level": 3,
+      "body": "`StateManager` (`self/core/state-manager.js`), `genesis: { introduced: 'tabula' }`, dependencies `Utils`, `VFS`, `StateHelpersPure`, `EventBus`, optional `AuditLogger`. The state file is `/.system/state.json` in the VFS."
+    },
+    {
+      "heading": "2. Interface",
+      "level": 3,
+      "body": "| Member | Behavior |\n| --- | --- |\n| `init()` | Reads and parses the state file. If `validateState` reports errors, logs a warning and starts from `createInitialState()`; otherwise merges the saved state over the defaults. A missing or unreadable file starts fresh and saves. Returns the state. |\n| `getState()` | Deep copy of the state; throws `StateError` before `init` |\n| `updateState(updates)` | Shallow `Object.assign` of `updates`, save, return a copy |\n| `setGoal(goalText)` | `pushGoal` (the first goal becomes `currentGoal`, later goals become pending subgoals), save, `AuditLogger.logAgentAction('SET_GOAL', ...)` when present, emit `goal:set` `{ id, goal, timestamp }` |\n| `incrementCycle()` | `totalCycles++`, save |\n\n`updateState`, `setGoal` and `incrementCycle` load the state first if `init` has not run."
+    },
+    {
+      "heading": "3. Persistence",
+      "level": 3,
+      "body": "`save` writes the whole state as indented JSON. It retries twice after 100 ms; if the last attempt fails it logs the error and emits `error:persistence` `{ message, details }` instead of throwing, so a caller's change remains in memory but may not be on disk.\n\nThere are no transactions, no artifact-metadata API and no checkpoints in this module. Rollback of files is the job of genesis snapshots ([0x00003C](0x00003C-genesis-snapshot-system.json))."
+    },
+    {
+      "heading": "4. Verification",
+      "level": 3,
+      "body": "`tests/unit/state-manager.test.js` runs `self/core/state-manager.js` with the real `StateHelpersPure` and an in-memory VFS: fresh, stored, invalid and corrupt state at `/.system/state.json`; `getState` before `init` and its copy semantics; `updateState`; goals and subgoals with the `goal:set` event and audit record; cycle counting; and the save retry with its `error:persistence` event."
+    }
+  ]
+}

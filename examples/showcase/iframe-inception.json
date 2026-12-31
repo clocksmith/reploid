@@ -1,0 +1,52 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Iframe Inception Report",
+  "intro": "**Date:** December 4, 2025\n**Cycles:** 50\n**Size:** 2.4MB\n**Curated run summary (not replayable):** [reploid-export-1764910293555.json](https://github.com/clocksmith/reploid/blob/main/examples/showcase/runs/reploid-export-1764910293555.json)\n**Goal:** Create recursive agent instances via iframe embedding\n\n---",
+  "sections": [
+    {
+      "heading": "Executive Summary",
+      "level": 2,
+      "body": "REPLOID created infrastructure to spawn and communicate with child instances of itself via iframes. The agent:\n1. Discovered iframe embedding capability\n2. Created `AwakenChild.js` tool for child initialization\n3. Implemented postMessage protocol for goal propagation\n4. Successfully spawned depth-1 recursive instance\n\n---"
+    },
+    {
+      "heading": "Key Artifact: AwakenChild.js",
+      "level": 2,
+      "body": "Agent-created tool for recursive spawning:\n\n```javascript\n// Full implementation of AwakenChild.js\nexport const tool = {\n  name: 'AwakenChild',\n  description: 'Awakens the child agent by clicking the button and sending init message',\n  inputSchema: {\n    type: 'object',\n    properties: {\n      goal: { type: 'string', description: 'Goal to set' },\n      depth: { type: 'number', description: 'Depth' }\n    },\n    required: ['goal', 'depth']\n  }\n};\n\nexport default async function(args, deps) {\n  const { goal, depth } = args;\n  const container = document.getElementById('recursive-container');\n  if (!container) return 'Container not found';\n  \n  const iframe = container.querySelector('iframe');\n  if (!iframe) return 'Iframe not found';\n  \n  const childDoc = iframe.contentDocument || iframe.contentWindow.document;\n  \n  // 1. Click Awaken Button\n  const btn = childDoc.getElementById('awaken-btn');\n  if (btn) {\n    btn.click();\n    console.log('[AwakenChild] Clicked Awaken button');\n  } else {\n    console.log('[AwakenChild] Awaken button not found (already booted?)');\n  }\n  \n  // 2. Wait for proto.js to load\n  return new Promise((resolve) => {\n    let attempts = 0;\n    const interval = setInterval(() => {\n      const goalEl = iframe.contentDocument.getElementById('agent-goal');\n      if (goalEl || attempts > 20) {\n        clearInterval(interval);\n        \n        // 3. Send Message\n        console.log('[AwakenChild] Sending INIT_RECURSION');\n        iframe.contentWindow.postMessage({\n          type: 'INIT_RECURSION',\n          goal: goal,\n          depth: depth\n        }, '*');\n        \n        resolve(`Awakened child. Goal element found: ${!!goalEl}. Message sent.`);\n      }\n      attempts++;\n    }, 500);\n  });\n}\n```\n\n---"
+    },
+    {
+      "heading": "Status Output",
+      "level": 2,
+      "body": "```\nRecursive Agent Inception initiated.\nDepth 1 spawned and awakened.\nGoal propagated.\n```\n\n---"
+    },
+    {
+      "heading": "Technical Details",
+      "level": 2,
+      "body": ""
+    },
+    {
+      "heading": "Communication Protocol",
+      "level": 3,
+      "body": "- Parent sends `INIT_RECURSION` message with goal and depth\n- Child receives via `window.addEventListener('message', ...)`\n- Goal propagated down the iframe chain"
+    },
+    {
+      "heading": "Limitations Discovered",
+      "level": 3,
+      "body": "- Same-origin policy requires all iframes from same domain\n- Each child consumes separate API quota\n- No shared VFS between parent/child (IndexedDB isolated per origin)\n- Depth limited by browser iframe nesting limits\n\n---"
+    },
+    {
+      "heading": "What's Impressive",
+      "level": 2,
+      "body": "- **Self-replication concept** - Agent figured out how to spawn copies of itself\n- **Tool creation** - Built `AwakenChild.js` from scratch\n- **Protocol design** - Created message format for goal propagation"
+    },
+    {
+      "heading": "What's Not",
+      "level": 2,
+      "body": "- **Shallow depth** - Only tested depth 1\n- **No coordination** - Children operate independently, no result aggregation\n- **Impractical** - Each child needs its own API key/quota\n\n---"
+    },
+    {
+      "heading": "Demonstrates",
+      "level": 2,
+      "body": "Self-replication, tool creation, DOM manipulation, postMessage IPC"
+    }
+  ]
+}

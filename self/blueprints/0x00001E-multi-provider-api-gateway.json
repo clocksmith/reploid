@@ -1,0 +1,20 @@
+{
+  "schema": "reploid.blueprint/v1",
+  "id": "0x00001E",
+  "title": "Multi-Provider API Gateway",
+  "classification": "Canonical Full Specification",
+  "status": "Proposed",
+  "verified": [],
+  "planned": [],
+  "files": [],
+  "formerPaths": [
+    "self/blueprints/0x00001E-multi-provider-api-gateway.md"
+  ],
+  "sections": [
+    {
+      "heading": "Retired design",
+      "level": 2,
+      "body": "This design proposed `/core/api-client-multi.js`, a gateway that routed model requests across Gemini, OpenAI, Anthropic and local backends. That module does not exist. Provider routing is done by `self/core/llm-client.js` with `self/core/provider-registry.js`, described in [0x000007](0x000007-api-client-and-communication.json)."
+    }
+  ]
+}

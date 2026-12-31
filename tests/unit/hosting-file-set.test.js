@@ -69,12 +69,12 @@ describe('Hosting dependency projection', () => {
     expect(selected.some(name => name.includes('/src/cli/'))).toBe(false);
   });
 
-  it('never serves or ships source-directory charters (CATSCAN.md, INTENT.md)', async () => {
+  it('never serves or ships source-directory charters (catscan.json, intent.json)', async () => {
     const root = await fixture();
     await put(root, 'site/index.html', '<!doctype html>');
-    await put(root, 'site/CATSCAN.md', '# Charter');
-    await put(root, 'site/INTENT.md', '# Intent');
-    await put(root, 'site/nested/INTENT.md', '# Nested intent');
+    await put(root, 'site/catscan.json', '# Charter');
+    await put(root, 'site/intent.json', '# Intent');
+    await put(root, 'site/nested/intent.json', '# Nested intent');
     await put(root, 'site/nested/view.js', 'export const view = true;');
     const tree = await openDirectoryTree(path.join(root, 'site'));
     expect(tree.files).toEqual(['index.html', 'nested/view.js']);

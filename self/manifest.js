@@ -23,14 +23,14 @@ export const SELF_PROTECTED_PATHS = Object.freeze(BOUNDARY_SOURCE_PATHS.map((pat
 export const SELF_SOURCE_MIRRORS = Object.freeze([
   { webPath: '/boot-spec.js', vfsPath: '/self/boot-spec.js' },
   { webPath: '/blueprint-index.json', vfsPath: '/self/blueprint-index.json' },
-  { webPath: '/prompts/kernel.md', vfsPath: '/self/prompts/kernel.md' },
-  { webPath: '/blueprints/tabula-rasa-runtime.md', vfsPath: '/self/blueprints/tabula-rasa-runtime.md' },
-  { webPath: '/blueprints/blueprint-index-contract.md', vfsPath: '/self/blueprints/blueprint-index-contract.md' },
-  { webPath: '/blueprints/tool-contract.md', vfsPath: '/self/blueprints/tool-contract.md' },
-  { webPath: '/blueprints/promotion-contract.md', vfsPath: '/self/blueprints/promotion-contract.md' },
-  { webPath: '/blueprints/rgr-runtime-contract.md', vfsPath: '/self/blueprints/rgr-runtime-contract.md' },
-  { webPath: '/blueprints/0x00007F-recursive-gepa-ring.md', vfsPath: '/self/blueprints/0x00007F-recursive-gepa-ring.md' },
-  { webPath: '/blueprints/rgr-slot-topology.md', vfsPath: '/self/blueprints/rgr-slot-topology.md' },
+  { webPath: '/prompts/kernel.json', vfsPath: '/self/prompts/kernel.json' },
+  { webPath: '/blueprints/tabula-rasa-runtime.json', vfsPath: '/self/blueprints/tabula-rasa-runtime.json' },
+  { webPath: '/blueprints/blueprint-index-contract.json', vfsPath: '/self/blueprints/blueprint-index-contract.json' },
+  { webPath: '/blueprints/tool-contract.json', vfsPath: '/self/blueprints/tool-contract.json' },
+  { webPath: '/blueprints/promotion-contract.json', vfsPath: '/self/blueprints/promotion-contract.json' },
+  { webPath: '/blueprints/rgr-runtime-contract.json', vfsPath: '/self/blueprints/rgr-runtime-contract.json' },
+  { webPath: '/blueprints/0x00007F-recursive-gepa-ring.json', vfsPath: '/self/blueprints/0x00007F-recursive-gepa-ring.json' },
+  { webPath: '/blueprints/rgr-slot-topology.json', vfsPath: '/self/blueprints/rgr-slot-topology.json' },
   { webPath: '/runtime.js', vfsPath: '/self/runtime.js' },
   { webPath: '/bridge.js', vfsPath: '/self/bridge.js' },
   { webPath: '/tool-runner.js', vfsPath: '/self/tool-runner.js' },
@@ -106,14 +106,14 @@ const SELF_SOURCE_MIRROR_LOOKUP = new Map(
 );
 
 export const SELF_PROMPT_PATHS = Object.freeze([
-  '/self/prompts/kernel.md'
+  '/self/prompts/kernel.json'
 ]);
 
 export const SELF_BLUEPRINT_PATHS = Object.freeze([
-  '/self/blueprints/tabula-rasa-runtime.md',
-  '/self/blueprints/blueprint-index-contract.md',
-  '/self/blueprints/tool-contract.md',
-  '/self/blueprints/promotion-contract.md'
+  '/self/blueprints/tabula-rasa-runtime.json',
+  '/self/blueprints/blueprint-index-contract.json',
+  '/self/blueprints/tool-contract.json',
+  '/self/blueprints/promotion-contract.json'
 ]);
 
 export function getSelfSourceMirror(vfsPath) {
@@ -175,9 +175,9 @@ export function buildSelfManifest(options = {}) {
       indexPath: '/self/blueprint-index.json',
       activePaths: [...SELF_BLUEPRINT_PATHS],
       lazyReferencePaths: [
-        '/self/blueprints/0x00007F-recursive-gepa-ring.md',
-        '/self/blueprints/rgr-runtime-contract.md',
-        '/self/blueprints/rgr-slot-topology.md'
+        '/self/blueprints/0x00007F-recursive-gepa-ring.json',
+        '/self/blueprints/rgr-runtime-contract.json',
+        '/self/blueprints/rgr-slot-topology.json'
       ],
       selectionRule: 'Read the smallest blueprint set that matches the objective.'
     },
@@ -226,11 +226,11 @@ export function buildSelfManifest(options = {}) {
     readFirst: [
       '/self/self.json',
       '/self/blueprint-index.json',
-      '/self/prompts/kernel.md',
-      '/self/blueprints/tabula-rasa-runtime.md',
-      '/self/blueprints/blueprint-index-contract.md',
-      '/self/blueprints/tool-contract.md',
-      '/self/blueprints/promotion-contract.md',
+      '/self/prompts/kernel.json',
+      '/self/blueprints/tabula-rasa-runtime.json',
+      '/self/blueprints/blueprint-index-contract.json',
+      '/self/blueprints/tool-contract.json',
+      '/self/blueprints/promotion-contract.json',
       '/self/boot.json',
       '/self/identity.json',
       '/self/runtime.js',

@@ -1,0 +1,42 @@
+{
+  "schema": "reploid.document/v1",
+  "title": "Intent Bundle LoRA Workflow",
+  "intro": "Implementation reference for the registered optional `IntentBundleLoRA` DI module.\nRegistration does not establish an integrated product workflow or qualification.\n\nThis document describes how intent bundles gate LoRA adapter activation in Reploid.\nIt covers the approval flow, required files, and event hooks.\n\n---",
+  "sections": [
+    {
+      "heading": "Overview",
+      "level": 2,
+      "body": "IntentBundle LoRA applies a LoRA adapter defined in an intent bundle. The flow:\n\n1) Load the bundle (`/.system/intent-bundle.json` by default).\n2) Validate required bundle fields via IntentBundleGate.\n3) Request approval (HITL when enabled).\n4) Resolve the LoRA manifest path.\n5) Optionally verify shard files exist in VFS.\n6) Register the adapter and load it via LLMClient.\n\n---"
+    },
+    {
+      "heading": "Required Files",
+      "level": 2,
+      "body": "| File | Purpose |\n| --- | --- |\n| `/.system/intent-bundle.json` | Intent bundle payload and targets |\n| `/config/lora-adapters/<id>.json` | LoRA adapter manifest |\n| Shard paths referenced by manifest | Adapter weights |\n\n---"
+    },
+    {
+      "heading": "API Usage",
+      "level": 2,
+      "body": "Preferred entrypoint:\n\n```javascript\nconst result = await IntentBundleLoRA.applyIntentBundle('/.system/intent-bundle.json', {\n  registerAdapter: true,\n  verifyAssets: true\n});\n```\n\nDirect entrypoint:\n\n```javascript\nconst result = await NeuralCompiler.applyIntentBundle('/.system/intent-bundle.json', {\n  action: 'Approve LoRA bundle',\n  timeout: 120000\n});\n```\n\n---"
+    },
+    {
+      "heading": "Options",
+      "level": 2,
+      "body": "| Option | Type | Default | Description |\n| --- | --- | --- | --- |\n| `registerAdapter` | boolean | `true` | Register adapter in NeuralCompiler registry |\n| `verifyAssets` | boolean | `false` | Verify shard paths exist in VFS |\n| `routingText` | string | - | Override routing text for adapter registration |\n| `action` | string | - | HITL approval prompt label |\n| `timeout` | number | `300000` | HITL approval timeout in ms |\n\n---"
+    },
+    {
+      "heading": "Status Codes",
+      "level": 2,
+      "body": "| Status | Meaning |\n| --- | --- |\n| `loaded` | Adapter loaded and active |\n| `missing_assets` | Manifest or shards not found |\n| `rejected` | Approval rejected |\n| `failed` | Load failed after approval |\n| `unavailable` | NeuralCompiler missing |\n\n---"
+    },
+    {
+      "heading": "Events and Audit",
+      "level": 2,
+      "body": "IntentBundleGate emits:\n\n- `intent-bundle:requested`\n- `intent-bundle:approved`\n- `intent-bundle:rejected`\n\nNeuralCompiler emits:\n\n- `intent-bundle:lora:loaded`\n- `intent-bundle:lora:missing`\n- `intent-bundle:lora:rejected`\n- `intent-bundle:lora:error`\n\nAudit records are written by IntentBundleGate when AuditLogger is available.\n\n---"
+    },
+    {
+      "heading": "Notes",
+      "level": 2,
+      "body": "- Bundle validation enforces `foundation` and `constraints` fields.\n- `verifyAssets` is optional and defaults to false to avoid blocking local flows.\n- Missing assets return `stub: true` with a `missing_assets` status.\n\n---\n\n*Last updated: January 2026*"
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "schema": "deco.catscan/v1",
+  "title": "Doppler Engine Package (`@reploid/engine-doppler`)",
+  "sections": [
+    {
+      "heading": "Parent",
+      "level": 2,
+      "body": "[Reploid](../../catscan.json)"
+    },
+    {
+      "heading": "Target",
+      "level": 2,
+      "body": "Let a Reploid request run on a Doppler session without the library knowing Doppler."
+    },
+    {
+      "heading": "Authority",
+      "level": 2,
+      "body": "Owns the calls to Doppler's public session surface and the checks on what a\nsession returns. Doppler owns model computation. The library owns requests,\nreceipts and permissions."
+    },
+    {
+      "heading": "Scope",
+      "level": 2,
+      "body": "This directory. The served copy is `shared/vendor/engine-doppler`."
+    },
+    {
+      "heading": "Contracts",
+      "level": 2,
+      "body": "Inputs: an open Doppler session or runtime, and a resolved library configuration.\n\nOutputs: library generation and operation providers, choice scoring and verified results."
+    },
+    {
+      "heading": "Invariants",
+      "level": 2,
+      "body": "- It imports only published `@reploid/core` entries and `dopplerx`.\n- The library never imports it.\n- Importing it loads no engine, GPU or model."
+    },
+    {
+      "heading": "Acceptance",
+      "level": 2,
+      "body": "Evidence: [session tests](../../tests/unit/doppler-session-contract.test.js),\n[provider tests](../../tests/unit/doppler-operation-provider.test.js) and\n[layer rules](../../scripts/verify-layers.js)."
+    },
+    {
+      "heading": "Non-goals",
+      "level": 2,
+      "body": "Model arithmetic, placement, or a choice of engine."
+    },
+    {
+      "heading": "Freedom",
+      "level": 2,
+      "body": "Preserve the one-way dependency."
+    }
+  ]
+}
