@@ -189,7 +189,7 @@ var init_sha256 = __esm({
 });
 
 // node_modules/dopplerx/src/config/layer-partition-plan.js
-var DTYPE_BYTES;
+var DTYPE_BYTES, FINAL_HYPER_CONNECTION_MIXER_TENSORS;
 var init_layer_partition_plan = __esm({
   "node_modules/dopplerx/src/config/layer-partition-plan.js"() {
     DTYPE_BYTES = Object.freeze({
@@ -197,6 +197,18 @@ var init_layer_partition_plan = __esm({
       f16: 2,
       i32: 4
     });
+    FINAL_HYPER_CONNECTION_MIXER_TENSORS = Object.freeze(/* @__PURE__ */ new Set([
+      ...[
+        "model.language_model.hyper_connection_mixer",
+        "language_model.hyper_connection_mixer",
+        "language_model.model.hyper_connection_mixer",
+        "model.hyper_connection_mixer",
+        "hyper_connection_mixer"
+      ].flatMap((prefix) => ["hc_norm.weight", "input_mix_weight_down.weight", "input_mix_weight_up.weight"].map((suffix) => `${prefix}.${suffix}`)),
+      "output_hc_norm.weight",
+      "output_hc_down.weight",
+      "output_hc_up.weight"
+    ]));
   }
 });
 

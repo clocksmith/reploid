@@ -59,7 +59,9 @@ describe('the engine interface', () => {
 
 describe('the Node server engine', () => {
   it.each(engine.capabilities.filter(id => id !== 'whole-model'))('installed Doppler carries every %s name', async id => {
-    expect(Object.keys(await engine.load(id)).sort()).toEqual([...ENGINE_CAPABILITIES[id]].sort());
+    // Optional in the interface, because older supported versions lack it; the pinned Doppler has it.
+    const optional = ['pieces', 'split'].includes(id) ? ['resolvePartitionTensorOwnership'] : [];
+    expect(Object.keys(await engine.load(id)).sort()).toEqual([...ENGINE_CAPABILITIES[id], ...optional].sort());
   });
 
   it('reports no device or memory readings for an engine that only runs whole models', async () => {

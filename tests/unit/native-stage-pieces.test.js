@@ -35,22 +35,35 @@ function fixture() {
 const unsupported = expect.objectContaining({ code: 'STAGE_ASSIGNMENT_UNSUPPORTED' });
 const invalid = expect.objectContaining({ code: 'STAGE_ASSIGNMENT_INVALID' });
 
-it('keeps unsupported layouts closed with the installed Doppler 0.3.0 partition module', async () => {
-  const config = name => JSON.parse(readFileSync(new URL('../../shared/config/' + name, import.meta.url), 'utf8'));
+const config = name => JSON.parse(readFileSync(new URL('../../shared/config/' + name, import.meta.url), 'utf8'));
+const published = filename => {
+  const index = config('model-pieces/' + filename + '.json');
+  return { index, manifest: config('model-manifests/' + index.manifestIdentity.slice(7) + '.json') };
+};
+const f32 = { activationDtype: 'f32', activationPrecision: 'f32' };
+
+it('gives every weight piece of Qwen 4 35B to exactly one of four parts with the installed Doppler', async () => {
   const { version, integrity } = dopplerPin;
-  expect(version).toBe('0.3.0');
   expect(JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url))).packages['node_modules/dopplerx'])
     .toMatchObject({ version, integrity });
-  const split = await engine.load('split'), pieces = await engine.load('pieces');
-  expect(split.resolvePartitionTensorOwnership).toBeUndefined();
-  expect(pieces.resolvePartitionTensorOwnership).toBeUndefined();
-  for (const [filename, splitLayers] of [['qwen4-35b-q4k-q40ple-pieces', [11, 23, 31]], ['inkling-2-mini-pieces', [10]]]) {
-    const index = config('model-pieces/' + filename + '.json');
-    const manifest = config('model-manifests/' + index.manifestIdentity.slice(7) + '.json');
-    const plan = split.createOrderedLayerPartitionPlanFromManifest(manifest, { splitLayers, activationDtype: 'f32', activationPrecision: 'f32' });
-    expect(() => assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership: pieces.resolvePartitionTensorOwnership }))
-      .toThrow(unsupported);
-  }
+  const split = await engine.load('split'), { resolvePartitionTensorOwnership } = await engine.load('pieces');
+  const { index, manifest } = published('qwen4-35b-q4k-q40ple-pieces');
+  const plan = split.createOrderedLayerPartitionPlanFromManifest(manifest, { splitLayers: [11, 23, 31], ...f32 });
+  const rows = assignStagePieces({ manifest, index, plan, resolvePartitionTensorOwnership });
+  const key = (path, offset) => path + '#' + offset, shards = new Set(manifest.shards.map(shard => shard.filename));
+  const assigned = rows.flatMap(row => row.ranges.map(range => key(range.path, range.offset)));
+  expect(new Set(assigned).size).toBe(assigned.length);
+  expect(assigned.toSorted()).toEqual(index.files.filter(file => shards.has(file.path))
+    .flatMap(file => file.pieces.map(piece => key(file.path, piece.offset))).toSorted());
+  expect(rows.map(row => row.requiresTokenIds)).toEqual([true, false, false, false]);
+  // The per-layer embeddings of the first part are read from disk and never loaded onto its GPU.
+  expect(rows.map(row => row.gpuTensorBytes < row.tensorBytes)).toEqual([true, false, false, false]);
+});
+
+it('keeps a layout closed when Doppler does not say which part owns a tensor', async () => {
+  const split = await engine.load('split'), { index, manifest } = published('qwen4-35b-q4k-q40ple-pieces');
+  const plan = split.createOrderedLayerPartitionPlanFromManifest(manifest, { splitLayers: [11, 23, 31], ...f32 });
+  expect(() => assignStagePieces({ manifest, index, plan })).toThrow(unsupported);
 });
 
 it('exposes trusted ownership only on partition views and keeps token requirements separate from the plan', async () => {

@@ -1,0 +1,4497 @@
+{
+ "id": "profiles/qwen3-6-35b-a3b-q4_0-candidate",
+ "name": "qwen3-6-35b-a3b-q4_0-candidate",
+ "description": "Experimental Jupiter AMD Strix Halo 35B profile: unchanged native GGUF blocks, F32 activations/KV, 2048-token prefill chunks and a registered 16-query F32 attention tile requiring 512-invocation workgroups and subgroup_id. Bounded asynchronous submission, whole-token decode replay, 64 MiB source verification and warm generation. Retained numerical equivalence and ten-pair product-format measurements, made with earlier versions of some of these shaders; independent full-model and best-speculative qualification remain separate.",
+ "intent": "investigate",
+ "compatibleIntents": [
+  "investigate",
+  "verify",
+  "calibrate"
+ ],
+ "stability": "experimental",
+ "owner": "doppler-core",
+ "createdAtUtc": "2026-10-30T00:00:00Z",
+ "extends": "profiles/default",
+ "model": "qwen-3-6-35b-a3b-text-source-q4_0-af32",
+ "runtime": {
+  "shared": {
+   "kernelWarmup": {
+    "warmGeneration": {
+     "prompt": "1, 2, 3, 4, 5, 6, 7, 8,",
+     "maxTokens": 8
+    }
+   }
+  },
+  "loading": {
+   "shardCache": {
+    "verificationBufferBytes": 67108864,
+    "retainedVerifiedBytes": 671088640,
+    "retainedReadAhead": true
+   },
+   "expertPreparation": {
+    "mode": "eager-resident",
+    "interleaveWithLayers": true
+   }
+  },
+  "inference": {
+   "session": {
+    "compute": {
+     "defaults": {
+      "activationDtype": "f32",
+      "mathDtype": "f32",
+      "accumDtype": "f32",
+      "outputDtype": "f32"
+     }
+    },
+    "usePreparedDecodeWorkspace": true,
+    "useLinearAttentionFusedDecodeCore": false,
+    "useLinearAttentionRegisterPrefill": true,
+    "useLinearAttentionRegisterDecode": true,
+    "prefillTokenChunkSize": 2048,
+    "prefillChunkSubmitMode": "async",
+    "decodeLoop": {
+     "batchSize": 32,
+     "stopCheckMode": "batch",
+     "readbackInterval": 1,
+     "readbackMode": "sequential",
+     "submitLatencyThresholdMs": null,
+     "ringTokens": 1,
+     "ringStop": 1,
+     "ringStaging": 1,
+     "disableCommandBatching": false,
+     "layerSubmitInterval": 1,
+     "wholeTokenProgram": true
+    }
+   },
+   "moe": {
+    "routing": {
+     "activeExpertSelection": "topk-route"
+    }
+   },
+   "generation": {
+    "disableMultiTokenDecode": false
+   },
+   "kernelPath": {
+    "id": "qwen-3-6-35b-a3b-text-source-q4_0-af32-native-decode-candidate-prefill-tile16",
+    "name": "Execution inline kernel path",
+    "description": "Native GGUF Q4_0 candidate: post-attention norm with the expert and shared router GEMVs in one dispatch, subgroup F32 GEMV linear a-b, cooperative Q-family projections and lm_head, pair shared-slot MoE gate/up with the down projection, slot combine and layer residual in one dispatch, split-K GQA decode attention.",
+    "activationDtype": "f32",
+    "kvDtype": "f32",
+    "decode": {
+     "steps": [
+      {
+       "op": "input_norm",
+       "kernel": "rmsnorm.wgsl",
+       "entry": "main",
+       "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18"
+      },
+      {
+       "op": "k_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.self_attn.k_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "v_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.self_attn.v_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "rope_q",
+       "kernel": "rope.wgsl",
+       "entry": "main",
+       "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
+      },
+      {
+       "op": "rope_k",
+       "kernel": "rope.wgsl",
+       "entry": "main",
+       "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
+      },
+      {
+       "op": "attention",
+       "kernel": "attention_decode_gqa_splitk.wgsl",
+       "entry": "main",
+       "precision": {
+        "kvDtype": "f32",
+        "activationDtype": "f32"
+       },
+       "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287"
+      },
+      {
+       "op": "o_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.self_attn.o_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 18,
+        "QUANT_FORMAT": 0
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "attn_residual",
+       "kernel": "residual.wgsl",
+       "entry": "main",
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
+      },
+      {
+       "op": "post_attn_norm",
+       "kernel": "rmsnorm.wgsl",
+       "entry": "main",
+       "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18"
+      },
+      {
+       "op": "gate_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.mlp.gate_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "up_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.mlp.up_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "activation",
+       "kernel": "silu.wgsl",
+       "entry": "main",
+       "constants": {
+        "HAS_GATE": true
+       },
+       "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb"
+      },
+      {
+       "op": "down_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.mlp.down_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "ffn_residual",
+       "kernel": "residual.wgsl",
+       "entry": "main",
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
+      },
+      {
+       "op": "linear_a_proj",
+       "kernel": "matmul_gemv_f32_subgroup.wgsl",
+       "entry": "main",
+       "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f"
+      },
+      {
+       "op": "linear_b_proj",
+       "kernel": "matmul_gemv_f32_subgroup.wgsl",
+       "entry": "main",
+       "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f"
+      },
+      {
+       "op": "linear_qkv_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.in_proj_qkv",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 18,
+        "QUANT_FORMAT": 0
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "linear_z_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.in_proj_z",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 18,
+        "QUANT_FORMAT": 0
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "linear_out_proj",
+       "kernel": "matmul_gguf_pair_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.out_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 128,
+        "ROWS": 1,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5"
+      },
+      {
+       "op": "moe_norm_router",
+       "kernel": "moe_norm_router_f32.wgsl",
+       "entry": "single_pass",
+       "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf"
+      },
+      {
+       "op": "moe_router",
+       "kernel": "matmul_gemv_f32_subgroup.wgsl",
+       "entry": "main",
+       "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f"
+      },
+      {
+       "op": "moe_shared_router",
+       "kernel": "matmul_gemv_f32_subgroup.wgsl",
+       "entry": "main",
+       "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f"
+      },
+      {
+       "op": "moe_shared_slot_gu",
+       "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+       "entry": "main",
+       "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38"
+      },
+      {
+       "op": "moe_shared_slot_down",
+       "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+       "entry": "main",
+       "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8"
+      }
+     ]
+    },
+    "prefill": {
+     "steps": [
+      {
+       "op": "input_norm",
+       "kernel": "rmsnorm.wgsl",
+       "entry": "main",
+       "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18"
+      },
+      {
+       "op": "k_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.self_attn.k_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "v_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.self_attn.v_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "rope_q",
+       "kernel": "rope.wgsl",
+       "entry": "main",
+       "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
+      },
+      {
+       "op": "rope_k",
+       "kernel": "rope.wgsl",
+       "entry": "main",
+       "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416"
+      },
+      {
+       "op": "attention",
+       "kernel": "attention_prefill_query_tile_f32.wgsl",
+       "entry": "main",
+       "precision": {
+        "kvDtype": "f32",
+        "activationDtype": "f32"
+       },
+       "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+       "constants": {
+        "HEAD_DIM": 256,
+        "WORKGROUP_SIZE": 512,
+        "QUERY_TILE": 16
+       }
+      },
+      {
+       "op": "o_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.self_attn.o_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 18,
+        "QUANT_FORMAT": 0
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "attn_residual",
+       "kernel": "residual.wgsl",
+       "entry": "main",
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
+      },
+      {
+       "op": "post_attn_norm",
+       "kernel": "rmsnorm.wgsl",
+       "entry": "main",
+       "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18"
+      },
+      {
+       "op": "gate_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.mlp.gate_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "up_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.mlp.up_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "activation",
+       "kernel": "silu.wgsl",
+       "entry": "main",
+       "constants": {
+        "HAS_GATE": true
+       },
+       "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb"
+      },
+      {
+       "op": "down_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.mlp.down_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "ffn_residual",
+       "kernel": "residual.wgsl",
+       "entry": "main",
+       "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4"
+      },
+      {
+       "op": "linear_a_proj",
+       "kernel": "matmul_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.in_proj_a",
+       "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8"
+      },
+      {
+       "op": "linear_b_proj",
+       "kernel": "matmul_f32.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.in_proj_b",
+       "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8"
+      },
+      {
+       "op": "linear_qkv_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.in_proj_qkv",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 18,
+        "QUANT_FORMAT": 0
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "linear_z_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.in_proj_z",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 18,
+        "QUANT_FORMAT": 0
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      },
+      {
+       "op": "linear_out_proj",
+       "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+       "entry": "main",
+       "weights": "layer.{L}.linear_attn.out_proj",
+       "constants": {
+        "WORKGROUP_SIZE": 256,
+        "COLS_PER_WG": 4,
+        "THREADS_PER_COL_GEMV": 32,
+        "TILE_SIZE": 16,
+        "BLOCK_VALUES": 32,
+        "BLOCK_BYTES": 34,
+        "QUANT_FORMAT": 2
+       },
+       "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02"
+      }
+     ]
+    },
+    "layerOverrides": [
+     {
+      "layers": [
+       0,
+       1,
+       2,
+       10,
+       22,
+       34,
+       36,
+       37,
+       38
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "op": "linear_norm_ab",
+         "kernel": "linear_norm_ab_f32.wgsl",
+         "entry": "single_pass",
+         "digest": "sha256:c3a2e11eea0b9b996cc5c34a5a230311c5282befa7bebed4f5fc6691feaee766"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       3,
+       39
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 256,
+          "ROWS": 4,
+          "BLOCK_VALUES": 256,
+          "BLOCK_BYTES": 210,
+          "QUANT_FORMAT": 3
+         },
+         "digest": "sha256:6c0456a36845d1202e54fc28730b127b088453e77b612304df995cab6173111d",
+         "entry": "main_q6k",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 210,
+          "BLOCK_VALUES": 256,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 3,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       4,
+       13,
+       16,
+       25,
+       28
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "op": "linear_norm_ab",
+         "kernel": "linear_norm_ab_f32.wgsl",
+         "entry": "single_pass",
+         "digest": "sha256:c3a2e11eea0b9b996cc5c34a5a230311c5282befa7bebed4f5fc6691feaee766"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       5,
+       8,
+       9,
+       12,
+       17,
+       20,
+       21,
+       24,
+       29,
+       32,
+       33
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "op": "linear_norm_ab",
+         "kernel": "linear_norm_ab_f32.wgsl",
+         "entry": "single_pass",
+         "digest": "sha256:c3a2e11eea0b9b996cc5c34a5a230311c5282befa7bebed4f5fc6691feaee766"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       6,
+       14,
+       18,
+       26,
+       30
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "op": "linear_norm_ab",
+         "kernel": "linear_norm_ab_f32.wgsl",
+         "entry": "single_pass",
+         "digest": "sha256:c3a2e11eea0b9b996cc5c34a5a230311c5282befa7bebed4f5fc6691feaee766"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_out_proj",
+         "weights": "layer.{L}.linear_attn.out_proj"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       7,
+       19,
+       31,
+       35
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       11,
+       23
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     },
+     {
+      "layers": [
+       15,
+       27
+      ],
+      "decode": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 256,
+          "ROWS": 4,
+          "BLOCK_VALUES": 256,
+          "BLOCK_BYTES": 210,
+          "QUANT_FORMAT": 3
+         },
+         "digest": "sha256:6c0456a36845d1202e54fc28730b127b088453e77b612304df995cab6173111d",
+         "entry": "main_q6k",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 34,
+          "QUANT_FORMAT": 2
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:fc2e9a13fb088212201f87e0002c5d4f44e63001a468cec7247c16ed04f82287",
+         "entry": "main",
+         "kernel": "attention_decode_gqa_splitk.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         }
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 128
+         },
+         "digest": "sha256:08a77ccd9083790e11d7acac5e08e4e042c6ad10cd6986ff551e5bb3dc83768d",
+         "entry": "cooperative",
+         "kernel": "matmul_q4_0.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_a_proj"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "linear_b_proj"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "WORKGROUP_SIZE": 128,
+          "ROWS": 1,
+          "BLOCK_VALUES": 32,
+          "BLOCK_BYTES": 18,
+          "QUANT_FORMAT": 0
+         },
+         "digest": "sha256:18d8f43b939eb3d96428ea73ffaa88ca15943e2c66905098d33c7978456794f5",
+         "entry": "main",
+         "kernel": "matmul_gguf_pair_f32.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "digest": "sha256:00f6ce38712ea62ebbae2a7648cffdc8f374c4f9de6ae4dd8c1c9f44812d0b38",
+         "entry": "main",
+         "kernel": "moe_shared_slot_gu_pair_f32.wgsl",
+         "op": "moe_shared_slot_gu"
+        },
+        {
+         "digest": "sha256:ce5918180213bd0923b90f579564f1f00b4c4f716ace51ad1200075a3b1a78a8",
+         "entry": "main",
+         "kernel": "moe_shared_slot_down_pair_combine_residual_f32.wgsl",
+         "op": "moe_shared_slot_down"
+        },
+        {
+         "digest": "sha256:1fb9724d9105788300955cc6c2a0fe4020548420079afad5d47c6da57410cfbf",
+         "entry": "single_pass",
+         "kernel": "moe_norm_router_f32.wgsl",
+         "op": "moe_norm_router"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_router"
+        },
+        {
+         "op": "moe_topk",
+         "kernel": "softmax_topk_logit_rank.wgsl",
+         "entry": "main",
+         "digest": "sha256:8b773fa89e891d94b85027980d257bdc667f80c422a01f8e4a311e4b6a1315a2"
+        },
+        {
+         "digest": "sha256:c5920603ff819e8687cb423bfcf19e3082671162beba59516d7d22180e6b756f",
+         "entry": "main",
+         "kernel": "matmul_gemv_f32_subgroup.wgsl",
+         "op": "moe_shared_router"
+        }
+       ]
+      },
+      "prefill": {
+       "steps": [
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "input_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 210,
+          "BLOCK_VALUES": 256,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 3,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "q_proj",
+         "weights": "layer.{L}.self_attn.q_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "k_proj",
+         "weights": "layer.{L}.self_attn.k_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 34,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 2,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "v_proj",
+         "weights": "layer.{L}.self_attn.v_proj"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_q"
+        },
+        {
+         "digest": "sha256:923f9a96c941aee94119ecf04fa5b1508c77b7d927a7e6044ce6588b2d51a416",
+         "entry": "main",
+         "kernel": "rope.wgsl",
+         "op": "rope_k"
+        },
+        {
+         "digest": "sha256:5bbae53f089d444bdc9e476f41f3f2e39b96eed571b85b5f4aeac08e60159de0",
+         "entry": "main",
+         "kernel": "attention_prefill_query_tile_f32.wgsl",
+         "op": "attention",
+         "precision": {
+          "activationDtype": "f32",
+          "kvDtype": "f32"
+         },
+         "constants": {
+          "HEAD_DIM": 256,
+          "WORKGROUP_SIZE": 512,
+          "QUERY_TILE": 16
+         }
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "o_proj",
+         "weights": "layer.{L}.self_attn.o_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "attn_residual"
+        },
+        {
+         "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18",
+         "entry": "main",
+         "kernel": "rmsnorm.wgsl",
+         "op": "post_attn_norm"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "gate_proj",
+         "weights": "layer.{L}.mlp.gate_proj"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "up_proj",
+         "weights": "layer.{L}.mlp.up_proj"
+        },
+        {
+         "constants": {
+          "HAS_GATE": true
+         },
+         "digest": "sha256:712787a59b032453b09f147be0d0c073266c47a7a12c3b746984aaf28075bedb",
+         "entry": "main",
+         "kernel": "silu.wgsl",
+         "op": "activation"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 22,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 4,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "down_proj",
+         "weights": "layer.{L}.mlp.down_proj"
+        },
+        {
+         "digest": "sha256:4dbfb0a9ca0fb6047a01618f0374b445c243774d039407acdf41b0711ea8eaf4",
+         "entry": "main",
+         "kernel": "residual.wgsl",
+         "op": "ffn_residual"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_a_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_a"
+        },
+        {
+         "digest": "sha256:b665cf1ef18ebf1d6fe490b84e9d1e962c130ccd34bdfac5616ba0e2ddb783b8",
+         "entry": "main",
+         "kernel": "matmul_f32.wgsl",
+         "op": "linear_b_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_b"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_qkv_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_qkv"
+        },
+        {
+         "constants": {
+          "BLOCK_BYTES": 18,
+          "BLOCK_VALUES": 32,
+          "COLS_PER_WG": 4,
+          "QUANT_FORMAT": 0,
+          "THREADS_PER_COL_GEMV": 32,
+          "TILE_SIZE": 16,
+          "WORKGROUP_SIZE": 256
+         },
+         "digest": "sha256:dca3d7d43914539838d1ae20fdffcd9e6ca9b4e69cc7a7e8dcb6f99fde613f02",
+         "entry": "main",
+         "kernel": "matmul_q4_0_tile64x128_bounded.wgsl",
+         "op": "linear_z_proj",
+         "weights": "layer.{L}.linear_attn.in_proj_z"
+        },
+        {
+         "op": "moe_grouped_sort",
+         "kernel": "moe_grouped_sort.wgsl",
+         "entry": "main",
+         "digest": "sha256:a42d12d16424b759321bd40fc5f79646d9731dc851343a197c62a77dda4fdc0b"
+        },
+        {
+         "op": "moe_grouped_gu",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        },
+        {
+         "op": "moe_grouped_down",
+         "kernel": "moe_grouped_matmul_f32.wgsl",
+         "entry": "main",
+         "digest": "sha256:b4d50070945f0fffe6ca2c7aef2c72dee87d1ecc93427160307bcc641c6ffab6"
+        }
+       ]
+      }
+     }
+    ],
+    "preLayer": [
+     {
+      "op": "embed",
+      "kernel": "gather_q4_0.wgsl",
+      "entry": "main",
+      "weights": "embed_tokens",
+      "constants": {
+       "WORKGROUP_SIZE": 256,
+       "BLOCK_VALUES": 32,
+       "BLOCK_BYTES": 18,
+       "QUANT_FORMAT": 0
+      },
+      "digest": "sha256:5385c421ac8423132406168faeac5e2ede51ea1b3df6f6f19baa567e0dc9d0b5"
+     }
+    ],
+    "postLayer": [
+     {
+      "op": "final_norm",
+      "kernel": "rmsnorm.wgsl",
+      "entry": "main",
+      "digest": "sha256:8c66347c3edc1ca467bf632e1b6db3e3b253091b0587b9f9bb9a97a6db456c18"
+     },
+     {
+      "op": "lm_head",
+      "kernel": "matmul_gguf_pair_f32.wgsl",
+      "entry": "main_q6k",
+      "weights": "lm_head",
+      "constants": {
+       "WORKGROUP_SIZE": 256,
+       "ROWS": 4,
+       "BLOCK_VALUES": 256,
+       "BLOCK_BYTES": 210,
+       "QUANT_FORMAT": 3
+      },
+      "digest": "sha256:6c0456a36845d1202e54fc28730b127b088453e77b612304df995cab6173111d"
+     },
+     {
+      "op": "lm_head_prefill",
+      "kernel": "matmul_q4_0.wgsl",
+      "entry": "gemv",
+      "weights": "lm_head",
+      "constants": {
+       "WORKGROUP_SIZE": 128,
+       "COLS_PER_WG": 4,
+       "THREADS_PER_COL_GEMV": 32,
+       "TILE_SIZE": 16,
+       "BLOCK_VALUES": 256,
+       "BLOCK_BYTES": 210,
+       "QUANT_FORMAT": 3
+      },
+      "digest": "sha256:96a3c0229daa90ade6496b3403a294dfd5944af671719c7be19fde680a0af789"
+     },
+     {
+      "op": "sample",
+      "kernel": "sample.wgsl",
+      "entry": "sample_single_pass",
+      "digest": "sha256:be412cf5bfe3260a4ba57a8660f0154d8835a813b28447f031a5993ac66ef615"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -1,9 +1,9 @@
 {
   "schema": "reploid.doppler-metadata-contract/v1",
-  "packageVersion": "0.3.0",
+  "packageVersion": "0.3.1",
   "publicExport": "./partitions",
   "exports": [
     "metadataDigest"
   ],
-  "sha256": "20983692691240fa03fffec0e627161c233aeea5c0e5e992d439afce333c7b51"
+  "sha256": "39875924eba00e7e39f9b84a725f45f2b27f9497136997395de692fa2c24435d"
 }

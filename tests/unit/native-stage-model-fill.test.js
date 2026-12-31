@@ -22,8 +22,7 @@ import policy from '../../shared/config/chat-files.json' with { type: 'json' };
 import { channels } from '../helpers/memory-peer-network.js';
 
 // Everything is Doppler's own but the GPU buffer limit, which needs a device; no test here opens one.
-vi.mock('dopplerx/partitions', async importOriginal => ({ resolvePartitionTensorOwnership: undefined, ...await importOriginal(),
-  configureDeviceMemoryBudget: vi.fn(async () => {}) }));
+vi.mock('dopplerx/partitions', async importOriginal => ({ ...await importOriginal(), configureDeviceMemoryBudget: vi.fn(async () => {}) }));
 const roots = [], hosts = [];
 afterEach(async () => {
   await Promise.allSettled(hosts.splice(0).map(host => host.close()));
@@ -58,7 +57,7 @@ function tinyModel({ size = PIECE, perShard = 4, twin = null } = {}) {
   }
   const tokenizer = Buffer.from('{"tiny":"tokenizer"}'); content.set('tokenizer.json', tokenizer);
   files.push({ path: 'tokenizer.json', size: tokenizer.length, pieces: [{ offset: 0, size: tokenizer.length, identity: 'sha256:' + hash(tokenizer) }] });
-  const manifest = { modelId: 'tiny-split', hashAlgorithm: 'sha256', inference: { output: { tieWordEmbeddings: false } }, tensors, shards };
+  const manifest = { modelId: 'tiny-split', hashAlgorithm: 'sha256', architecture: { numLayers: 2, hiddenSize: 8, vocabSize: 16 }, inference: { output: { tieWordEmbeddings: false } }, tensors, shards };
   const manifestBytes = Buffer.from(JSON.stringify(manifest));
   const index = { schema: 'doppler.verified-pieces/v1', manifestIdentity: 'sha256:' + hash(manifestBytes), maxPieceBytes: Math.max(size, tokenizer.length), files };
   const indexBytes = Buffer.from(JSON.stringify(index));
@@ -66,9 +65,9 @@ function tinyModel({ size = PIECE, perShard = 4, twin = null } = {}) {
   const pinned = (name, role) => ({ path: name, role, sizeBytes: content.get(name).length, hashAlgorithm: 'sha256', hash: hash(content.get(name)) });
   const model = { id: 'tiny-split', identity: 'sha256:' + hash(manifestBytes),
     source: { files: [pinned('manifest.json', 'model-manifest'), pinned('tokenizer.json', 'tokenizer'), pinned('tiny-pieces.json', 'model-piece-index')] } };
-  const plan = { partitions: [{ layerRange: [0, 0], hasEmbedding: true, hasLmHead: false }, { layerRange: [1, 1], hasEmbedding: false, hasLmHead: true }] };
+  const plan = pieceRuntime.createOrderedLayerPartitionPlanFromManifest(manifest, { splitLayers: [1], activationDtype: 'f32', activationPrecision: 'f32' });
   const weights = files.slice(0, 3).flatMap(file => file.pieces.map((piece, p) => ({ ...piece, path: file.path, stage: p % 2 })));
-  return { model, manifest, index, plan, planId: 'sha256:' + 'a'.repeat(64), content, zero, weights, size,
+  return { model, manifest, index, plan, planId: pieceRuntime.hashLayerPartitionPlan(plan), content, zero, weights, size,
     ofStage: stage => weights.filter(piece => piece.stage === stage),
     bytesOf: piece => content.get(piece.path).subarray(piece.offset, piece.offset + piece.size) };
 }

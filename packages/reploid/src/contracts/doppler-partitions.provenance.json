@@ -1,6 +1,6 @@
 {
   "schema": "reploid.doppler-partition-types/v1",
-  "packageVersion": "0.3.0",
+  "packageVersion": "0.3.1",
   "publicExport": "./partitions",
   "exportedTypes": [
     "LAYER_PARTITION_SCHEMA",
@@ -56,5 +56,5 @@
     "ResidentStageRequest",
     "ResidentStageResult"
   ],
-  "sha256": "044bc49b3d3bec971919fbbd5991a26f867c2d8e3da29b6bb8aec9588e939f62"
+  "sha256": "83cd57b2d4dfcc510b5bb339606fc225899cc319897a1c3d41c1078c1fcfb380"
 }

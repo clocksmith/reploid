@@ -13,7 +13,8 @@ const config = file => readFileSync(new URL('../../shared/config/' + file, impor
 
 // Captured from Doppler 177e34276 resolvePartitionTensorOwnership on the pinned manifests, in
 // Object.keys(manifest.tensors) order. Each pair gives the exclusive end and single owner of a run.
-// The complete reply digest checks the expansion without copying Doppler's tensor naming rules.
+// The complete reply digest checks the expansion without copying Doppler's tensor naming rules, and the
+// installed Doppler has to give the same reply.
 const fixtures = [
   {
     id: 'qwen-4-35b-a3b-text-q4k-ehf16-af32-q40ple',
@@ -101,10 +102,9 @@ it.each(fixtures)('keeps host ranges and GPU spans separate through fill and reo
   });
   const original = structuredClone(plan), planId = split.hashLayerPartitionPlan(plan);
   const input = { model, manifest, index, plan, planId };
-  expect(() => stageModelFillPlan({ ...input, stageIndex: 0, resolvePartitionTensorOwnership: installed.resolvePartitionTensorOwnership }))
-    .toThrow(expect.objectContaining({ code: 'STAGE_ASSIGNMENT_UNSUPPORTED' }));
-  const reply = ownership(manifest, fixture);
-  const resolvePartitionTensorOwnership = () => reply;
+  expect(() => stageModelFillPlan({ ...input, stageIndex: 0 })).toThrow(expect.objectContaining({ code: 'STAGE_ASSIGNMENT_UNSUPPORTED' }));
+  const reply = ownership(manifest, fixture), { resolvePartitionTensorOwnership } = installed;
+  expect(resolvePartitionTensorOwnership(manifest, plan)).toEqual(reply);
   const rows = assignStagePieces({ ...input, resolvePartitionTensorOwnership });
   expect(rows.map(row => row.requiresTokenIds)).toEqual(fixture.tokens);
   for (const [stageIndex, row] of rows.entries()) {

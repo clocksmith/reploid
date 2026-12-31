@@ -51,7 +51,7 @@ export const ENGINE_CAPABILITIES = Object.freeze({
   training: Object.freeze(['createNativeQwenLoRATrainer', 'loadNativeQwenTrainingPipeline'])
 });
 
-// Newer partition modules can describe ownership. Keep the installed baseline and all other views unchanged.
+// Doppler says which part owns each tensor since 0.3.1. It stays out of the baseline, because older supported versions lack it.
 const partitionExports = ['resolvePartitionTensorOwnership'];
 const optionalExports = { pieces: partitionExports, split: partitionExports };
 const refuse = (message, code) => { throw new ReploidError(message, { code }); };

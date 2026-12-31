@@ -395,6 +395,7 @@ export type CanonicalStopReason = "eos-token" | "stop-token" | "tool-boundary" |
 export interface ResidentStageRequest extends Omit<ResidentPartitionStep, 'identity'> {
   identity: ResidentOrderedPartitionIdentity; partitionIndex: number; inputTokenIds: number[];
   generationDigest: string; activation?: ResidentPartitionBRequest['activation'];
+  returnLogits?: boolean;
 }
 
 export type ResidentStageResult = (ResidentPartitionAResult | ResidentPartitionBResult) & {
