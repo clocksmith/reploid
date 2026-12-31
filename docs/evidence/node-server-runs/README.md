@@ -4,6 +4,48 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## A model transfer survived a lost supplier and a damaged piece, 2026-12-31
+
+**A Windows computer lost its supplier in the middle of the 0.8B transfer and kept what it had verified. It did not run the incomplete model. Started again later, it replaced a piece we had damaged and got the rest from
+a second supplier. After that it started once more with no supplier at all and answered.** The twelve checks were fixed before the session, and all twelve held. There was one session and no repeat.
+
+| Step | What happened |
+| --- | --- |
+| Supplier 1 stopped after 36 pieces | The receiver named the failed source in its log and ended by itself with exit code 1 after 30.4 s, never ready |
+| What was left | 2 complete files with the expected SHA-256 and a partial third one with 4 intact pieces of 16 |
+| Start without any supplier | Ended by itself with exit code 1 after 17.8 s, never ready. The folder stayed byte for byte the same |
+| One byte changed in the partial file | 3 intact pieces remained |
+| Supplier 2, with a new identity | 3 pieces reused, 242 fetched (1,008,336,544 bytes), the damaged one among them, all from supplier 2. The 2 complete files were not asked for again |
+| Files afterwards | 20 of 20 with the expected size and SHA-256 |
+| Question A, count from 1 to 40 | Exactly 1 to 40 |
+| Start with no supplier running | No transfer, Direct3D 12 on the computer's own GPU, folder unchanged |
+| Question B, the capital of France | "The capital of France is Paris, located on the banks of the Seine River." |
+| Question C, count from 1 to 10 | Exactly 1 to 10 |
+| Shutdown | Supplier 2 and the receiver ended with exit code 0 within 4 s. No process was left and there was no new crash report |
+
+- **Who did what.** The receiver was the Windows Intel computer. The Windows AMD computer ran both suppliers, one after the other, and asked the questions, without using its GPU. The two suppliers had different identities but
+  were the same computer.
+- **The receiver does not go on with another supplier by itself.** It ends and has to be started again. In normal use, without the guard of this test, it would turn to the pinned public download instead.
+- **No model data from outside.** The guard refused every `fetch` to an address outside the private network. It refused the attempts to reach the public download in the first two starts, which is what ended them. Later it had
+  nothing to refuse. `manifest.json` always comes from the copy inside Reploid.
+- **The cache was new at every start**, so the pieces that were reused came from the model folder and the damaged one could not come from an old cache.
+- **Memory.** The receiver never had less than 8.67 GiB free.
+
+**Limits**
+
+- One small model, one interruption, one damaged byte, two computers in one home network, one session. Nothing here is a speed claim.
+- The supplier was stopped in the normal way. A power cut, a broken network or a receiver that is itself interrupted while writing were not tested.
+- Automatic placement of split-model parts was not tested. The journey NET-04 stays "not shown".
+- The Windows programs were stopped by a small helper that raises the normal stop signal inside them.
+- WebRTC could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
+- The misleading message "identity verification failed … This operation was aborted" from the next entry appeared again, 15 times at the suppliers and 5 times at the asker. It was corrected after this session in
+  `93941f718`; the correction was not part of the test.
+
+**Reproduction pins and private evidence digests (Pack 46)**
+
+- Reploid `08ea468d144681ce5a2fefd3f2dc0a0cdcadf674`, Doppler `465771022223dd159ac639737db35fa710940767`, `webgpu` 0.6.2. Node 26.15.1 on Windows, 22.22.1 on Linux.
+- 45-file manifest SHA-256 `b683ffcaae03ec5885243592726a81bddcc76f2c1c3ade0357628780579d2d73`, test kit `dd8ab86d535a79cb42c4f2a492edd82bff88c9ad0e20a7fb72eb6e5bf3100e96`.
+
 ## One computer gave another the 0.8B model files, and the second one answered, 2026-12-31
 
 **A Windows computer with an empty model folder got the whole Qwen 3.5 0.8B from a Linux computer in the same private room, loaded it on its own GPU and answered.** It was then stopped in the middle of an
