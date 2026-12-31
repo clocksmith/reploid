@@ -534,8 +534,8 @@
     },
     {
       "path": "vendor/reploid/transport/swarm.js",
-      "bytes": 85160,
-      "sha256": "7e7f667fe8a90b7036d7fe9945d8574d136d749d2a93977a561973338bec3211"
+      "bytes": 87073,
+      "sha256": "0a43b9c823ff0c0db275d65b757d1a4186e3d74b0a99e01125d8626f03fe765a"
     },
     {
       "path": "zero/agent.js",
