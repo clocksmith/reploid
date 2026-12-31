@@ -635,6 +635,23 @@ it('asks a stalled supplier again under a fresh grant and resumes from verified 
   } finally { f.close(); }
 });
 
+it.each([0, 1])('goes on over a new channel when one stays open but delivers nothing more, peer %d asks', async requester => {
+  let sent = 0;
+  // The first channel drops everything after a while, in both directions, and reports nothing.
+  const deafen = () => {
+    const pair = channels();
+    if (f.opened.length === 0) for (const channel of pair) { const send = channel.send; channel.send = function (data) { if (++sent <= 7) send.call(this, data); }; }
+    return pair;
+  };
+  const f = await fixture({ channelLimits: { timeoutMs: 200 }, openChannels: () => deafen() }), asks = f.owners[requester], supplies = f.owners[1 - requester];
+  try {
+    supplies.offer([f.file]); await vi.waitFor(() => expect(asks.has(f.file)).toBe(true));
+    expect(await asks.acquire(f.file, { signal: new AbortController().signal })).toEqual(f.bytes);
+    expect(sent).toBeGreaterThan(7); expect(f.opened).toHaveLength(2); expect(f.requests).toHaveLength(2);
+    expect(f.receipts.at(-1).cacheBytes).toBeGreaterThan(0);
+  } finally { await f.close(); }
+});
+
 it('waits for a disconnected supplier to offer the file again before asking it under a fresh grant', async () => {
   const down = new Set();
   const f = await fixture({ down, onSupplier: stallOnce(2, () => down.add('1')) }), [a, b] = f.owners;

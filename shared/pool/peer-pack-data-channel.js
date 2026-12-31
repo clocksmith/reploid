@@ -4,6 +4,8 @@
  */
 const SCHEMA = 'reploid.pool.pack-custody-channel/v1';
 const HEADER_BYTES = 24;
+// A request that ran out of time on a channel where nothing arrived for this part of the limit ends the channel.
+const SILENT_PART = 0.75;
 const ID = /^[0-9a-f]{32}$/;
 const positive = (value) => Number.isSafeInteger(value) && value > 0;
 const assert = (condition, message) => { if (!condition) throw new Error(`Pack channel: ${message}`); };
@@ -28,7 +30,7 @@ export function createPeerPackDataChannel({ channel, limits, serve = null }) {
   const counters = { sentFrameBytes: 0, receivedFrameBytes: 0, sentFrames: 0, receivedFrames: 0,
     completedRequests: 0, cancelledRequests: 0, interruptedPayloadBytes: 0, discardedFrames: 0,
     backpressureWaits: 0, backpressureWaitMs: 0, duplicateFragments: 0 };
-  let closed = false;
+  let closed = false, lastFrameAt = 0;
 
   function finish(id, error, response) {
     const entry = pending.get(id);
@@ -191,6 +193,7 @@ export function createPeerPackDataChannel({ channel, limits, serve = null }) {
       const text = typeof data === 'string';
       assert(text || data instanceof ArrayBuffer, 'unsupported frame type');
       const size = text ? new TextEncoder().encode(data).byteLength : data.byteLength;
+      lastFrameAt = performance.now();
       counters.receivedFrameBytes += size;
       counters.receivedFrames += 1;
       assert(size <= (text ? policy.maxControlBytes : policy.maxFrameBytes), 'frame limit exceeded');
@@ -209,11 +212,13 @@ export function createPeerPackDataChannel({ channel, limits, serve = null }) {
       assert(!closed && channel.readyState === 'open', 'channel unavailable');
       assert(positive(maxBytes) && maxBytes === request?.sizeBytes && maxBytes <= policy.maxChunkBytes, 'requested chunk limit');
       assert(pending.size < policy.maxPendingRequests && !signal?.aborted, 'request cancelled or pending limit exceeded');
-      const id = crypto.randomUUID().replaceAll('-', '');
+      const id = crypto.randomUUID().replaceAll('-', ''), startedAt = performance.now();
       return new Promise((resolve, reject) => {
         const abort = () => {
           counters.cancelledRequests += 1;
           finish(id, new Error('Pack channel: request cancelled or timed out'));
+          // An open channel can stop delivering for good. A retry must not wait on it again.
+          if (performance.now() - Math.max(startedAt, lastFrameAt) >= policy.timeoutMs * SILENT_PART) { close('nothing arrived within the time limit'); return; }
           control({ type: 'cancel', id }).catch(() => close('cancellation delivery failed'));
         };
         const entry = { resolve, reject, signal, abort, maxBytes, receivedBytes: 0, bytes: null, offsets: new Set(),

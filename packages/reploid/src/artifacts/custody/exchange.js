@@ -122,7 +122,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   const install = (peer, channel) => {
     // The next channel can arrive before the last one's close event.
     if (channels.get(peer)?.over()) channels.delete(peer);
-    if (closed || channels.has(peer) || channels.size >= policy.maxPeers || !connected().has(peer)) { channel.close(); return; }
+    if (closed || channel.readyState === 'closed' || channels.has(peer) || channels.size >= policy.maxPeers || !connected().has(peer)) { channel.close(); return; }
     let bus;
     const ready = new Promise((resolve, reject) => {
       const timeout = setTimeout(() => { channel.close(); reject(unavailable('Custody channel open timed out')); }, policy.channel.timeoutMs);
@@ -142,7 +142,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     });
     const entry = { ready, close: () => { bus?.close(); channel.close(); }, wanted: false,
       over: () => channel.readyState === 'closing' || channel.readyState === 'closed',
-      gone: new Promise(resolve => { channel.addEventListener('close', resolve, { once: true }); }) };
+      gone: channel.readyState === 'closed' ? Promise.resolve() : new Promise(resolve => { channel.addEventListener('close', resolve, { once: true }); }) };
     channels.set(peer, entry); ready.catch(() => {});
     channelWaiters.get(peer)?.finish(null, ready);
     channel.addEventListener('close', () => {
@@ -172,6 +172,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   const channelFor = async (peer, signal) => {
     signal.throwIfAborted();
     await lastChannelGone(peer, signal);
+    if (channels.get(peer)?.over()) channels.delete(peer);
     let ready = channels.get(peer)?.ready;
     // Exactly one endpoint opens the auxiliary channel, including simultaneous
     // acquisitions in opposite directions, so two new channels never cross.
