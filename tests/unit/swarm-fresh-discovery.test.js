@@ -166,6 +166,36 @@ it('a computer whose introduction never completes is offered again directly, eve
   } finally { page.swarm.disconnect(); }
 });
 
+it('an introduced computer keeps its connection when it leaves the directory, whatever ICE and its silence say', async () => {
+  vi.useFakeTimers();
+  const page = await freshPage({ peerId: 'zz-page' });
+  try {
+    const computer = 'computer-a';
+    await page.join([BROWSER, computer]);
+    page.open(BROWSER);
+    const { identity } = await computerContact(computer);
+    const transport = { getPeerId: () => computer, getConnectedPeers: () => [], onMessage() {}, sendToPeer: () => true,
+      connectIntroducedPeer: async (remote, exchange) => exchange.publish({ type: 'offer', offer: { type: 'offer', sdp: SDP } }),
+      acceptIntroductionSignal: async () => {} };
+    const remote = await createPeerIntroductions({ transport, identity, roomId: 'test', authorize: async () => true });
+    const packets = [];
+    await remote.connect(page.swarm.getIntroductions().exportContact(), envelope => { packets.push(envelope); return true; });
+    await vi.waitFor(() => expect(packets).toHaveLength(1));
+    await page.swarm.getIntroductions().receive(BROWSER, INTRODUCTION_SIGNAL, { ...packets[0], forwarded: true });
+    await vi.waitFor(() => expect(page.connections).toHaveLength(3));
+    const introduced = page.connections[2], channel = { label: 'reploid', readyState: 'open', send: vi.fn(), close: vi.fn() };
+    introduced.ondatachannel({ channel });
+    channel.onopen();
+    expect(page.swarm.getConnectedPeers().map(peer => peer.id)).toContain(computer);
+    await page.sockets[0].receive({ type: 'peer-left', peerId: computer });
+    introduced.iceConnectionState = 'disconnected'; introduced.oniceconnectionstatechange();
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(introduced.close).not.toHaveBeenCalled();
+    expect(page.swarm.getConnectedPeers().map(peer => peer.id)).toContain(computer);
+    remote.close();
+  } finally { page.swarm.disconnect(); }
+});
+
 it('retains a forwarded public contact without dialing and rejects inbound and outbound introductions at capacity', async () => {
   const roomId = meshLimits.publicRoomId, computer = 'new-computer';
   const page = await freshPage({ roomId });

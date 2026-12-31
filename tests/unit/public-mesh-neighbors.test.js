@@ -233,3 +233,18 @@ it('keeps browsers unlimited when no negotiation limit is given', async () => {
   await vi.waitFor(() => expect(f.offered()).toHaveLength(10));
   f.swarm.disconnect?.();
 });
+
+it.each([[false, 1], [true, 0]])('ends a silent, disconnected computer that left, unless a later sample names it (named=%s)', async (named, closed) => {
+  vi.useFakeTimers();
+  const f = await fixture(ids(2));
+  try {
+    const [first, second] = ids(2), gone = f.open(first);
+    f.open(second);
+    await f.receive({ type: 'peer-left', peerId: first });
+    // Only some computers hear that one joined, so the sample is the only news that it came back.
+    await f.receive({ type: 'neighbor-sample', peers: named ? [first, second] : [second] });
+    gone.iceConnectionState = 'disconnected'; gone.oniceconnectionstatechange();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(gone.close).toHaveBeenCalledTimes(closed);
+  } finally { f.swarm.disconnect(); }
+});

@@ -309,15 +309,40 @@ const WebRTCSwarm = {
       peer.unresponsive = false;
       EventBus.emit('swarm:peer-responsive', { peerId: peer.id, attemptId: peer.attemptId });
     };
-    const probePeer = peer => {
-      if (peer.probeTimer || peer.unresponsive || peer.dataChannel?.readyState !== 'open' || _peers.get(peer.id) !== peer) return;
+    const askPeer = (peer, onSilence) => {
       peer.probeTimer = setTimeout(() => {
         peer.probeTimer = null;
-        if (_peers.get(peer.id) !== peer) return;
-        peer.unresponsive = true;
-        EventBus.emit('swarm:peer-unresponsive', { peerId: peer.id, attemptId: peer.attemptId });
+        if (_peers.get(peer.id) === peer) onSilence();
       }, UNANSWERED_PROBE_MS);
       pingPeer(peer);
+    };
+    // Leaving the directory never ends a direct connection by itself, and neither does ICE trouble or silence. When all
+    // three hold, a second unanswered question ends it, instead of waiting until ICE gives up. An introduced peer needs no
+    // directory, a directory this page cannot reach is stale, and a connection kept for path recovery keeps its restart.
+    const hasDeparted = peer => _peers.get(peer.id) === peer && peer.leftRoom === true && signalingHealthy() && !peer.exchange
+      && !peer.pathRecovery && !peer.restart && peer.connection?.iceConnectionState === 'disconnected';
+    const retireDeparted = peer => {
+      if (peer.probeTimer || !hasDeparted(peer)) return;
+      askPeer(peer, () => {
+        if (!hasDeparted(peer)) return;
+        logger.info(`[WebRTCSwarm] Peer ${peer.id} left the room and does not answer, removing`);
+        recoverPeer(peer.id, peer);
+      });
+    };
+    const forgetDeparture = peer => {
+      if (!peer?.leftRoom) return;
+      peer.leftRoom = false;
+      // Only the second question depends on the departure; the first still decides whether the peer answers.
+      if (peer.unresponsive) { clearTimeout(peer.probeTimer); peer.probeTimer = null; }
+    };
+    const probePeer = peer => {
+      if (peer.unresponsive) return retireDeparted(peer);
+      if (peer.probeTimer || peer.dataChannel?.readyState !== 'open' || _peers.get(peer.id) !== peer) return;
+      askPeer(peer, () => {
+        peer.unresponsive = true;
+        EventBus.emit('swarm:peer-unresponsive', { peerId: peer.id, attemptId: peer.attemptId });
+        retireDeparted(peer);
+      });
     };
     const preparePeer = async (remote, exchange, neighbor = false, initiator = false) => {
       if (!canConnectPeer(remote, neighbor)) return null;
@@ -698,6 +723,8 @@ const WebRTCSwarm = {
      * Handle incoming signaling messages
      */
     const applyPublicSample = async members => {
+      // Only some computers hear that one joined, so a sample can be the first news that it is back.
+      for (const id of members) forgetDeparture(_peers.get(id));
       const peers = members.length > meshLimits.sampleLimit ? publicNeighborSample(_peerId, members) : members;
       const preferred = peers.slice(0, meshLimits.neighborTarget);
       spareNeighbors = peers.slice(meshLimits.neighborTarget, meshLimits.sampleLimit);
@@ -785,6 +812,7 @@ const WebRTCSwarm = {
           // A peer that joins offers to the room itself, so any pending reconnection to it gives way.
           if (!publicMesh || _roomPeers.size < meshLimits.neighborTarget) _roomPeers.add(message.peerId);
           cancelDirectRetries(message.peerId);
+          forgetDeparture(_peers.get(message.peerId));
           if (message.metadata?.transport === 'signaling-relay') {
             registerRelayPeer(message.peerId, message.metadata);
           }
@@ -805,6 +833,10 @@ const WebRTCSwarm = {
             // with no recovery: nothing failed here, and waiting for ICE to give up would only end in a rejoin.
             const pending = _peers.get(message.peerId);
             if (pending && !pending.exchange && pending.dataChannel?.readyState !== 'open') removePeer(message.peerId);
+            else if (pending) {
+              pending.leftRoom = true;
+              if (pending.connection?.iceConnectionState === 'disconnected') probePeer(pending);
+            }
           }
           break;
 
@@ -1305,6 +1337,7 @@ const WebRTCSwarm = {
         const closeQuietly = resource => { try { resource?.close(); } catch { /* already closed or failed */ } };
         for (const channel of peer.paths?.values() || []) closeQuietly(channel);
         peer.paths?.clear();
+        for (const channel of [...(auxiliaryChannels.get(peer) || [])]) closeQuietly(channel);
         closeQuietly(peer.dataChannel);
         closeQuietly(peer.connection);
         EventBus.emit('swarm:peer-disconnected', { peerId: remotePeerId, attemptId: peer.attemptId });
@@ -1394,6 +1427,7 @@ const WebRTCSwarm = {
     const discardSignalingRoutes = () => {
       for (const [peerId, peer] of _peers) {
         if (peer.transport === 'signaling-relay' || !peer.exchange && peer.dataChannel?.readyState !== 'open') removePeer(peerId);
+        else forgetDeparture(peer);
       }
       _pendingIceCandidates.clear();
     };
