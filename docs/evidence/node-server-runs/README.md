@@ -4,6 +4,49 @@ Dated runs of the [Node server](../../native-participant.md), newest first, as t
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Fewer checks by Dawn made single 27B parts 16 to 22% quicker on two Windows computers, 2026-12-31
+
+**Dawn's long pauses come from the way its Node module waits for the GPU, and a small change in how it waits removed them.** Each Windows computer ran only its own part of the 27B, not the split.
+The output was identical to Dawn's to the bit in all runs.
+
+**The cause.** While a GPU wait is pending, `webgpu` 0.6.2 checks for the result without a break. For every check it makes a new JavaScript function and hands it to `setImmediate`. On a Linux
+computer with a software GPU, a short script without Reploid or Doppler counted about 370,000 checks per second. The main thread was 96 to 97% busy, and Node ran 40 to 43 full garbage collections
+during 40 waits of about 50 ms.
+
+**Three ways to wait, same Dawn.** As shipped; "spin", at most one check every 0.1 ms without sleeping; and "timer", like spin for 5 ms and then one check per 1 ms timer. Nine runs per
+computer in three blocks, each block with every way once in a changing order, 60 timed steps per run.
+
+| | Dawn as shipped | Spin | Timer |
+| --- | ---: | ---: | ---: |
+| Intel, stage 1: mean step | 382 to 402 ms | 316 to 324 ms | 331 to 334 ms |
+| Intel: share of Dawn's time in the three blocks | - | 82.7%, 84.3%, 78.4% | 84.5%, 86.6%, 83.0% |
+| Intel: collections of 50 ms or more per run | 5, 5, 7 | 0, 0, 0 | 0, 0, 0 |
+| Intel: CPU time per step | 394 to 417 ms | 295 to 320 ms | 83 to 84 ms |
+| AMD, stage 2: mean step | 262 to 264 ms | 216 to 217 ms | 227 ms |
+| AMD: share of Dawn's time in the three blocks | - | 82.7%, 82.0%, 82.5% | 86.5%, 86.0%, 86.4% |
+| AMD: collections of 50 ms or more per run | 6, 6, 6 | 0, 0, 1 | 0, 0, 0 |
+| AMD: CPU time per step | 329 to 341 ms | 227 to 233 ms | 33 to 38 ms |
+
+- **The rule, fixed before any run on Windows:** a way helps if it takes at most 95% of Dawn's time in all three blocks with identical output. Both did. The one with the larger savings was to be
+  built, and that is spin. It saved 67.7 ms per step on Intel and 46.0 ms on AMD, the middle value of the three blocks.
+- **The typical step did not get faster.** Dawn's median step was 310 to 321 ms on Intel and 216 to 218 ms on AMD, spin's 318 to 327 and 215 to 216 ms. The gain is the missing long pauses.
+- **Why not the timer:** it leaves the processor almost free, but Windows woke the 1 ms timer after 12 to 13 ms on average. That cost about 10 ms per step.
+
+Spin is now an option of the Node server, `--gpu-fewer-polls`. It is experimental and off by default.
+
+**Limits**
+
+- One model, one part per computer with made-up inputs and the pauses of the real split, two Windows GPUs. A full split with this option has not been run, so no speed of the split is claimed.
+- These runs used a small wrapper around Dawn with the same method, not the option itself.
+- The processor still stays busy during GPU waits. A repair inside Dawn's module could avoid that too.
+
+**Reproduction pins and private evidence digests (Pack 43)**
+
+- Reploid `d7d7f23c45f72eb1e551648210d1b017f7205d6a`, Doppler `465771022223dd159ac639737db35fa710940767`, `webgpu` 0.6.2, Node 26.15.1, Direct3D 12. The count of checks per second used Node 22.22.1.
+- Plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- 103-file manifest SHA-256 `e9274da3957915cfeabc791438b7675c8bf29efdbb5c5744ccbde2c6d564f633`, test kit `d3d3de1e2f7bbf013c15795a411e19d5d1f7df1de21b1e6b0b1ef878a9fefb08`.
+- The step times, shares and collections were recomputed from the raw files by a second script.
+
 ## Doe on the two Windows computers made the 27B split 10 to 18% quicker per token than Dawn, 2026-12-31
 
 **With Doe the three computers took 1.21 to 1.23 s per token, with Dawn 1.36 to 1.51 s.** In the three pairs Doe took 81.9%, 88.1% and 89.5% of Dawn's time. The rule, fixed before
