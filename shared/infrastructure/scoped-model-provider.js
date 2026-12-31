@@ -8,6 +8,12 @@ import { createToolCallEnforcement, sessionEndTokenIds } from './tool-call-const
 const MAX_UNREAD_OWNERS = 3;
 const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 
+/** Marks a failure that left the session as it was, so that it ends one request and not the model. */
+function sessionUntouched(cause) {
+  const error = cause instanceof Error && Object.isExtensible(cause) ? cause : new Error(String(cause?.message ?? cause), { cause });
+  return Object.assign(error, { recoverableSession: true });
+}
+
 function createSerializedDeltaSink({ onUpdate, signal, maxOutcomeCharacters, onAccepted }) {
   let pending = null, failure = null, textLength = 0;
   const track = promise => {
@@ -162,15 +168,26 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
     }
     requireValue(session, 'Adapters require a Doppler session');
     if (retainGovernedAdapter && selected?.publication && session.activeLoRA && activeAdapterIdentity === selected.identity) return;
+    if (!selected) {
+      activeAdapterIdentity = null;
+      if (session.activeLoRA) await session.unloadLoRA();
+      requireValue(!session.activeLoRA, 'Doppler did not remove the previous adapter');
+      return;
+    }
+    // Doppler reads and checks the whole adapter before it replaces the active one in a single step. A failed fetch or
+    // load therefore leaves the session, with the adapter it had, as it was. One that changed it still retires the model.
+    const before = session.activeLoRA;
+    try {
+      attemptSignal.throwIfAborted();
+      const acquired = await resolveAdapter(structuredClone(selected), { signal: attemptSignal });
+      attemptSignal.throwIfAborted();
+      requireValue(acquired?.manifest?.baseModel === model.id, 'Adapter manifest targets a different model');
+      await session.loadLoRA(acquired.manifest, acquired.options);
+    } catch (error) {
+      if (session.activeLoRA !== before) { activeAdapterIdentity = null; throw error; }
+      throw attemptSignal.aborted ? error : sessionUntouched(error);
+    }
     activeAdapterIdentity = null;
-    if (session.activeLoRA) await session.unloadLoRA();
-    requireValue(!session.activeLoRA, 'Doppler did not remove the previous adapter');
-    if (!selected) return;
-    attemptSignal.throwIfAborted();
-    const acquired = await resolveAdapter(structuredClone(selected), { signal: attemptSignal });
-    attemptSignal.throwIfAborted();
-    requireValue(acquired?.manifest?.baseModel === model.id, 'Adapter manifest targets a different model');
-    await session.loadLoRA(acquired.manifest, acquired.options);
     attemptSignal.throwIfAborted();
     requireValue(session.activeLoRA, 'Doppler did not apply the adapter');
   };
@@ -317,9 +334,10 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
         }
         // Raw compatibility sessions cancel cooperatively; the host waits for settlement.
         await reset();
-        let lease = null, complete = false;
+        let lease = null, complete = false, adaptersSet = false;
         try {
           await setAdapters(adapters, combined);
+          adaptersSet = true;
           const contextKey = typeof contextOwner === 'string' && contextOwner && typeof contextId === 'string' && contextId
             ? JSON.stringify([contextOwner, contextId, model.identity, adapters.map(item => item.identity)]) : null;
           lease = reversePrompt ? null : contexts?.acquire(contextKey);
@@ -377,7 +395,9 @@ export async function openScopedModelProvider({ model, service, scope, signal, g
           try {
             lease?.release({ discard: !complete });
             await reset();
-            if (!retainGovernedAdapter || !complete || !adapters[0]?.publication || !activeAdapterIdentity) await setAdapters([]);
+            // The adapter of a finished answer may stay for the next one, and so may the one that a failed switch left in place.
+            const keep = retainGovernedAdapter && activeAdapterIdentity && (adaptersSet ? complete && adapters[0]?.publication : true);
+            if (!keep) await setAdapters([]);
           }
           catch (error) { healthy = false; throw error; }
         }

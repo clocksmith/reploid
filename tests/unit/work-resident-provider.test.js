@@ -206,6 +206,92 @@ it('does not reuse a session when adapter removal fails', async () => {
   await f.owner.close();
 });
 
+describe('an adapter that cannot be switched to', () => {
+  const adapter = digit => ({ identity: 'sha256:' + digit.repeat(64), baseModelIdentity: 'sha256:' + 'a'.repeat(64), publication: {} });
+  const kept = adapter('b'), wanted = adapter('c');
+  // Like Doppler, the session replaces its adapter in one step, after everything that can fail.
+  const switching = async ({ fetchAdapter = () => {}, load = () => {}, ...overrides } = {}) => {
+    const s = { active: null, calls: [], failing: true };
+    const failOnWanted = async (selected, step) => { if (s.failing && selected.identity === wanted.identity) await step(s); };
+    s.f = fixture({
+      loadLoRA: async manifest => { s.calls.push('load'); await failOnWanted(manifest, load); s.active = manifest.identity; },
+      unloadLoRA: async () => { s.calls.push('unload'); s.active = null; }, ...overrides
+    }, { retainGovernedAdapter: true, resolveAdapter: async (selected, { signal: stop }) => {
+      await failOnWanted(selected, () => fetchAdapter(stop));
+      return { manifest: { baseModel: 'fixture', identity: selected.identity }, options: {} };
+    } });
+    Object.defineProperties(s.f.session, { activeLoRA: { get: () => s.active }, adapterDigest: { value: () => s.active } });
+    await s.f.owner.prepare();
+    s.ask = (adapters, stop = signal()) => s.f.owner.generate([{ content: 'answer' }], () => {}, { adapters, signal: stop });
+    expect((await s.ask([kept])).adapterIdentities).toEqual([kept.identity]);
+    s.calls.length = 0;
+    return s;
+  };
+  const stillServes = async s => {
+    expect(s.active).toBe(kept.identity); expect(s.calls).not.toContain('unload');
+    expect(s.f.owner.getState()).toMatchObject({ ready: true, phase: 'ready', error: null, activeAdapterIdentity: kept.identity });
+    s.calls.length = 0;
+    expect((await s.ask([kept])).adapterIdentities).toEqual([kept.identity]);
+    expect(s.calls).toEqual([]);
+    s.failing = false;
+    expect((await s.ask([wanted])).adapterIdentities).toEqual([wanted.identity]);
+    expect((await s.ask([])).adapterIdentities).toEqual([]);
+    expect(s.f.service.open).toHaveBeenCalledOnce();
+  };
+
+  it.each([
+    ['cannot be fetched', { fetchAdapter: () => { throw new Error('refused'); } }],
+    ['does not fit', { load: () => { throw new Error('refused'); } }],
+    ['fails with an error that cannot be marked', { load: () => { throw Object.freeze(new Error('refused')); } }],
+    ['fails without an error object', { fetchAdapter: () => { throw 'refused'; } }],
+  ])('fails its own request only and leaves the kept adapter in place when it %s', async (_name, failure) => {
+    const s = await switching(failure);
+    try {
+      await expect(s.ask([wanted])).rejects.toThrow('refused');
+      await stillServes(s);
+    } finally { await s.f.owner.close(); }
+  });
+
+  it('leaves the kept adapter in place when its request is stopped during the fetch', async () => {
+    const entered = deferred(), stop = new AbortController();
+    const s = await switching({ fetchAdapter: stopped => new Promise((_, reject) => {
+      stopped.addEventListener('abort', () => reject(stopped.reason), { once: true }); entered.resolve();
+    }) });
+    try {
+      const asked = expect(s.ask([wanted], stop.signal)).rejects.toThrow('stopped');
+      await entered.promise; stop.abort(new Error('stopped')); await asked;
+      expect(stop.signal.reason.recoverableSession).toBeUndefined();
+      await stillServes(s);
+    } finally { await s.f.owner.close(); }
+  });
+
+  it('keeps the base model open when no adapter was active', async () => {
+    const load = vi.fn(), f = fixture({ loadLoRA: load }, { resolveAdapter: async () => { throw new Error('refused'); } });
+    await f.owner.prepare();
+    await expect(f.owner.generate([{ content: 'A' }], () => {}, { signal: signal(), adapters: [wanted] })).rejects.toThrow('refused');
+    await expect(f.owner.generate([{ content: 'B' }], () => {}, { signal: signal() })).resolves.toMatchObject({ content: 'B', adapterIdentities: [] });
+    expect(load).not.toHaveBeenCalled(); expect(f.service.open).toHaveBeenCalledOnce();
+    await f.owner.close();
+  });
+
+  it('retires the model when the failed switch changed the session', async () => {
+    const s = await switching({ load: state => { state.active = 'half'; throw new Error('broke halfway'); } });
+    await expect(s.ask([wanted])).rejects.toThrow('broke halfway');
+    expect(s.active).toBe(null);
+    expect(s.f.owner.getState()).toMatchObject({ ready: false, phase: 'failed', error: 'broke halfway' });
+    await s.f.owner.close();
+  });
+
+  it('retires the model when the session cannot be reset after the failed switch', async () => {
+    let lost = false;
+    const s = await switching({ load: () => { lost = true; throw new Error('refused'); },
+      resetGenerationState: vi.fn(() => { if (lost) throw new Error('device lost'); }) });
+    await expect(s.ask([wanted])).rejects.toThrow('device lost');
+    expect(s.f.owner.getState()).toMatchObject({ ready: false, phase: 'failed' });
+    await s.f.owner.close();
+  });
+});
+
 it('retires a failed resident and prevents queued work from borrowing the retired handle', async () => {
   const gate = deferred(), entered = deferred(), calls = [];
   const f = fixture({ async *stream(messages) { calls.push(messages); entered.resolve(); await gate.promise; throw new Error('GPU lost'); } });
