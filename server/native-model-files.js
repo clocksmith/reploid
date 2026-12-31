@@ -21,6 +21,7 @@ import { fillWholeModelDirectory, wholeModelDirectoryComplete } from './native-w
 import { fillStageModelDirectory } from './native-stage-model-fill.js';
 import { stageRequirements } from './native-stage-pieces.js';
 import { admitStageRanges, heldStageRanges, isUnusedDirectory, readFinishedStage, readStageDirectory } from './native-stage-directory.js';
+import { assertCacheRoom, stageCachePieces } from './native-cache-room.js';
 import { createNativeSourceFileReader } from './native-source-files.js';
 import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js';
 import { engine } from './engine/index.js';
@@ -80,16 +81,19 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
       quarantined.push({ name, expectedHash: file.hash, reason: error.message }); return null;
     } finally { await handle?.close(); }
   };
+  const usedBytes = async () => {
+    let used = 0;
+    for (const name of await fs.readdir(root)) {
+      const info = await fs.lstat(path.join(root, name));
+      assert(!info.isSymbolicLink(), 'Native cache cannot contain symbolic links'); used += info.size;
+    }
+    return used;
+  };
   const put = (file, bytes, { signal } = {}) => {
     const operation = writing.catch(() => {}).then(async () => {
       signal?.throwIfAborted(); await verify(file, bytes);
       if (await get(file)) return;
-      let used = 0;
-      for (const name of await fs.readdir(root)) {
-        const info = await fs.lstat(path.join(root, name));
-        assert(!info.isSymbolicLink(), 'Native cache cannot contain symbolic links'); used += info.size;
-      }
-      assert(used + bytes.byteLength <= maxBytes, 'Native artifact cache budget exhausted');
+      assert(await usedBytes() + bytes.byteLength <= maxBytes, 'Native artifact cache budget exhausted');
       const temporary = path.join(root, key(file) + '.' + crypto.randomUUID() + '.tmp');
       let handle;
       try {
@@ -105,7 +109,9 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
       .catch(error => { if (error.code !== 'ENOENT') throw error; }));
     writing = operation; return operation;
   };
-  return Object.freeze({ get, put, remove, getState: () => ({ quarantined: structuredClone(quarantined) }), close: () => writing });
+  // By size alone; `get` checks the bytes.
+  const holds = file => fs.lstat(path.join(root, key(file))).then(info => info.isFile() && info.size === file.sizeBytes, () => false);
+  return Object.freeze({ get, put, remove, holds, usage: async () => ({ usedBytes: await usedBytes(), maxBytes }), getState: () => ({ quarantined: structuredClone(quarantined) }), close: () => writing });
 }
 
 // Trusted host composition only. Snapshot both functions before asynchronous admission.
@@ -435,6 +441,9 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       const marked = await readFinishedStage(root, stage);
       const data = await metadata(model, signal), descriptors = new Map(); signal.throwIfAborted();
       const admitted = marked && admitStageRanges(marked, { model, stage, ...stageInputs(data) });
+      const wanted = admitted ? null : stageCachePieces({ stage, ...stageInputs(data) });
+      if (wanted) await assertCacheRoom({ root, cacheDirectory, pieces: wanted, freeBytes, mapped: name => Object.hasOwn(sourceFilePaths ?? {}, name),
+        cache: { usage: cache.usage, holds: piece => cache.holds(pieceFile(piece)) } });
       const partitionOrigin = resolvePinnedOrigin(model, modelOrigins, originFetch);
       // Equal content has one identity: in a stage directory it is read where the stage holds it.
       for (const piece of admitted?.pieces ?? data.index.files.flatMap(file => file.pieces.map(piece => ({ ...piece, path: file.path })))) descriptors.set(piece.identity, piece);

@@ -645,7 +645,9 @@ the model's pinned public source, and each is checked before it is written. Stop
   download finishes), and its shard files show their full size although bytes for other stages are missing. Serving the
   whole model, or another stage or plan, from it is refused: use another directory (`--weights`).
 - A directory that already holds a model is read as before and is never changed. So is one used with `--stage auto`,
-  because such a computer may move to another stage.
+  because such a computer may move to another stage. It keeps the pieces it fetches in the piece cache, whose limit is
+  3 GiB. A stage that needs more is refused before the first transfer, and the message names the value to start with:
+  `--cache-limit-gib N`. Pieces of a stage it has left stay in the cache and count too.
 - `--share-files` offers the pieces of a finished stage and nothing of an unfinished one.
 
 ### Model and split JSON

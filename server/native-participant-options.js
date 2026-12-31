@@ -1,5 +1,5 @@
 export const participantOptions = Object.fromEntries(['model', 'model-directory', 'identity-file', 'rtc-module',
-    'ws-module', 'gpu-module', 'execution-mode', 'partition-index', 'ordered-config', 'model-config', 'signaling-url', 'room', 'room-token', 'room-token-file', 'origin', 'cache-directory', 'supply-limit-gib',
+    'ws-module', 'gpu-module', 'execution-mode', 'partition-index', 'ordered-config', 'model-config', 'signaling-url', 'room', 'room-token', 'room-token-file', 'origin', 'cache-directory', 'cache-limit-gib', 'supply-limit-gib',
     'rtc-config-file', 'owner-policy', 'shader-cache-root', 'earning-config', 'readiness-log', 'step-timing-log', 'browser-search-profile', 'runtime-source-config'].map(key => [key, { type: 'string' }]).concat([
       ['adapter', { type: 'string', multiple: true }], ['supply-to', { type: 'string', multiple: true }], ['owner-pairing', { type: 'boolean', default: false }], ['web-search', { type: 'boolean', default: false }], ['no-browser-search', { type: 'boolean', default: false }], ['help', { type: 'boolean', default: false }], ['canonical', { type: 'boolean', default: false }], ['share-files', { type: 'boolean', default: false }], ['contribute', { type: 'boolean', default: false }], ['connect-only', { type: 'boolean', default: false }]]));
 
@@ -43,6 +43,7 @@ Usage: reploid-participant --connect-only|--share-files|--contribute
   [--introductions <absolute JSON path>] (your own computers, used to connect while the signaling server is down)
   [--no-relay] (skip the default replo.id TURN relay credentials; direct STUN connections only)
   [--cache-directory <verified piece cache>] [--signaling-url <ws(s) URL>]
+  [--cache-limit-gib <GiB>] (disk limit of the piece cache; default 3; a part chosen with --partition-index auto must fit in it)
   [--room <namespace>] [--room-token-file <absolute path>] [--origin <allowed origin>]
   [--owner-pairing] (private whole-model host with desktop terminal approval)
   [--no-share-files] (serve a catalog model without offering verified files)

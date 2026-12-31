@@ -94,6 +94,13 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
   requireValue(!values['send-follow-ups'] || values.contribute, '--send-follow-ups requires --contribute');
   const supplyTo = values['supply-to'];
   if (supplyTo !== undefined) requireValue(supplyMode !== 'off', '--supply-to requires file sharing');
+  let maxCacheBytes;
+  if (values['cache-limit-gib'] !== undefined) {
+    const value = values['cache-limit-gib'];
+    maxCacheBytes = Number(value) * 2 ** 30;
+    requireValue(values['runtime-source-config'] === undefined && /^[1-9][0-9]*$/.test(value) && Number.isSafeInteger(maxCacheBytes),
+      '--cache-limit-gib requires a positive whole number of GiB and a piece cache');
+  }
   let maxSupplyBytes;
   if (values['supply-limit-gib'] !== undefined) {
     const value = values['supply-limit-gib'];
@@ -270,7 +277,7 @@ export async function main({ argv, runOnce, anyModel = false, quiet = false } = 
     // Only a nondefault pairing room gets the routing marker; any other room keeps the public marker as before.
     roomToken: roomToken || (values['owner-pairing'] && values.room && values.room !== bootstrap.publicRoomId && ownerPairingRoomId(values.room)
       ? ownerPairingRoomMarker(values.room) : bootstrap.publicJoinMarker),
-    maxSupplyBytes, supplyTo, cacheDirectory: sourceRuntime ? null : values['cache-directory'] || path.join(path.dirname(identityFile), 'model-cache'),
+    maxSupplyBytes, maxCacheBytes, supplyTo, cacheDirectory: sourceRuntime ? null : values['cache-directory'] || path.join(path.dirname(identityFile), 'model-cache'),
     sourceRuntime, getRtcConfig, knownComputers,
     ...(runOnce ? { logger: { log() {}, debug() {}, info() {}, warn: quiet ? () => {} : console.warn, error: console.error } } : {}),
     executionMode: values['execution-mode'] || 'partition',
