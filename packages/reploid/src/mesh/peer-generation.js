@@ -86,7 +86,7 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
   const swarmController = createSwarmController();
   const receiptHistory = [], observedPeers = new Map();
   const contextProviders = new Map();
-  const identificationAttempts = new Map(), identifying = new Set();
+  const identificationAttempts = new Map(), identifying = new Set(), awaitingIdentification = new Set();
   let observationSequence = 0;
   const completed = new Map();
   const validatingInbound = new Map();
@@ -426,6 +426,31 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
       ? await signComputerLink({ identity: computer, participantId: identityBundle.peerId, roomId: policy.mesh.roomId }).catch(() => null) : null;
   };
 
+  // Asks a computer who it is, one at a time. One that announces itself meanwhile waits for its turn, because an idle
+  // computer may not announce itself again. A later advertisement can retry one failed observation on a connection.
+  const identifyInBackground = remotePeerId => {
+    const channel = swarmTransport?.getPeerBinding?.(remotePeerId);
+    const attemptId = swarmTransport?.getPeerStates?.().find(peer => peer.id === remotePeerId)?.attemptId ?? null;
+    const identificationKey = JSON.stringify([attemptId, channel]);
+    const previous = identificationAttempts.get(remotePeerId);
+    const observation = previous?.key === identificationKey ? previous : { key: identificationKey, attempts: 0, running: false };
+    const due = !closed && channel && peerIdentity && !peerIdentity.getVerified(remotePeerId)
+      && !observation.running && observation.attempts < 2;
+    if (due && identifying.size >= computerPolicy.maxBackgroundProofs) { awaitingIdentification.add(remotePeerId); return; }
+    awaitingIdentification.delete(remotePeerId);
+    if (!due) return;
+    observation.attempts++;
+    observation.running = true;
+    identificationAttempts.set(remotePeerId, observation);
+    const pending = peerIdentity.observe(remotePeerId, lifetime.signal).catch(() => null);
+    identifying.add(pending);
+    pending.finally(() => {
+      observation.running = false;
+      identifying.delete(pending);
+      for (const waiting of [...awaitingIdentification]) identifyInBackground(waiting);
+    });
+  };
+
   const handlePeerAdvertisement = (remotePeerId, received = {}) => {
     const read = readAdvertisement(received);
     if (!read) return;
@@ -446,22 +471,7 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
     }
     if (next) checkComputerLink(remotePeerId, link);
     emitSwarmState();
-    const channel = swarmTransport?.getPeerBinding?.(remotePeerId);
-    const attemptId = swarmTransport?.getPeerStates?.().find(peer => peer.id === remotePeerId)?.attemptId ?? null;
-    const identificationKey = JSON.stringify([attemptId, channel]);
-    const previous = identificationAttempts.get(remotePeerId);
-    const observation = previous?.key === identificationKey ? previous : { key: identificationKey, attempts: 0, running: false };
-    // A later advertisement can retry one failed observation on this connection.
-    if (!closed && next?.identityProtocol === 1 && channel && peerIdentity
-      && !peerIdentity.getVerified(remotePeerId) && identifying.size < computerPolicy.maxBackgroundProofs
-      && !observation.running && observation.attempts < 2) {
-      observation.attempts++;
-      observation.running = true;
-      identificationAttempts.set(remotePeerId, observation);
-      const pending = peerIdentity.observe(remotePeerId, lifetime.signal).catch(() => null);
-      identifying.add(pending);
-      pending.finally(() => { observation.running = false; identifying.delete(pending); });
-    }
+    if (next?.identityProtocol === 1) identifyInBackground(remotePeerId);
   };
 
   // A request belongs to the connection it was admitted on. A frame on any other is not accepted, and the
@@ -1171,6 +1181,7 @@ export function createPeerGenerationMesh({ config, ports, acceptCharge = null })
           observedPeers.delete(peerId);
           computerLinks.delete(peerId);
           identificationAttempts.delete(peerId);
+          awaitingIdentification.delete(peerId);
           unresponsivePeers.delete(peerId);
           remoteRequests.retirePeer(peerId);
           for (const key of [...admitted.keys(), ...admitting]) if (key.startsWith(`${peerId}:`)) forgetAdmission(key);

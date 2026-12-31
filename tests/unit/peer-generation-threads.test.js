@@ -215,6 +215,19 @@ it('retries a failed background identity proof once on a later advertisement on 
   } finally { await f.mesh.close(); }
 });
 
+it('asks every computer that announced itself once who it is, one at a time', async () => {
+  const proof = vi.fn(() => false), f = fixture({}, { rejectIdentityProof: proof });
+  await f.mesh.connect();
+  try {
+    for (const peer of ['desk', 'laptop', 'gone', 'tower']) f.advertise(peer, 'qwen');
+    expect(proof).toHaveBeenCalledTimes(1);
+    f.events.emit('swarm:peer-left', { peerId: 'gone' });
+    await vi.waitFor(() => { for (const peer of ['desk', 'laptop', 'tower']) expect(f.mesh.getVerifiedPeerIdentity(peer)).not.toBeNull(); });
+    expect(proof).toHaveBeenCalledTimes(3);
+    expect(f.mesh.getVerifiedPeerIdentity('gone')).toBeNull();
+  } finally { await f.mesh.close(); }
+});
+
 it('a contributor connection advertises the link its computer key signed; a requester advertises none', async () => {
   const computer = await createSigningIdentity({ algorithm: 'Ed25519' });
   const contributor = fixture({}, { modelConfig: { id: 'qwen' }, computerIdentity: () => computer });
