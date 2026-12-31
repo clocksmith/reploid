@@ -103,8 +103,8 @@ it.each([
   ['verification fails', f => f.verify.reject(new Error('unverified')), 'unverified'],
   ['verification names no participant', f => f.verify.resolve(null), 'identity or certificate changed'],
   ['the certificate changed meanwhile', f => { f.state.binding = { local: 'local', remote: 'other' }; f.verify.resolve(accepter); }, 'certificate changed'],
-  ['the network closes first', f => { f.network.close(); f.verify.resolve(accepter); }, 'aborted'],
-  ['the peer leaves first', f => { f.far.close(); f.verify.resolve(accepter); }, 'aborted']
+  ['the network closes first', f => { f.network.close(); f.verify.resolve(accepter); }, 'Partition network closed'],
+  ['the peer leaves first', f => { f.far.close(); f.verify.resolve(accepter); }, 'Partition channel closed during authentication']
 ])('delivers no early message when %s', async (_name, end, reason) => {
   const removed = vi.fn(), f = dial(), remove = f.near.removeEventListener.bind(f.near);
   f.near.removeEventListener = (type, ...rest) => { if (type === 'message') removed(); remove(type, ...rest); };

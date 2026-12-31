@@ -1,4 +1,6 @@
 export declare const ORDERED_PARTITION_CHANNEL: 'reploid-partitions-ordered';
+/** The abort reason of an identity check whose channel closed before the peer was verified. */
+export declare const channelClosed: (message: string) => Error & { code: 'PARTITION_CHANNEL_CLOSED' };
 import type { PartitionRoute } from './partition-contract.js';
 import type { SwarmTransport } from '../../transport/swarm.js';
 export interface RoutePartitionNetwork<T> {

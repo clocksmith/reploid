@@ -1,4 +1,4 @@
-import { createRoutePartitionNetwork } from './partition-route-network.js';
+import { channelClosed, createRoutePartitionNetwork } from './partition-route-network.js';
 import { assertPartition as assert } from './partition-contract.js';
 import { isParticipantId } from '../../contracts/identifiers.js';
 import { holdChannelMessages } from '../../transport/held-channel-messages.js';
@@ -45,7 +45,7 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
         } });
       finish();
     };
-    const lost = () => finish(new Error('Partition channel closed during authentication'));
+    const lost = () => finish(entry.controller.signal.reason ?? channelClosed('Partition channel closed during authentication'));
     const timer = setTimeout(() => finish(new Error('Partition channel authentication timed out')), timeoutMs);
     entry.channel.addEventListener('open', opened);
     if (handshake) entry.channel.addEventListener('message', message, { once: true });
@@ -59,7 +59,7 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
     const entry = { channel, controller: new AbortController(), endpoint: null, promise: null, early: null };
     entries.set(peerId, entry);
     channel.addEventListener('close', () => {
-      entry.controller.abort(); entry.early?.discard();
+      entry.controller.abort(channelClosed('Partition channel closed during authentication')); entry.early?.discard();
       if (entries.get(peerId) === entry) entries.delete(peerId);
       settleEntry(entry);
     }, { once: true });
@@ -67,7 +67,7 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
     const ready = wait(entry, !incoming);
     ready.catch(() => {});
     entry.promise = (async () => {
-      const timer = setTimeout(() => entry.controller.abort(), timeoutMs);
+      const timer = setTimeout(() => entry.controller.abort(new Error('Partition channel authentication timed out')), timeoutMs);
       try {
         const before = transport.getPeerBinding(peerId);
         assert(before, 'Authenticated WebRTC certificate binding required');
@@ -108,7 +108,7 @@ export function createPartitionNetwork({ transport, verifyPeer, createEndpoint, 
       closed = true; unsubscribe();
       const pending = [...entries.values()];
       closing = Promise.resolve().then(async () => {
-        for (const entry of pending) { entry.controller.abort(); entry.channel.close(); }
+        for (const entry of pending) { entry.controller.abort(channelClosed('Partition network closed')); entry.channel.close(); }
         await Promise.allSettled(pending.map(entry => entry.promise));
         const results = await Promise.allSettled([...retiring, ...pending.map(settleEntry)]);
         entries.clear();

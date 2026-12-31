@@ -29,6 +29,7 @@ import { NO_OWNER_POLICY } from './native-owner/controls.js';
 import { requireValue, events } from './native-host-utils.js';
 import { acceptToolResult, expectedConstraintIdentity } from '../shared/infrastructure/tool-call-constraint.js';
 import { openNativePartition } from './native-partition.js';
+import { createLoggedPeerVerification } from './native-peer-verification.js';
 import { assertNativeRuntimeSourceMode } from './native-runtime-source.js';
 import { isParticipantId, offersOfPeer, providesNow } from '../packages/reploid/src/contracts/computer-records.js';
 import { engine } from './engine/index.js';
@@ -333,17 +334,15 @@ export async function createNativeParticipant({ model, modelDirectory, identity,
         certifyCustodyKey: createCustodyKeyCertifier({ identity, onIssue: onCustodyCertificate }).certify });
       await files.custodyCertificate();
     }
+    const verifyPartitionPeer = createLoggedPeerVerification({ logger, isClosed: () => closed,
+      verify: (peerId, signal) => mesh.verifyPeerIdentity(peerId, signal) });
     if (partitionMode) partitions = createAutomaticPartitions({ onReceiveTiming: onPartitionReceiveTiming, onStepTiming: onPartitionStepTiming,
       openFollowUps: sendFollowUps ? peerId => sendFollowUps.open(transport, peerId) : undefined, identity, meshId: roomId, models: [model], ...bindWorkOrderedParticipation(ordered, identity.peerId, ordered ? transport.getPeerId() : null, policy),
       canonical: epochs ? { runtime: canonicalRuntime, participantEpoch: epochs.participantEpoch, coordinatorEpoch: epochs.coordinatorEpoch } : null,
       peers: () => transport.getConnectedPeers().map(peer => ({ ...peer, localTransportId: transport.getPeerId() })),
       createNetwork(options) {
         requireValue(!closed, 'Native participant is closed');
-        const network = createPartitionNetwork({ ...options, transport,
-          verifyPeer: async (peerId, signal) => {
-            try { return await mesh.verifyPeerIdentity(peerId, signal); }
-            catch (error) { logger.warn('Native participant identity verification failed', peerId, error.message); throw error; }
-          } });
+        const network = createPartitionNetwork({ ...options, transport, verifyPeer: verifyPartitionPeer });
         let settlement = null;
         const owned = Object.freeze({ ...network, close() {
           return settlement ||= Promise.resolve().then(() => network.close())

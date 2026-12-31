@@ -3,6 +3,8 @@ import { isParticipantId } from '../../contracts/identifiers.js';
 
 const REQUEST = 'reploid.partition-channel-route/v1';
 const ACCEPT = 'reploid.partition-channel-route-accepted/v1';
+/** Why an identity check ended without a verdict on the peer: its channel closed first. A timeout or refusal has no such code. */
+export const channelClosed = message => Object.assign(new Error(message), { code: 'PARTITION_CHANNEL_CLOSED' });
 /** Auxiliary channel label for ordered routes; the swarm transport must admit it. */
 export const ORDERED_PARTITION_CHANNEL = 'reploid-partitions-ordered';
 /** Route-bound channels inside the existing authenticated partition network. */
@@ -100,13 +102,13 @@ export function createRoutePartitionNetwork({ transport, verifyPeer, createEndpo
       promise: null, retirement: null, retiring: false, lost: false };
     entries.set(key, entry);
     channel.addEventListener('close', () => {
-      entry.lost = true; entry.controller.abort();
+      entry.lost = true; entry.controller.abort(channelClosed('Ordered channel closed during authentication'));
       // A closed socket alone never clears resident ownership.
       Promise.resolve(entry.promise).catch(() => {}).then(() => retireEntry(entry)).catch(() => {});
     }, { once: true });
     const received = handshake(entry, incoming); received.catch(() => {});
     entry.promise = (async () => {
-      const timer = setTimeout(() => entry.controller.abort(), timeoutMs);
+      const timer = setTimeout(() => entry.controller.abort(new Error('Ordered channel authentication timed out')), timeoutMs);
       try {
         const observedCertificate = transport.getPeerBinding(peerId);
         assert(observedCertificate && typeof observedCertificate.local === 'string' && typeof observedCertificate.remote === 'string',
@@ -159,7 +161,7 @@ export function createRoutePartitionNetwork({ transport, verifyPeer, createEndpo
       const entry = entries.get(keyFor(peerId, routeSnapshot(route)));
       if (!entry) return;
       entry.retiring = true;
-      if (!entry.endpoint) entry.controller.abort();
+      if (!entry.endpoint) entry.controller.abort(channelClosed('Ordered route retired'));
       await entry.promise.catch(() => {});
       await retireEntry(entry);
     },
@@ -167,7 +169,7 @@ export function createRoutePartitionNetwork({ transport, verifyPeer, createEndpo
     close() {
       if (closing) return closing;
       closed = true; unsubscribe();
-      const snapshot = [...entries.values()]; snapshot.forEach(entry=>entry.controller.abort());
+      const snapshot = [...entries.values()]; snapshot.forEach(entry=>entry.controller.abort(channelClosed('Ordered partition network closed')));
       closing = (async () => {
         await Promise.allSettled(snapshot.map(entry=>entry.promise));
         const results = await Promise.allSettled(snapshot.map(retireEntry));
