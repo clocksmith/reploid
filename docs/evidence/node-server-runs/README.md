@@ -4,6 +4,47 @@ Dated runs of the [Node server](../../native-participant.json), newest first, as
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Two computers divided a small model between themselves without being told who takes which part, 2026-12-31
+
+**Two Windows computers with different GPUs each started with the same command and only the description of a small model. They took different parts by themselves, fetched only the pieces of their own part from a third computer, and answered three
+questions together.** The checks were fixed before the session, and all of them held. There was one session and no repeat.
+
+| Step | What happened |
+| --- | --- |
+| Before the start | On both computers only `manifest.json` and an empty piece cache. Both commands said `--stage auto`, and neither named a part |
+| The first computer alone, 76 s | It waited without a part, without an error and with an empty cache. A question asked in that time ended with "No ready provider" and exit code 1 |
+| The second computer joined | The AMD computer took layers 1 to 12, the Intel computer layers 13 to 24. Both kept their part |
+| Pieces | 198 on the AMD computer and 201 on the Intel computer, exactly the expected ones. 38 were on both. Together they are all 361 pieces of the model |
+| Supplier | 399 transfers with 586,000,000 bytes, which is exactly what the two caches held afterwards |
+| Ready | The AMD computer 79 s and the Intel computer 108 s after the second one had started |
+| Question A, count from 1 to 40 | Exactly 1 to 40 |
+| Question B, the capital of France | "Paris is the capital city of France, located on the banks of the Seine River." |
+| Question C, count from 1 to 10 | Exactly 1 to 10 |
+| Shutdown | Both computers and the supplier ended with exit code 0 within 2 s. No process was left and there was no new crash report |
+
+- **Who did what.** A Linux computer supplied the pieces and asked the questions, without using its GPU. The two Windows computers did the work, each with Direct3D 12 on its own GPU. The same three requests are recorded as settled without a
+  failure on both.
+- **The model.** Qwen 3.5 0.8B for text only, 433,879,200 bytes, cut after layer 12 of 24. Both parts need the word table, so 35 pieces belong to both. Each computer also fetched the 3 pieces of the tokenizer.
+- **The configuration came from the operator.** Both computers got it as a file with `--model-config`, and `manifest.json` was in place before the start. This was not a model picked from the catalog without a configuration of its own.
+- **The Doppler version is newer than the one Reploid uses today.** The session used the published `dopplerx` 0.3.1. Reploid still pins 0.3.0, which cannot say in advance which piece belongs to which part of this model.
+- **No model data from outside.** A guard on all computers would have refused every `fetch` to an address outside the private network. It had nothing to refuse. The connections were made without a relay.
+- **Memory.** Free memory never fell below 10.69 GiB on the Intel computer and 7.37 GiB on the AMD computer.
+
+**Limits**
+
+- One small model that would also fit on one computer, two parts, two computers in one home network, one session. Nothing here is a speed claim.
+- Not tested: a large model, more than two parts, a computer that leaves or joins later, a transfer of a part that is interrupted, and the browser page.
+- The journey NET-04 as a whole stays "not shown".
+- The rule was fixed after two practice runs on a single computer without a GPU. They led to changes in the checks, not in the questions or time limits.
+- The Windows programs were stopped by a small helper that raises the normal stop signal inside them.
+- WebRTC could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
+
+**Reproduction pins and private evidence digests (Pack 47)**
+
+- Reploid `882d44dc60e0a11b6b9c54e229a1358d394ecb04`, `dopplerx` 0.3.1 from npm (integrity `sha512-A97KupwYu42DMLNT9QmONSd/0co6PSr4wKxO66IMLrzvh68h9fMZfltOtEVQh4GjtS7XJYPV0xenaNK3qwKFcA==`), `webgpu` 0.6.2.
+- Model `qwen-3-5-0-8b-text-q4k-af32`, plan `sha256:53e8b3ec87f0e6c09c4f9b6d15f57faea08fe176502e87b234ffe4dbb345fb83`.
+- 36-file manifest SHA-256 `5165377c4fdb34b663a1ceb94b2f85948e47fd24a2174c9cbdf2ed7cb50b73e0`, test kit `c0317dc4c1fbb4f62ab913ff0727ec94b7cecb869f6e4b0cee99b0b7ed5900cd`.
+
 ## A model transfer survived a lost supplier and a damaged piece, 2026-12-31
 
 **A Windows computer lost its supplier in the middle of the 0.8B transfer and kept what it had verified. It did not run the incomplete model. Started again later, it replaced a piece we had damaged and got the rest from
