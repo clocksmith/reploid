@@ -4,6 +4,49 @@ Dated runs of the [Node server](../../native-participant.json), newest first, as
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## A computer left a split model and came back, then the other one died and was replaced, 2026-12-31
+
+**Two Windows computers each held one part of a small model. One left and returned: it found its old part again and fetched nothing twice. Then the other one was killed without warning: a new participant that had never seen the model took over exactly
+the missing part, and the computer that stayed did not have to start again.** While a part was missing, questions ended with an error and without a wrong or half answer. The checks were fixed before the session, and all of them held. There was one session and no repeat.
+
+| Step | What happened |
+| --- | --- |
+| Before each first start | Only `manifest.json` and an empty piece cache, also for the new participant. All commands said `--stage auto`, and none named a part |
+| Both started | The AMD computer took layers 1 to 12 and was ready after 79 s, the Intel computer took layers 13 to 24 and was ready after 110 s |
+| The AMD computer was stopped properly | The Intel computer stayed ready and took the split model off its list within a second |
+| A question without the AMD computer | Ended after 46 s with "No ready provider", exit code 1 and no text |
+| The AMD computer started again with the same command | It took layers 1 to 12 again, was ready after 9 s and fetched nothing |
+| The process on the Intel computer was killed | The AMD computer stayed ready and took the split model off its list after 18 s |
+| A question asked 8 s after the kill | Ended after 10 s with "A contributor has no available prepared capacity", exit code 1 and no text |
+| A new participant with empty folders started | It took layers 13 to 24 and was ready after 100 s |
+| Two questions in each of the three phases with both parts | The count from 1 to 10 was exact all three times. "Paris is the capital city of France, located on the banks of the Seine River." came all three times |
+| Supplier | 600 transfers with 879,001,024 bytes, which is exactly what the three caches held afterwards: 198 pieces on the AMD computer, 201 each for the Intel computer and the new participant |
+| Shutdown | The returned computer, the new participant and the supplier ended with exit code 0 within 2 s, and so had the AMD computer before its return. No process was left and there was no new crash report |
+
+- **The replacement was not a third machine.** The new participant ran on the same Intel computer as the killed one, with a new identity and its own empty folders. It was new to the model and to the room, not to the hardware.
+- **A sudden death is noticed later than a proper leave.** For 18 s the AMD computer still listed the split model. A question in that time ended with a message about missing capacity instead of "No ready provider".
+- **Who did what.** A Linux computer supplied the pieces and asked the questions, without using its GPU. The two Windows computers did the work, each with Direct3D 12 on its own GPU. Every answered question is recorded as settled without a
+  failure on the computers that ran it.
+- **The model.** Qwen 3.5 0.8B for text only, 433,879,200 bytes, cut after layer 12 of 24, as in the session below. The configuration again came from the operator with `--model-config`.
+- **No model data from outside.** A guard on all computers would have refused every `fetch` to an address outside the private network. It had nothing to refuse. The connections were made without a relay.
+- **Memory.** Free memory never fell below 10.70 GiB on the Intel computer and 7.33 GiB on the AMD computer.
+
+**Limits**
+
+- One small model that would also fit on one computer, two parts, two computers in one home network, one session. Nothing here is a speed claim. The times until ready compare two clocks that differed by about 0.3 s.
+- One proper leave and one sudden death, both while no question was running.
+- Not tested: leaving in the middle of an answer, a third machine as the replacement, a large model, more than two parts, a lost network connection, the loss of the supplier, and the browser page.
+- The journey NET-04 as a whole stays "not shown".
+- The rule was fixed after practice runs on a single computer without a GPU. A practice run and a review led to changes in the checks, not in the questions or time limits.
+- The Windows programs were stopped by a small helper that raises the normal stop signal inside them.
+- WebRTC could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
+
+**Reproduction pins and private evidence digests (Pack 48)**
+
+- Reploid `57aed2887f3454c4302fb1039b0bddad56c57a60` with the `dopplerx` 0.3.1 it names, `webgpu` 0.6.2.
+- Model `qwen-3-5-0-8b-text-q4k-af32`, plan `sha256:53e8b3ec87f0e6c09c4f9b6d15f57faea08fe176502e87b234ffe4dbb345fb83`.
+- 34-file manifest SHA-256 `5b357ca4ef1fac8751404f516b05b63fed0f9a3e9b8605f35c59cccca2d9de19`, test kit `d7ee1f5385b2b68b91dc99d763cc046fc06f82266c8b9ac12d1968f242f2544f`.
+
 ## Two computers divided a small model between themselves without being told who takes which part, 2026-12-31
 
 **Two Windows computers with different GPUs each started with the same command and only the description of a small model. They took different parts by themselves, fetched only the pieces of their own part from a third computer, and answered three
