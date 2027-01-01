@@ -479,7 +479,8 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
             const file = pieceFile(descriptors.get(id)); await cache.put(file, bytes, { signal }); retained.set(key(file), file);
             if (!closed && suppliedModel === model.identity) {
               if (offeredFiles.has(key(file)) || offeredFiles.size < maxOfferedFiles) {
-                offeredFiles.set(key(file), file); exchange.offer([...offeredFiles.values()]);
+                // Adding a piece must not end the transfers of the others.
+                offeredFiles.set(key(file), file); exchange.offer([...offeredFiles.values()], { revoke: false });
               }
             }
           } },

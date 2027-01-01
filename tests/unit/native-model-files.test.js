@@ -624,6 +624,34 @@ it('uses a snapshotted trusted storage runtime without changing custody or pinne
   await expect(createNativeModelFiles({ artifactRuntime: {} })).rejects.toThrow('verified piece storage factory');
 });
 
+it('goes on with a transfer to another computer while it stores a new piece of its own', async () => {
+  const chunks = [Buffer.alloc(3 * 262144, 1), Buffer.alloc(3 * 262144, 2)];
+  let store = null;
+  // The reader's first request for bytes waits until the computer it reads from has stored and offered another piece.
+  const owner = { admitSupply: () => true, pieceTimeoutMs: ms => ms, paceChannel: create => options => {
+    const channel = create(options);
+    return { ...channel, async requestChunk(message, controls) { const once = store; store = null; await once?.(); return channel.requestChunk(message, controls); } };
+  } };
+  const f = await fixture(3, { chunks, hostOptions: (_model, i) => i === 2 ? { owner } : {} });
+  // The reader sees only what computer 0 offers.
+  f.network.intercept = ({ from, peer, type, message }) => { if (type === 'reploid:custody-offer' && from === 1 && peer === '2') message.artifacts = []; };
+  await fs.unlink(path.join(f.directories[2], 'weights.bin'));
+  await f.owners[1].share(f.model, true); await f.owners[0].share(f.model, true);
+  const source = await f.owners[0].preparePartitionSource(f.model), reader = await f.owners[2].preparePartitionSource(f.model);
+  try {
+    await source.storage.loadShardRange(0, 0, chunks[0].length);
+    const offers = () => f.writes.filter(row => row.from === 0 && row.peer === '2' && row.type === 'reploid:custody-offer').length;
+    let added = 0;
+    store = async () => { const before = offers(); await source.storage.loadShardRange(0, chunks[0].length, chunks[1].length); added = offers() - before; };
+    expect(hash(new Uint8Array(await reader.storage.loadShardRange(0, 0, chunks[0].length)))).toBe(hash(chunks[0]));
+    expect(added).toBeGreaterThan(0);
+    const grants = f.writes.filter(row => row.from === 0 && row.peer === '2' && row.type === 'reploid:custody-response' && row.message.authorization);
+    expect(grants).toHaveLength(1);
+    // The new piece is offered too.
+    expect(hash(new Uint8Array(await reader.storage.loadShardRange(0, chunks[0].length, chunks[1].length)))).toBe(hash(chunks[1]));
+  } finally { await source.storage.close(); await reader.storage.close(); }
+});
+
 it('overlaps two signed piece grants across different suppliers while keeping each supplier to one active transfer', async () => {
   const chunks = [Buffer.alloc(3 * 262144, 1), Buffer.alloc(3 * 262144, 2)];
   let active = 0, peak = 0;
