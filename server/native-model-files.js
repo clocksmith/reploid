@@ -101,7 +101,10 @@ export async function createNativeArtifactCache({ directory, maxBytes = policy.m
         signal?.throwIfAborted(); await fs.rename(temporary, path.join(root, key(file)));
       } finally { await handle?.close(); await fs.unlink(temporary).catch(error => { if (error.code !== 'ENOENT') throw error; }); }
     });
-    writing = operation; return operation;
+    // The caller already got the error of a write that its own signal ended; `close` reports only other failures of the last write.
+    writing = operation.catch(error => { if (!signal?.aborted || error !== signal.reason) throw error; });
+    writing.catch(() => {}); // The caller holds `operation`, so a failure of `writing` must not count as unhandled.
+    return operation;
   };
   // Drops a verified copy once the same bytes are owned elsewhere (a filled model directory).
   const remove = file => {

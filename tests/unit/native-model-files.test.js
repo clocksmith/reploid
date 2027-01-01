@@ -274,6 +274,46 @@ it('enforces cache budget, rejects symlinks and leaves no partial committed file
   await expect(cache.get(file)).rejects.toThrow();
 });
 
+/** Runs `act` while the next write into `directory` is between its first and its last look at its signal. */
+const duringWrite = (directory, act) => {
+  const readdir = fs.readdir.bind(fs); let done = false;
+  return vi.spyOn(fs, 'readdir').mockImplementation(async (name, ...rest) => { if (!done && name === directory) { done = true; act(); } return readdir(name, ...rest); });
+};
+it('a write that its own signal ended does not fail the close of the cache, and the next write works', async () => {
+  const directory = await folder(), cache = await createNativeArtifactCache({ directory, maxBytes: 8 }), controller = new AbortController(), reason = new Error('Acquisition closed');
+  const bytes = new Uint8Array([1,2,3,4]), file = { sizeBytes: 4, hash: hash(bytes), hashAlgorithm: 'sha256' };
+  const spy = duringWrite(directory, () => controller.abort(reason));
+  try { await expect(cache.put(file, bytes, { signal: controller.signal })).rejects.toBe(reason); } finally { spy.mockRestore(); }
+  expect(await fs.readdir(directory)).toEqual([]);
+  await expect(cache.close()).resolves.toBeUndefined();
+  await cache.put(file, bytes); expect(await cache.get(file)).toEqual(bytes);
+  await expect(cache.close()).resolves.toBeUndefined();
+});
+it('the close of the cache still reports a last write that really failed, also after a stop', async () => {
+  const unhandled = vi.fn(); process.on('unhandledRejection', unhandled);
+  try {
+    const directory = await folder(), cache = await createNativeArtifactCache({ directory, maxBytes: 4 }), controller = new AbortController();
+    const large = new Uint8Array([1,2,3,4,5]), bytes = new Uint8Array([1,2,3,4]), file = data => ({ sizeBytes: data.length, hash: hash(data), hashAlgorithm: 'sha256' });
+    await expect(cache.put(file(large), large)).rejects.toThrow('budget');
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(unhandled).not.toHaveBeenCalled();
+    await expect(cache.close()).rejects.toThrow('budget');
+    // The stop ended the write, but its temporary file could not be removed.
+    const spy = duringWrite(directory, () => controller.abort(new Error('Acquisition closed')));
+    const unlink = vi.spyOn(fs, 'unlink').mockRejectedValueOnce(Object.assign(new Error('disk failed'), { code: 'EIO' }));
+    try { await expect(cache.put(file(bytes), bytes, { signal: controller.signal })).rejects.toThrow('disk failed'); } finally { spy.mockRestore(); unlink.mockRestore(); }
+    await expect(cache.close()).rejects.toThrow('disk failed');
+  } finally { process.off('unhandledRejection', unhandled); }
+});
+it('a host that closes while it stores a piece closes without an error', async () => {
+  const f = await fixture(); await f.share();
+  const source = await f.owners[0].preparePartitionSource(f.model); let closing;
+  const spy = duringWrite(f.cacheDirectories[0], () => { closing = f.owners[0].close(); closing.catch(() => {}); });
+  try { await expect(source.storage.loadShardRange(0, 0, 4)).rejects.toThrow(); } finally { spy.mockRestore(); }
+  await expect(closing).resolves.toBeUndefined();
+  expect((await fs.readdir(f.cacheDirectories[0])).filter(name => name.endsWith('.tmp') || name.includes(hash(f.chunks[0])))).toEqual([]);
+});
+
 it('quarantines a corrupted retained piece and reacquires verified bytes from an authorized supplier', async () => {
   const f = await fixture(); await f.share();
   await fs.writeFile(path.join(f.cacheDirectories[0], 'sha256-' + hash(f.chunks[0])), new Uint8Array([9,9,9,9]));
