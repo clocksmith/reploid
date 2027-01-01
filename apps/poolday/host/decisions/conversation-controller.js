@@ -25,7 +25,8 @@ import { createTextAttachmentReader } from '../../ui/components/attachments.js';
 import { routeAlternatives } from '../../ui/pool-home/route-alternatives.js';
 import { webSearchRecipient } from '../../ui/pool-home/web-search-settings.js';
 import {
-  canDownloadModelHere, contributorBlock, describeAnswerChoice, localFitText, locationForModel, modelForLocation, recoverySharedModel
+  canDownloadModelHere, contributorBlock, describeAnswerChoice, localFitText, locationForModel, modelForLocation, readySplitModels,
+  recoverySharedModel, splitOffer
 } from '../../ui/pool-home/conversation-model-picker.js';
 import { adapterAvailability, adapterEvidence, describeModelChoice } from '../../ui/pool-home/model-adapters.js';
 import { ADAPTER_GUIDE_URL, projectModelRoutes } from '../../ui/pool-home/model-providers.js';
@@ -587,11 +588,12 @@ export function createConversationController(session, {
       || privacy.recipients.ids[0] !== destination.id) return null;
     return destination.label;
   };
-  const recoveryAlternative = state => recoverySharedModel(state, currentKey, effectiveLocation(state), explicitPrivacy(state));
-  const matchesRecovery = state => {
-    const candidate = recoveryAlternative(state);
-    return candidate && modelIdentity(candidate) === modelIdentity(recoverySelection);
-  };
+  /** The ready splits of the whole model the person picked, or of the one this conversation began on. */
+  const offeredSplits = state => waitsForAnyModel(state) ? [] : readySplitModels(state, findModelSelection(state.models, currentKey, pinnedSelection(state)),
+    effectiveLocation(state), explicitPrivacy(state));
+  const sharedAlternative = state => recoverySharedModel(state, currentKey, effectiveLocation(state), explicitPrivacy(state));
+  const matchesRecovery = state => [...offeredSplits(state), sharedAlternative(state)]
+    .some(candidate => candidate && modelIdentity(candidate) === modelIdentity(recoverySelection));
 
   viewState.positions ??= new Map();
   const transcript = createTranscript({ onProject: onProjectMessage });
@@ -949,12 +951,15 @@ export function createConversationController(session, {
       || catalogModels.find(model => modelKey(model) === current)
       || catalogModels.find(model => modelKey(model) === modelKey(state.defaultModel))
       || catalogModels[0];
-    const remotePreparing = stagePreparing(state, requestedModel ? [requestedModel] : catalogModels);
     const stageGap = requestedModel ? splitGap(state, requestedModel) : null;
     const selectedPreparing = catalogModels.some(model => modelKey(model) === current && preparingStatus(model.availability));
-    const preparing = localPreparing || remotePreparing || selectedPreparing;
     const acquiring = state.acquisition?.phase === 'downloading';
     const phase = finding ? 'searching' : state.discoveryPhase;
+    // A split that is ready is offered even while a further computer still prepares a stage.
+    const split = !busy && !usable && !localPreparing && !selectedPreparing && !acquiring && phase === 'observed' && !thread?.closed
+      ? splitOffer(offeredSplits(state), requestedModel) : null;
+    const remotePreparing = !split && stagePreparing(state, requestedModel ? [requestedModel] : catalogModels);
+    const preparing = localPreparing || remotePreparing || selectedPreparing;
     const exhausted = phase === 'observed' || phase === 'interrupted' || phase === 'paused';
     const publicCanAnswer = freshVisitor && (modelExecutionState(selectedModel, 'network').usable
       || catalogModels.some(publicAnswers));
@@ -995,9 +1000,9 @@ export function createConversationController(session, {
         || (publicCanAnswer ? 'Not on this computer. A public computer can answer.' : notHereText);
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
-      else if (!waitsForAnyModel(state) && phase === 'observed') statusText = stageGapSentence(stageGap, requestedModel && modelVariantLabel(requestedModel))
+      else if (!waitsForAnyModel(state) && phase === 'observed') statusText = split?.text || stageGapSentence(stageGap, requestedModel && modelVariantLabel(requestedModel))
         || `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
-      if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
+      if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !split && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
     // The conversation's computer, when it cannot take the next message: say so by name, never route around it.
     const answering = pin?.kind === 'remote' ? pin : null;
@@ -1060,7 +1065,7 @@ export function createConversationController(session, {
       ['cancel-download', acquiring],
       // The conversation's own computer comes first: Retry waits for it; another model is only a choice after it.
       ['retry', !busy && !preparing && !thread?.closed && answererOffline],
-      ['review-shared', !!shared],
+      ['review-shared', !!(split || shared)],
       ['network-opt-in', !busy && !usable && !preparing && !acquiring && !thread?.closed
         && (publicCanAnswer || (!!thread && (privacy.placement === 'local-only' || privacy.recipients.kind === 'none')))],
       ['download-local', !busy && canAcquire && !thread?.closed],
@@ -1072,7 +1077,7 @@ export function createConversationController(session, {
     // download keep the composer's own status, which is about them.
     const nextLabels = {
       join: invite ? `Join ${describeCircleHost(invite.hostLabel, invite.hostPeerId).hostLabel}` : 'Join',
-      reviewShared: shared ? `See ${modelVariantLabel(shared)} options` : '',
+      reviewShared: split?.label ?? (shared ? `See ${modelVariantLabel(shared)} options` : ''),
       downloadLocal: ['failed', 'cancelled'].includes(acquisition?.phase) ? 'Retry download' : 'Download model',
       retry: answererOffline ? 'Retry' : 'Reconnect',
       retryPending: !!retryPending
@@ -1089,7 +1094,7 @@ export function createConversationController(session, {
     const latestAttempt = thread?.attempts.at(-1);
     const retryTarget = answererOffline && latestAttempt
       ? { attemptId: latestAttempt.id, note: `${answering.name} is offline.`, others: answering.others,
-        reviewModelLabel: !answering.others && !lockedDestination(state) && shared ? `See ${modelVariantLabel(shared)} options` : null,
+        reviewModelLabel: !answering.others && !lockedDestination(state) && nextLabels.reviewShared || null,
         action: { kind: 'retry', label: 'Retry', pending: !!retryPending } } : null;
     const messageRows = transcript.update(thread, { usable: canRetryNow, busy, state, getSources: session.getDocumentSources, recovery, retryTarget });
     const recoveryInTranscript = !!messageRows.at(-1)?.recovery;
@@ -1431,17 +1436,22 @@ export function createConversationController(session, {
       local: destinationKey(state) === 'device', restricted: blockFor(state) || !allowsOpenPlaintext(explicitPrivacy(state))
     });
     if (target.error) { error(target.error); return; }
+    pickModel(target.model);
+    if (target.local) notify(); else commitOnNetwork();
+  };
+  function pickModel(model) {
     sendAfterDestination = false;
     openPicker();
     pickerTouched = true;
     pickerPicked = true;
-    pickerModel = target.model;
-    if (target.local) { notify(); return; }
+    pickerModel = model;
+  }
+  function commitOnNetwork() {
     pickerLocation = 'network';
     pickerChoice = 'contributors';
     sheet = { ...sheet, open: false };
     commitPickerChoice();
-  };
+  }
   function commitPickerChoice() {
     if (changingModel || attachmentReader.pending) return;
     const next = modelKey(pickerModel), picked = pickerPicked;
@@ -1634,11 +1644,13 @@ export function createConversationController(session, {
       }
     },
     reviewSharedModel() {
-      const alternative = recoveryAlternative(sessionState);
-      if (alternative && !lockedDestination(sessionState) && !privacyDisabledNow()) {
-        sendAfterDestination = false;
-        openPicker(alternative); notify();
-      }
+      const splits = offeredSplits(sessionState), alternative = splits[0] ?? sharedAlternative(sessionState);
+      if (!alternative || lockedDestination(sessionState) || privacyDisabledNow()) return;
+      // A draft takes the one ready split at once; nothing is sent until Send. A conversation reviews it first, as another
+      // model starts a new one. Several splits are a choice for the picker.
+      if (splits.length === 1 && !sessionState.activeThread) { pickModel(splits[0]); commitOnNetwork(); return; }
+      sendAfterDestination = false;
+      openPicker(splits.length > 1 ? null : alternative); notify();
     },
     reviewNetworkExecution() { openDestination({ forSend: true }); },
     takeRouteAlternative(key) {

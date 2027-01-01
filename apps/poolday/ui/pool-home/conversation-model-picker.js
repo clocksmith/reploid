@@ -4,6 +4,7 @@ import { allowsOpenPlaintext } from './privacy-controls.js';
 import { formatByteSize } from '../../../../shared/host/byte-size.js';
 import { promptDisclosure } from '../../host/decisions/prompt-disclosure.js';
 import { modelKey, preparingStatus, reachableNow, storedHere } from '../../host/decisions/model-state.js';
+import { availablePartitionRoute } from '../../../../shared/host/partition-release.js';
 
 export const canDownloadModelHere = (model, state, canDownload) => canDownload && isDownloadableBaseModel(model)
   && !model.fleet && !model.localStored && !storedHere(model) && !state.localDownloadIssue;
@@ -15,6 +16,26 @@ export function recoverySharedModel(state, selectedId, location, privacy) {
   return state.models?.find(model => modelKey(model) !== selectedId
     && !model.fleet && !model.partition && model.networkAvailability === 'ready'
     && reachableNow(model)) ?? null;
+}
+
+/**
+ * The splits that can answer for this exact whole model now, one for each plan: a private room's, or a public room's
+ * released ones. The page offers them when no computer serves the model whole; it never changes to one by itself.
+ */
+export function readySplitModels(state, model, location, privacy) {
+  if (!model?.identity || model.partition || model.fleet || location === 'local' || !allowsOpenPlaintext(privacy)) return [];
+  const privateRoom = state.network?.discoveryScope === 'private';
+  const rows = (state.models || []).filter(row => row.partition && modelVariantKey(row) === modelVariantKey(model)
+    && modelExecutionState(row, 'network').status === 'ready' && availablePartitionRoute(row, undefined, { privateRoom }));
+  return rows.filter((row, index) => rows.findIndex(other => other.partition.planId === row.partition.planId) === index);
+}
+
+/** What the page says and offers for them: one split is a button that chooses it, several open the model picker. */
+export function splitOffer(splits, model) {
+  if (!splits.length) return null;
+  const stages = splits.length === 1 ? splits[0].partition.route?.stages?.length ?? 2 : 0;
+  return { text: `${modelVariantLabel(model)} is ready split across ${stages ? `${stages} ` : ''}computers.`,
+    label: stages ? 'Use split model' : 'More models' };
 }
 
 /** Browser storage quota and GPU memory are distinct resources. The browser exposes no free VRAM counter. */

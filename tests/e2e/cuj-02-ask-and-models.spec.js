@@ -25,11 +25,11 @@ const stagedRelease = JSON.stringify({ approvals: [{ modelId: stagedRow.id, mode
 
 // Five scripted phone tasks, not human observations or inference qualification.
 // Production session, storage, permissions and UI; injected discovery/execution.
-async function mount(page, { available = true, attachment = null, staged = false } = {}) {
+async function mount(page, { available = true, attachment = null, staged = false, whole = false } = {}) {
   await page.route('**/config/partition-releases.json', route => route.fulfill({ contentType: 'application/json', body: staged ? stagedRelease : fixtureRelease }));
   await page.goto('/?view=chat');
   await page.locator('[data-chat-workspace]').waitFor();
-  await page.evaluate(async ({ available, partition, recipients, modelId, attachment }) => {
+  await page.evaluate(async ({ available, partition, recipients, modelId, attachment, whole }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { createWorkSwarm } = await import('/host/work-swarm.js');
@@ -82,7 +82,7 @@ async function mount(page, { available = true, attachment = null, staged = false
     // Script discovery and execution. The real swarm owns this browser's contribution preferences.
     const swarm = createWorkSwarm({ storage: localStorage });
     const session = createChatSession({ partitions, swarm: { ...swarm, async connect() {}, ...(partition.route ? { getState: () => ({ ...swarm.getState(),
-      partitionPeers: partitionPeers(), consumer: { connectionState: 'connected', peers: [] } }) } : {}) }, storage: localStorage,
+      partitionPeers: partitionPeers(), consumer: { connectionState: 'connected', peers: [] }, ...(whole ? { discoveryScope: 'private' } : {}) }) } : {}) }, storage: localStorage,
       ...(partition.route ? { requesterIdentity: () => requesterId } : {}) });
     const loseStage = index => { stages = stages.filter(item => item !== index); available = false; listeners.forEach(fn => fn()); session.refreshNetwork(); };
     if (attachment) await session.saveDraft(session.getState().selectedId, { text: '', files: [attachment] });
@@ -93,9 +93,9 @@ async function mount(page, { available = true, attachment = null, staged = false
     const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
     // The scripted route is the conversation's model, as if chosen in Answer on.
     mountPoolday(root, { host: { chat: session, async close() { await session.close(); await swarm.close(); } },
-      viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
+      viewState: { privacy, chosenModel: whole ? CANONICAL_CHAT_MODELS.find(item => item.id === modelId) : model, executionLocation: 'network' } });
     window.journey = { session, jobs, arrive, leave, loseStage };
-  }, { available, attachment, partition: staged ? stagedPartition : fixturePartition, recipients: stagedIds, modelId: staged ? stagedRow.id : LOCAL_DOPPLER_MODELS[0].id });
+  }, { available, attachment, whole, partition: staged ? stagedPartition : fixturePartition, recipients: stagedIds, modelId: staged ? stagedRow.id : LOCAL_DOPPLER_MODELS[0].id });
 }
 // Stop is the composer's, or the answer's own while that answer is in view.
 const stop = page => page.locator('[data-composer-stop]:visible, [data-answer-stop]:visible').first();
@@ -232,6 +232,30 @@ for (const width of [320, 390]) {
     await expect(page.locator('[data-computer-details-dialog] [data-computer-detail]')).toHaveText('Stage prepared. No computer found for stage 2 of 2.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath(`lost-stage-computer-${width}.png`) });
+  });
+}
+
+for (const width of [320, 390]) {
+  test(`a whole model nobody serves offers its ready split with one button at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mount(page, { staged: true, whole: true });
+    await page.locator('[data-composer-input]').fill('Explain this');
+    const offer = page.locator('[data-review-shared-model]');
+    await expect(offer).toHaveText('Use split model');
+    await expect(page.getByText(`${stagedRow.name} is ready split across 2 computers.`)).toBeVisible();
+    await expect(page.locator('[data-composer-send]')).toBeDisabled();
+    const box = await offer.boundingBox();
+    expect(box.x >= 0 && box.x + box.width <= width).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`split-offer-${width}.png`) });
+    // The button chooses the split and keeps the draft. Nothing is sent until Send.
+    await offer.click();
+    await expect(offer).toHaveCount(0);
+    await expect(page.locator('[data-composer-input]')).toHaveValue('Explain this');
+    expect(await page.evaluate(() => window.journey.jobs.size)).toBe(0);
+    await page.locator('[data-composer-send]').click();
+    await approve(page); await emit(page, 'Answer from the split.');
+    await expect(page.locator('[data-message-role="assistant"]').last()).toContainText('Answer from the split.');
   });
 }
 
