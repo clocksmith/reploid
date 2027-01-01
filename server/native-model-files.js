@@ -26,7 +26,7 @@ import { createNativeSourceFileReader } from './native-source-files.js';
 import { resolvePinnedOrigin, readPinnedOrigin } from './native-model-origin.js';
 import { engine } from './engine/index.js';
 
-// How long a whole-model fill with a pinned origin waits for peers to announce before using the origin.
+// How long a whole-model fill with a pinned origin, or a stage, waits for peers to announce before it goes on without them.
 const PEER_GRACE_MS = 15000;
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
@@ -436,8 +436,11 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
         return bytes;
       })());
     },
-    /** `stage`: `{ index, resolvePlan(manifest) }`, the stage to open; a directory that holds one stage opens for no other. */
-    preparePartitionSource(model, { signal, waitForOfferMs = 0, stage = null } = {}) { return own((async () => {
+    /** `stage`: `{ index, resolvePlan(manifest) }`, the stage to open; a directory that holds one stage opens for no other.
+     * A supplier announces its files on a timer, so a stage assigned right after connecting can ask before the first
+     * announcement. `waitForOfferMs` is one wait for the whole source: it starts at the first piece that is neither
+     * local nor offered, and is never renewed. With a pinned origin it takes at most half of a piece's time limit. */
+    preparePartitionSource(model, { signal, waitForOfferMs = peerGraceMs, stage = null } = {}) { return own((async () => {
       assert(Number.isSafeInteger(waitForOfferMs) && waitForOfferMs >= 0, 'Invalid custody offer wait');
       signal = AbortSignal.any([lifetime.signal, ...(signal ? [signal] : [])]);
       const marked = await readFinishedStage(root, stage);
@@ -446,12 +449,23 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
       const wanted = admitted ? null : stageCachePieces({ stage, ...stageInputs(data) });
       if (wanted) await assertCacheRoom({ ...cacheRoom, pieces: wanted });
       const partitionOrigin = resolvePinnedOrigin(model, modelOrigins, originFetch);
+      const pieceTimeoutMs = owner ? owner.pieceTimeoutMs(policy.channel.timeoutMs, policy.maxArtifactBytes) : policy.channel.timeoutMs;
+      const offerWaitMs = partitionOrigin ? Math.min(waitForOfferMs, Math.floor(pieceTimeoutMs / 2)) : waitForOfferMs;
+      let offersUntil = null, announceAt = 0;
+      const awaitOffer = async (offered, current) => {
+        if (offered()) return;
+        offersUntil ??= Date.now() + offerWaitMs;
+        while (!offered() && Date.now() < offersUntil) {
+          // A supplier answers a requester's first announcement at once; the one made at start can precede the connection.
+          if (Date.now() >= announceAt) { exchange.announce(); announceAt = Date.now() + 1000; }
+          await pause(Math.min(100, Math.max(1, offersUntil - Date.now())), undefined, { signal: current });
+        }
+      };
       // Equal content has one identity: in a stage directory it is read where the stage holds it.
       for (const piece of admitted?.pieces ?? data.index.files.flatMap(file => file.pieces.map(piece => ({ ...piece, path: file.path })))) descriptors.set(piece.identity, piece);
       const acquisition = createPieceAcquisition({
         limits: { maxConcurrent: policy.maxPieceAcquisitions, maxQueued: policy.maxQueuedPieceAcquisitions,
-          maxPieceBytes: policy.maxArtifactBytes,
-          timeoutMs: owner ? owner.pieceTimeoutMs(policy.channel.timeoutMs, policy.maxArtifactBytes) : policy.channel.timeoutMs },
+          maxPieceBytes: policy.maxArtifactBytes, timeoutMs: pieceTimeoutMs },
         cache: { get: async id => {
           const piece = descriptors.get(id);
           // Existing owner-approved files are reusable custody, not another cache download.
@@ -479,10 +493,7 @@ export async function createNativeModelFiles({ transport, modelDirectory, cacheD
             const whole = shard ? { path: shard.filename, role: 'model-weights', sizeBytes: shard.size, hash: shard.hash, hashAlgorithm: data.manifest.hashAlgorithm }
               : model.source.files.find(file => file.path === piece.path);
             assert(whole, 'Piece is outside pinned model files');
-            const deadline = Date.now() + waitForOfferMs;
-            while (!exchange.has(whole) && !exchange.has(file) && Date.now() < deadline) {
-              await pause(Math.min(100, Math.max(1, deadline - Date.now())), undefined, { signal: controls.signal });
-            }
+            await awaitOffer(() => exchange.has(whole) || exchange.has(file), controls.signal);
             if (exchange.has(file)) return exchange.acquire(file, controls);
             assert(exchange.has(whole), 'No peer offers the assigned verified piece');
             return exchange.acquire(whole, { ...controls, range: { offset: piece.offset, size: piece.size, identity: piece.identity } });

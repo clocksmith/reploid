@@ -32,12 +32,12 @@ async function fixture(count = 2, { certify = null, hostOptions = () => ({}), di
     { path: 'manifest.json', role: 'model-manifest', sizeBytes: manifest.length, hashAlgorithm: 'sha256', hash: hash(manifest) },
     { path: 'pieces.json', role: 'model-piece-index', sizeBytes: index.length, hashAlgorithm: 'sha256', hash: hash(index) }
   ] } };
-  const network = { intercept: () => {} };
+  const network = { intercept: () => {}, connected: true };
   for (let i = 0; i < count; i++) {
     stores.push(new Map()); const directory = await folder(), cacheDirectory = await folder(); directories.push(directory); cacheDirectories.push(cacheDirectory);
     await fs.writeFile(path.join(directory, 'manifest.json'), manifest); await fs.writeFile(path.join(directory, 'pieces.json'), index);
     if (i > 0) await fs.writeFile(path.join(directory, 'weights.bin'), whole);
-    const transport = { getPeerId: () => String(i), getConnectedPeers: () => stores.map((_, id) => ({ id: String(id) })).filter(p => p.id !== String(i)),
+    const transport = { getPeerId: () => String(i), getConnectedPeers: () => stores.map((_, id) => ({ id: String(id) })).filter(p => network.connected && p.id !== String(i)),
       onMessage: (type, fn) => stores[i].set(type, fn), onDataChannel: (_, fn) => { callbacks[i] = fn; return () => { if (network.failClose) throw new Error('custody close failed'); }; },
       sendToPeer(peer, type, payload) { const message = structuredClone(payload); writes.push({ from: i, peer, type, message }); network.intercept({ from: i, peer, type, message }); queueMicrotask(() => stores[Number(peer)].get(type)?.(String(i), message)); return true; },
       broadcast(type, payload) { for (const peer of this.getConnectedPeers()) this.sendToPeer(peer.id, type, payload); },
@@ -557,7 +557,7 @@ it('ships origins only for catalog models whose identity the pin names', async (
 it('uses exact host-approved external sources while retaining pinned piece verification', async () => {
   const external = path.join(await folder(), 'source.gguf');
   await fs.writeFile(external, new Uint8Array([1,2,3,4,5,6,7,8]));
-  const f = await fixture(1, { directSource: true, hostOptions: () => ({ sourceFilePaths: { 'weights.bin': external } }) });
+  const f = await fixture(1, { directSource: true, hostOptions: () => ({ sourceFilePaths: { 'weights.bin': external }, peerGraceMs: 0 }) });
   const source = await f.owners[0].preparePartitionSource(f.model);
   try {
     expect(new Uint8Array(await source.storage.loadShardRange(0, 1, 2))).toEqual(new Uint8Array([2,3]));
@@ -570,7 +570,7 @@ it('uses a snapshotted trusted storage runtime without changing custody or pinne
   const runtime = await import('dopplerx/partitions');
   const factory = vi.fn(options => runtime.createVerifiedPieceStorage(options));
   const injected = { createVerifiedPieceStorage: factory };
-  const f = await fixture(1, { hostOptions: () => ({ artifactRuntime: injected }) });
+  const f = await fixture(1, { hostOptions: () => ({ artifactRuntime: injected, peerGraceMs: 0 }) });
   injected.createVerifiedPieceStorage = () => { throw new Error('Mutated runtime must not run'); };
   await fs.writeFile(path.join(f.directories[0], 'weights.bin'), Buffer.concat(f.chunks));
   const source = await f.owners[0].preparePartitionSource(f.model);
@@ -703,4 +703,122 @@ it('cancels active and queued signed chunks and permits a later whole fill', asy
   const complete = await f.owners[0].fillWholeModel(f.model);
   expect(complete).toMatchObject({ complete: true, fetchedPieces: 2 });
   expect(peak).toBe(2); expect(active).toBe(0);
+});
+
+const offerMessage = type => type === 'reploid:custody-offer';
+const read = async (source, index) => new Uint8Array(await source.storage.loadShardRange(0, index * 4, 4));
+/** A stage on host 0 with a pinned origin. `offering` decides which offers of host 1 arrive, and when. */
+async function waitingStage({ origin = fakeOrigin(() => { throw new Error('origin must not be asked'); }), withOrigin = true, peerGraceMs = 5000, options, offering = () => {} } = {}) {
+  const f = await fixture(2, { hostOptions: model => ({ peerGraceMs, ...(withOrigin ? { modelOrigins: originTable(model), originFetch: origin.fetch } : {}) }) });
+  f.network.intercept = row => { if (offerMessage(row.type)) offering(row); };
+  await f.share();
+  const source = await f.owners[0].preparePartitionSource(f.model, options);
+  return { f, source, origin };
+}
+const lost = message => { delete message.artifacts; delete message.files; };
+const timed = async run => { const started = performance.now(); const value = await run().catch(error => error); return { value, ms: performance.now() - started }; };
+
+it('a stage that asks before its supplier has announced takes the piece from that supplier, not from the origin', async () => {
+  const origin = fakeOrigin(() => { throw new Error('origin must not be asked'); });
+  const f = await fixture(2, { hostOptions: model => ({ peerGraceMs: 5000, modelOrigins: originTable(model), originFetch: origin.fetch }) });
+  const source = await f.owners[0].preparePartitionSource(f.model);
+  try {
+    const reading = read(source, 0);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    await f.share();
+    expect(await reading).toEqual(new Uint8Array(f.chunks[0]));
+    expect(await read(source, 1)).toEqual(new Uint8Array(f.chunks[1]));
+    expect(origin.requests).toEqual([]);
+  } finally { await source.storage.close(); }
+});
+it('a waiting stage announces itself, so a supplier whose connection opened later answers without its own timer', async () => {
+  const { f, source, origin } = await waitingStage();
+  try {
+    // Without a connection neither side remembers the other's announcements.
+    f.network.connected = false; for (const host of f.owners) host.getState();
+    const reading = read(source, 0);
+    await new Promise(resolve => setTimeout(resolve, 200));
+    const before = f.writes.length; f.network.connected = true;
+    expect(await reading).toEqual(new Uint8Array(f.chunks[0]));
+    const offers = f.writes.slice(before).filter(row => offerMessage(row.type));
+    expect(offers.map(row => row.from).slice(0, 2)).toEqual([0, 1]);
+    expect(origin.requests).toEqual([]);
+  } finally { await source.storage.close(); }
+});
+it('a stage waits for a list that arrives in parts: the first delivery does not end the wait', async () => {
+  const first = hash(Buffer.from([1, 2, 3, 4])); let listed = () => false;
+  const { f, source, origin } = await waitingStage({ offering: ({ from, message }) => {
+    if (from === 1) message.artifacts = message.artifacts.filter(row => listed(row));
+  } });
+  const later = async (index, rows) => {
+    const reading = read(source, index);
+    await new Promise(resolve => setTimeout(resolve, 300));
+    listed = rows; f.owners[1].announce();
+    return reading;
+  };
+  try {
+    expect(await later(0, row => row.hash === first)).toEqual(new Uint8Array(f.chunks[0]));
+    expect(await later(1, () => true)).toEqual(new Uint8Array(f.chunks[1]));
+    expect(origin.requests).toEqual([]);
+  } finally { await source.storage.close(); }
+});
+it('a stage waits once for all its pieces before it uses the origin', async () => {
+  const origin = fakeOrigin(() => Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]));
+  const { f, source } = await waitingStage({ origin, peerGraceMs: 400, offering: ({ message }) => lost(message) });
+  try {
+    const before = f.writes.length, first = await timed(() => read(source, 0)), second = await timed(() => read(source, 1));
+    // It asks at once and then once a second, however often it looks.
+    expect(f.writes.slice(before).filter(row => row.from === 0 && offerMessage(row.type))).toHaveLength(1);
+    expect([first.value, second.value]).toEqual(f.chunks.map(chunk => new Uint8Array(chunk)));
+    expect(first.ms).toBeGreaterThanOrEqual(390); expect(second.ms).toBeLessThan(300);
+    expect(origin.requests.map(request => request.range)).toEqual(['bytes=0-3', 'bytes=4-7']);
+  } finally { await source.storage.close(); }
+});
+it('without an origin a stage that no peer supplies fails after the same single wait', async () => {
+  const { source } = await waitingStage({ withOrigin: false, peerGraceMs: 400, offering: ({ message }) => lost(message) });
+  try {
+    const first = await timed(() => read(source, 0)), second = await timed(() => read(source, 1));
+    for (const { value } of [first, second]) {
+      expect(value.message).toBe('No eligible source supplied the verified piece');
+      expect(value.errors.map(error => error.message)).toContain('No peer offers the assigned verified piece');
+    }
+    expect(first.ms).toBeGreaterThanOrEqual(390); expect(second.ms).toBeLessThan(300);
+  } finally { await source.storage.close(); }
+});
+it('local and cached pieces neither wait nor start the wait', async () => {
+  const origin = fakeOrigin(() => Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]));
+  const { f, source } = await waitingStage({ origin, peerGraceMs: 600, offering: ({ message }) => lost(message) });
+  try {
+    await fs.writeFile(path.join(f.cacheDirectories[0], 'sha256-' + hash(f.chunks[0])), f.chunks[0]);
+    const cached = await timed(() => read(source, 0));
+    expect(cached.value).toEqual(new Uint8Array(f.chunks[0])); expect(cached.ms).toBeLessThan(400);
+    await new Promise(resolve => setTimeout(resolve, 650));
+    expect((await timed(() => read(source, 1))).ms).toBeGreaterThanOrEqual(590);
+  } finally { await source.storage.close(); }
+  const local = await f.owners[1].preparePartitionSource(f.model);
+  try { const whole = await timed(() => read(local, 1)); expect(whole.value).toEqual(new Uint8Array(f.chunks[1])); expect(whole.ms).toBeLessThan(400); }
+  finally { await local.storage.close(); }
+});
+it('stopping a stage ends its wait at once, and a wait of zero asks only once', async () => {
+  const controller = new AbortController(), silent = ({ message }) => lost(message);
+  const stopped = await waitingStage({ withOrigin: false, options: { signal: controller.signal }, offering: silent });
+  try {
+    const reading = timed(() => read(stopped.source, 0));
+    await new Promise(resolve => setTimeout(resolve, 200)); controller.abort(new Error('Contribution stopped'));
+    const { value, ms } = await reading;
+    expect(value).toBeInstanceOf(Error); expect(ms).toBeLessThan(1500);
+  } finally { await stopped.source.storage.close(); }
+  const once = await waitingStage({ withOrigin: false, options: { waitForOfferMs: 0 }, offering: silent });
+  try { const { value, ms } = await timed(() => read(once.source, 0)); expect(value.message).toMatch('No eligible source'); expect(ms).toBeLessThan(400); }
+  finally { await once.source.storage.close(); }
+});
+it('a long wait leaves the origin half of the time limit of a piece', async () => {
+  const origin = fakeOrigin(() => Buffer.from([1, 2, 3, 4, 5, 6, 7, 8]));
+  const owner = { admitSupply: () => true, paceChannel: create => create, pieceTimeoutMs: () => 1000 };
+  const f = await fixture(1, { hostOptions: model => ({ owner, peerGraceMs: 60000, modelOrigins: originTable(model), originFetch: origin.fetch }) });
+  const source = await f.owners[0].preparePartitionSource(f.model);
+  try {
+    const { value, ms } = await timed(() => read(source, 0));
+    expect(value).toEqual(new Uint8Array(f.chunks[0])); expect(ms).toBeGreaterThanOrEqual(490); expect(ms).toBeLessThan(1000);
+  } finally { await source.storage.close(); }
 });
