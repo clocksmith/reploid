@@ -4,6 +4,7 @@ import chatModels from '../../shared/config/chat-models.json' with { type: 'json
 import { selectPartitionPlan } from '../../shared/host/work-partition-plan.js';
 import { askMesh, DEFAULT_ASK_EXECUTION } from '../../server/native-node-ask.js';
 import { meshRoster, peersText } from '../../server/native-node-peers.js';
+import { partitionPrivacyBinding } from '../../packages/reploid/src/chat/execution-policy.js';
 import { incompletePlans, routeGap, stageGapText } from '../../server/native-node-stages.js';
 
 const model = chatModels.find(row => row.partitionPlans?.three), three = model.partitionPlans.three.partitionPlanId;
@@ -110,10 +111,38 @@ describe('a split answer that fails', () => {
     expect(await failure(all, [])).toEqual({ code, message: text });
   });
 
+  it('never calls a stage missing that this computer did not see ready before', async () => {
+    // Connected to the first computer only: the other two may be healthy, whatever made the answer fail.
+    expect(await failure([stage(0)], [stage(0)])).toEqual({ code, message: text });
+    expect(routeGap([stage(0), stage(1)], chosen, [stage(0), stage(1)])).toBeNull();
+    expect(routeGap([stage(0), stage(1)], chosen, [stage(0), stage(1), stage(2, { phase: 'loading' })])).toBeNull();
+    expect(routeGap([stage(0)], chosen, [stage(0), stage(1)])).toEqual({ ready: [0], loading: [], notServing: [], missing: [1] });
+    expect(routeGap([stage(0), stage(1)], chosen)).toBeNull();
+  });
+
+  it.each([['at the approval', 0], ['at the first text', 1]])('still names a stage whose computer it only came to see %s', async (_when, at) => {
+    let capabilities = [stage(0)];
+    const ids = chosen.partition.route.stages.map(row => row.participantId);
+    const participant = { roomId: 'team', executionClass: 'private-pool', getState: () => ({ models: [chosen], capabilities }),
+      async generate(request, controls) {
+        if (at === 0) capabilities = all;
+        const privacyBinding = await partitionPrivacyBinding(request, ids, chosen.partition.route);
+        expect(await controls.requestApproval({ ...chosen.partition, modelId: model.id, modelIdentity: model.identity, threadId: request.threadId,
+          attemptId: request.attemptId, input: { messages: request.messages, recipients: ids }, privacyBinding })).toBe(true);
+        capabilities = at === 1 ? all : [stage(0), stage(1)];
+        controls.onDelta({ threadId: request.threadId, attemptId: request.attemptId, sequence: 0, text: 'Hel' });
+        await new Promise(resolve => { setTimeout(resolve, 20); });
+        capabilities = [stage(0), stage(1)];
+        throw Object.assign(Error(text), { code });
+      } };
+    await expect(askMesh(participant, model, 'hello', { signal: new AbortController().signal, report: vi.fn() }))
+      .rejects.toThrow(`${text} Stage 2 is missing; stages 0 and 1 are ready.`);
+  });
+
   it('looks at the chosen computers only', () => {
     // Another computer with the same stage did not take part, and a route without stages says nothing.
-    expect(stageGapText(routeGap([stage(0), stage(1), stage(2, { digit: '9' })], chosen))).toBe('stage 2 is missing; stages 0 and 1 are ready');
-    expect(routeGap(all, { id: model.id })).toBeNull();
-    expect(routeGap(undefined, chosen)).toBeNull();
+    expect(stageGapText(routeGap([stage(0), stage(1), stage(2, { digit: '9' })], chosen, all))).toBe('stage 2 is missing; stages 0 and 1 are ready');
+    expect(routeGap(all, { id: model.id }, all)).toBeNull();
+    expect(routeGap(undefined, chosen, all)).toBeNull();
   });
 });

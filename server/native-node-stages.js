@@ -52,19 +52,21 @@ export function incompletePlans(observed, routes, catalog, { planId = null } = {
 }
 
 /**
- * Which stages of a chosen split route no longer serve, by what their own computers describe now. Null while every one
- * is ready, however busy, and null when none is: then this node's own view is gone, which says nothing about them.
+ * Which stages of a chosen split route stopped serving while a request ran. `observed` are the stage descriptions kept
+ * now and `before` those kept since it was sent. A node sees only computers it is connected to, and never its own
+ * stage, so a stage it did not see ready before is left out: nothing is known about it. Null without `before`, while
+ * every stage seen still serves, however busy, and when none does: then this node's own view is gone.
  */
-export function routeGap(observed, route) {
+export function routeGap(observed, route, before) {
   const stages = route?.partition?.route?.stages;
-  if (!Array.isArray(stages)) return null;
+  if (!Array.isArray(stages) || !Array.isArray(before)) return null;
+  const stateIn = (descriptions, { index, participantId }) => bestState((descriptions || [])
+    .filter(seen => seen?.available && seen.participantId === participantId && seen.description?.index === index).map(seen => seen.description));
   const gap = { ready: [], loading: [], notServing: [], missing: [] };
   const lists = { ready: gap.ready, loading: gap.loading, 'not-serving': gap.notServing };
-  for (const { index, participantId } of stages) {
-    const own = (observed || []).filter(seen => seen?.available && seen.participantId === participantId && seen.description?.index === index);
-    (lists[bestState(own.map(seen => seen.description))] ?? gap.missing).push(index);
-  }
-  return gap.ready.length && gap.ready.length < stages.length ? gap : null;
+  const known = stages.filter(stage => stateIn(before, stage) === 'ready');
+  for (const stage of known) (lists[stateIn(observed, stage)] ?? gap.missing).push(stage.index);
+  return gap.ready.length && gap.ready.length < known.length ? gap : null;
 }
 
 function stageList(indexes) {

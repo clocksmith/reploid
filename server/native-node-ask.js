@@ -117,6 +117,10 @@ export async function askMesh(participant, model, prompt, { signal, report = con
   const threadId = sendIntent?.threadId ?? randomUUID(), attemptId = randomUUID();
   const stages = route.partition && [...new Set(route.partition.route?.stages?.map(stage => stage.participantId)
     ?? [route.partition.participantA, route.partition.participantB])];
+  // The stages seen so far. The route can be listed before every stage's own computer is connected, so this looks again
+  // at the approval and at the first text.
+  const seen = [], look = () => { if (route.partition) seen.push(...(participant.getState().capabilities || [])); };
+  look();
   const messages = [{ role: 'user', content: prompt }];
   const inference = createParticipantInference({ participant });
   const context = { route, stages, threadId, ...(typeof onThinking === 'function' ? { onThinking } : {}) };
@@ -125,6 +129,7 @@ export async function askMesh(participant, model, prompt, { signal, report = con
     execution }, { signal: runSignal, context });
   const run = await inference.run({ planId: plan.id, requestId: attemptId, input: { messages } }, { signal: runSignal, context, attemptId,
     approve(preview) {
+      look();
       if (route.partition && (!matchesPartitionDisclosure(route.partition, preview)
         || (participant.executionClass !== 'private-pool' && !currentPartitionRoute(route, participant.getState().models || [])))) return false;
       const recipients = preview.recipients ?? preview.input?.recipients;
@@ -139,11 +144,16 @@ export async function askMesh(participant, model, prompt, { signal, report = con
       return true;
     } });
   // The answer as it is written. Awaited before the result, so no piece arrives after this function returns.
-  if (typeof onText === 'function') for await (const event of run.events) if (event.type === 'output.delta') onText({ text: event.text });
+  const shown = typeof onText === 'function';
+  let started = false;
+  if (shown || route.partition) for await (const event of run.events) if (event.type === 'output.delta') {
+    if (!started) { started = true; look(); }
+    if (shown) onText({ text: event.text });
+  }
   const result = await run.result;
   if (result.status !== 'completed') {
     // A stage of the chosen split that has gone since explains the failure; the code and its text stay as they are.
-    const lost = signal.aborted ? '' : gapSentence(routeGap(participant.getState().capabilities, route));
+    const lost = signal.aborted ? '' : gapSentence(routeGap(participant.getState().capabilities, route, seen));
     throw Object.assign(Error(result.error.message + lost), { code: result.error.code });
   }
   return result.output.text;
