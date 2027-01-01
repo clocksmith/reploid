@@ -905,4 +905,112 @@ describe('paged file inventory', () => {
       expect(files.every(file => a.has(file))).toBe(true);
     } finally { await f.close(); }
   });
+
+  // The list peer 1 offers, as this side has it now.
+  const listed = owner => owner.getState().offers[0]?.scope.files.map(file => file.hash) ?? [];
+  const hashes = files => files.map(file => file.hash);
+  const page = (files, epoch, number, size = 2) => ({ inventory: { epoch, page: number, pages: Math.ceil(files.length / size) },
+    ...(number ? { files: files.slice(number * size, (number + 1) * size) } : { artifacts: files.slice(0, size) }) });
+  // Peer 1 speaks only through the handler: its own announcements would mix with the pages of a test.
+  const scripted = async options => {
+    const f = await fixture({ sendResult: (_, peer, type) => !(peer === '0' && type === 'reploid:custody-offer'),
+      inventory: { maxInventoryFiles: 2, maxInventoryPages: 3 }, ...options });
+    return { ...f, a: f.owners[0], send: (message, peer = '1') => f.stores[0].get('reploid:custody-offer')(peer, message) };
+  };
+
+  it('keeps every file of an unchanged inventory available while it is announced again', async () => {
+    const f = await fixture({ inventory: { maxInventoryFiles: 4, maxInventoryPages: 3 } });
+    const [a, b] = f.owners, files = [...filler(9), f.file], complete = [];
+    try {
+      const receive = f.stores[0].get('reploid:custody-offer'); let fetched = null;
+      f.stores[0].set('reploid:custody-offer', (peer, message) => {
+        receive(peer, message); complete.push(files.every(file => a.has(file)));
+        // The last file is on the last page; a request made right after a repeated first page must not miss it.
+        if (complete.length === 7) fetched = a.acquire(f.file, { signal: new AbortController().signal });
+      });
+      // Three pages for the offer, and three in answer to the first announcement of the other side.
+      b.offer(files); await vi.waitFor(() => expect(complete).toHaveLength(6));
+      b.announce(); await vi.waitFor(() => expect(complete).toHaveLength(9));
+      expect(complete).toEqual([false, false, true, true, true, true, true, true, true]);
+      expect(Array.from(await fetched)).toEqual(Array.from(f.bytes));
+    } finally { await f.close(); }
+  });
+
+  it('replaces a paged inventory at its last page, all at once, and tells the host once', async () => {
+    let changes = 0;
+    const f = await scripted({ onChange: i => { if (i === 0) changes++; } }), all = filler(10), old = all.slice(0, 6), next = all.slice(4, 9);
+    try {
+      for (const number of [0, 1, 2]) f.send(page(old, 1, number));
+      expect(listed(f.a)).toEqual(hashes(old));
+      const before = f.a.getState().offers[0], seen = []; changes = 0;
+      for (const number of [0, 1, 2]) { f.send(page(next, 2, number)); seen.push([listed(f.a), changes]); }
+      expect(seen).toEqual([[hashes(old), 0], [hashes(old), 0], [hashes(next), 1]]);
+      expect(before.scope.files).toHaveLength(6);
+      // The pages of a finished replacement are used up.
+      f.send(page(next, 2, 2)); expect(listed(f.a)).toEqual(hashes(next));
+    } finally { await f.close(); }
+  });
+
+  it.each([
+    ['a newer paged inventory', all => page(all.slice(6), 3, 0), all => all.slice(0, 5), all => page(all.slice(6), 3, 1), all => all.slice(6)],
+    ['a single page', all => ({ artifacts: all.slice(8) }), all => all.slice(8)],
+    ['a withdrawal', () => ({ artifacts: [] }), () => []],
+    ['an inventory with more pages than this side assembles', all => ({ artifacts: all.slice(8), inventory: { epoch: 3, pages: 4 } }), all => all.slice(8)]
+  ])('drops the unfinished pages of a replacement for %s', async (_, message, expected, rest, finished) => {
+    const f = await scripted(), all = filler(10), old = all.slice(0, 5), unfinished = all.slice(2, 8);
+    try {
+      for (const number of [0, 1, 2]) f.send(page(old, 1, number));
+      f.send(page(unfinished, 2, 0)); f.send(page(unfinished, 2, 1));
+      f.send(message(all)); expect(listed(f.a)).toEqual(hashes(expected(all)));
+      // What is still missing of the unfinished one comes too late.
+      f.send(page(unfinished, 2, 2)); expect(listed(f.a)).toEqual(hashes(expected(all)));
+      if (rest) { f.send(rest(all)); expect(listed(f.a)).toEqual(hashes(finished(all))); }
+    } finally { await f.close(); }
+  });
+
+  it('ignores pages of a replacement that do not fit, and still finishes it', async () => {
+    const f = await scripted(), all = filler(12), old = all.slice(0, 4), next = all.slice(4, 10);
+    try {
+      f.send(page(old, 1, 0)); f.send(page(old, 1, 1)); f.send(page(next, 2, 0));
+      const wrong = [page(next, 3, 1), page(next, 2, 2), { ...page(next, 2, 1), inventory: { epoch: 2, page: 1, pages: 2 } },
+        { ...page(next, 2, 1), files: all.slice(0, 3) }, { ...page(next, 2, 1), files: [{ ...all[0], hash: 'x' }] }];
+      for (const message of wrong) { f.send(message); expect(listed(f.a)).toEqual(hashes(old)); }
+      f.send(page(next, 2, 1)); f.send(page(next, 2, 2)); expect(listed(f.a)).toEqual(hashes(next));
+    } finally { await f.close(); }
+  });
+
+  it('counts the pages of a first inventory as they arrive, also after an empty one', async () => {
+    const f = await scripted(), files = filler(5);
+    try {
+      f.send({ artifacts: [] }); f.send(page(files, 1, 0)); expect(listed(f.a)).toEqual(hashes(files.slice(0, 2)));
+      f.send(page(files, 1, 1)); expect(listed(f.a)).toEqual(hashes(files.slice(0, 4)));
+      f.send(page(files, 1, 2)); expect(listed(f.a)).toEqual(hashes(files));
+      // Nothing belongs after the last page.
+      f.send({ inventory: { epoch: 1, page: 3, pages: 3 }, files: filler(6).slice(5) }); expect(listed(f.a)).toEqual(hashes(files));
+    } finally { await f.close(); }
+  });
+
+  it('admits no more peers than its limit when inventories stay unfinished', async () => {
+    const f = await scripted({ count: 5, maxPeers: 2 }), files = filler(5);
+    try {
+      for (const peer of ['1', '2', '3', '4']) f.send(page(files, 1, 0), peer);
+      for (const peer of ['1', '2', '3', '4']) f.send(page(files, 1, 1), peer);
+      expect(f.a.getState().peers).toEqual(['1', '2']);
+      for (const peer of ['1', '2', '3', '4']) f.send(page(files, 2, 0), peer);
+      for (const peer of ['3', '4']) for (const number of [1, 2]) f.send(page(files, 2, number), peer);
+      expect(f.a.getState().peers).toEqual(['1', '2']);
+    } finally { await f.close(); }
+  });
+
+  it('starts over with a peer that was gone during a replacement', async () => {
+    const down = new Set(), f = await scripted({ down }), all = filler(10), old = all.slice(0, 5), next = all.slice(5);
+    try {
+      for (const number of [0, 1, 2]) f.send(page(old, 1, number));
+      f.send(page(next, 2, 0)); f.send(page(next, 2, 1));
+      down.add('1'); expect(f.a.getState().peers).toEqual([]);
+      down.delete('1'); f.send(page(next, 2, 2)); expect(f.a.getState().peers).toEqual([]);
+      // Nothing of the old inventory is left, so the new one counts from its first page.
+      f.send(page(next, 3, 0)); expect(listed(f.a)).toEqual(hashes(next.slice(0, 2)));
+    } finally { await f.close(); }
+  });
 });

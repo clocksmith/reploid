@@ -39,7 +39,8 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   };
   const peers = new Map(), pending = new Map(), suppliers = new Map(), channels = new Map(), channelWaiters = new Map();
   const offerWaiters = new Set(), outstandingBytes = new Map(), issued = new Map(), demand = new Map();
-  // Per peer, the paged inventory still arriving: { epoch, pages, received }.
+  // Per peer, the paged inventory still arriving: { epoch, pages, received, files }. `files` keeps the pages of a
+  // replacement back until the last one is here. It is null for a first inventory, whose pages count as they arrive.
   const paging = new Map();
   // An inventory can list thousands of files, and is replaced, never edited: each is checked once, when first read,
   // and not on every state read. The record is shared between reads, so it is frozen.
@@ -217,8 +218,11 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     const page = paging.get(peer), inventory = message?.inventory;
     if (!page || !peers.has(peer) || !Array.isArray(message.files) || message.files.length > pageFiles || !message.files.every(valid)
       || inventory?.epoch !== page.epoch || inventory.pages !== page.pages || inventory.page !== page.received) return false;
-    if (++page.received === page.pages) paging.delete(peer);
-    peers.set(peer, peers.get(peer).concat(structuredClone(message.files)));
+    const files = (page.files ?? peers.get(peer)).concat(structuredClone(message.files));
+    const complete = ++page.received === page.pages;
+    if (complete) paging.delete(peer);
+    else if (page.files) { page.files = files; return false; }
+    peers.set(peer, files);
     return true;
   };
   transport.onMessage('reploid:custody-offer', (peer, message) => {
@@ -231,12 +235,16 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     }
     if (message.artifacts.length > pageFiles || !message.artifacts.every(valid)) return;
     if (!connected().has(peer) || !peers.has(peer) && peers.size >= policy.maxPeers) return;
-    const first = !peers.has(peer);
-    peers.set(peer, structuredClone(message.artifacts));
-    // A first page opens a fresh inventory; pages beyond this side's bound are never assembled.
+    const first = !peers.has(peer), files = structuredClone(message.artifacts);
+    // A first page opens a fresh inventory; pages beyond this side's bound are never assembled. Until the last page
+    // is here, the inventory it replaces stays: a file offered before and after is offered all the time.
     const { epoch, pages } = message.inventory ?? {};
-    if (Number.isSafeInteger(epoch) && Number.isSafeInteger(pages) && pages > 1 && pages <= maxPages) paging.set(peer, { epoch, pages, received: 1 });
+    const paged = Number.isSafeInteger(epoch) && Number.isSafeInteger(pages) && pages > 1 && pages <= maxPages;
+    const replaces = paged && peers.get(peer)?.length > 0;
+    if (paged) paging.set(peer, { epoch, pages, received: 1, files: replaces ? files : null });
     else paging.delete(peer);
+    if (replaces) return;
+    peers.set(peer, files);
     if (first) { announce(peer); if (ownDemand.length) transport.sendToPeer(peer, 'reploid:custody-demand', { files: ownDemand }); }
     notify();
     for (const wake of offerWaiters) wake();
@@ -643,7 +651,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
       for (const entry of channelWaiters.values()) entry.finish(lifetime.signal.reason);
       offerWaiters.clear();
       for (const channel of channels.values()) channel.close();
-      peers.clear(); channels.clear(); issued.clear(); demand.clear();
+      peers.clear(); paging.clear(); channels.clear(); issued.clear(); demand.clear();
       return Promise.allSettled([...operations]);
     }
   });
