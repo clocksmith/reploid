@@ -3,7 +3,7 @@
  * row, the chat and a failed answer never disagree. Stages count from 1 here, as everywhere on the page; the records
  * and `reploid peers` count from 0.
  */
-import { incompletePlans, stagePlanId } from '../../../../shared/host/partition-stages.js';
+import { connectingPlans, incompletePlans, stagePlanId } from '../../../../shared/host/partition-stages.js';
 import { releasedPlanIds } from '../../../../shared/host/partition-release.js';
 
 const sameModel = (a, b) => !!a && !!b && a.id === b.id && a.identity === b.identity;
@@ -15,18 +15,24 @@ function ownStage({ partition, phase, modelId, descriptor }, model) {
   return { index: descriptor.index, phase, offer: { id: model.id, identity: model.identity }, models: [{ planId: descriptor.planId }] };
 }
 
-/**
- * The one split plan of this model that is partly here, or null. A private room may use every plan the catalog pins, a
- * public one only a released plan. Null too when several plans are partly here: no single stage would complete them.
- */
-export function splitGap(state, model) {
+// A private room may use every plan the catalog pins, a public one only a released plan. Null when several plans fit.
+function onlyPlan(plans, state, model) {
   const network = state.network || {}, row = (network.models || []).find(item => sameModel(item, model));
   const own = row && ownStage(network.contribution ?? {}, row);
   if (!row || own?.index === null) return null;
   const observed = [...(network.partitionPeers || []), ...(own ? [{ available: true, description: own }] : [])];
   const planId = model.partition?.planId ?? null, released = network.discoveryScope === 'private' ? null : releasedPlanIds(row);
-  const gaps = incompletePlans(observed, state.models, [row], { planId }).filter(gap => !released || released.includes(gap.planId));
-  return gaps.length === 1 ? gaps[0] : null;
+  const found = plans(observed, state.models, [row], { planId }).filter(gap => !released || released.includes(gap.planId));
+  return found.length === 1 ? found[0] : null;
+}
+
+/** The one split plan of this model that is partly here. Null too for several: no single stage would complete them. */
+export const splitGap = (state, model) => onlyPlan(incompletePlans, state, model);
+
+/** What the page says between the moment every stage of the one split is ready and its first route, or ''. */
+export function splitConnectingText(state, model) {
+  const plan = onlyPlan(connectingPlans, state, model);
+  return plan ? `All ${plan.stages} stages are ready. Waiting for them to connect…` : '';
 }
 
 function stageList(indexes, stages) {

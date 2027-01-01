@@ -238,9 +238,16 @@ for (const width of [320, 390]) {
 for (const width of [320, 390]) {
   test(`a whole model nobody serves offers its ready split with one button at ${width}px`, async ({ page }, info) => {
     await page.setViewportSize({ width, height: 844 });
-    await mount(page, { staged: true, whole: true });
+    await mount(page, { available: false, staged: true, whole: true });
     await page.locator('[data-composer-input]').fill('Explain this');
     const offer = page.locator('[data-review-shared-model]');
+    // Every stage is ready and the route is not there yet: the page waits for it and does not say that nobody is there.
+    await expect(page.getByText('All 2 stages are ready. Waiting for them to connect…')).toBeVisible();
+    await expect(page.getByText('No eligible computer found')).toHaveCount(0);
+    await expect(offer).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`split-connecting-${width}.png`) });
+    await page.evaluate(() => window.journey.arrive());
     await expect(offer).toHaveText('Use split model');
     await expect(page.getByText(`${stagedRow.name} is ready split across 2 computers.`)).toBeVisible();
     await expect(page.locator('[data-composer-send]')).toBeDisabled();

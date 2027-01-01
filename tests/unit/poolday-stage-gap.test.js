@@ -5,7 +5,7 @@ import { projectComputers } from '../../apps/poolday/host/decisions/computers.js
 import { projectExecutionRibbon } from '../../apps/poolday/ui/pool-home/execution-ribbon.js';
 import { failureLabel } from '../../apps/poolday/ui/pool-home/message-list.js';
 import { projectNetworkPeers } from '../../apps/poolday/ui/pool-home/network-controls.js';
-import { splitGap, stageGapSentence, stagePreparing } from '../../apps/poolday/ui/pool-home/stage-gap.js';
+import { splitConnectingText, splitGap, stageGapSentence, stagePreparing } from '../../apps/poolday/ui/pool-home/stage-gap.js';
 import { createTranscript } from '../../apps/poolday/host/decisions/transcript.js';
 
 const row = LOCAL_DOPPLER_MODELS.find(model => model.partitionPlans?.three && model.partitionPlans?.pooled);
@@ -49,6 +49,35 @@ describe('the stage a split model waits for', () => {
     // Until its stage is prepared this browser does not know which one it will be, so nothing is called absent.
     expect(said([stage(0)], { contribution: { ...own, phase: 'loading', descriptor: null } })).toBe('');
     expect(said([stage(0)], { contribution: { ...own, modelId: 'other', descriptor: null } })).toBe('No computer found for stages 2 and 3 of 3.');
+  });
+});
+
+describe('a split whose stages are all ready while no route is listed yet', () => {
+  const waits = (...args) => splitConnectingText(room(...args), row), all = [stage(0), stage(1), stage(2)];
+  const text = 'All 3 stages are ready. Waiting for them to connect…', two = 'All 2 stages are ready. Waiting for them to connect…';
+
+  it('is said from the last ready stage until the route is there', () => {
+    expect(waits([stage(0), stage(1), stage(2, null, 'loading')])).toBe('');
+    expect(waits(all)).toBe(text);
+    expect(waits(all, {}, [{ ...row, availability: 'unavailable', partition: { planId: three } }])).toBe(text);
+    for (const availability of ['ready', 'busy']) expect(waits(all, {}, [{ ...row, availability, partition: { planId: three } }])).toBe('');
+    expect(waits([stage(0), stage(1)])).toBe('');
+    expect(waits([])).toBe('');
+    expect(splitConnectingText({ network: null }, row)).toBe('');
+  });
+
+  it('is not guessed between two plans, and in a public room only said of a released one', () => {
+    const both = [stage(0, pooled), stage(1, pooled)];
+    expect(waits([...all, ...both])).toBe('');
+    expect(splitConnectingText(room([...all, ...both]), { ...offer, partition: { planId: pooled } })).toBe(two);
+    expect(waits(all, { discoveryScope: 'public' })).toBe('');
+    expect(waits(both, { discoveryScope: 'public' })).toBe(two);
+  });
+
+  it('counts the stage this browser itself holds, once it is prepared', () => {
+    const own = { partition: true, phase: 'ready', modelId: row.id, descriptor: { index: 2, planId: three, modelIdentity: row.identity } };
+    expect(waits([stage(0), stage(1)], { contribution: own })).toBe(text);
+    expect(waits([stage(0), stage(1)], { contribution: { ...own, phase: 'loading', descriptor: null } })).toBe('');
   });
 });
 

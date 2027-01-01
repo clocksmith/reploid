@@ -3,6 +3,7 @@
 // whole, while a split of the same model is ready. The page says so and offers it; only the person changes to it.
 import { afterEach, expect, it, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
+import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatTestService } from '../fixtures/chat-service.js';
 import { openConversation } from '../fixtures/conversation-view.js';
@@ -82,6 +83,38 @@ it('prefers a split of the picked model to another model, and is not held back b
   // Why this browser cannot download the model is of no use beside a way to go on.
   p.publish([unserved, split()], { localDownloadIssue: 'Downloads need more storage.' });
   expect(p.offer()[0]).toBe(`${whole.name} is ready split across 3 computers.`);
+});
+
+// From the last stage getting ready to the first route it takes a few seconds: the page must not say that nobody is there.
+const row = CANONICAL_CHAT_MODELS.find(model => model.identity === LOCAL_DOPPLER_MODELS.find(item => item.partitionPlans?.pooled).identity);
+const { partitionPlanId: planId } = LOCAL_DOPPLER_MODELS.find(model => model.id === row.id), ids = ['a', 'b'];
+const steps = () => {
+  const stage = (index, phase) => ({ transportId: 't' + index, participantId: ids[index], available: true,
+    description: { index, phase, offer: { id: row.id, identity: row.identity }, models: phase === 'ready' ? [{ id: row.id, identity: row.identity, index, planId, availability: 'ready' }] : [] } });
+  const none = { ...row, availability: 'unavailable', networkAvailability: 'unavailable' };
+  const room = partitionPeers => ({ network: { discoveryScope: 'private', models: LOCAL_DOPPLER_MODELS, partitionPeers, consumer: { connectionState: 'connected', peers: [] } } });
+  return [[[none], room([stage(0, 'ready')])], [[none], room([stage(0, 'ready'), stage(1, 'loading')])], [[none], room([stage(0, 'ready'), stage(1, 'ready')])],
+    [[none, split({ model: row, planId, ids })], room([stage(0, 'ready'), stage(1, 'ready')])]];
+};
+const connecting = 'All 2 stages are ready. Waiting for them to connect…';
+
+it('says that the stages wait for each other until the route is listed, then offers the split', () => {
+  const p = page({ viewState: { chosenModel: row } });
+  const said = steps().map(([models, update]) => { p.publish(models, update); return [p.composer().status.text, p.composer().nextAction]; });
+  expect(said).toEqual([[`No computer found for stage 2 of 2 of ${row.name}.`, null], ['Stage 2 of 2 is preparing…', null], [connecting, null],
+    [`${row.name} is ready split across 2 computers.`, 'review-shared']]);
+});
+
+it('says so on a lost answer of the split too, when a later stage comes back last', () => {
+  const model = split({ model: row, planId, ids }), p = page({ viewState: { chosenModel: model } });
+  const thread = { id: 't', model, grants: [], privacy: open, permissions: { sharingScope: 'mesh', executionLocation: 'network' },
+    messages: [{ id: 'm1', role: 'user', content: 'Explain this' }, { id: 'm2', role: 'assistant', attemptId: 'a1', content: 'Half an answer' }],
+    attempts: [{ id: 'a1', status: 'failed', error: 'Contributor disconnected' }] };
+  const notes = steps().slice(0, 3).map(([models, update]) => {
+    p.publish(models, { ...update, threads: [thread], selectedId: 't', activeThread: thread });
+    return p.view.snapshot().messages.at(-1).recovery.note;
+  });
+  expect(notes).toEqual([`No computer found for stage 2 of 2 of ${row.name}.`, 'Stage 2 of 2 is preparing…', connecting]);
 });
 
 const offers = (rows, options) => { const p = page(options); p.publish(rows); return p.offer(); };

@@ -21,7 +21,7 @@ const pinnedPlans = row => [[null, row], ...Object.entries(row.partitionPlans ??
 
 const bestState = stages => ['ready', 'loading', 'not-serving'].find(state => stages.some(stage => stageServingState(stage) === state));
 
-function planGap(pinned, described) {
+function planStages(pinned, described) {
   const own = described.filter(stage => stagePlanId(stage) === pinned.planId);
   if (!own.some(stage => stage.index < pinned.stages)) return null;
   // A stage names its plan only once it is prepared. Until then its index and model are all it says, so an
@@ -33,7 +33,18 @@ function planGap(pinned, described) {
     const at = stages => bestState(stages.filter(stage => stage.index === index));
     (lists[at(own) ?? at(unnamed)] ?? gap.missing).push(index);
   }
-  return gap.ready.length === pinned.stages ? null : gap;
+  return gap;
+}
+
+function plansWithoutRoute(observed, routes, catalog, { planId = null } = {}) {
+  const complete = new Set((routes || []).filter(route => route?.partition && ['ready', 'busy'].includes(route.availability)).map(route => route.partition.planId));
+  const described = (observed || []).filter(seen => seen?.available && Number.isSafeInteger(seen.description?.index) && seen.description.index >= 0)
+    .map(seen => seen.description);
+  return catalog.flatMap(row => {
+    const stages = described.filter(stage => (stage.offer ?? stage.models?.[0])?.identity === row.identity);
+    return pinnedPlans(row).filter(pinned => (!planId || pinned.planId === planId) && !complete.has(pinned.planId))
+      .map(pinned => planStages(pinned, stages)).filter(Boolean).map(gap => ({ model: row.id, ...gap }));
+  });
 }
 
 /**
@@ -41,16 +52,14 @@ function planGap(pinned, described) {
  * `observed` are the stage descriptions partition discovery keeps and `routes` the routes this node could list:
  * a plan with a ready or busy route is complete, whichever descriptions have arrived. `planId` keeps one plan.
  */
-export function incompletePlans(observed, routes, catalog, { planId = null } = {}) {
-  const complete = new Set((routes || []).filter(route => route?.partition && ['ready', 'busy'].includes(route.availability)).map(route => route.partition.planId));
-  const described = (observed || []).filter(seen => seen?.available && Number.isSafeInteger(seen.description?.index) && seen.description.index >= 0)
-    .map(seen => seen.description);
-  return catalog.flatMap(row => {
-    const stages = described.filter(stage => (stage.offer ?? stage.models?.[0])?.identity === row.identity);
-    return pinnedPlans(row).filter(pinned => (!planId || pinned.planId === planId) && !complete.has(pinned.planId))
-      .map(pinned => planGap(pinned, stages)).filter(Boolean).map(gap => ({ model: row.id, ...gap }));
-  });
-}
+export const incompletePlans = (...args) => plansWithoutRoute(...args).filter(gap => gap.ready.length < gap.stages);
+
+/**
+ * The pinned plans whose every stage was seen ready while no route is listed, from the same arguments. The first
+ * stage's computer still has to connect to the others and this node to hear of it: a few seconds, or longer when
+ * those computers cannot reach each other.
+ */
+export const connectingPlans = (...args) => plansWithoutRoute(...args).filter(gap => gap.ready.length === gap.stages);
 
 /**
  * Which stages of a chosen split route stopped serving while a request ran. `observed` are the stage descriptions kept

@@ -17,7 +17,7 @@ import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/priv
 import { startingLocalModel } from '../../ui/pool-home/choice-availability.js';
 import { computerLabel, computerName, withComputerLabels } from '../../ui/pool-home/computer-labels.js';
 import { projectExecutionRibbon } from '../../ui/pool-home/execution-ribbon.js';
-import { splitGap, stageGapSentence, stagePreparing } from '../../ui/pool-home/stage-gap.js';
+import { splitConnectingText, splitGap, stageGapSentence, stagePreparing } from '../../ui/pool-home/stage-gap.js';
 import {
   hasBrowserModelOrigin, isDownloadableBaseModel, modelExecutionState, modelVariantLabel, unavailableModelChoice, modelFacts
 } from '../../ui/components/model-select.js';
@@ -1001,6 +1001,7 @@ export function createConversationController(session, {
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
       else if (!waitsForAnyModel(state) && phase === 'observed') statusText = split?.text || stageGapSentence(stageGap, requestedModel && modelVariantLabel(requestedModel))
+        || requestedModel && splitConnectingText(state, requestedModel)
         || `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !split && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
