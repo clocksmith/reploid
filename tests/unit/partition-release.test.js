@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { qualifiedPartitionRoute, availablePartitionRoute, currentPartitionRoute, releasedPartitionCatalog } from '../../shared/host/partition-release.js';
+import { qualifiedPartitionRoute, availablePartitionRoute, currentPartitionRoute, releasedPartitionCatalog, renewedPartitionRoute } from '../../shared/host/partition-release.js';
+import { samePartitionSplit } from '../../packages/reploid/src/execution/index.js';
 import catalog from '../../shared/config/chat-models.json' with { type: 'json' };
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatExecution } from '../../shared/host/chat-execution.js';
@@ -130,6 +131,32 @@ it('requires explicit private scope to use a live unreleased ordered route', () 
     { ...model, adapters: [adapter] }, { ...model, networkAvailability: 'unavailable' }]) {
     expect(currentPartitionRoute(model, [current], [], privateRoom)).toBe(false);
   }
+});
+
+it('finds the current offer of a saved split only when its own route is gone, and only in a room that may use it', () => {
+  const saved = orderedChatModel(), restarted = orderedChatModel({ tag: 'restarted' }), moved = orderedChatModel({ ids: ['peer:' + '1'.repeat(24), 'b', 'c'] });
+  const renewed = (...models) => renewedPartitionRoute(saved, models, [], privateRoom);
+  expect(renewed(restarted)).toBe(restarted);
+  expect(renewed(moved)).toBe(moved);
+  expect(renewed({ ...restarted, networkAvailability: 'busy' }, moved)).toBe(moved);
+  expect(renewed({ ...restarted, networkAvailability: 'busy' })).toMatchObject({ partition: restarted.partition });
+  for (const models of [[], [saved, restarted], [{ ...restarted, networkAvailability: 'unavailable' }], [orderedChatModel({ planId: 'sha256:' + 'd'.repeat(64) })],
+    [orderedChatModel({ ids: ['a', 'b'] })]]) expect(renewed(...models)).toBeNull();
+  expect(renewedPartitionRoute(saved, [restarted], [])).toBeNull();
+  expect(renewedPartitionRoute({ ...saved, partition: undefined }, [restarted], [], privateRoom)).toBeNull();
+  // In a public room the reviewed computers may come back with new allocation ids, and no other computer may take a stage.
+  const reviewed = [{ modelId: saved.id, modelIdentity: saved.identity, adapterIdentities: [], evidence: approval.evidence,
+    partition: { planId: saved.partition.planId, stages: saved.partition.route.stages.map(stage => stage.participantId) } }];
+  expect(renewedPartitionRoute(saved, [moved, restarted], reviewed)).toBe(restarted);
+  expect(renewedPartitionRoute(saved, [moved], reviewed)).toBeNull();
+});
+
+it('takes two splits for the same only when each is whole in itself', () => {
+  const same = change => samePartitionSplit(...['run', 'restarted'].map(tag => { const model = orderedChatModel({ tag }); change(model); return model; }));
+  expect(same(() => {})).toBe(true);
+  for (const change of [model => { model.partition.schema = 'reploid.partition-selection/v1'; }, model => { model.partition.planId = 'sha256:' + 'd'.repeat(64); },
+    model => { model.id = 'other'; }, model => { model.identity = 'sha256:' + 'e'.repeat(64); }, model => { model.partition.coordinatorId = 'b'; },
+    model => { model.adapters = [{}]; }, model => { delete model.partition.route; }]) expect(same(change)).toBe(false);
 });
 
 it.each([

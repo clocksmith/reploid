@@ -82,6 +82,11 @@ it('names all private split readers and refuses to apply the stale selection in 
   const { controller, state, view } = dialog({ model, location: 'network', discoveryScope: 'private' });
   expect(view().routes).toMatchObject([{ value: 'split', disabled: false }]);
   expect(view().splitNote).toBe(splitReadersLine(3));
+  // A stage that restarted keeps the choice: the next question continues on the split as it is offered now.
+  state.models = [orderedChatModel({ tag: 'restarted' })];
+  controller.openPrivacy();
+  expect(view().routes).toMatchObject([{ value: 'split', disabled: false }]);
+  state.models = [model];
   state.network.discoveryScope = 'public';
   controller.applyPrivacy();
   await vi.waitFor(() => expect(view().error).toMatch(/No split route is ready/));

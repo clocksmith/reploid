@@ -179,6 +179,21 @@ it('reload restores the published ordered attempt from verified records under a 
   expect(dispatched()).toBe(before);
 }, 20000);
 
+it('saves the route a conversation continued on after a stage was replaced, and the old route with the old answer', async () => {
+  const storage = memoryStorage(), history = profileHistory(), { f, host, threadId, model, attempt } = await publishedSend(storage, history);
+  await f.meshes[7].contribute(f.model.id, true); await f.meshes[1].stop();
+  const moved = await vi.waitFor(() => { const row = f.select(5, 0); expect(row?.partition.route.stages[1].participantId).toBe(f.identities[7].peerId); return row; }, { timeout: 5000 });
+  releases.push({ modelId: moved.id, modelIdentity: moved.identity, adapterIdentities: [], partition: moved.partition, evidence: 'test-fixture://ordered-requester-history' });
+  const next = await send(host.chat, threadId, tasks[1].prompt);
+  expect(next).toMatchObject({ error: null, status: 'completed' });
+  expect(history.records(threadId).filter(row => row.publication.attemptId === next.id).map(row => row.publication.delta.text).join('')).toBe(tasks[1].chunks.join(''));
+  await host.close();
+  ports.identity = f.identities[5]; ports.partitions = f.meshes[5];
+  const thread = (await openProduct(storage, history)).chat.getState().threads.find(row => row.id === threadId);
+  expect(thread.model.partition).toEqual(moved.partition);
+  expect(thread.attempts.map(row => [row.id, row.request.model.partition])).toEqual([[attempt.id, model.partition], [next.id, moved.partition]]);
+}, 20000);
+
 it('migrates the existing localStorage workspace and drafts once', async () => {
   const storage = memoryStorage(), history = profileHistory();
   const legacyThread = { id: 'old-thread', model: { id: 'model', name: 'Earlier', identity: 'sha256:' + 'a'.repeat(64) }, purpose: '',

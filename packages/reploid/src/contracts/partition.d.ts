@@ -54,6 +54,8 @@ export function isOrderedPartitionEntryModel(model: unknown, peer: { participant
   description?: { schema?: string } | null }): boolean;
 
 export function partitionAdapterIdentities(model: {identity: string; adapters?: readonly {identity:string;baseModelIdentity:string}[]}): string[];
+/** True when only the computers and the ids their processes made at start differ between two ordered split selections. */
+export function samePartitionSplit(left: unknown, right: unknown): boolean;
 export function samePartitionAdapters(left: Parameters<typeof partitionAdapterIdentities>[0], right: Parameters<typeof partitionAdapterIdentities>[0]): boolean;
 export function selectPartitionContribution<T extends import('../chat/index.js').ChatModel>(model: T, adapters?: T['adapters']): T;
 

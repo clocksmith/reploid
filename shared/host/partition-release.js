@@ -1,5 +1,5 @@
 import policy from '../config/partition-releases.json' with { type: 'json' };
-import { canonicalPartitionJson, partitionAdapterIdentities } from '../../packages/reploid/src/execution/index.js';
+import { canonicalPartitionJson, partitionAdapterIdentities, samePartitionSplit } from '../../packages/reploid/src/execution/index.js';
 import { selectPartitionPlan } from './work-partition-plan.js';
 
 /** Owner-reviewed public releases, never peer-advertised qualification. An approval
@@ -73,6 +73,15 @@ export function currentPartitionRoute(model, models, approvals, options) {
     && current.id === model.id && current.identity === model.identity
     && canonicalPartitionJson(partitionAdapterIdentities(current)) === canonicalPartitionJson(partitionAdapterIdentities(model))
     && canonicalPartitionJson(current.partition) === canonicalPartitionJson(model.partition));
+}
+
+/** The offer a new attempt of a saved split continues on when the saved route is gone: the same split after a stage
+ * restarted or another computer took it over. Null while the saved route is still offered, or when nothing is.
+ * A running attempt never takes it. */
+export function renewedPartitionRoute(model, models, approvals, options) {
+  if (!model?.partition || currentPartitionRoute(model, models, approvals, options)) return null;
+  const offers = models.filter(row => availablePartitionRoute(row, approvals, options) && samePartitionSplit(model, row));
+  return offers.find(row => (row.networkAvailability ?? row.availability) === 'ready') ?? offers[0] ?? null;
 }
 
 /** Check what the requester is about to disclose against the exact selected stage bindings. */

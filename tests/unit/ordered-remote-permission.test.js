@@ -105,6 +105,35 @@ it('a permitted request is sent with no approval step; each record cites the per
   expect(statuses).not.toContain('approval');
 }, 20000);
 
+it('an old conversation continues on the computer that took over a stage, and asks first although a permission covers it', async () => {
+  const { f, app, stored, thread, last } = await open(), failed = thread(), idle = thread(), route = f.select(REQUESTER, 0).partition;
+  const wording = { id: 'reploid.remote-contributor-permission', version: '1', text: 'Shown text' }, stopped = app.send(failed, prompt);
+  await held(app, failed); await app.cancel(failed);
+  const refused = await stopped;
+  expect(refused.status).toBe('cancelled');
+  stored.push(createRemotePermission({ id: 'remote', wording, grantedAt: Date.now(), need: await orderedNeed(f.select(REQUESTER, 0)) }));
+  expect((await app.send(idle, prompt)).status).toBe('completed');
+  await f.meshes[7].contribute(f.model.id, true); await f.meshes[1].stop();
+  await vi.waitFor(() => expect(f.select(REQUESTER, 0)?.partition.route.stages[1].participantId).toBe(f.identities[7].peerId), { timeout: 5000 });
+  const partitionRoute = f.select(REQUESTER, 0);
+  stored.push(createRemotePermission({ id: 'remote-replaced', wording, grantedAt: Date.now(), need: await orderedNeed(partitionRoute) }));
+  for (const [id, start] of [[failed, () => app.retry(failed, refused.id, { partitionRoute })], [idle, () => app.send(idle, tasks[1].prompt, { partitionRoute })]]) {
+    const earlier = structuredClone(last(id)), before = dispatch(f), completion = start(), waiting = await held(app, id);
+    expect(app.resumePermitted()).toBe(0);
+    await settle();
+    expect(dispatch(f)).toEqual(before);
+    app.approve(id, waiting.id, waiting.approval.id, true, { once: createRemotePermission({ id: 'once-' + id, grantedAt: Date.now(),
+      wording: { ...wording, id: 'reploid.remote-answer-once' }, need: waiting.approval.permissionNeed }) });
+    const done = await completion;
+    expect(done).toMatchObject({ status: 'completed', request: { model: { partition: partitionRoute.partition } } });
+    expect(routeIds(done.execution.identity.route)).toEqual(routeIds(partitionRoute.partition.route));
+    const now = app.getState().threads.find(item => item.id === id);
+    expect(now.model.partition).toEqual(partitionRoute.partition);
+    expect(now.attempts.at(-2)).toEqual(earlier);
+    expect(now.attempts.at(-2).request.model.partition).toEqual(route);
+  }
+}, 20000);
+
 it('revocation stops new disclosures and leaves an admitted answer running', async () => {
   const { f, app, stored, thread } = await open(), id = thread();
   stored.push(createRemotePermission({ id: 'remote', wording: { id: 'reploid.remote-contributor-permission', version: '1', text: 'Shown text' },

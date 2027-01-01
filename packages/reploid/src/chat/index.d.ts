@@ -192,6 +192,10 @@ export interface ChatSendOptions {
   /** The verified recipients the conversation was sent to before. A send whose route names others is approved for
    * them individually: no standing permission carries it to another computer. */
   priorRecipients?: readonly string[] | null;
+  /** The current offer of the conversation's own split (same model, adapters, plan, stages and layout), when the route it
+   * was saved with is gone. This attempt and the conversation continue on it; earlier attempts keep theirs, and no
+   * stored permission or grant covers it: it is approved for this attempt individually. Another split is refused. */
+  partitionRoute?: ChatModel | null;
 }
 /** One retrieval route. A search-answer route needs a per-answer search permission and sends only the question and passages. */
 export type ChatRetrievalRoute = RetrievalPorts & { permission?: 'search-answer'; provider: RetrievalPorts['provider'] & { searchProvider?: string } };
@@ -249,7 +253,7 @@ export interface ChatWorkspace {
   /** Retrieves again under the same limits, or recovers synthesis on the original validated source record when an
    * interrupted/failed attempt already completed search and emitted a visible partial answer on a verified recipient.
    * A changed query, changed route, `freshSearch: true`, and every search-answer retry require a fresh searchPermission. */
-  retry(threadId: string, attemptId: string, options?: Pick<ChatSendOptions, 'authorizeDisclosure' | 'searchPermission'> & { retrievalQuery?: string | null; retrievalRoute?: string | null; freshSearch?: boolean; longAnswer?: boolean }): ChatAttemptCompletion;
+  retry(threadId: string, attemptId: string, options?: Pick<ChatSendOptions, 'authorizeDisclosure' | 'searchPermission' | 'partitionRoute'> & { retrievalQuery?: string | null; retrievalRoute?: string | null; freshSearch?: boolean; longAnswer?: boolean }): ChatAttemptCompletion;
   /** Decline cancels this attempt. With remotePermissions, a one-time approval must cover this exact verified preview. */
   approve(threadId: string, attemptId: string, previewId: string, accepted: boolean, options?: { remember?: boolean; once?: RemotePermission }): void;
   /** Continues waiting attempts a stored permission now covers; returns how many. */

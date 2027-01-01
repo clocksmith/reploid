@@ -5,7 +5,7 @@
  */
 import { executionRequirementsFor, validateExecutionPolicy } from '../../../../packages/reploid/src/execution/index.js';
 import { PROTECTION_DISPLAY } from '../../../../packages/reploid/src/inference/index.js';
-import { availablePartitionRoute, currentPartitionRoute } from '../../../../shared/host/partition-release.js';
+import { availablePartitionRoute, currentPartitionRoute, renewedPartitionRoute } from '../../../../shared/host/partition-release.js';
 import { locationForRoute } from '../execution-route.js';
 import { conversationRoute, presetForPolicy, policyForPreset } from '../../ui/pool-home/privacy-controls.js';
 import { ownDevicesChoice, protectionChoices, routeChoices } from '../../ui/pool-home/choice-availability.js';
@@ -26,7 +26,7 @@ const routeDescriptions = {
 const roomOptions = state => ({ privateRoom: state.network?.discoveryScope === 'private' });
 function availableRoutes(state, model, editable, value) {
   const canRunHere = state.zeroRequesterWeights !== true;
-  const hasSplit = model?.partition && currentPartitionRoute(model, state.models ?? [], undefined, roomOptions(state));
+  const hasSplit = [currentPartitionRoute, renewedPartitionRoute].some(offered => offered(model, state.models ?? [], undefined, roomOptions(state)));
   return routeChoices({ model, canRunHere, editable, value })
     .filter(row => model?.partition ? row.value === 'split' && hasSplit
       : row.value === 'remote' || row.value === 'auto' || row.value === 'local' && canRunHere)

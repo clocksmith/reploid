@@ -4,7 +4,7 @@ import { createCircleInviteOwner } from './circle-invites.js';
 import { createBrowserOwnerPairing } from './owner-pairing.js';
 import { createBrowserGuestJoin } from './guest-join.js';
 import { projectComputerUsage } from '../../../shared/host/contribution-history.js';
-import { availablePartitionRoute } from '../../../shared/host/partition-release.js';
+import { availablePartitionRoute, renewedPartitionRoute } from '../../../shared/host/partition-release.js';
 /**
  * @fileoverview Host chat session connecting createChatWorkspace to Doppler WebGPU
  * and Poolday peer execution. Manages multithreaded conversations, persistent scopes,
@@ -315,6 +315,13 @@ export function createChatSession({
     const pin = thread ? conversationPin(thread) : null;
     return pin?.kind === 'remote' || pin?.kind === 'local' ? pin : null;
   };
+  /** Options of a new attempt: the current offer of its split when a stage restarted or moved since it was saved. */
+  const renewedSplit = model => {
+    const partitionRoute = model?.partition ? renewedPartitionRoute(model, getCatalogModels(), undefined,
+      { privateRoom: swarm?.getState?.()?.discoveryScope === 'private' }) : null;
+    return partitionRoute ? { partitionRoute } : {};
+  };
+  const threadModel = threadId => workspace.view().threads.find(item => item.id === threadId)?.model;
   /** Runs `start` (a workspace send or retry) with `pin` held for the conversation until the answer settles. */
   const pinnedRun = (threadId, pin, start) => {
     // A conversation answers one send at a time; the workspace refuses this one and the running send keeps its pin.
@@ -858,7 +865,7 @@ export function createChatSession({
       const controller = new AbortController(), operation = { controller, phase: 'comparing' };
       comparisons.set(threadId, operation);
       return (async () => { try {
-        const draft = await pinnedRun(threadId, pinOf(threadId), () => workspace.send(threadId, input));
+        const draft = await pinnedRun(threadId, pinOf(threadId), () => workspace.send(threadId, input, renewedSplit(threadModel(threadId))));
         if (draft.status !== 'completed' || controller.signal.aborted) return draft;
         operation.phase = 'checking'; notifyAll();
         return await pinnedRun(threadId, pinOf(threadId), () => workspace.send(threadId, COMPARISON_CHECK, { select: false }));
@@ -933,7 +940,7 @@ export function createChatSession({
       assert(retrieval === null || retrieval && typeof retrieval === 'object', 'Invalid retrieval request');
       const pinned = pinOf(threadId), pin = anyComputer === true ? null : pinned;
       // Another computer than the pinned one is approved for this message individually.
-      const elsewhere = anyComputer === true && pinned?.kind === 'remote' ? { priorRecipients: [pinned.recipient] } : {};
+      const elsewhere = { ...(anyComputer === true && pinned?.kind === 'remote' ? { priorRecipients: [pinned.recipient] } : {}), ...renewedSplit(threadModel(threadId)) };
       if (search) {
         assert(retrieval === null, 'Choose search or web search for this answer, not both');
         assert(!attachments.length, "Search-backed answers don't include files. Remove the files or turn off search for this answer.");
@@ -1043,7 +1050,7 @@ export function createChatSession({
         && attempt.request.permissions?.sharingScope === thread.permissions.sharingScope,
       'Conversation privacy or computer changed. Send a new message.');
       allowConfiguredRemote(threadId, askBeforeRemote === true && !attempt?.request.retrieval);
-      const options = {};
+      const options = renewedSplit(attempt?.request.model);
       if (freshSearch) options.freshSearch = true;
       if (longAnswer === true) options.longAnswer = true;
       if (search) {

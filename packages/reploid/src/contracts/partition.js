@@ -179,6 +179,18 @@ export function partitionAdapterIdentities(model) {
 export function samePartitionAdapters(left, right) {
   return canonicalPartitionJson(partitionAdapterIdentities(left)) === canonicalPartitionJson(partitionAdapterIdentities(right));
 }
+/** The same split of the same model: everything is equal except the computers and the ids their processes made at start.
+ * Equal splits may carry a new attempt onward; who reads it is still decided by that attempt's own disclosure. */
+export function samePartitionSplit(left, right) {
+  const fixed = model => {
+    const { route, coordinatorId, ...selection } = model.partition, { stages, ...layout } = canonicalPartitionRoute(route);
+    assertPartition(selection.schema === 'reploid.partition-selection/v2' && selection.planId === layout.planId
+      && layout.modelId === model.id && layout.modelIdentity === model.identity
+      && coordinatorId === stages[0].participantId, 'Ordered split selection required');
+    return canonicalPartitionJson([selection, layout, stages.length, partitionAdapterIdentities(model)]);
+  };
+  try { return fixed(left) === fixed(right); } catch { return false; }
+}
 export function selectPartitionContribution(model, adapters = model.adapters ?? []) {
   const selection = { ...model, adapters };
   partitionAdapterIdentities(selection);

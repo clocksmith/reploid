@@ -1,7 +1,7 @@
 import { notifyObservers } from '../observation.js';
 /** Conversation state only. Execution, trust and transport are explicit host ports. */
 import { partitionActivity } from '../contracts/partition-activity.js';
-import { canonicalPartitionJson } from '../contracts/partition.js';
+import { canonicalPartitionJson, samePartitionSplit } from '../contracts/partition.js';
 import { ORDERED_PUBLICATION_ATTEMPT_SCHEMA } from '../contracts/partition-publication.js';
 import defaults from './policy.json' with { type: 'json' };
 import { createExecutionPolicy, validateExecutionPolicy, requestExecutionPolicy, assertAvailableExecutionPolicy, bindExecutionRoute, sameExecutionBinding, bindAuxiliaryDisclosure } from './execution-policy.js';
@@ -446,7 +446,12 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     }
     return thread;
   };
-  const start = (thread, request, userMessageId, retryOf = null, select = true, authorizeDisclosure = null, searchPermission = null, sourceHistory = [], synthesisRecovery = null, priorRecipients = null) => {
+  /** `model` on the route its host offers now (`partitionRoute` of Send and Retry), when it is the same split. */
+  const onRoute = (model, offered) => {
+    assert(samePartitionSplit(model, offered), 'The offered route is another split. Choose the model again.');
+    return { ...model, partition: copy(offered.partition) };
+  };
+  const start = (thread, request, userMessageId, retryOf = null, select = true, authorizeDisclosure = null, searchPermission = null, sourceHistory = [], synthesisRecovery = null, priorRecipients = null, renewedRoute = false) => {
     current();
     request = copy({ ...request, privacy: requestExecutionPolicy(request) });
     assertAvailableExecutionPolicy(request.privacy);
@@ -465,7 +470,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     // for that computer the way a retry onto another computer is: no standing permission carries it there.
     const priorRetryOperators = retryOf ? priorRetryDisclosureRecipients(thread, retryOf)
       : priorRecipients ? [JSON.stringify([...new Set(priorRecipients)].sort())] : [];
-    const preExistingPermissionIds = retryOf || priorRecipients ? new Set((remotePermissions?.() || []).map(item => item.id)) : null;
+    const preExistingPermissionIds = retryOf || priorRecipients || renewedRoute ? new Set((remotePermissions?.() || []).map(item => item.id)) : null;
     const published = transactional && !(store.supportsWholeModel === true && !request.model.partition);
     // A published answer is one requester-owned record per attempt, so it carries no separate tool turn.
     // A search the person asked for in words ('first') runs before the model, so the model cannot decline it.
@@ -712,7 +717,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
               && attempt.privacyBinding.routeId === binding.routeId, 'Execution recipients changed. Retry starts a new authorized attempt.');
             attempt.privacyBinding = copy(binding);
             const previewRecipients = approvedRecipients(preview);
-            const operatorChangedOnRetry = priorRetryOperators.length > 0 && retryChangesOperator(priorRetryOperators, previewRecipients);
+            // A renewed split is approved for this attempt even on the same computers: no stored permission named its route.
+            const operatorChangedOnRetry = renewedRoute || priorRetryOperators.length > 0 && retryChangesOperator(priorRetryOperators, previewRecipients);
             const grant = !remotePermissions && (!operatorChangedOnRetry || attempt.authorization?.kind === 'thread-grant')
               && matchingThreadGrant(thread.grants, scope);
             if (published) assert(publishedDisclosures.has(scope?.disclosure), 'Canonical disclosure requires exact verified partition recipients');
@@ -1043,8 +1049,8 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     supportsAutomaticSearch,
     /** `retrieval` opts this request into search-backed answering: `{ route?, query?, limits?, mode? }`, the query defaulting
      * to the message. Mode 'auto' lets the model decide whether to search; 'first' searches before the model is asked. A search-answer route also needs `searchPermission` for this answer. */
-    send(threadId, content, { select = true, authorizeDisclosure = null, retrieval = null, searchPermission = null, priorRecipients = null } = {}) {
-      current(); const thread = find(threadId);
+    send(threadId, content, { select = true, authorizeDisclosure = null, retrieval = null, searchPermission = null, priorRecipients = null, partitionRoute = null } = {}) {
+      current(); const thread = find(threadId), savedModel = thread.model;
       assert(!thread.closed && !runs.has(threadId), 'Open an idle conversation before sending');
       assert(runs.size < limits.maxConcurrentAttempts && thread.messages.length + 2 <= limits.maxMessagesPerThread, 'Conversation allowance reached');
       const route = retrieval === null ? null : routeFor(retrieval);
@@ -1059,9 +1065,11 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       thread.messages.push(message);
       // Inkling 2 reads slowly: an earlier search's sources held up even "thanks!" for half a minute. It can search again instead.
       const { messages, sourceHistory } = composeSendMessages(thread, message, !!permission && !mode, !!searched && (mode !== 'auto' || searchesByWord(thread.model)));
-      try { return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
-        ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory, null, priorRecipients); }
-      catch (error) { thread.messages.pop(); throw error; }
+      try {
+        if (partitionRoute) thread.model = onRoute(savedModel, partitionRoute);
+        return start(thread, { model: thread.model, permissions: thread.permissions, privacy: thread.privacy, members: thread.members, messages,
+          ...(searched ? { retrieval: searched } : {}) }, message.id, null, select, authorizeDisclosure, permission, sourceHistory, null, priorRecipients, !!partitionRoute);
+      } catch (error) { thread.messages.pop(); thread.model = savedModel; throw error; }
     },
     /**
      * The messages `send` would dispatch for `content` in this conversation, composed by the same function and changing
@@ -1075,15 +1083,17 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
     /** A search-answer retry searches and discloses again, so it needs a fresh `searchPermission`.
      * When a failed or interrupted search attempt already completed retrieval and emitted a visible partial answer
      * from a verified recipient, retrying with the same query and route starts a new synthesis on the original
-     * digest-checked source record pinned to that verified recipient unless `freshSearch` is true. */
-    retry(threadId, attemptId, { searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false, longAnswer = false, authorizeDisclosure = null } = {}) {
-      current(); const thread = find(threadId), attempt = thread.attempts.at(-1);
+     * digest-checked source record pinned to that verified recipient unless `freshSearch` is true. A renewed
+     * `partitionRoute` has no such recipient any more, so it searches again. */
+    retry(threadId, attemptId, { searchPermission = null, retrievalQuery = null, retrievalRoute = null, freshSearch = false, longAnswer = false, authorizeDisclosure = null, partitionRoute = null } = {}) {
+      current(); const thread = find(threadId), attempt = thread.attempts.at(-1), savedModel = thread.model;
       assert(canRetryAttempt(thread, attemptId), 'Only the latest interrupted or unsuccessful response can be retried');
       const previousRouteName = attempt.request.retrieval?.route ?? 'default';
       const nextRouteName = retrievalRoute ?? previousRouteName;
       const routeChanged = !!attempt.request.retrieval && nextRouteName !== previousRouteName;
       if (retrievalRoute !== null) assert(!!attempt.request.retrieval, 'Only a search-backed response can change search routes');
       const request = copy(attempt.request);
+      if (partitionRoute) request.model = onRoute(request.model, partitionRoute);
       if (longAnswer === true) {
         assert(canRetryLongAnswer(attempt), 'This answer cannot be retried with a longer limit');
         assert(!freshSearch && !routeChanged, 'A longer retry cannot change the search request');
@@ -1108,10 +1118,13 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
       }
       if (routeChanged && route?.permission) assert(searchPermission, 'Changing a retry route requires fresh search permission');
       const permission = searchGrant(thread, route, request.retrieval, searchPermission);
-      const synthesisRecovery = !freshSearch && !queryChanged && !routeChanged && route
+      const synthesisRecovery = !partitionRoute && !freshSearch && !queryChanged && !routeChanged && route
         ? prepareSynthesisRecovery({ messages: thread.messages, attempt, provider: route.provider, permission, currentNetwork: networkId(), refusalOf })
         : null;
-      return start(thread, request, attempt.userMessageId, attempt.id, true, authorizeDisclosure, permission, [], synthesisRecovery);
+      // The conversation continues on the route of its newest attempt; the attempts before it keep the one they had.
+      if (partitionRoute) thread.model = onRoute(savedModel, partitionRoute);
+      try { return start(thread, request, attempt.userMessageId, attempt.id, true, authorizeDisclosure, permission, [], synthesisRecovery, null, !!partitionRoute); }
+      catch (error) { thread.model = savedModel; throw error; }
     },
     approve(threadId, attemptId, previewId, accepted, { remember = false, once = null } = {}) {
       current(); const thread = find(threadId), attempt = thread.attempts.at(-1), run = runs.get(threadId);
