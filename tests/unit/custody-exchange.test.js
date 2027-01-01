@@ -667,6 +667,57 @@ it('waits for a disconnected supplier to offer the file again before asking it u
   } finally { f.close(); }
 });
 
+it('gives the places of computers that left in the middle of a transfer to the next one', async () => {
+  const down = new Set(), timers = new Map(), ended = []; let stall = false;
+  const set = globalThis.setTimeout, clear = globalThis.clearTimeout;
+  vi.spyOn(globalThis, 'setTimeout').mockImplementation((run, ms, ...rest) => { const timer = set(run, ms, ...rest); if (ms > 50000) timers.set(timer, ms); return timer; });
+  vi.spyOn(globalThis, 'clearTimeout').mockImplementation(timer => { timers.delete(timer); clear(timer); });
+  // Nothing reaches or leaves a computer that is down, its release neither.
+  const f = await fixture({ count: 4, down, inventory: { grantMs: 60000 }, sendResult: (from, to) => !down.has(String(from)) && !down.has(to), onSupplier: supplier => {
+    if (!stall) return;
+    vi.spyOn(supplier, 'serve').mockImplementation(() => new Promise(() => {}));
+    ended.push(vi.spyOn(supplier, 'close'));
+  } }), supplier = f.owners[3], [first, second, next] = f.owners, stop = new AbortController();
+  const ask = owner => owner.acquire(f.file, { signal: stop.signal });
+  try {
+    supplier.offer([f.file]);
+    await vi.waitFor(() => { for (const owner of [first, second, next]) expect(owner.has(f.file)).toBe(true); });
+    expect(await ask(next)).toEqual(f.bytes);
+    stall = true; const left = [ask(first), ask(second)]; for (const asked of left) asked.catch(() => {});
+    await vi.waitFor(() => { expect(ended).toHaveLength(2); expect(supplier.getState().activeSupply).toBe(2); });
+    expect(supplier.getState().suppliedBytes).toBe(15);
+    // Both places belong to connected computers.
+    await expect(ask(next)).rejects.toThrow('File contribution unavailable');
+    stall = false; down.add('0'); down.add('1');
+    expect(ended.every(close => close.mock.calls.length === 0)).toBe(true);
+    // The request itself frees the places: nobody has read the state since the two left.
+    expect(await ask(next)).toEqual(f.bytes);
+    await vi.waitFor(() => expect(supplier.getState().activeSupply).toBe(0));
+    expect(ended.map(close => close.mock.calls.length)).toEqual([1, 1]);
+    expect(timers.size).toBe(0);
+    expect(supplier.getState().suppliedBytes).toBe(20);
+    stop.abort(); await Promise.allSettled(left);
+  } finally { await f.close(); vi.restoreAllMocks(); }
+});
+
+it('keeps the places of a connected computer when only its file channel closes, and frees them when it leaves', async () => {
+  const down = new Set(), grants = [];
+  const f = await fixture({ down, supplierGrant: grant => grants.push(grant.transferId), sendResult: (from, to, type, payload) => !payload?.release, onSupplier: stallOnce(2) }), [a, b] = f.owners;
+  try {
+    b.offer([f.file]); await vi.waitFor(() => expect(a.has(f.file)).toBe(true));
+    const acquisition = a.acquire(f.file, { signal: new AbortController().signal });
+    await vi.waitFor(() => expect(b.getState().activeSupply).toBe(1));
+    f.stores[1].get('reploid:custody-request')('another', { release: grants[0] });
+    expect(b.getState().activeSupply).toBe(1);
+    f.opened[0][1].close();
+    expect(await acquisition).toEqual(f.bytes);
+    expect(f.requests).toHaveLength(2); expect(f.opened).toHaveLength(2);
+    expect(b.getState().activeSupply).toBe(2);
+    down.add('0');
+    expect(b.getState().activeSupply).toBe(0);
+  } finally { f.close(); }
+});
+
 it('does not ask a supplier again after it delivered invalid bytes', async () => {
   const f = await fixture({ onSupplier: supplier => {
     const serve = supplier.serve.bind(supplier);

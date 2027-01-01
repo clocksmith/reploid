@@ -81,9 +81,16 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     && ['sha256', 'blake3'].includes(artifact.hashAlgorithm)
     && Number.isSafeInteger(artifact.sizeBytes) && artifact.sizeBytes > 0 && artifact.sizeBytes <= fileLimit(artifact);
   const live = () => { lifetime.signal.throwIfAborted(); };
+  const endSupply = transferId => {
+    const entry = suppliers.get(transferId);
+    if (suppliers.delete(transferId)) { clearTimeout(entry.timer); entry.supplier.close(); }
+  };
   const connected = () => {
     const ids = new Set(transport.getConnectedPeers().map(peer => peer.id));
     for (const peer of peers.keys()) if (!ids.has(peer)) { peers.delete(peer); paging.delete(peer); }
+    // A peer that is gone cannot release its grants, and if it returns it asks under fresh ones. Without this each
+    // would hold one of the `maxTransfers` places until it expires. The bytes it reserved stay charged.
+    for (const transferId of suppliers.keys()) if (!ids.has(suppliers.get(transferId).peer)) endSupply(transferId);
     return ids;
   };
   const notify = () => ports.onChange?.();
@@ -202,8 +209,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
   };
   const revokeSupply = () => {
     supply = false; supplyEpoch++; offeredGenerations.clear();
-    for (const entry of suppliers.values()) { clearTimeout(entry.timer); entry.supplier.close(); }
-    suppliers.clear();
+    for (const transferId of suppliers.keys()) endSupply(transferId);
   };
   const stopSupply = () => { revokeSupply(); announce(); notify(); return Promise.allSettled([...supplyOperations]); };
   const unsub = transport.onDataChannel('reploid-custody', install);
@@ -277,14 +283,14 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
     if (closed) return;
     if (message?.channel === true) { openFor(peer); return; }
     if (message?.release) {
-      const entry = suppliers.get(message.release);
-      if (entry?.peer === peer) { entry.supplier.close(); clearTimeout(entry.timer); suppliers.delete(message.release); }
+      if (suppliers.get(message.release)?.peer === peer) endSupply(message.release);
       return;
     }
     const operation = (async () => {
       live();
       if (typeof message?.id !== 'string' || message.id.length > 128 || !valid(message.artifact)) throw new Error('Invalid file request');
       if (message.maxExpiresAt !== undefined && !Number.isSafeInteger(message.maxExpiresAt)) throw new Error('Invalid file expiry limit');
+      connected(); // Frees the places of peers that are gone.
       if (!supply || preparing + suppliers.size >= policy.maxTransfers
         || !admitted(preparing + suppliers.size, false)) throw new Error('File contribution unavailable');
       const descriptor = offered.find(item => key(item) === key(message.artifact));
@@ -368,7 +374,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
           // A rejected send owns no live grant. Keep the durable reservation
           // charged, but release supplier bytes and the simultaneous-transfer slot.
           issued.delete(authorization.transferId);
-          if (suppliers.delete(authorization.transferId)) { clearTimeout(timer); supplier.close(); }
+          endSupply(authorization.transferId);
           throw error;
         }
         ports.observeDelivery?.({ role: 'supplier', transferId: authorization.transferId, peerId: peer,
@@ -555,7 +561,7 @@ export function createCustodyExchange({ transport, identity, policy, ports }) {
         const kept = new Set(replacement.map(key));
         for (const k of offeredGenerations.keys()) if (!kept.has(k)) offeredGenerations.delete(k);
         for (const k of kept) if (!offeredGenerations.has(k)) offeredGenerations.set(k, ++offerGeneration);
-        for (const [transferId, entry] of suppliers) if (!kept.has(entry.key)) { clearTimeout(entry.timer); entry.supplier.close(); suppliers.delete(transferId); }
+        for (const [transferId, entry] of suppliers) if (!kept.has(entry.key)) endSupply(transferId);
         offered = replacement; announce(); notify(); return;
       }
       // Revoke old grants, but publish only the complete replacement. A transient
