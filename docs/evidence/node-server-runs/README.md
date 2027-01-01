@@ -4,6 +4,52 @@ Dated runs of the [Node server](../../native-participant.json), newest first, as
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## The web page showed the first text of an answer after 10 instead of 27 s when the Linux part of a split 27B read a long prompt in larger groups, 2027-01-01
+
+**Two computers held one part each of the 27B, and a person's side was played in the real web page. With the two longest prompts, the page needed 59 to 63% less time to show the first text when the Linux computer read them in groups of 16 tokens instead of 4. The answers were the same, and
+the rest of each answer took as long as before.** The rule with its 14 checks was fixed beforehand, and all 14 held. There was one run and no repeat.
+
+The run below had measured the Linux part alone. Here Windows AMD held the first part (word table and layer 0) and Linux the second (layers 1 to 63). The page was opened four times, with Linux set to 4, 16, 16 and 4, and each time the same four questions were asked in one conversation. Nothing
+else was changed between the four. Each cell shows the two sessions with that size, and each saving compares sessions of the same half. The time counts from pressing Send.
+
+| Prompt | First text, 4 at a time | First text, 16 at a time | Less time | Whole answer, 4 at a time | Whole answer, 16 at a time |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 71 tokens | 6.82 / 6.42 s | 3.08 / 3.09 s | 51.9 to 54.9% | 11.23 / 10.54 s | 7.22 / 7.28 s |
+| 119 tokens | 8.90 / 9.25 s | 3.66 / 3.73 s | 58.9 to 59.6% | 26.15 / 26.53 s | 20.94 / 20.86 s |
+| 236 tokens | 17.08 / 17.06 s | 6.90 / 6.99 s | 59.1 to 59.6% | 34.39 / 34.33 s | 24.07 / 24.36 s |
+| 362 tokens | 26.68 / 26.77 s | 9.88 / 10.13 s | 62.2 to 63.0% | 30.58 / 30.78 s | 14.02 / 13.93 s |
+
+- **Which rows count.** The rule asked for at least 25% less time in all four comparisons at 236 and 362 tokens. The two shorter prompts did not count, because they come right after the start of the Linux program.
+- **Steady.** The two sessions with groups of 4 differed by 0.1% at 236 tokens and 0.3% at 362. The rule allowed 15%.
+- **Where the time went.** For 362 tokens Linux needed 23.6 and 23.8 s for its part of the prompt with groups of 4, and 7.0 and 7.2 s with 16. Windows AMD read in groups of 4 throughout and needed about 2 s.
+- **The rest of the answer.** Counting from 1 to 25 took another 17.1 to 17.4 s after the first text, and the short answer 3.8 to 4.4 s, with both settings.
+- **Two settings as shipped were compared, not the group size alone.** For this model and prompt groups of up to 4 tokens, `dopplerx` 0.3.1 computes the FFN gate and up projections with a fused kernel that processes one token row per workgroup. Groups of 8 and 16 take the separate path. This was
+  found in the code; its share of the time was not measured.
+- **The answers.** All 16 were the known ones. The same two computer names stood under each of them, although the Linux program was started anew for every session.
+- **What the page said.** Each time it first named the missing second part. In one session it said "All 2 stages are ready. Waiting for them to connect…" for 2.0 s, in the other three it went from "Stage 2 of 2 is preparing…" straight to the offer. The wrong sentence "No eligible computer found",
+  seen in the page run below, did not appear. That was the first look at its correction `b7aa07a22` on real computers.
+- **The computers.** Linux, Vulkan, AMD RDNA 3; Windows, Direct3D 12, AMD. GPU buffers peaked at 13.52 GiB on Linux and 2.58 GiB on Windows AMD. Free memory never fell below 90.66 and 1.54 GiB. The kernel log of the Linux computer, read 2.4 times a second, showed no new line, and the event log of
+  Windows no display reset. All programs ended with exit code 0, and none was left.
+- **The Linux computer did more than its part.** The supplier, the room, the page's server and the browser ran there too, as separate processes. Chrome had no graphics chip.
+
+**Limits**
+
+- One model, one division (plan `default`), one run of 19 minutes, a longest prompt of 362 tokens, and one question at a time in a private room.
+- **Nothing here is about memory that only several computers have together.** The Linux computer held 63 of the 64 layers and could hold the whole model.
+- Not tested: groups of more than 16 tokens, other groups than 4 on Windows AMD, larger parts on Windows, Windows Intel, and the public site.
+- **No default was changed.** Without `--prefill-token-chunk-size` the limit for the 27B is still 256 tokens. The entry below says what is known about such long groups.
+- Both servers ran with the experimental option `--send-follow-ups`, Windows AMD also with `--gpu-keep-awake`. They were the same in all four sessions.
+- Before anything was prepared on the Windows computer, the check for other programs stopped once, because it had found a permanent helper of ours. It now lets exactly that program through. No program of the test had been started, so this does not count as an attempt.
+- The page tried to reach `www.gstatic.com` and the project's own relay service. The test browser could not look up any outside name, so neither was reached.
+- Rehearsals with the real page and a stand-in for the model came before the run, all on the Linux computer.
+
+**Reproduction pins and private evidence digests (Pack 52)**
+
+- Reploid `345ca77a8464c1b6b1771cb628bf39cd6c5244ca` with the `dopplerx` 0.3.1 it names, `webgpu` 0.6.2.
+- Model `qwen-3-8-27b-text-q4k-ef16-af32`, manifest SHA-256 `74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972`, plan `default` with SHA-256 `a000b91dd404ff328a0deaa2f5e3ff89b5c73c9a93001d1870c145df4fdd882c`.
+- 125-file manifest SHA-256 `a4441d08d3191eb2254864f35b8dc64e701e05055a95e8e3ae90a2f25563cba0`, test kit `6e4cd43f784544d7607744bded08c732b69d94bb98e860b4fd2af175398d52ea`.
+- The raw files stay private. Left out here: the address in the home network, the name of the room, the identities of the participants and the names of the computers.
+
 ## The Linux computer read long prompts for its part of the 27B in about 70% less time with 16 tokens at a time instead of 4, 2027-01-01
 
 **A part of a split model reads a prompt in groups of tokens. In groups of 16 the Linux computer needed 71 to 72% less time for long prompts than in groups of 4, and in groups of 8 about 63% less. The answers were the same, token for token.** The
@@ -31,7 +77,7 @@ One process after the other opened both parts on this one computer and read the 
 **Limits**
 
 - One computer, one model, one division (plan `default`), one run of 12 minutes. Nothing was sent over a network, and no web page took part.
-- Nothing here says how much sooner a person sees an answer from a split. That needs a run with several computers.
+- Nothing here says how much sooner a person sees an answer from a split. The run above measured that with two computers.
 - Nothing here is about the GPUs of the two Windows computers.
 - The longest prompt had 362 tokens. Groups of more than 16 tokens were not tested.
 - **The normal setting has not changed, and it is 256.** Without `--prefill-token-chunk-size` a computer with a part of the 27B reads up to 256 tokens at once. In the two runs below, the Linux and the Windows AMD computer were set to 4. The Windows Intel computer had no such
@@ -79,7 +125,7 @@ answer. After 9 s the page ended that answer and said which connection was lost.
 - One model, one division named by the operator, one session in a private room, three computers in one home network, one killed Node server, the one with the first part. Its computer kept running.
 - The interrupted answer is lost. Retry asks the whole question again.
 - Not tested: the public site, a browser on another computer, computers of other people, the loss of the second part, the failure of a whole computer, and a lost network connection.
-- For about 2 s after both parts were ready, the page said "No eligible computer found for Qwen 3.8 27B." before it offered the split. That flaw of the page was corrected afterwards in `b7aa07a22`, which has been tested with scripted computers only.
+- For about 2 s after both parts were ready, the page said "No eligible computer found for Qwen 3.8 27B." before it offered the split. That flaw of the page was corrected afterwards in `b7aa07a22`. In the newer page run above, the sentence did not appear.
 - The page tried to reach two outside hosts, `www.gstatic.com` and the project's own relay service. The test browser could not look up any outside name, so neither was reached. The Node programs had a guard against every `fetch` to an address outside the private network, and it had nothing to refuse. WebRTC in the Node programs could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
 - A first launch stopped by itself before the session, because its check for leftover programs had found a helper of the runner. No program of the test had been started and no piece of the model had been fetched, so it does not count as an attempt.
 - Rehearsals with the real page and a stand-in for the model came before the session. They turned up two faults of the page, which were corrected first: a conversation could not go on after a part had moved to another computer, and the page called the model unavailable although the split was ready.
