@@ -1,4 +1,4 @@
-import { readHostMemory } from './native-node-doctor.js';
+import { exceededHostMemory, readHostMemory } from './native-node-doctor.js';
 import { readFileSync } from 'node:fs';
 import { resolveServedFile } from './browser-roots.js';
 import { sha256Digest } from './hashing.js';
@@ -130,7 +130,7 @@ For Fish: npx reploid completion fish | source`,
 };
 
 function modelList() {
-  const { totalBytes, availableBytes } = readHostMemory();
+  const host = readHostMemory(), { totalBytes, availableBytes } = host;
   const rows = catalog.map(m => {
     const origin = resolvePinnedOrigin(m) ? 'peer, local files, or pinned download' : 'peer or local files';
     const manifestFile = m.source.files.find(file => file.role === 'model-manifest');
@@ -152,9 +152,9 @@ function modelList() {
     const bytes = manifest.totalSize + tokenizer.sizeBytes;
     const gb = bytes / 1e9;
     const budget = m.loadOptions?.runtimeConfig?.shared?.bufferPool?.budget?.maxTotalBytes;
+    const exceeded = exceededHostMemory(bytes, host);
     let fit = 'files within available RAM';
-    if (bytes > totalBytes) fit = 'files exceed host RAM';
-    else if (bytes > availableBytes) fit = 'files exceed available RAM';
+    if (exceeded) fit = `files exceed ${exceeded}`;
     else if (budget > availableBytes) fit = 'buffer cap exceeds available RAM';
     return [shortNames[m.id] || '-', m.id, gb.toFixed(1), canSplit(m) ? 'solo/split' : 'solo', origin, fit];
   });

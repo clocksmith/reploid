@@ -9,9 +9,9 @@ import { createNativeWholeModel } from '../../server/native-whole-model.js';
 const roots = [];
 afterEach(async () => { for (const root of roots.splice(0)) await fs.rm(root, { recursive: true, force: true }); });
 async function fixture({ clearIdleMemory, prepare, owner, adapter = false, omitBudget = false, fill = null, gpu = undefined,
-  storage = null, beforeGathered, generation } = {}) {
+  storage = null, beforeGathered, generation, totalSize, hostMemory } = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'native-whole-')); roots.push(root);
-  const bytes = JSON.stringify({ modelId: 'model' }); await fs.writeFile(path.join(root, 'manifest.json'), bytes);
+  const bytes = JSON.stringify({ modelId: 'model', totalSize }); await fs.writeFile(path.join(root, 'manifest.json'), bytes);
   const model = { id: 'model', identity: 'sha256:' + createHash('sha256').update(bytes).digest('hex'),
     loadOptions: { runtimeConfig: { shared: { bufferPool: { budget: { maxTotalBytes: 1000 } } } } } };
   if (generation) model.generation = generation;
@@ -25,13 +25,13 @@ async function fixture({ clearIdleMemory, prepare, owner, adapter = false, omitB
   const resident = { getState: () => ({ phase: ready ? 'ready' : 'loading', ready, modelIdentity: model.identity, adapterIdentities: ready ? (model.adapters || []).map(item => item.identity) : [] }),
     prepare: vi.fn(async () => { await prepare?.(); ready = true; }),
     close: vi.fn(async () => { ready = false; }), generate: vi.fn(async () => ({ content: 'answer' })) };
-  const nativeGpu = vi.fn(async () => gpu), createResident = vi.fn(() => resident), configureMemory = vi.fn();
-  const participant = createNativeWholeModel({ model, modelDirectory: root, nativeGpu, createResident, configureMemory, owner, fill, clearIdleMemory,
+  const nativeGpu = vi.fn(async () => gpu), createResident = vi.fn(() => resident), configureMemory = vi.fn(), onWarning = vi.fn();
+  const participant = createNativeWholeModel({ model, modelDirectory: root, nativeGpu, createResident, configureMemory, owner, fill, clearIdleMemory, hostMemory, onWarning,
     ...(storage ? { async openSource() {
       await beforeGathered?.();
       return { manifest: { modelId: 'model' }, storage };
     }, loadGatherRuntime: async () => ({}) } : {}) });
-  return { participant, model, nativeGpu, resident, createResident, configureMemory, root };
+  return { participant, model, nativeGpu, resident, createResident, configureMemory, onWarning, root };
 }
 it('requires consent, validates identity before GPU work, and advertises only a prepared model', async () => {
   const f = await fixture();
@@ -67,6 +67,23 @@ it('stopping during preparation waits for ownership settlement and never adverti
   await Promise.resolve(); expect(stopped).toBe(false); expect(f.participant.getState().ready).toBe(false);
   gate.resolve(); await Promise.all([opening, stopping]);
   expect(f.participant.getState().ready).toBe(false);
+});
+it('warns before loading a model larger than the free memory, and loads it anyway', async () => {
+  const GiB = 2 ** 30, load = async (totalSize, options = {}) => {
+    const f = await fixture({ totalSize, hostMemory: () => ({ totalBytes: 32 * GiB, availableBytes: 14 * GiB }), ...options });
+    expect((await f.participant.contribute(true)).ready).toBe(true);
+    return f;
+  };
+  const tight = await load(16 * GiB, { omitBudget: true });
+  expect(tight.onWarning).toHaveBeenCalledExactlyOnceWith(expect.stringMatching(/^model may need 16\.0 GiB of memory, and 14\.0 GiB is available now\. Loading goes on/));
+  // No limit of the owner's appears because of it, and one that is set still holds.
+  expect(tight.configureMemory).not.toHaveBeenCalled();
+  const limited = await load(16 * GiB, { omitBudget: true, owner: { decide: () => ({ action: 'admit' }), gpuBufferBytes: () => 700 } });
+  expect(limited.configureMemory).toHaveBeenCalledExactlyOnceWith(700);
+  // Silent when it fits, when the size is unknown, and when the engine keeps only part of the weights loaded.
+  for (const quiet of [await load(13 * GiB, { omitBudget: true }), await load(undefined, { omitBudget: true }), await load(16 * GiB)]) {
+    expect(quiet.onWarning).not.toHaveBeenCalled();
+  }
 });
 it('enforces the owner GPU ceiling even when the model has no explicit budget', async () => {
   const f = await fixture({ omitBudget: true, owner: { decide: () => ({ action: 'admit' }), gpuBufferBytes: limit => Math.min(limit, 700) } });

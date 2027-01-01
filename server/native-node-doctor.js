@@ -16,6 +16,12 @@ export function readHostMemory() {
   return { totalBytes, availableBytes: Math.min(availableBytes, totalBytes) };
 }
 
+/** What `bytes` of model do not fit into, or null. Only an estimate: a separate graphics card has its own memory. */
+export function exceededHostMemory(bytes, { totalBytes, availableBytes } = readHostMemory()) {
+  if (bytes > totalBytes) return 'host RAM';
+  return bytes > availableBytes ? 'available RAM' : null;
+}
+
 async function checkRuntime() {
   const entry = engine.packageEntry();
   const directory = await installedPackageDirectory(entry, dopplerPin.name);

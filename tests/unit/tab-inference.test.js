@@ -65,6 +65,59 @@ describe('the client API of a browser tab', () => {
     await holder.close();
   });
 
+  describe('after this computer failed to load a model it holds', () => {
+    /** A scheduler whose load fails while `broken.reason` is set. */
+    const failing = broken => ({ getState: () => ({}), async schedule(request, controls) {
+      controls.onState('queued'); controls.onState('loading');
+      await broken.wait?.(controls.signal);
+      if (broken.reason) throw new Error(broken.reason);
+      controls.onState('executing');
+      if (broken.answer) throw new Error(broken.answer);
+      return { model: request.model.id, modelIdentity: request.model.identity, provider: 'doppler', content: 'local', adapterIdentities: [] };
+    } });
+    const prepare = (tab, route) => tab.inference.prepare({ model: pin, execution: asks(route) });
+
+    it('refuses auto with the reason and sends nothing, although another computer could answer', async () => {
+      const tab = boot({ stored: [model], serving: true, scheduler: failing({ reason: 'out of memory' }) });
+      const early = await prepare(tab, 'auto');
+      expect((await ask(tab, 'auto')).result).toMatchObject({ status: 'failed', error: { message: 'out of memory' } });
+      await expect(prepare(tab, 'auto')).rejects.toMatchObject({ ...NOWHERE, message: expect.stringMatching(/could not load this model \(out of memory\).*Nothing was sent/) });
+      // A plan made before the failure is checked again when it runs.
+      await expect(tab.inference.run({ planId: early.id, requestId: 'early', input: { messages } })).rejects.toMatchObject(NOWHERE);
+      expect(tab.swarm.generate).not.toHaveBeenCalled();
+      // The person may still name either computer.
+      expect((await prepare(tab, 'remote')).routeKind).toBe('remote');
+      expect((await prepare(tab, 'local')).routeKind).toBe('local');
+      await tab.close();
+    });
+
+    it('takes this computer again once an explicit local request loaded the model', async () => {
+      const broken = { reason: 'out of memory' }, tab = boot({ stored: [model], scheduler: failing(broken) });
+      await ask(tab, 'auto');
+      broken.reason = null;
+      expect((await ask(tab, 'local')).result.status).toBe('completed');
+      expect((await prepare(tab, 'auto')).routeKind).toBe('local');
+      await tab.close();
+    });
+
+    it('does not count a stopped load or an answer that failed after loading', async () => {
+      const answered = boot({ stored: [model], scheduler: failing({ answer: 'answer failed' }) });
+      expect((await ask(answered, 'auto')).result.status).toBe('failed');
+      expect((await prepare(answered, 'auto')).routeKind).toBe('local');
+      await answered.close();
+      const began = Promise.withResolvers();
+      const stopped = boot({ stored: [model], scheduler: failing({ wait: signal => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }); began.resolve();
+      }) }) });
+      const plan = await prepare(stopped, 'auto');
+      const run = await stopped.inference.run({ planId: plan.id, requestId: 'stopped', input: { messages } });
+      await began.promise; run.cancel();
+      expect((await run.result).status).toBe('cancelled');
+      expect((await prepare(stopped, 'auto')).routeKind).toBe('local');
+      await stopped.close();
+    });
+  });
+
   it('never runs on this computer when the app turned that off', async () => {
     const tab = boot({ stored: [model], serving: true, localExecution: false });
     await expect(tab.inference.prepare({ model: pin, execution: asks('local') })).rejects.toMatchObject(NOWHERE);

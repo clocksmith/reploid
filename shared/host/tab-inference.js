@@ -52,10 +52,14 @@ export function createTabInference({ swarm = null, partitions = null, models = [
     if (!swarm?.hasProvider?.(model.id, selection)) return null;
     return swarm.hasProvider(model.id, { ...selection, includeBusy: false }) ? 'ready' : 'busy';
   };
-  const onThisComputer = model => {
+  const loadedHere = model => {
     const local = execution.getLocalState();
-    return localExecution && (isCached(model) || (local?.ready === true && local.modelIdentity === model.identity));
+    return local?.ready === true && local.modelIdentity === model.identity;
   };
+  const onThisComputer = model => localExecution && (isCached(model) || loadedHere(model));
+  // Why a model did not load here since this page opened, by identity. `auto` then neither tries this computer again nor
+  // turns to another one: it refuses and says why, and the caller asks for `local` or `remote`. A load that works clears it.
+  const failedLoads = new Map();
 
   /** What a conversation would have stored for this request. */
   async function requestFor({ pin, policy, requirements, route = requirements.route }, signal = null) {
@@ -66,7 +70,12 @@ export function createTabInference({ swarm = null, partitions = null, models = [
       const model = pinnedWhole(pin);
       const remote = model && remoteAvailability(model);
       shape = 'remote';
-      if (model && onThisComputer(model)) shape = 'local';
+      if (model && onThisComputer(model)) {
+        if (failedLoads.has(model.identity) && !loadedHere(model)) {
+          throw unavailable(`This computer could not load this model (${failedLoads.get(model.identity)}). Ask for this computer to try again, or for another computer.`);
+        }
+        shape = 'local';
+      }
       else if (!remote && pinnedSplit(pin, requirements)) shape = 'split';
     }
     const model = shape === 'split' ? pinnedSplit(pin, requirements) : pinnedWhole(pin);
@@ -103,16 +112,27 @@ export function createTabInference({ swarm = null, partitions = null, models = [
       return execution.resolveRoute(request, asked);
     },
     async execute({ plan, policy, request }, controls, context = {}) {
-      const { maxOutputTokens } = request.generation;
+      const { maxOutputTokens } = request.generation, { identity } = plan.route.model;
+      let loading = false;
+      const onState = state => {
+        if (plan.route.shape === 'local') {
+          loading = state.status === 'loading';
+          if (state.status === 'executing') failedLoads.delete(identity);
+        }
+        return controls.onState?.(state);
+      };
       try {
         const asked = context.request ?? { ...await requestFor({ pin: plan.route.model, policy, requirements: plan.execution, route: plan.route.shape }, controls.signal),
           threadId: context.contextId ?? request.attemptId, attemptId: request.attemptId, participantId: 'local',
           ...(maxOutputTokens === null ? {} : { maxOutputTokens }) };
         const expectedRecipient = context.controls?.expectedRecipient;
         context.raw = await execution.execute({ ...asked, privacy: policy, messages: request.messages },
-          { onState() {}, ...controls, ...(expectedRecipient ? { expectedRecipient } : {}) });
+          { ...controls, onState, ...(expectedRecipient ? { expectedRecipient } : {}) });
         return context.raw;
-      } catch (error) { context.failure = error; throw error; }
+      } catch (error) {
+        if (loading && !controls.signal?.aborted) failedLoads.set(identity, error?.message || String(error));
+        context.failure = error; throw error;
+      }
     }
   });
 

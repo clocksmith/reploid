@@ -8,6 +8,7 @@ import { createNativeResidentProvider } from './native-resident-provider.js';
 import { openNativeModelSource } from './native-model-source.js';
 import { assertNotStageDirectory } from './native-stage-directory.js';
 import { withGpuMemoryCheck } from './native-gpu-host.js';
+import { exceededHostMemory, readHostMemory } from './native-node-doctor.js';
 import { createModelAdapterResolver, selectPreparedAdapters } from '../packages/reploid/src/adapters/resident.js';
 import profile from '../shared/config/work-profile.json' with { type: 'json' };
 import { resolvePartitionGeneration } from '../shared/config/partition-generation.js';
@@ -29,6 +30,19 @@ export function nativeWholeModelSettings(model) {
   return Object.freeze({ ...base, reversePromptBackends: Object.freeze([backend]) });
 }
 
+/**
+ * A warning for a load that may need more memory than is free now, or null. It never refuses: the figure is an estimate,
+ * and a separate graphics card has memory of its own. An engine whose buffers the catalog caps below the size of the
+ * weights keeps only part of them loaded, so the cap counts then.
+ */
+function memoryWarning(model, { totalSize }, host) {
+  const cap = model.loadOptions?.runtimeConfig?.shared?.bufferPool?.budget?.maxTotalBytes ?? Infinity;
+  const bytes = Math.min(totalSize, cap);
+  if (!exceededHostMemory(bytes, host)) return null;
+  const gib = value => (value / 2 ** 30).toFixed(1);
+  return `${model.id} may need ${gib(bytes)} GiB of memory, and ${gib(host.availableBytes)} GiB is available now. Loading goes on, but it can fail or slow this computer down.`;
+}
+
 /** `fill({signal})`, when given, completes the model directory from verified peer pieces before
  * the manifest is read (server/native-model-files.js fillWholeModel); stop aborts it. */
 export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner = null, onChange = () => {}, fill = null,
@@ -36,7 +50,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
   resolveAdapter = createModelAdapterResolver({ models: [model] }),
   service = engine.wholeModel(),
   createResident = createNativeResidentProvider, providerPolicy = profile, resolveGeneration = resolvePartitionGeneration,
-  retainGovernedAdapter = false,
+  retainGovernedAdapter = false, hostMemory = readHostMemory, onWarning = message => console.warn(message),
   // Only on a device with a memory limit does the engine clear idle buffers when a new conversation starts. Without one,
   // each new prompt length leaves its own set behind until the driver has no more to give. A host that serves this one
   // model for its whole life asks for that with a limit no model reaches. The engine refuses to change a device's limit
@@ -143,6 +157,9 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
           throw Object.assign(new Error('Native whole-model manifest differs from the catalog'), { code: 'NATIVE_MODEL_REFUSED' });
         }
         if (!enabled || closed) throw new Error('Whole-model contribution stopped');
+        const manifestText = manifest.toString('utf8'), parsedManifest = JSON.parse(manifestText);
+        const warning = memoryWarning(model, parsedManifest, hostMemory());
+        if (warning) onWarning(warning);
         // The backend is chosen for this model's manifest: the first whose adapter has the features it requires.
         const gpu = await nativeGpu({ model, mode: 'whole-model', manifestBytes: manifest });
         if (!enabled || closed) throw new Error('Whole-model contribution stopped');
@@ -172,8 +189,7 @@ export function createNativeWholeModel({ model, modelDirectory, nativeGpu, owner
           loadOptions.runtimeConfig.inference.session.kvcache ??= {};
           loadOptions.runtimeConfig.inference.session.kvcache.maxSeqLen ??= generation.maxSeqLen;
         }
-        const manifestText = manifest.toString('utf8');
-        let source = { manifest: JSON.parse(manifestText), manifestText, manifestHash: model.identity.slice(7),
+        let source = { manifest: parsedManifest, manifestText, manifestHash: model.identity.slice(7),
           baseUrl: pathToFileURL(root + path.sep).href };
         if (model.wholeRuntime?.gather) {
           // The same authenticated bytes for the manifest and every weight piece; no URL can replace them.
