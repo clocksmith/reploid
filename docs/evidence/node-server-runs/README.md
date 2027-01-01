@@ -4,6 +4,54 @@ Dated runs of the [Node server](../../native-participant.json), newest first, as
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## Three computers divided the 27B among themselves and went on after one was killed in the middle of an answer, 2027-01-01
+
+**Three computers started without any data of the 27B, and nobody told them which part to take. They took the three parts by themselves, fetched only their own part from a supplier of ours and answered together. Then one was killed in the middle of an
+answer. That question ended after 10 s with a message that named the missing part. The same computer came back, took its part again and fetched nothing twice, and the other two did not have to start again.** The checks were fixed before the session, and all of them held. There was one session and no repeat.
+
+| Step | What happened |
+| --- | --- |
+| Before the start | Only `manifest.json` and an empty piece cache on each computer. All commands said `--plan three --stage auto`, and none named a part |
+| Windows Intel and Windows AMD started | Until Linux started 29 and 27 s later, both waited and fetched nothing, because two computers could not hold three parts within their limits |
+| Linux started | Within 6 s all three had begun: Linux with layers 0 to 13, Intel with 14 to 44, AMD with 45 to 63 |
+| Ready | Linux after 3 min 22 s, AMD after 21 min 16 s, Intel after 34 min 8 s, all counted from the start of Linux |
+| First question | "21 times 15 is 315, and the capital of Italy is Rome.", word for word the answer the whole model had given on 2026-12-29 |
+| Count from 1 to 25 | All 25 numbers in order and nothing else |
+| The process on the AMD computer was killed during a second count, after "1, 2, 3" | The question ended 10.2 s later with exit code 1: "A contributor disconnected. The attempt was interrupted; remote cleanup is not confirmed. Stage 2 is missing; stages 0 and 1 are ready." |
+| A question asked without the AMD computer | Ended after 45 s with "No ready provider", the same sentence about stage 2, exit code 1 and no text |
+| The AMD computer started again with the same command | It took layers 45 to 63 again, was ready after 31 s and fetched nothing |
+| The same count, asked again | All 25 numbers in order and nothing else |
+| Supplier | 5,521 confirmed transfers with 17,021,620,196 bytes. That is exactly what the three caches held at the end: 1,872, 1,954 and 1,695 pieces |
+| Shutdown | All remaining programs ended with exit code 0 within 4 s. No process was left and there was no new crash report |
+
+- **The other two went on.** The Linux and the Intel computer stayed ready from their first ready state until they were stopped. Both had settled the interrupted question about 10 s after the kill, and their GPU buffers were back at the level before it.
+- **The pieces fit together.** The three caches covered all 5,515 pieces of the model. Only the three tokenizer pieces were on more than one computer.
+- **A few pieces were requested twice.** Besides the confirmed bytes, the supplier had set aside 9,863,168 bytes (0.06%) for transfers that broke off while the parts were first being fetched. The kill and the return added nothing. This fits the limit of a file channel, which is replaced by a new one after 4 GiB: the piece on its way is then requested again, and each of the three computers passed that limit once. For the Intel computer the supplier's log shows the step at the calculated point. For the other two it is worked out from the sizes. The logs do not name the reason, or how much of those pieces had already been sent.
+- **The Linux computer did more than its part.** The supplier, the room and the program that asked ran there too, as separate processes. Its own part therefore came over a local connection, the other two over the home network.
+- **GPUs.** Linux used Vulkan, both Windows computers Direct3D 12. The GPU buffers peaked at 5.22 GiB on Linux, 6.37 GiB on Intel and 4.54 GiB on AMD, and nothing was refused. There was no timeout or reset of the Linux GPU.
+- **Memory.** Free memory never fell below 94.2 GiB on Linux, 3.15 GiB on Intel and 2.98 GiB on AMD.
+- **No model data from outside.** A guard on all computers would have refused every `fetch` to an address outside the private network. It had nothing to refuse. The connections were made without a relay.
+
+**Limits**
+
+- The operator limited the piece cache of each computer (6, 7 and 5 GiB), and with these limits only one division was possible. The computers worked it out themselves, but they had no choice between several.
+- Nothing here is about memory that only several computers have together. This Linux computer could hold the whole model. The run of 2026-12-30 with the same plan, further below, is about that.
+- Nothing here is a speed claim. The times until ready depend on this network and compare clocks that differed by about 0.2 s.
+- One model, one division, three computers in one home network, one session, one sudden death, and the same computer came back.
+- The interrupted answer is lost. Nothing takes it over, and the question has to be asked again.
+- Not tested: another computer as the replacement, a lost network connection, the death of the first or the middle part, the loss of the supplier, computers of other people, and the browser page.
+- The journey NET-04 as a whole stays "not shown".
+- The rule replaced a sealed first version that was never run. Practice on single computers came before it and turned up three faults, which were corrected before the session: in waiting for the supplier's file list, in stopping a program that is still loading, and in freeing a dead computer's transfer places.
+- The Windows programs that were stopped properly were stopped by a small helper that raises the normal stop signal inside them.
+- WebRTC could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
+
+**Reproduction pins and private evidence digests (Pack 49)**
+
+- Reploid `2606c445de8bd52ae164dd7518cc2c2e65808773` with the `dopplerx` 0.3.1 it names, `webgpu` 0.6.2.
+- Model `qwen-3-8-27b-text-q4k-ef16-af32`, manifest SHA-256 `74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972`, plan SHA-256 `99d9d8251d33d40407193da668a2aff7e7396ec9e883407fe0dcf7b1ea51c2b9`.
+- 39-file manifest SHA-256 `02069e6f114f0bbfce76182cd2c82dc6b3674a9933d14209fcde15c1e92b96df`, test kit `5b7cc82eac31fe6b511e7e99eebb102825743181b18a1964757dab72c223500b`.
+- The parts, pieces, bytes, answers and times above were recounted from the raw logs by a second script.
+
 ## A computer left a split model and came back, then the other one died and was replaced, 2026-12-31
 
 **Two Windows computers each held one part of a small model. One left and returned: it found its old part again and fetched nothing twice. Then the other one was killed without warning: a new participant that had never seen the model took over exactly
