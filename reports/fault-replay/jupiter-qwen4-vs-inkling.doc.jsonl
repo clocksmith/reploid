@@ -1,0 +1,13 @@
+{"type":"document","version":1,"sha256":"25ffab027d131e05d4a59b13377cec62d729d71a906c111f4a58bf5c9dcc0708","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Fault-Replay Qualification Receipt (jupiter / AMD Radeon 8060S (Strix Halo))"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Schema:** `reploid.fault-replay-eval/v1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Mode:** `openai` | **Serving Mode:** `independent`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Reploid Commit:** `7610a9b1e49e51b92cb42f03a8578fade03e5533`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Budget:** `maxTokens=256`, `timeoutMs=30000`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Receipt SHA-256:** `4877e5dd03bbbda7d3f8b4e714ff18eeda7a2d63ba558f396b54c3794546c877`"}
+{"type":"break"}
+{"type":"columns","cells":[" Rank "," Arm "," Model "," Verified Completions "," Duplicate Side Effects "," Budget Breaches "," Median Latency (ms) "]}
+{"type":"alignment","cells":["---:","---","---","---:","---:","---:","---:"]}
+{"type":"row","cells":[" 1 "," qwen4 "," `qwen-4-35b-a3b-text-q4k-ehf16-af32` "," 5/5 "," 0 "," 0 "," 14911 "]}
+{"type":"row","cells":[" 2 "," inkling "," `inkling-2-mini-text-bf16-af32` "," 0/5 "," 0 "," 0 "," 2 "]}

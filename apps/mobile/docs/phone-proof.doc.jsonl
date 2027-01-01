@@ -1,0 +1,148 @@
+{"type":"document","version":1,"sha256":"dddad05c11a3dd9b5885eeae73e52b29a72def7cf1e3abc4890a50cf669f0d4c","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Physical-phone proof: installed build, two networks, authenticated TURN"}
+{"type":"break"}
+{"type":"text","text":"The checklist for the first qualification of the app on a real phone: an"}
+{"type":"text","text":"installed build asks a real model on another computer, the phone and that"}
+{"type":"text","text":"computer are on different networks, every byte of the conversation goes"}
+{"type":"text","text":"through an authenticated TURN relay, and the answer's signed receipt is"}
+{"type":"text","text":"verified on the phone. Until a run of this checklist is recorded, the app is"}
+{"type":"text","text":"not qualified on a phone (see the status in [../README.md](../README.md))."}
+{"type":"break"}
+{"type":"text","text":"This page is public. Keep tokens, hostnames, addresses, device identifiers"}
+{"type":"text","text":"and signing material out of it and out of any receipt committed to this"}
+{"type":"text","text":"repository."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What the build does for this proof"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--dart-define=REPLOID_NETWORK=public` starts on the public Reploid network"}
+{"type":"text","text":"  instead of the in-app demo."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--dart-define=REPLOID_AUTH_TOKEN=<Firebase ID token>` is sent as a bearer"}
+{"type":"text","text":"  token to the TURN config URL (default: `SignalingConfig.defaultPublicRtcConfigUrl`"}
+{"type":"text","text":"  in `app/lib/infrastructure/reploid_api/signaling_config.dart`). The"}
+{"type":"text","text":"  service answers only with a valid Firebase ID token, and the app has no"}
+{"type":"text","text":"  Firebase sign-in of its own yet, so the token is passed at build time."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--dart-define=REPLOID_ICE_POLICY=relay` makes every peer connection"}
+{"type":"text","text":"  relay-only (`iceTransportPolicy: relay`). Without TURN credentials nothing"}
+{"type":"text","text":"  connects, so an answer under this build cannot have travelled directly."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`--dart-define=REPLOID_TRACE=true` prints connection steps to the device"}
+{"type":"text","text":"  log, prefixed `transport:`. They contain counts, states and candidate types,"}
+{"type":"text","text":"  never prompts, addresses or credentials."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Before you start"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"A computer that serves a real model on the public network: open the"}
+{"type":"text","text":"   Reploid web app on it, contribute, and load a model until it shows as"}
+{"type":"text","text":"   ready. Note the first characters of its signing identity as shown there."}
+{"type":"text","text":"   Keep it on its usual network (for example home Wi-Fi)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"The phone on a different network: cellular with Wi-Fi off. For a second"}
+{"type":"text","text":"   pair of networks, repeat later on another Wi-Fi (not the computer's)."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Flutter 3.47.5 (`apps/mobile/.flutter-version`) on `PATH`, and from the"}
+{"type":"text","text":"   repository root `npm ci` then `bash apps/mobile/tool/check.sh` passing on"}
+{"type":"text","text":"   the commit you build."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"A fresh Firebase ID token for the Reploid project, at most one hour old"}
+{"type":"text","text":"   when you build and run (Firebase ID tokens expire after an hour; after that"}
+{"type":"text","text":"   the app cannot fetch new TURN credentials and the relay-only build stops"}
+{"type":"text","text":"   connecting). One way, with the public web API key from"}
+{"type":"text","text":"   `shared/config/firebase-public.json`, is an anonymous sign-up:"}
+{"type":"break"}
+{"type":"startCode","indent":"   ","marker":"```","language":"sh"}
+{"type":"code","text":"   key=$(node -p \"require('./shared/config/firebase-public.json').apiKey\")"}
+{"type":"code","text":"   token=$(curl -s -X POST -H 'Content-Type: application/json' \\"}
+{"type":"code","text":"     -d '{\"returnSecureToken\":true}' \\"}
+{"type":"code","text":"     \"https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$key\" \\"}
+{"type":"code","text":"     | node -p \"JSON.parse(require('fs').readFileSync(0,'utf8')).idToken\")"}
+{"type":"endCode","marker":"   ```"}
+{"type":"break"}
+{"type":"text","text":"   If the answer is an `API_KEY_HTTP_REFERRER_BLOCKED` error, add"}
+{"type":"text","text":"   `-H 'Referer: <the Reploid web origin>/'`. If anonymous sign-in is refused, take the ID token from"}
+{"type":"text","text":"   a signed-in Reploid web session instead. Do not paste the token into a"}
+{"type":"text","text":"   file in this repository or into a shared log."}
+{"type":"break"}
+{"type":"text","text":"The proof build carries the token inside the app binary. Treat that build as"}
+{"type":"field","key":"private","space":" ","value":"install it only on your own phone and delete it after the run."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Build and install"}
+{"type":"break"}
+{"type":"text","text":"Common flags (from `apps/mobile/app`):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"cd apps/mobile/app"}
+{"type":"code","text":"defines=("}
+{"type":"code","text":"  --dart-define=REPLOID_NETWORK=public"}
+{"type":"code","text":"  --dart-define=REPLOID_ICE_POLICY=relay"}
+{"type":"code","text":"  --dart-define=REPLOID_TRACE=true"}
+{"type":"code","text":"  --dart-define=REPLOID_AUTH_TOKEN=\"$token\""}
+{"type":"code","text":")"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"**Android** (needs the Android SDK and accepted licences; USB debugging on):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"flutter build apk --release \"${defines[@]}\""}
+{"type":"code","text":"adb install -r build/app/outputs/flutter-apk/app-release.apk"}
+{"type":"code","text":"adb logcat -c && adb logcat | grep 'transport:'"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Without a release keystore configured the release APK is signed with the"}
+{"type":"text","text":"local debug key, which is enough for a sideloaded proof."}
+{"type":"break"}
+{"type":"text","text":"**iOS** (needs Xcode, CocoaPods and your Apple team selected for the Runner"}
+{"type":"text","text":"target in `ios/Runner.xcworkspace`; developer mode on the phone):"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"flutter devices                       # find the phone's device id"}
+{"type":"code","text":"flutter run --release -d <device-id> \"${defines[@]}\""}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"`flutter run` installs the app and streams its log; keep that terminal open,"}
+{"type":"text","text":"or read the log in Xcode's Devices and Simulators console filtered on"}
+{"type":"text","text":"`transport:`. After the first install, disconnect the cable and reopen the"}
+{"type":"text","text":"app from the home screen for the real run, so the phone is not tethered to"}
+{"type":"text","text":"the Mac's network."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Run"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Confirm the phone has no Wi-Fi and the computer is on its own network."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Open the app, tap Start. It must not say demo network."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Wait until it shows Online; in Computers, find the serving computer and"}
+{"type":"text","text":"   check its identity matches the one you noted."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Start a new chat aimed at that computer (or let it pick one, then check"}
+{"type":"text","text":"   who answered), send a short prompt and wait for the full answer."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Open the answer's Details."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Repeat once after switching the phone to the second network (fully quit"}
+{"type":"text","text":"   and reopen the app first)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What to record"}
+{"type":"break"}
+{"type":"text","text":"From the screen, for each run (a screenshot of each is enough):"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The answer line `Answered by <id> (<model>), signed receipt verified`, with"}
+{"type":"text","text":"  `<id>` matching the serving computer."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"In Details: `Signed receipt: Verified on this device` and"}
+{"type":"text","text":"  `Prompt left this device: Yes`."}
+{"type":"break"}
+{"type":"text","text":"From the log (`transport:` lines), in this order:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`rtc-config: TURN credentials, <n> ICE servers`. If it says"}
+{"type":"text","text":"  `no TURN credentials`, the token was missing, invalid or expired, or the"}
+{"type":"text","text":"  service had no TURN configured: stop, the run proves nothing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ice policy relay`."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`ice RTCIceConnectionStateConnected` (or `Completed`)."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`selected pair: local relay/<protocol> via <udp|tcp|tls>, remote ...`. The"}
+{"type":"text","text":"  local candidate type must be `relay`. A `host`, `srflx` or `prflx` local"}
+{"type":"text","text":"  type means the relay-only policy did not take effect; that run fails."}
+{"type":"break"}
+{"type":"field","key":"Also record","space":" ","value":"the Reploid commit you built, the Flutter version, the phone"}
+{"type":"text","text":"model and OS version, which build (Android or iOS), the two networks by kind"}
+{"type":"text","text":"only (for example \"cellular\" and \"office Wi-Fi\"), the serving computer's"}
+{"type":"text","text":"model, and the UTC time of each run. Keep raw logs private; commit only the"}
+{"type":"text","text":"lines above with any addresses removed."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Pass and fail"}
+{"type":"break"}
+{"type":"text","text":"The proof passes when, on an installed release build with no cable, on at"}
+{"type":"text","text":"least two phone networks different from the serving computer's, every run"}
+{"type":"text","text":"shows the relay candidate, TURN credentials fetched with the token, the"}
+{"type":"text","text":"expected computer answering, and a verified signed receipt. Anything else,"}
+{"type":"text","text":"including an answer that arrives without the relay lines, is a failed run;"}
+{"type":"text","text":"record it as such rather than retrying until it passes."}

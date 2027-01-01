@@ -1,0 +1,14 @@
+{"type":"document","version":1,"sha256":"0fd60c8625e7b54ff2e520d753bebbf3df5fcddab7b2cb899368fcb1f0330e66","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Replay the scored cases"}
+{"type":"break"}
+{"type":"text","text":"From the repository root, start the pinned model server and coordinator browser as described in the [workout instructions](../../../examples/export-triage/README.md), then run the frozen scorer on the archived adapters in a fresh directory with the released case key."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"lora_report=reports/fleet-browser/20261128-training"}
+{"type":"code","text":"lora_replay=$(mktemp -d)"}
+{"type":"code","text":"cp -R \"$lora_report/task\" \"$lora_report/task-reference\" \"$lora_report/workout.json\" \"$lora_report/score-freeze.json\" \"$lora_replay\""}
+{"type":"code","text":"node tests/fixtures/community-lora-two-host-score.mjs score \\"}
+{"type":"code","text":"  --run-dir \"$lora_replay\" \\"}
+{"type":"code","text":"  --freeze-sha256 e91c1365f2e4dd1b6b4a300551c34eb00ab6614f1ee586175bc83374275d1fb6 \\"}
+{"type":"code","text":"  --key-file \"$lora_report/holdout-replay-key.txt\""}
+{"type":"endCode","marker":"```"}

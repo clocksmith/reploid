@@ -1,0 +1,193 @@
+{"type":"document","version":1,"sha256":"b9a472f3508ea08d82bee2938c32d0fb330cfd4ed7f74ec28e2ccce6a353e24b","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Poolday panel audit"}
+{"type":"break"}
+{"type":"text","text":"> **Dated record (24 November 2026).** The conversation workspace panels now use imperative DOM components from `@reploid/poolday-ui` and `@reploid/poolday-dom`; the current contract is [poolday-ui-architecture.md](poolday-ui-architecture.md)."}
+{"type":"break"}
+{"type":"text","text":"An audit of every Poolday panel, dialog, sheet, menu and settings surface at"}
+{"type":"text","text":"replo.id, made on 24 November 2026 from `main` at `b002443b6`. Each surface was"}
+{"type":"text","text":"opened with Playwright at desktop (1440 × 900) and mobile (390 × 844) widths, in"}
+{"type":"field","key":"light and dark themes. The second half records what changed","space":" ","value":"the choice"}
+{"type":"text","text":"primitives in the [style guide](style-guide.md#choosing-the-right-control) and"}
+{"type":"text","text":"the panels moved onto them."}
+{"type":"break"}
+{"type":"text","text":"The \"Answer on\" sheet was fixed separately in the same week (consistent computer"}
+{"type":"text","text":"and model, no dead button, fixed height, Chats renamed Threads). This audit lists"}
+{"type":"text","text":"its defects for completeness and builds on that fix."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Summary"}
+{"type":"break"}
+{"type":"columns","cells":[" Finding "," Count "]}
+{"type":"alignment","cells":["---------","-------"]}
+{"type":"row","cells":[" Choice controls catalogued "," 50 "]}
+{"type":"row","cells":[" Wrong control, or the right control in an inconsistent form "," 30 "]}
+{"type":"row","cells":[" Offering choices that cannot work now: not possible / partly possible "," 7 / 5 "]}
+{"type":"row","cells":[" Disabled with no visible reason, or failing only after a click "," 7 "]}
+{"type":"row","cells":[" Alignment defects "," 16 "]}
+{"type":"row","cells":[" Layout shifts after first paint "," 6 (4 measured, 2 by inspection) "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Surfaces"}
+{"type":"break"}
+{"type":"columns","cells":[" Surface "," Where "]}
+{"type":"alignment","cells":["---------","-------"]}
+{"type":"row","cells":[" Threads drawer "," `/?view=threads`, `features/chat/presentation/ThreadsPanel.ts`, `host/decisions/conversation-controller.js` "]}
+{"type":"row","cells":[" Conversation details drawer "," `/?view=conversation`, `features/details/presentation/ConversationDetailsPanel.ts`, `host/decisions/conversation-details.js` "]}
+{"type":"row","cells":[" Computers drawer "," `/?view=computers`, `features/computers/presentation/ComputersPanel.ts`, `host/decisions/computers.js`, `network-controls.js`, `contribution-models.js`, `operation-sharing.js` "]}
+{"type":"row","cells":[" Settings drawer "," `/?view=settings`, `features/settings/presentation/SettingsPanel.ts`, `host/decisions/settings.js`, `theme.js`, `remote-permission.js`, `web-search-settings.js` "]}
+{"type":"row","cells":[" Answer on sheet "," composer model button, `features/chat/presentation`, `host/decisions/conversation-controller.js`, `conversation-model-picker.js` "]}
+{"type":"row","cells":[" Who can read it dialog "," from the composer's privacy button, `privacy-controls.js` "]}
+{"type":"row","cells":[" Start sharing / Download model dialog "," from a model to share or a local download, `host/decisions/conversation-controller.js` "]}
+{"type":"row","cells":[" Change model dialog "," Contribute this computer, `contribution-models.js` "]}
+{"type":"row","cells":[" Remove download dialog "," Settings, Storage "]}
+{"type":"row","cells":[" Import data dialog "," Settings, Your data "]}
+{"type":"row","cells":[" Rename thread dialog "," thread row "]}
+{"type":"row","cells":[" Owner pairing dialog "," a `#pair=` link "]}
+{"type":"row","cells":[" Settings menu "," the 7⁷ menu on Examples, Experiments, Changes and Records "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Choice controls"}
+{"type":"break"}
+{"type":"field","key":"Kinds","space":" ","value":"**one** (exactly one), **several**, **on/off**, **action**, **navigation**."}
+{"type":"text","text":"\"Possible\" says whether the options shown come from real capability and"}
+{"type":"text","text":"availability (`inference.prepare` route rules, network answers, model and"}
+{"type":"text","text":"route availability, the page's ports) or from a static list."}
+{"type":"break"}
+{"type":"columns","cells":[" # "," Surface "," Control "," Kind "," Was "," Should be "," Possible? "]}
+{"type":"alignment","cells":["---","---------","---------","------","-----","-----------","-----------"]}
+{"type":"row","cells":[" 1 "," Answer on "," Computer (This device, Your desktop, Contributors) "," one "," `aria-pressed` buttons; chosen row a filled card, others plain text "," single-select list "," Partly: states came from state, but any computer could be paired with any model "]}
+{"type":"row","cells":[" 2 "," Answer on "," Model "," one "," hidden `select` plus grouped rows of two different looks "," single-select list in groups "," No: offered public-network models with This device chosen (the reported contradiction) "]}
+{"type":"row","cells":[" 3 "," Answer on "," Done "," action "," primary, inert when the pair could not run "," primary that says what it does, or the reason and fix beside it "," No "]}
+{"type":"row","cells":[" 4 "," Answer on "," \"Ready · 1 computer\" link beside a row "," navigation "," underlined link floating outside the row grid "," status inside the row; computers reachable from Model details "," Yes "]}
+{"type":"row","cells":[" 5 "," Answer on "," Switch to this device "," action "," ghost button that appeared and disappeared "," the row's fix action "," Yes "]}
+{"type":"row","cells":[" 6 "," Answer on "," Model details "," disclosure "," `pool-disclosure` "," same "," Yes "]}
+{"type":"row","cells":[" 7 "," Who can read it "," Presets "," one "," native radios above long bold titles and 6-line paragraphs "," single-select list: title, one status line, the chosen preset's exposure below "," No: confidential execution described as \"Unavailable\" rather than a planned target "]}
+{"type":"row","cells":[" 8 "," Who can read it "," Cancel / Apply "," action "," no Close in header; order differed from other dialogs "," dialog shell footer: reason, Cancel, Apply "," Yes "]}
+{"type":"row","cells":[" 9 "," Threads "," Active / Archived "," one "," `aria-pressed` buttons "," segmented radio group "," Yes "]}
+{"type":"row","cells":[" 10 "," Threads "," New thread "," action "," quiet button "," same "," Yes "]}
+{"type":"row","cells":[" 11 "," Threads "," Rename / Archive on a row "," action "," buttons "," same "," Yes "]}
+{"type":"row","cells":[" 12 "," Rename thread "," Save / Cancel "," action "," Save before Cancel, no header Close "," dialog shell footer "," Yes "]}
+{"type":"row","cells":[" 13 "," Conversation details "," Include app context "," on/off "," checkbox "," toggle row "," Yes "]}
+{"type":"row","cells":[" 14 "," Conversation details "," Word cap (16, 32, 64) "," one "," `select`, disabled with no reason when context is off "," segmented radio group with the reason "," Partly "]}
+{"type":"row","cells":[" 15 "," Conversation details "," Revoke a permission "," action "," secondary button "," same "," Yes "]}
+{"type":"row","cells":[" 16 "," Conversation details "," Download conversation, Save service receipt "," action "," quiet buttons "," same "," Yes "]}
+{"type":"row","cells":[" 17 "," Computers "," Connect a desktop (link or code) "," action "," form inside a disclosure inside a disclosure "," one disclosure "," Yes "]}
+{"type":"row","cells":[" 18 "," Computers "," Connect a Node server "," action "," form in a disclosure "," same "," Yes "]}
+{"type":"row","cells":[" 19 "," Computers "," Public network "," on/off "," switch beside two stacked lines in a one-off row "," toggle row "," Yes "]}
+{"type":"row","cells":[" 20 "," Computers "," Show all computers / Show N others "," disclosure "," quiet buttons that change the list "," same "," Yes "]}
+{"type":"row","cells":[" 21 "," Computers "," Copy private invitation "," action "," quiet button "," same "," Yes "]}
+{"type":"row","cells":[" 22 "," Computers "," Answer requests "," on/off "," switch centred on a three-line block (title, paragraph, status) "," toggle row; explanation as a caption below "," Yes "]}
+{"type":"row","cells":[" 23 "," Computers "," Help computers connect "," on/off "," switch hidden inside a \"Connection assistance\" disclosure "," toggle row "," Yes "]}
+{"type":"row","cells":[" 24 "," Computers "," Model to share (production) "," action "," tile buttons in a wrapping row; the reason a model cannot be shared only in a tooltip "," action rows with the reason on the row "," Partly: disabled models gave no visible reason "]}
+{"type":"row","cells":[" 25 "," Computers "," Change model "," navigation "," quiet button opening a dialog "," same "," Yes "]}
+{"type":"row","cells":[" 26 "," Computers "," Specialized model jobs: model "," one of many "," `select` "," same (long list) "," Yes "]}
+{"type":"row","cells":[" 27 "," Computers "," Trust the publisher "," consent "," checkbox "," same "," Yes "]}
+{"type":"row","cells":[" 28 "," Computers "," Share this capability "," action "," primary, always enabled; failed with an error after the click until the approval was checked "," primary disabled with the reason beside it until approved "," No "]}
+{"type":"row","cells":[" 29 "," Computers "," Local name, Save name "," action "," form "," same "," Yes "]}
+{"type":"row","cells":[" 30 "," Computers "," Block / Unblock a computer "," action "," quiet button "," same "," Yes "]}
+{"type":"row","cells":[" 31 "," Computers "," GPU check, Save baseline "," action "," buttons; Save disabled until a measurement "," same; the reason (\"No measurement yet\") is shown "," Yes "]}
+{"type":"row","cells":[" 32 "," Computers "," Circle invitations: create, copy, revoke "," action "," buttons "," same "," Yes "]}
+{"type":"row","cells":[" 33 "," Settings "," Appearance (System, Light, Dark) "," one "," `aria-pressed` buttons; chosen segment drawn with the focus colour "," segmented radio group; chosen segment raised, focus a ring "," Yes "]}
+{"type":"row","cells":[" 34 "," Settings "," Route preference (Balanced, Faster, More reliable) "," one "," `select`; help text named a \"Lower cost\" option that no longer exists "," segmented radio group "," No: active with network answers off, when only one computer can answer "]}
+{"type":"row","cells":[" 35 "," Settings "," Refresh storage "," action "," full-width quiet button under the list "," quiet button beside the storage status "," Yes "]}
+{"type":"row","cells":[" 36 "," Settings "," Remove a download "," action "," quiet button opening a confirmation "," same "," Yes "]}
+{"type":"row","cells":[" 37 "," Settings "," Share model files "," on/off "," switch beside three stacked lines "," toggle row "," Yes "]}
+{"type":"row","cells":[" 38 "," Settings "," Model to share (files) "," one of many "," `select` "," same (long list) "," Yes "]}
+{"type":"row","cells":[" 39 "," Settings "," Files to share (Already downloaded, Within a limit, Full model) "," one "," `select` hiding what each mode downloads; disabled with no reason while sharing "," single-select list with what each mode downloads "," No: no reason while fixed; \"Already downloaded\" offered as sharing when nothing was downloaded "]}
+{"type":"row","cells":[" 40 "," Settings "," Download allowance "," value "," number field "," same "," Yes "]}
+{"type":"row","cells":[" 41 "," Settings "," Export my data / Import data "," action "," quiet text buttons "," secondary buttons "," Yes "]}
+{"type":"row","cells":[" 42 "," Settings "," Sign in, top up, spending limit, sign out "," action "," forms and buttons "," same "," Yes "]}
+{"type":"row","cells":[" 43 "," Settings "," Allow network answers "," on/off "," switch beside an `h3` in small type "," toggle row "," Yes "]}
+{"type":"row","cells":[" 44 "," Settings "," Web search "," on/off "," switch disabled with the reason inside a collapsed disclosure "," toggle row with the reason on the row and an \"Add server\" fix "," No: the reason was hidden "]}
+{"type":"row","cells":[" 45 "," Settings "," Search server: Save, Check server "," action "," raised Save then quiet Check "," Check then Save, status reserved "," Yes "]}
+{"type":"row","cells":[" 46 "," Settings "," Changes, Examples, Experiments "," navigation "," tall tiles, icon above text "," action rows with a chevron (Settings menu keeps tiles) "," Yes "]}
+{"type":"row","cells":[" 47 "," Start sharing "," Model "," one of many "," `select` "," same "," Yes "]}
+{"type":"row","cells":[" 48 "," Start sharing "," Answer requests / Share cached files "," several "," checkboxes above their labels "," multi-select list "," Partly: an unavailable option was disabled without a reason "]}
+{"type":"row","cells":[" 49 "," Start sharing "," Download & share "," action "," primary disabled during the size check, with the size line far above it "," reason or size beside it in the footer, with Retry "," Partly "]}
+{"type":"row","cells":[" 50 "," Owner pairing "," Connect / Done / Close "," action "," primary in the body; Close hidden inside Details "," dialog shell: Close in header, primary in footer "," Yes "]}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Alignment defects"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Answer on: the chosen row was a filled card with a check; the others were plain text with a subtitle, so rows had different heights and edges."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Answer on: a status link (\"Ready · 1 computer\") floated beside a row, outside the grid."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Who can read it: each radio sat on its own line above its title."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Who can read it: titles joined two ideas with a middle dot and wrapped to two bold lines."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Start sharing: checkboxes sat on their own lines above their labels."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Toggle rows: switches were centred on a three-line block, so they were off the title's line."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Toggle rows: the status line sat under a paragraph instead of under the title."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Segmented controls: the chosen segment used the focus colour, so it looked focused."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"Badges (\"Preparing connection\"): a one-off rule removed their padding; their height followed the font."}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"Computer rows: the badge wrapped under the name on narrow widths."}
+{"type":"item","indent":"","marker":"11.","space":" ","text":"Icons in labelled buttons sat on the text baseline, about 3 px low."}
+{"type":"item","indent":"","marker":"12.","space":" ","text":"Section headings mixed sizes: \"Inference\" small, \"Web search\" subheading, \"Answers\" subheading."}
+{"type":"item","indent":"","marker":"13.","space":" ","text":"Refresh storage: a full-width quiet button with its label inset, unlike every other action."}
+{"type":"item","indent":"","marker":"14.","space":" ","text":"Panel headers scrolled away with the content in the Computers and Settings drawers."}
+{"type":"item","indent":"","marker":"15.","space":" ","text":"Dialog chrome varied: 24 px padding with no header rule, Close present on two dialogs and absent on five, footer order Cancel-first on some and primary-first on others."}
+{"type":"item","indent":"","marker":"16.","space":" ","text":"App shortcuts in Advanced were tiles of a different height from every other row."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Layout shifts"}
+{"type":"break"}
+{"type":"text","text":"Largest change of the dialog's bounding box after first paint, measured with"}
+{"type":"text","text":"Playwright on a local server (reduced motion, so no entrance animation counts):"}
+{"type":"break"}
+{"type":"columns","cells":[" Surface "," Before "," Cause "]}
+{"type":"alignment","cells":["---------","--------","-------"]}
+{"type":"row","cells":[" Answer on (mobile) "," grew 52 to 72 px as discovery returned "," rows changed groups and heights as availability arrived "]}
+{"type":"row","cells":[" Who can read it "," grew 36 px when its error appeared "," the error line was `hidden`, so it took no space until shown "]}
+{"type":"row","cells":[" Remove download "," grew 36 px when its error appeared "," same "]}
+{"type":"row","cells":[" Import data "," grew 36 px when its error appeared "," same "]}
+{"type":"row","cells":[" Owner pairing (by inspection) "," grows between request, waiting and result "," the message line and connection detail appear "]}
+{"type":"row","cells":[" Computers drawer (by inspection) "," content below moves as computers connect "," readiness text and rows are inserted above the fold "]}
+{"type":"break"}
+{"type":"text","text":"After the change every panel and dialog above, except \"Answer on\" (fixed"}
+{"type":"text","text":"separately), keeps a 0 px box change in desktop and mobile widths:"}
+{"type":"text","text":"`tests/e2e/cuj-01-first-visit-and-mesh.spec.js` checks the four drawers, Who can"}
+{"type":"text","text":"read it, the download and sharing dialog, and both confirmations, while data"}
+{"type":"text","text":"loads and while choices change."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"What changed"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Primitives"}
+{"type":"break"}
+{"type":"text","text":"Added originally to `primitives/choices.css` with historical markup helpers in"}
+{"type":"text","text":"`ui/components/choices.js` (retired in commit `63eec5cbe`; superseded by `@reploid/poolday-ui`) and rules in the style guide:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"single-select list (`pool-options` with radios) and multi-select list"}
+{"type":"text","text":"  (`pool-options-multi` with checkboxes): one row shape of icon box, title,"}
+{"type":"text","text":"  one status line, and a trailing check or fix at fixed positions;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"segmented control as a radio group (`label.pool-segment`);"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"toggle row (`pool-toggle-row` with a `role=\"switch\"`);"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"action row (`pool-action-row`, with a chevron for destinations);"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"disabled with a reason: the reason in the status line, always visible, and a"}
+{"type":"text","text":"  fix in the trailing slot when one exists;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"status line (`pool-status-line`) and alternatives (`pool-reserve`) that keep"}
+{"type":"text","text":"  their space; badges with a fixed height;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dialog shell (`pool-dialog`, `-header`, `-body`, `-footer`, `pool-dialog-fixed`"}
+{"type":"text","text":"  for live data) that becomes a bottom sheet on narrow screens;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"tokens for the alignment grid (`--pool-icon-*`, `--pool-row-*`, `--pool-line-*`)"}
+{"type":"text","text":"  and row, list and dialog spacing."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Choices from real flows"}
+{"type":"break"}
+{"type":"text","text":"`ui/pool-home/choice-availability.js` derives the options:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"confidential execution is always disabled, and reads as a planned target:"}
+{"type":"text","text":"  \"Not available yet. Planned: no computer, not even the one answering, can read"}
+{"type":"text","text":"  your prompt.\";"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"\"Only your devices\" names this device and the paired desktop, the computers that read the content;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"route preference is disabled with its reason while network answers are off,"}
+{"type":"text","text":"  with a fix that opens that setting and does not change it;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"file modes say what each downloads, and say why they are fixed while files are shared;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"sharing options say why the page cannot share compute or files;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"web search says why it cannot turn on and offers adding a search server;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"a model that cannot be offered for sharing says why on its row;"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Share this capability stays disabled, with the reason, until its approval is checked."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Before and after"}
+{"type":"break"}
+{"type":"text","text":"Screenshots of every surface were taken before and after, at both widths and"}
+{"type":"text","text":"in both themes; they are review evidence and are not stored in the repository."}
+{"type":"text","text":"The lasting checks are `tests/e2e/cuj-01-first-visit-and-mesh.spec.js` (0 px box"}
+{"type":"text","text":"change after first paint for the drawers and dialogs, and row icons, text and"}
+{"type":"text","text":"trailing controls centred within 1 px), `tests/unit/choice-availability.test.js`"}
+{"type":"text","text":"(option derivation), and `npm run test:poolday-ui` / `npm run verify:poolday-ui`"}
+{"type":"text","text":"(which replaced the retired `tests/unit/poolday-choices.test.js` in `63eec5cbe`)."}
+{"type":"break"}
+{"type":"text","text":"*Last updated: November 2026*"}

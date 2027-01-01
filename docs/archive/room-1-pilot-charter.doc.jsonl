@@ -1,0 +1,68 @@
+{"type":"document","version":1,"sha256":"95b0f1e2c0a7f52e49817d21527c2646f8a9f9d75984614299e8ead9a7024d13","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Reploid Room-1 Pilot Charter: Prospective Protein Annotation Adjudication"}
+{"type":"break"}
+{"type":"text","text":"> Status: Archived (inactive pilot charter). The Room-1 prospective adjudication pilot is inactive; retained specialist-route code and contracts are indexed in [docs/poolday/README.md](../poolday/README.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"1. Milestone Overview"}
+{"type":"break"}
+{"type":"text","text":"**Milestone Name:** `Reploid Room-1: Prospective Protein Annotation Adjudication`  "}
+{"type":"text","text":"**Purpose:** Test whether a proof-carrying Reploid Research Room reduces curator effort or improves adjudication quality on disputed public protein family and domain annotations compared to a frozen standard curator workflow."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"2. Protocol Boundaries & Participant Roles"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Target Public Catalog:** UniProtKB sequence annotations evaluated against InterPro and Pfam signature models."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Target User Role:** Professional protein biocurator / structural bioinformatics annotator."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Adjudication Decisions:** Exactly one of:"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`retain`: Keep existing catalog family/domain boundary annotation."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`revise`: Update or narrow the annotation coordinates / family assignment based on evidence."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`reject`: Remove/invalidate false-positive family or domain assignment."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"`unresolved`: Evidence remains insufficient or genuinely contradictory under current policy."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Baseline Arm:**"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Standard curator toolset: UniProt entry review, InterProScan / Pfam search, BLAST / alignment tools, PubMed literature review, curator notebook/spreadsheet notes."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Active work timing, tool invocations, and sources consulted logged."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Reploid Arm:**"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Identical evidence cutoff release date and resource budget."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Pinned `esm2-t12-35m-ur50d-f32-af32` model contract (sequence and residue-level embeddings)."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Decision-memory retrieval of analogous prior room decisions."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Explicit contradiction logging and negative/failed evidence preservation."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Signed, attributable independent reviewer claims."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Independent Evaluator:**"}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Evaluator does not author case evidence."}
+{"type":"item","indent":"  ","marker":"-","space":" ","text":"Receives blinded case packages with arm identities masked until scoring."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"3. The 24-Case Frozen Cohort"}
+{"type":"break"}
+{"type":"text","text":"The pilot cohort consists of **24 public, family-disjoint protein sequences** with documented annotation ambiguities (e.g. conflicting domain boundaries, low-confidence automated HMM matches, fragmented domains, or conflicting family classifications)."}
+{"type":"break"}
+{"type":"text","text":"Each case record in [`apps/poolday/pool/adjudication-pilot-manifest.json`](../../apps/poolday/pool/adjudication-pilot-manifest.json) binds:"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"`accession`: Public UniProtKB accession (e.g. `P0DTC2`, `Q9BYF1`)."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"`sequenceHash`: SHA-256 hash of the canonical amino-acid sequence."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"`catalogAnnotation`: Existing catalog family/domain coordinates."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"`disputeSummary`: Specific nature of the disagreement or boundary uncertainty."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"`interProMatches`: Pinned InterPro/Pfam signature accessions."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"`evidenceCutoff`: Version-pinned release timestamp."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"`budgetLimitSeconds`: Frozen curator work budget per case."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"4. Governing Metric & Success Criteria"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Governing North-Star Metric:** the median normalized cost to a predeclared"}
+{"type":"text","text":"  independently replicated conclusion, frozen by `poolday.adjudication_north_star_policy/v1`"}
+{"type":"text","text":"  and defined in [Discovery Contract: measured improvement](../poolday/discovery-contract.md#measured-improvement)."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Success Paths (Predeclared Gate):**"}
+{"type":"item","indent":"  ","marker":"1.","space":" ","text":"**Quality Path:** Higher proportion of independently replicated, non-contradicted decisions at equivalent curator active time ($p < 0.05$)."}
+{"type":"item","indent":"  ","marker":"2.","space":" ","text":"**Effort Path:** $\\ge 20\\%$ reduction in median curator active time with non-inferior decision replication quality."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Operational Counters (Excluded from Product Success):** peers, jobs, receipts and other activity counters are operational metrics only; see [measured improvement](../poolday/discovery-contract.md#measured-improvement)."}
+{"type":"break"}
+{"type":"text","text":"---"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"5. Non-Claims & Strict Boundaries"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**No Biological Truth Claims:** Reploid does not claim to establish metaphysical biological truth or replace in vitro assays; it adjudicates *attributable decisions under a declared evidence policy*."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**No Unbounded Compute Claims:** Inference is bounded by the pinned ESM-2 35M contract and local browser constraints."}
+{"type":"item","indent":"","marker":"*","space":" ","text":"**Fail-Closed Reporting:** Incomplete cases, timeouts, or unverified claims are reported as incomplete and charged at maximum budget."}

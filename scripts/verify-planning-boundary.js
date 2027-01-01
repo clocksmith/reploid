@@ -74,7 +74,7 @@ export async function verifyPlanningBoundary({ root = PROJECT_ROOT, files = null
     errors.push(...compatibilityProblems(relative, documentText(await fs.readFile(path.join(root, relative), 'utf8'))));
   }
   for (const relative of tracked) {
-    if (!/\.(?:md|json)$/.test(relative) || relative.startsWith('node_modules/')) continue;
+    if (!/\.(?:md|json|doc\.jsonl)$/.test(relative) || relative.startsWith('node_modules/')) continue;
     errors.push(...markdownProblems(relative, documentText(await fs.readFile(path.join(root, relative), 'utf8'))));
   }
   return { errors };

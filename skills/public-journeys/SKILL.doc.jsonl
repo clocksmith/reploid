@@ -1,0 +1,116 @@
+{"type":"document","version":1,"sha256":"539e8edf516200e5ecddb26d4f81375d45d7223e1ff7677ad96d1bb7d758f1e8","eol":"\n"}
+{"type":"startMetadata"}
+{"type":"metadata","key":"name","space":" ","value":"public-journeys"}
+{"type":"metadata","key":"description","space":" ","value":"Run and record Reploid public-page journeys against a pinned build in a real browser, including click and time budgets, phone or peer requirements, and scenario evidence."}
+{"type":"endMetadata"}
+{"type":"break"}
+{"type":"heading","level":1,"space":" ","title":"Reploid Public-Page Journeys (Browser Integration Skill)"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Prerequisites"}
+{"type":"break"}
+{"type":"text","text":"This skill runs the public-page procedures in [`journeys.json`](journeys.json) against a real browser."}
+{"type":"text","text":"What each journey must achieve is defined only in the"}
+{"type":"text","text":"[journey catalogue](../../docs/critical-user-journeys.json): each procedure lists the catalogue"}
+{"type":"text","text":"journeys it exercises (`journeys`), and each step lists the criteria it checks (`checks`, such"}
+{"type":"text","text":"as `REQ-01#7`, criterion 7 of REQ-01). The procedure file owns only devices, scenarios, budgets"}
+{"type":"text","text":"and steps; run evidence stays separate in `reports/public-journeys/runs.jsonl`, and"}
+{"type":"text","text":"`reports/public-journeys/README.md` is generated from it. Before a run, read the procedure and"}
+{"type":"text","text":"the cited criteria in the catalogue; judge each step against those criteria. Ensure you have a real browser (or physical phone paired as required by `PJ-05` / `PJ-06`) and the target Reploid URL and tested build `releaseSha` (7-40 hex characters; a run without a tested build SHA cannot record `status: \"pass\"`)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Procedure"}
+{"type":"break"}
+{"type":"text","text":"Every agent (browser-controlled or paired with a physical phone) reads the procedure,"}
+{"type":"text","text":"its steps and click/time budgets from `journeys.json` and the cited criteria from the catalogue, executes them in a real browser"}
+{"type":"text","text":"using visible UI labels (never brittle CSS selectors), and records structured results via"}
+{"type":"text","text":"`scripts/record-public-journey-run.mjs`."}
+{"type":"break"}
+{"type":"text","text":"Run `node scripts/record-public-journey-run.mjs --list` to find the current"}
+{"type":"text","text":"procedure IDs and the journeys each cites. Use `journeys.json` for the selected scenario's budgets"}
+{"type":"text","text":"and the catalogue for its pass criteria."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Execution Rules"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"**Drive the UI like a user:** click visible button text, labels, and accessible controls. Do"}
+{"type":"text","text":"   not read internal JS globals to declare a pass if the user cannot see it on screen."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"**Count every click/tap accurately:** record the exact number of user clicks/taps taken inside"}
+{"type":"text","text":"   each journey (`clicks`), and measure wall-clock time from journey start to completion"}
+{"type":"text","text":"   (`elapsedMs`). For `PJ-02` and `PJ-07`, also record `timeToFirstTokenMs` when available."}
+{"type":"text","text":"   The recorder uses `scenarioBudgets` where defined. Record a known scenario that misses its"}
+{"type":"text","text":"   click or time budget as `fail`, even if it otherwise reaches the intended outcome."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"**Never fake hardware or network conditions:**"}
+{"type":"item","indent":"   ","marker":"-","space":" ","text":"`PJ-05` (`unsupported-device-retains-files`) and `PJ-06`"}
+{"type":"text","text":"     (`forced-disconnect-same-vs-different-recipient`) require a physical phone and/or a separate"}
+{"type":"text","text":"     serving computer when testing release readiness. If a scenario cannot be exercised in the"}
+{"type":"text","text":"     current environment, record `status: \"blocked\"` with a clear `failureReason` instead of"}
+{"type":"text","text":"     pretending it passed."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"**Verify network privacy on `PJ-07`:** confirm in the browser network tab (or request log)"}
+{"type":"text","text":"   that no prompt payload is sent off-device while `Device Only` is selected."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"**Capture evidence on failures:** save a screenshot path in `screenshots` for any `fail` or"}
+{"type":"text","text":"   visual discrepancy."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Recording Results & Updating the Scoreboard"}
+{"type":"break"}
+{"type":"text","text":"After running one or more journeys, write a JSON run report and feed it to the recorder:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"bash"}
+{"type":"code","text":"node scripts/record-public-journey-run.mjs --record /path/to/run.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Run JSON shape:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"runId\": \"2026-12-01T15:10:00Z-desktop\","}
+{"type":"code","text":"  \"recordedAt\": \"2026-12-01T15:10:00Z\","}
+{"type":"code","text":"  \"targetUrl\": \"https://replo.id\","}
+{"type":"code","text":"  \"releaseSha\": \"421713111\","}
+{"type":"code","text":"  \"device\": \"desktop\","}
+{"type":"code","text":"  \"evidenceLevel\": \"physical acceptance\","}
+{"type":"code","text":"  \"browser\": \"Chrome 131\","}
+{"type":"code","text":"  \"runner\": \"agent-browser\","}
+{"type":"code","text":"  \"results\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"journeyId\": \"PJ-01\","}
+{"type":"code","text":"      \"scenario\": \"fresh-profile\","}
+{"type":"code","text":"      \"status\": \"pass\","}
+{"type":"code","text":"      \"clicks\": 0,"}
+{"type":"code","text":"      \"elapsedMs\": 4200,"}
+{"type":"code","text":"      \"notes\": \"Discovered 6 ready computers automatically.\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"A `pass` counts only with a tested build `releaseSha` and the run's `evidenceLevel`: `source"}
+{"type":"text","text":"integration` for a local or private-room run, `physical acceptance` for real devices on the deployed"}
+{"type":"text","text":"page, `release qualified` only for a frozen release qualification. The scoreboard lists every"}
+{"type":"text","text":"catalogue journey with its latest such pass; a journey with none is unverified."}
+{"type":"break"}
+{"type":"text","text":"Useful commands:"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Print/rebuild scoreboard: `node scripts/record-public-journey-run.mjs --summary`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Validation"}
+{"type":"break"}
+{"type":"text","text":"Confirm the recorder validates every `journeyId`, `status`, `clicks`, and `elapsedMs`"}
+{"type":"text","text":"against `skills/public-journeys/journeys.json` without error, that `npm run verify:cuj-map`"}
+{"type":"text","text":"accepts every journey and criterion the procedures cite, verify `PJ-07` sent no"}
+{"type":"text","text":"prompt payload off-device while `Device Only` is selected, and confirm failure"}
+{"type":"text","text":"screenshots are saved for any `fail` or visual discrepancy."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Stop Conditions"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stop and record `status: \"blocked\"` with a clear `failureReason` for any scenario"}
+{"type":"text","text":"  whose required hardware or network conditions (such as a physical phone or separate"}
+{"type":"text","text":"  serving computer for `PJ-05` / `PJ-06`) cannot be exercised in the current environment;"}
+{"type":"text","text":"  never fake conditions or mark unrun scenarios as passing."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Stop if `record-public-journey-run.mjs` rejects the run report schema or journey IDs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Outputs"}
+{"type":"break"}
+{"type":"text","text":"Structured JSON run report, appended record in `reports/public-journeys/runs.jsonl`,"}
+{"type":"text","text":"updated `reports/public-journeys/README.md`, and screenshot paths for any failures."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Side Effects"}
+{"type":"break"}
+{"type":"text","text":"Drives browser sessions against the target Reploid URL, appends run records to"}
+{"type":"text","text":"`reports/public-journeys/runs.jsonl`, and rebuilds `reports/public-journeys/README.md`."}

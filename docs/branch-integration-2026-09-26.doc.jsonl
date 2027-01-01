@@ -1,0 +1,63 @@
+{"type":"document","version":1,"sha256":"04d5764d5dd8282d0cf14d084c8c9021cac518c44095f183fa01bac3eb639a93","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Branch integration, September 2026"}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"Reploid repository integration."}
+{"type":"field","key":"Intent","space":" ","value":"preserved. The network remains the product; Doppler owns model"}
+{"type":"text","text":"computation, Poolday moves authorized data, and Reploid orchestrates it."}
+{"type":"field","key":"Boundary effects","space":" ","value":"existing agent, job journal, peer requester, Zero presentation,"}
+{"type":"text","text":"policy validation, and generated registry owners. No deployment or permission"}
+{"type":"text","text":"expansion; no new inference qualification."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Integrated tips"}
+{"type":"break"}
+{"type":"columns","cells":[" Branch "," Tip "," Resolution "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" `codex/agent-durable-peer` "," `e73cb6d1` "," Canonical binding comparison and disconnect recovery moved into library owners; bounded, cancellable reveal waiting and explicit signed-attempt resume retained. "]}
+{"type":"row","cells":[" `release/reploid-doppler-061-20260912` "," `d29cf5dc` "," Superseded pin reconciled without downgrading the current integrity-bound, same-origin Doppler 0.6.2 package or deployment configuration. "]}
+{"type":"row","cells":[" `release/reploid-doppler-061-db4193c7` "," `2b47856c` "," Same superseded-release resolution; history retained. "]}
+{"type":"row","cells":[" `codex/zero-runtime-trace-cleanup` "," `23974fb2` "," Inline tool parsing, trace extraction, and replay import/export integrated. Current CreateTool-only policy, full prompt details, epoch controls, and shared execution engine retained. "]}
+{"type":"row","cells":[" `agent/reploid-journeys-dead-code-cleanup` "," `f317e8aa` "," Shared policy validation, journey checks, and unreferenced legacy module cleanup integrated. Current scientific catalog and source-owned registry validation retained. "]}
+{"type":"break"}
+{"type":"text","text":"Other local and fetched remote branch tips were already ancestors of `main`."}
+{"type":"text","text":"Branches are not deleted. Tags, stashes, detached worktrees, and other repositories"}
+{"type":"text","text":"are not branches to merge and were left alone."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Conflict decisions"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Browser compatibility exports remain facades. No old application-owned agent"}
+{"type":"text","text":"  loop, requester, or journal was restored over its library owner."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Historical numbered blueprints were not reintroduced into the consolidated"}
+{"type":"text","text":"  sequence. Removed legacy UI implementations have no executable ownership claim"}
+{"type":"text","text":"  in their retained design records."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Journey records describe supporting receipt/Zero/X workflows, not a replacement"}
+{"type":"text","text":"  for concurrent chat. Disabled coordinator text models remain disabled; that"}
+{"type":"text","text":"  historical coordinator journey is explicitly blocked, separately from peer chat."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Zero's seed adds three helper modules for replay, shared prompts, and trace"}
+{"type":"text","text":"  rendering. The original permission boundary and current prompt text are retained."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The parser uses stateless string match iteration, avoiding shared regular-expression"}
+{"type":"text","text":"  cursor state and the Verification Worker's broad process-execution pattern."}
+{"type":"text","text":"  The worker's security checks were not relaxed."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The registry-audit skill regenerated metadata through canonical owners and"}
+{"type":"text","text":"  required zero unresolved issues and repeat-generation stability."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Acceptance and limits"}
+{"type":"break"}
+{"type":"field","key":"Evidence","space":" ","value":"[retained test reports](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/artifacts/branch-merge-2026-09-26/README.md)."}
+{"type":"text","text":"Commands include the full Vitest suite; Chromium chat persistence, native journal"}
+{"type":"text","text":"recovery, real WebRTC between local browser contexts, Zero refresh, and merged-module"}
+{"type":"text","text":"Verification Worker checks; library types, layers, charters, runtime configuration,"}
+{"type":"text","text":"journey/claim validation, and generated browser bundle checks."}
+{"type":"break"}
+{"type":"text","text":"The full suite retains four conversation-workspace failures also reproduced at"}
+{"type":"text","text":"the pre-merge `a5ce2bba` snapshot. That fixture creates mesh-scoped conversations"}
+{"type":"text","text":"without a peer executor and expects implicit local execution. The production"}
+{"type":"text","text":"boundary rejects it with `No connected participant can execute this model`."}
+{"type":"text","text":"This merge does not silently restore local fallback to make those tests pass."}
+{"type":"break"}
+{"type":"text","text":"The split-chat source and evidence already exist in `a5ce2bba`; the quoted"}
+{"type":"text","text":"`f45d1c16` checkout predates them. This integration does not establish resident"}
+{"type":"text","text":"partial-weight execution, binary activation transport, physical-device split"}
+{"type":"text","text":"generation, or numerical parity. The installed/hosted Doppler partition-export"}
+{"type":"text","text":"reproducibility gap still requires its own dependency qualification."}
+{"type":"break"}
+{"type":"text","text":"No Hosting or backend deployment was performed."}

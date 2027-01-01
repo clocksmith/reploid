@@ -88,7 +88,7 @@ does not qualify general split inference. Confidential routes, audited
 cross-operator credit settlement and interchangeable execution environments
 for arbitrary workflows remain goals.
 
-[Route table](docs/product-specification.json#5-contribution-and-execution) · [Retrieval scope](docs/poolday/receipt-backed-retrieval.md) · [Claim limits](docs/poolday/claims-and-nonclaims.json) · [Evidence index](docs/status/surface-claim-index.json)
+[Route table](docs/product-specification.json#5-contribution-and-execution) · [Retrieval scope](docs/poolday/receipt-backed-retrieval.doc.jsonl) · [Claim limits](docs/poolday/claims-and-nonclaims.json) · [Evidence index](docs/status/surface-claim-index.json)
 
 ## Documentation
 

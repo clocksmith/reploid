@@ -1,0 +1,12 @@
+{"type":"document","version":1,"sha256":"3bab0a65443b1c3976bde1dca2a1ba4591a2554b2124fbede80b8974a0f32a50","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Fault-Replay Qualification Receipt (orin / NVIDIA Jetson AGX Orin (nvgpu))"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Schema:** `reploid.fault-replay-eval/v1`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Mode:** `openai` | **Serving Mode:** `independent`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Reploid Commit:** `7610a9b1e49e51b92cb42f03a8578fade03e5533`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Budget:** `maxTokens=256`, `timeoutMs=30000`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"**Receipt SHA-256:** `003bd5d85800d1a6af983012f949b58a93aaf7d62d91817c33d69c11f32c6ec5`"}
+{"type":"break"}
+{"type":"columns","cells":[" Rank "," Arm "," Model "," Verified Completions "," Duplicate Side Effects "," Budget Breaches "," Median Latency (ms) "]}
+{"type":"alignment","cells":["---:","---","---","---:","---:","---:","---:"]}
+{"type":"row","cells":[" 1 "," qwen4 "," `qwen-4-35b-a3b-text-q4k-ehf16-af32` "," 0/5 "," 0 "," 5 "," 30012 "]}

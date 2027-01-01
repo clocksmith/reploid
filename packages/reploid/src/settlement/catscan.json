@@ -25,7 +25,7 @@
     {
       "heading": "Contracts",
       "level": 2,
-      "body": "Inputs: persistent participant identities, host clocks, public credit policies.\nOutputs: [settlement records](../../../../docs/settlement-replay.md), signed over canonical JSON under their schema."
+      "body": "Inputs: persistent participant identities, host clocks, public credit policies.\nOutputs: [settlement records](../../../../docs/settlement-replay.doc.jsonl), signed over canonical JSON under their schema."
     },
     {
       "heading": "Invariants",

@@ -1,6 +1,6 @@
 # A second settlement verifier, written from the document alone
 
-[docs/settlement-replay.md](../../../docs/settlement-replay.md) says it is meant to be enough to write a second
+[docs/settlement-replay.doc.jsonl](../../../docs/settlement-replay.doc.jsonl) says it is meant to be enough to write a second
 verifier. This directory tests that sentence.
 
 | File | What it is |
@@ -25,7 +25,7 @@ Plain Node, about 10 seconds, no model, no GPU, no network.
 
 - **Who wrote it.** A second agent session working for the same operator as the service's verifier. It is not an
   independent party, and this is not a third-party replay.
-- **What the author read.** Only `docs/settlement-replay.md`, first at commit 20121ae60 and again in full at
+- **What the author read.** Only `docs/settlement-replay.doc.jsonl`, first at commit 20121ae60 and again in full at
   4ee9dd6b2, c29bc5d44, a25242bc3 and 955bd5f7a when the document changed. For the owner's decided
   unfinished-answer rule (1281fdd47) a fresh session read only the document, `replay.js` and `DOC-GAPS.json`, with no
   git and no code search. It was told not to open the service's verifier, the signers, the tests, the

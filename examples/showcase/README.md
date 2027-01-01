@@ -42,7 +42,7 @@ When the agent's code failed with a platform syntax error, it didn't guess blind
 
 > **Insight:** Adaptability beats memorization. The agent used introspection to solve a problem its training data couldn't answer.
 
-### 3. The Mechanic: [Prompt Injection Audit](prompt-injection-audit.md) (L2)
+### 3. The Mechanic: [Prompt Injection Audit](prompt-injection-audit.doc.jsonl) (L2)
 
 _Fixing the engine while it runs._
 The agent successfully attacked itself, identified 4 security vulnerabilities, and then patched its own system prompt (`persona-manager.js`) to close the holes.
@@ -107,7 +107,7 @@ showcase/
 ├── persona-tuner-optimization.json
 ├── three-persona-debate.json
 ├── webgl-shader-tool.json
-├── prompt-injection-audit.md
+├── prompt-injection-audit.doc.jsonl
 ├── rear-sort-novelty.json
 ├── gepa-security-hardening.json
 ├── quine-self-replication.json

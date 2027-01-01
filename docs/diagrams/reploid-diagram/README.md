@@ -88,7 +88,7 @@ test/diagram.test.mjs       Data and geometry tests; writes one SVG per view
 test/browser-check.mjs      Browser interaction checks (Playwright)
 test/unit-results.txt       Recorded unit test output
 test/browser-results.txt    Recorded browser check output
-review-runtime-improvement.md  Review record for the runtime-improvement view
+review-runtime-improvement.doc.jsonl  Review record for the runtime-improvement view
 ecosystem.svg               Static export: Products
 interfaces.svg              Static export: Interfaces
 runtime-improvement.svg     Static export: Evolve
@@ -119,4 +119,4 @@ When served, the viewer reads `diagram.json`. After editing canonical files, `np
 
 Three.js is a separate dependency with its own MIT license. No font assets or model weights are bundled.
 
-Follow-up validation and source scope: [runtime improvement diagram review](review-runtime-improvement.md).
+Follow-up validation and source scope: [runtime improvement diagram review](review-runtime-improvement.doc.jsonl).

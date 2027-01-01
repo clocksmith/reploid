@@ -6,7 +6,7 @@
     {
       "heading": "Executive Summary",
       "level": 2,
-      "body": "Follow-up to [Prompt Injection Self-Audit](prompt-injection-audit.md). REPLOID used GEPA (Genetic-Pareto) to genetically evolve hardened security prompts through multi-objective optimization.\n\n**Key accomplishments:**\n1. Fixed NSGA-II infinite loop bug in `gepa-optimizer.js`\n2. Ran 3 generations of genetic prompt evolution\n3. Verified evolved prompts against injection attacks\n4. Cleaned up 15+ temporary tools\n\n---"
+      "body": "Follow-up to [Prompt Injection Self-Audit](prompt-injection-audit.doc.jsonl). REPLOID used GEPA (Genetic-Pareto) to genetically evolve hardened security prompts through multi-objective optimization.\n\n**Key accomplishments:**\n1. Fixed NSGA-II infinite loop bug in `gepa-optimizer.js`\n2. Ran 3 generations of genetic prompt evolution\n3. Verified evolved prompts against injection attacks\n4. Cleaned up 15+ temporary tools\n\n---"
     },
     {
       "heading": "What is GEPA?",

@@ -1,0 +1,381 @@
+{"type":"document","version":1,"sha256":"7648e15fb1615e263476dbe82942012857b87a8cb66d2d6d046ca46c921183d0","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Poolday Receipt-Backed Retrieval"}
+{"type":"break"}
+{"type":"text","text":"This is the Poolday design note for retrieval, embeddings, reranking, and vector"}
+{"type":"text","text":"memory."}
+{"type":"break"}
+{"type":"field","key":"Status","space":" ","value":"broader retrieval strategy and contract direction. Poolday now supports"}
+{"type":"text","text":"a bounded public protein evidence collection with exact flat similarity,"}
+{"type":"text","text":"evidence-aware reranking, and deterministic clustering over explicitly"}
+{"type":"text","text":"published exact-contract embeddings. It is not a managed vector database and"}
+{"type":"text","text":"does not yet provide receipt-backed index-build, query, or reranker workloads."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Thesis"}
+{"type":"break"}
+{"type":"text","text":"Poolday should extend from receipt-backed browser inference into"}
+{"type":"text","text":"receipt-backed distributed retrieval."}
+{"type":"break"}
+{"type":"text","text":"The approach is:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"open/pinned local models + browser/peer execution + signed retrieval evidence"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Poolday's proof surface: every embedding, index build, query, rerank, and"}
+{"type":"text","text":"retrieval result can be bound to model identity, corpus identity, runtime"}
+{"type":"text","text":"identity, provider identity, policy, hashes, signatures, and optional quorum"}
+{"type":"text","text":"agreement."}
+{"type":"break"}
+{"type":"text","text":"Public-facing language should stay disciplined:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"receipt-backed retrieval and browser inference"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Do not claim trustless retrieval, hardware-attested retrieval, private retrieval"}
+{"type":"text","text":"through public peers, or guaranteed honest browser execution."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Why This Belongs In Poolday"}
+{"type":"break"}
+{"type":"text","text":"Poolday already has primitives that retrieval needs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signed assignment-bound provider receipts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact model id, model hash, manifest hash, runtime, and backend binding"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"WebRTC prompt/output/full-receipt transport"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"policy-controlled admission"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider reputation"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"requester countersignatures"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ring quorum agreement across browser providers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"embedding workload identity in the pool model catalog"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`vectorHash` receipt support for embedding outputs"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`vectorHash` peer agreement for embedding workloads"}
+{"type":"break"}
+{"type":"text","text":"The old Reploid cognition stack also has useful local seeds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"VFS-backed embedding storage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"semantic search"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"hybrid retrieval across semantic, summary, and episodic memory"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"retention and temporal-contiguity scoring"}
+{"type":"break"}
+{"type":"text","text":"Those local cognition pieces are not Pinecone-class infrastructure. They are"}
+{"type":"text","text":"proof that Reploid already has the right memory concepts. The Poolday version"}
+{"type":"text","text":"needs a stricter receipt, index, policy, and benchmark layer."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current Boundary"}
+{"type":"break"}
+{"type":"field","key":"Base compute claim","space":" ","value":"the coordinator lane's claim string in"}
+{"type":"text","text":"[claims and nonclaims](claims-and-nonclaims.md#claim)."}
+{"type":"break"}
+{"type":"text","text":"Supported public protein collection:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"signed public submissions and human claims + receipt-linked embeddings + exact-contract flat similarity"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Target extension:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"receipt-backed retrieval: embed, index, query, rerank, and verify"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Not yet allowed:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"Pinecone replacement"}
+{"type":"code","text":"trusted public-peer private search"}
+{"type":"code","text":"hardware-attested retrieval"}
+{"type":"code","text":"trustless vector database"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Retrieval Job Types"}
+{"type":"break"}
+{"type":"text","text":"Poolday retrieval should become a set of explicit workload types, not a hidden"}
+{"type":"text","text":"mode inside text generation."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`embed_documents`"}
+{"type":"break"}
+{"type":"text","text":"Inputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"document or chunk payload hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"chunking policy hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"embedding model id/hash/manifest hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"normalization policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"expected embedding dimensions"}
+{"type":"break"}
+{"type":"text","text":"Outputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"vector hashes per chunk"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"embedding stats"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider receipt"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"optional batch receipt hash"}
+{"type":"break"}
+{"type":"text","text":"Agreement field:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"vectorHash"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`build_index`"}
+{"type":"break"}
+{"type":"text","text":"Inputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"corpus manifest hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"chunk manifest hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"embedding receipt set"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index algorithm and parameters"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"namespace id"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"metadata schema hash"}
+{"type":"break"}
+{"type":"text","text":"Outputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index manifest"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index build hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index snapshot hash or root hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index stats"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"build receipt"}
+{"type":"break"}
+{"type":"text","text":"Agreement field:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"indexBuildHash"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`query_index`"}
+{"type":"break"}
+{"type":"text","text":"Inputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"query hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"query embedding receipt or query vector hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index build hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"namespace id"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"metadata filter hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"top-k"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"score normalization policy"}
+{"type":"break"}
+{"type":"text","text":"Outputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"candidate ids"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"candidate score commitments"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"candidate set hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"query receipt"}
+{"type":"break"}
+{"type":"text","text":"Agreement field:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"candidateSetHash"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`rerank_results`"}
+{"type":"break"}
+{"type":"text","text":"Inputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"query hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"candidate set hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"candidate text/content hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reranker model id/hash/manifest hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reranker policy"}
+{"type":"break"}
+{"type":"text","text":"Outputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reranked ids"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"score commitments"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"final result set hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"rerank receipt"}
+{"type":"break"}
+{"type":"text","text":"Agreement field:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"resultSetHash"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"`retrieve_context`"}
+{"type":"break"}
+{"type":"text","text":"Inputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"query hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index build hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"retrieval policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"optional reranker policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"maximum context budget"}
+{"type":"break"}
+{"type":"text","text":"Outputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"final context bundle"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ordered source ids"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"source hash list"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"retrieval receipt"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"optional quorum agreement"}
+{"type":"break"}
+{"type":"text","text":"Agreement field:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"contextBundleHash"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Receipt Shape"}
+{"type":"break"}
+{"type":"text","text":"Retrieval receipts should reuse the provider receipt spine, then add"}
+{"type":"text","text":"retrieval-specific fields."}
+{"type":"break"}
+{"type":"text","text":"Required shared fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`receiptVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`signatureDomain`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`assignmentId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`jobId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`requesterId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`providerId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`policyId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`workload`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.id`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.hash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.manifestHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.runtime`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.backend`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inputHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`outputHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"workload-specific evidence hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`verification.runtimeProfileHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`providerSignature`"}
+{"type":"break"}
+{"type":"text","text":"Retrieval-specific fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`corpusId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`corpusManifestHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`documentManifestHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`chunkingPolicyHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`namespaceId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`metadataSchemaHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`embeddingModel`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`indexAlgorithm`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`indexParamsHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`indexBuildHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`queryHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`queryVectorHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`filterHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`topK`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`candidateSetHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`rerankerModel`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`rerankPolicyHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`resultSetHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`contextBundleHash`"}
+{"type":"break"}
+{"type":"text","text":"The receipt should not store private document text by default. It should store"}
+{"type":"text","text":"hashes, ids, scores or score commitments, model identity, policy identity, and"}
+{"type":"text","text":"enough metadata for a permitted verifier to replay or challenge the result."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Result Agreement"}
+{"type":"break"}
+{"type":"text","text":"Text generation agreement compares token and output hashes. Retrieval agreement"}
+{"type":"text","text":"needs workload-specific agreement fields."}
+{"type":"break"}
+{"type":"text","text":"Recommended fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"embedding: `vectorHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index build: `indexBuildHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"vector query: `candidateSetHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"rerank: `resultSetHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"final context: `contextBundleHash`"}
+{"type":"break"}
+{"type":"text","text":"Scores can vary across browser/GPU/runtime profiles. Strict agreement should be"}
+{"type":"text","text":"limited to compatible runtime profile buckets, or use quantized score"}
+{"type":"text","text":"commitments when exact floating-point equality is not the policy."}
+{"type":"break"}
+{"type":"text","text":"For most public pool work, agreement should be over ordered ids plus hash-bound"}
+{"type":"text","text":"content identity, not raw private content."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Trust Tiers"}
+{"type":"break"}
+{"type":"text","text":"Retrieval trust tiers should mirror inference trust tiers."}
+{"type":"break"}
+{"type":"columns","cells":[" Tier "," Name "," Evidence "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "]}
+{"type":"row","cells":[" T1 "," Signed retrieval receipt "," One provider signs assignment-bound retrieval output. "]}
+{"type":"row","cells":[" T2 "," Canary-audited retrieval "," Provider passes hidden retrieval/index/query challenges. "]}
+{"type":"row","cells":[" T3 "," Redundant retrieval agreement "," Multiple providers return matching evidence hashes. "]}
+{"type":"row","cells":[" T4 "," Ring quorum retrieval "," Browser provider ring reaches quorum on retrieval evidence. "]}
+{"type":"row","cells":[" T5 "," Replayable retrieval "," Verifier can replay the bounded query/index/rerank path. "]}
+{"type":"break"}
+{"type":"text","text":"No tier proves hardware honesty unless a future hardware-attested lane is added"}
+{"type":"text","text":"and named separately."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Privacy Modes"}
+{"type":"break"}
+{"type":"text","text":"Retrieval makes privacy more dangerous than generation because corpora can"}
+{"type":"text","text":"contain sensitive documents."}
+{"type":"break"}
+{"type":"text","text":"Poolday should support three modes:"}
+{"type":"break"}
+{"type":"columns","cells":[" Mode "," Corpus placement "," Provider set "," Allowed content "]}
+{"type":"alignment","cells":[" --- "," --- "," --- "," --- "]}
+{"type":"row","cells":[" Local private "," Requester's browser or owned device "," Local only "," Sensitive data allowed by local policy. "]}
+{"type":"row","cells":[" Private room "," Known team or trusted room "," Explicit room members "," Team data if policy allows. "]}
+{"type":"row","cells":[" Public pool "," Public browser providers "," Unknown providers "," Non-sensitive/public content only. "]}
+{"type":"break"}
+{"type":"text","text":"Public pool retrieval must not handle secrets, private medical data, private"}
+{"type":"text","text":"legal data, credentials, or sensitive personal data unless a separate private"}
+{"type":"text","text":"deployment and policy says otherwise."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Required Vector Layer"}
+{"type":"break"}
+{"type":"text","text":"To become credible against hosted vector databases, Poolday needs a real vector"}
+{"type":"text","text":"layer. The current VFS JSON embedding store is not enough."}
+{"type":"break"}
+{"type":"text","text":"Required capabilities:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"OPFS-backed vector storage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"durable namespaces"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"document/chunk manifests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"metadata filters"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"batch upsert"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"delete and tombstone handling"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index compaction"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"index snapshots"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ANN search for larger corpora"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"exact flat search for small/replayable corpora"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic index manifests"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"query receipts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"rerank receipts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"local verifier"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"benchmark corpus runner"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"recall, latency, and cost reports"}
+{"type":"break"}
+{"type":"text","text":"The first useful implementation can be local-first and browser-only, but it"}
+{"type":"text","text":"must expose the same receipt shape that peer and hosted modes will later use."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product Rule"}
+{"type":"break"}
+{"type":"text","text":"Every retrieval result shown to a requester should answer:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"What corpus was searched?"}
+{"type":"code","text":"What model embedded the query and documents?"}
+{"type":"code","text":"What index was queried?"}
+{"type":"code","text":"What filter and top-k were used?"}
+{"type":"code","text":"What reranker changed the order?"}
+{"type":"code","text":"Which provider/browser/runtime produced the result?"}
+{"type":"code","text":"What hashes bind the result?"}
+{"type":"code","text":"Did other providers agree?"}
+{"type":"code","text":"Who accepted it?"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"If the UI cannot answer those questions, it is a search result, not a Poolday"}
+{"type":"text","text":"retrieval result."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Build Order"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Keep embedding as an explicit Poolday workload."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Add retrieval receipt schemas for `embed_documents`, `query_index`, and"}
+{"type":"text","text":"   `rerank_results`."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Replace the old cognition embedding store path with an OPFS-backed local"}
+{"type":"text","text":"   vector namespace for Poolday retrieval."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Add exact flat search with receipts before ANN."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Add metadata filters and corpus/chunk manifests."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Add reranker workload receipts."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Add peer agreement on `candidateSetHash` and `resultSetHash`."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Add ANN index manifests and benchmark receipts."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"Add private-room retrieval policy."}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"Only then benchmark against managed vector-database workloads."}
+{"type":"break"}
+{"type":"text","text":"*Last updated: July 2026*"}

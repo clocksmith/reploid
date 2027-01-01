@@ -1,0 +1,350 @@
+{"type":"document","version":1,"sha256":"5a14f215fe46865b53c437b5cdbb8ad892ea4b600cc2859ae91a5970f8152eeb","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Coordinator protocol (journeys retired 2026-11-26; code remains on specialist routes)"}
+{"type":"break"}
+{"type":"field","key":"This page describes the hosted coordinator lane","space":" ","value":"requesters, browser providers"}
+{"type":"text","text":"and the coordinator exchanging signed jobs, receipts, audits and reputation"}
+{"type":"text","text":"events. Its user journeys were"}
+{"type":"text","text":"[retired on 2026-11-26](../critical-user-journeys.md)."}
+{"type":"text","text":"The code stays in `apps/poolday/pool/`, `server/pool/` and `shared/pool/` and is"}
+{"type":"text","text":"reached from the specialist routes (`/ask`, `/compute`, `/records`)."}
+{"type":"text","text":"It is not the conversation workspace at `/`, and it is not `/zero` or `/x`."}
+{"type":"break"}
+{"type":"text","text":"Relay delivery, envelope fields and fault handling are in the"}
+{"type":"text","text":"[P2P envelope protocol](p2p-envelope-protocol.md)."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Threat model"}
+{"type":"break"}
+{"type":"text","text":"The lane is audited as a browser inference control plane. It is not a"}
+{"type":"field","key":"marketplace","space":" ","value":"account transfers and marketplace trading are disabled"}
+{"type":"text","text":"([product specification](../product-specification.md#3-credits-and-marketplace))."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Protected assets"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model artifact identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"adapter pack, publication, promotion, and revocation identity"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"requester approval for adapter use"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"prompt hash and generation config hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider receipt signature"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"requester acceptance signature"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"commit and reveal evidence"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"receipt agreement hash"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"points and reputation events"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider admission state"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Adversaries"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"dishonest provider returning fabricated output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider that commits and then refuses to reveal"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider that reveals after seeing another output"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"requester that refuses to accept a valid quorum"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"requester that submits secrets to public providers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"colluding provider group"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"sybil provider group"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signaling relay that injects or withholds metadata"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"artifact host serving wrong bytes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"peer serving corrupt or substituted adapter bytes"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Trust boundaries"}
+{"type":"break"}
+{"type":"text","text":"Browser execution is not hardware-attested. The protocol therefore treats"}
+{"type":"text","text":"provider output as a claim until it is checked by deterministic comparison,"}
+{"type":"text","text":"quorum, canary, challenge, or reputation history."}
+{"type":"break"}
+{"type":"text","text":"Servers can help with discovery, signaling metadata, rate limiting, and abuse"}
+{"type":"text","text":"filtering. Servers should not be the final authority for model identity,"}
+{"type":"text","text":"receipt validity, quorum acceptance, or reputation truth when signed peer"}
+{"type":"text","text":"artifacts exist."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Required evidence"}
+{"type":"break"}
+{"type":"text","text":"An accepted result should be reconstructible from:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signed intent"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signed provider adverts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"assignment plan"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"commitment events"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reveal events"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider receipts"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"requester acceptance"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"reputation events"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model and manifest hashes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"adapter pack, publication, requester approval, and acquisition-source hashes when used"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic generation config"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Receipt schema"}
+{"type":"break"}
+{"type":"text","text":"The receipt is the lane's central artifact. It is a provider claim until"}
+{"type":"text","text":"verifier checks, quorum agreement, and requester acceptance attach to it."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Provider receipt"}
+{"type":"break"}
+{"type":"text","text":"Required fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`receiptVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`signatureDomain`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`assignmentId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`jobId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`requesterId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`providerId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`policyId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.id`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.hash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.manifestHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.runtime`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`model.backend`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`runtime`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`inputHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`generationConfigHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`outputHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tokenIdsHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`transcriptHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`verification.runtimeProfileHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`providerSignature`"}
+{"type":"break"}
+{"type":"text","text":"Provider signatures use the `poolday.provider_receipt.v1` domain."}
+{"type":"break"}
+{"type":"text","text":"When an assignment requests an adapter, the receipt also binds the adapter pack"}
+{"type":"text","text":"and the evidence that made it routable; the gate and its receipts are defined in"}
+{"type":"text","text":"[Trained adapter promotion](../trained-adapter-promotion.md). Adapter"}
+{"type":"text","text":"publication, requester approval, and revocation use separate signature domains."}
+{"type":"text","text":"They are not inferred from the provider receipt."}
+{"type":"break"}
+{"type":"text","text":"For `sequence.embedding.v1` or `sequence.masked_logits.v1`, the receipt also"}
+{"type":"text","text":"requires:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequenceResultHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequence.schema`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequence.workload`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequence.alphabet`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequence.sequenceHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequence.requestHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`sequence.resultHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"hashes for each requested output class"}
+{"type":"break"}
+{"type":"text","text":"The raw sequence, pooled vector, token vectors, and logits are not receipt"}
+{"type":"text","text":"fields. Requested outputs travel to the requester through the assignment's"}
+{"type":"text","text":"WebRTC DataChannel. Redundant agreement and commit-reveal use"}
+{"type":"text","text":"`sequenceResultHash`."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Requester acceptance"}
+{"type":"break"}
+{"type":"text","text":"Requester acceptance is a separate artifact. It must not be conflated with"}
+{"type":"text","text":"provider receipt creation."}
+{"type":"break"}
+{"type":"text","text":"Required fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`signatureDomain`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`receiptHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`requesterId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`accepted`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`acceptedAt`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`requesterSignature`"}
+{"type":"break"}
+{"type":"text","text":"Ring acceptance also binds:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`jobId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`policyId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`policyConfigVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`policyConfigHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`receiptHashes`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`agreementHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pointSpend`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`providerPoints`"}
+{"type":"break"}
+{"type":"text","text":"Requester signatures use the `poolday.requester_acceptance.v1` domain."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reputation ledger"}
+{"type":"break"}
+{"type":"text","text":"Reputation is event-sourced. Reducers produce views, but direct score mutation"}
+{"type":"text","text":"is not the source of truth."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Event types"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reputation_seed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`provider_advertised`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`assignment_accepted`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`commit_received`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`reveal_received`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`receipt_validated`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`quorum_match`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`quorum_mismatch`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`canary_passed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`canary_failed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`challenge_passed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`challenge_failed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`requester_accepted`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`requester_disputed`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`timeout`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`stale_assignment`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`policy_violation`"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Reducer rule"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"reputation_v1(events) -> provider reputation view"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The reducer must be:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"deterministic"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"versioned"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"idempotent under duplicate gossip"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"stable under harmless event reordering"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"able to quarantine repeated identity or policy failures"}
+{"type":"break"}
+{"type":"text","text":"Reputation can be global, per-model, per-runtime bucket, or per-policy. The"}
+{"type":"text","text":"active view must state which scope it uses."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Hosted implementation"}
+{"type":"break"}
+{"type":"text","text":"Hosted reputation mutations append category `reputation` events to"}
+{"type":"text","text":"`pool_events`, then rebuild the provider's `reputation_state` projection with"}
+{"type":"text","text":"`poolday.reputation.reducer.v1`. Accepted receipts, rejected receipts,"}
+{"type":"text","text":"timeouts, canary outcomes, and delayed challenge outcomes use this path. A"}
+{"type":"text","text":"provider with pre-event-source counters receives one `reputation_seed`"}
+{"type":"text","text":"migration event before its first new event. Reusing an event id is idempotent"}
+{"type":"text","text":"under replay."}
+{"type":"break"}
+{"type":"text","text":"`reputation_state` is a scheduler-facing projection, not the source of truth."}
+{"type":"text","text":"Audit quarantine uses deterministic unresolved failure balances; it does not"}
+{"type":"text","text":"depend on Firestore query order or random event-id ordering."}
+{"type":"break"}
+{"type":"text","text":"These reputation points are local protocol records. They are not the service"}
+{"type":"text","text":"credits of the current product."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Canary and challenge policy"}
+{"type":"break"}
+{"type":"text","text":"Canaries and challenges turn receipts into audit-backed evidence."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Canary types"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"fixed prompt deterministic output canary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"known token sequence canary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"model-load canary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime-profile canary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"latency sanity canary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"quorum disagreement canary"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"delayed challenge rerun"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"non-routable adapter runtime canary"}
+{"type":"break"}
+{"type":"text","text":"Adapter runtime canaries use a separate signed publication and Firestore"}
+{"type":"text","text":"collection. They bind custody, exact base identity, runtime integrity, and one"}
+{"type":"text","text":"browser receipt. They never enter provider discovery, job routing, requester"}
+{"type":"text","text":"approval, or adapter promotion."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Challenge policy"}
+{"type":"break"}
+{"type":"text","text":"Coordinator-authorized callers create a delayed rerun with:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"POST /pool/audits/challenge"}
+{"type":"code","text":"{ \"receiptHash\": \"sha256:...\", \"providerId\": \"optional-provider-override\" }"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The coordinator loads the prior receipt and source job, then binds the"}
+{"type":"text","text":"challenge to the original prompt, deterministic generation config, model"}
+{"type":"text","text":"requirements, expected output hash, expected token hash when present, source"}
+{"type":"text","text":"receipt hash, and source job id. The challenge is scheduled through the same"}
+{"type":"text","text":"provider assignment and receipt verification path as a canary."}
+{"type":"break"}
+{"type":"text","text":"Audit probability should increase for:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"new providers"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"high-value jobs"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"recent mismatches"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"runtime-profile drift"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"provider admission changes"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"collusion-risk clusters"}
+{"type":"break"}
+{"type":"text","text":"Failed canaries and failed challenges produce reputation events. Passing"}
+{"type":"text","text":"canaries and challenges also produce reputation events."}
+{"type":"break"}
+{"type":"text","text":"Canary and challenge events use distinct event types. Routing quarantine is"}
+{"type":"text","text":"derived from unresolved failure balance so harmless event reordering or"}
+{"type":"text","text":"same-millisecond writes cannot change the result."}
+{"type":"break"}
+{"type":"text","text":"Canaries should not be easily distinguishable from ordinary jobs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Policy classes"}
+{"type":"break"}
+{"type":"text","text":"The lane sends prompts to browser providers. Requesters must assume selected"}
+{"type":"text","text":"providers can see prompt text unless a separate private mode is added."}
+{"type":"break"}
+{"type":"text","text":"Allowed public classes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`public_text`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`code_help`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`benchmark_eval`"}
+{"type":"break"}
+{"type":"text","text":"Blocked public provider classes:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`pii`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`secrets`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`medical_private`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`illegal_content`"}
+{"type":"break"}
+{"type":"text","text":"Provider adverts may include accepted policy classes. Requester jobs must be"}
+{"type":"text","text":"classified before assignment."}
+{"type":"break"}
+{"type":"text","text":"The requester UI should state:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"Public browser providers can see prompts selected for execution."}
+{"type":"code","text":"Do not submit secrets or private records."}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Agent API"}
+{"type":"break"}
+{"type":"text","text":"Agents submit jobs through the same SDK as other clients"}
+{"type":"text","text":"(`submitJob(jobRequest)` in [`shared/pool/sdk.js`](../../shared/pool/sdk.js))"}
+{"type":"text","text":"and can sign provisional research proposals. The API must not give agents"}
+{"type":"text","text":"direct control over human review, room memory, reputation, allocation, closure,"}
+{"type":"text","text":"or promotion gates."}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Required blocks"}
+{"type":"break"}
+{"type":"text","text":"Agents must not:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"change reputation directly"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"bypass deterministic generation config"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"submit secrets without policy rejection"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"accept receipts without required agreement"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"treat Poolday receipts as `/x` promotion evidence without an explicit bridge"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"issue `human_claim` review decisions or task approvals"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"place provisional proposals into accepted room memory"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"allocate or execute a projected next action without human approval"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"hide disagreement, replication requests, or missing evidence"}
+{"type":"break"}
+{"type":"heading","level":3,"space":" ","title":"Research proposal authority"}
+{"type":"break"}
+{"type":"text","text":"An `agent` identity may sign these provisional record kinds through the same"}
+{"type":"text","text":"record constructors and verification path as other participants:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`research_hypothesis`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`research_prior_evidence`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`research_prediction`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`research_work_order`"}
+{"type":"break"}
+{"type":"text","text":"Agent-authored records remain provisional until an independent permitted human"}
+{"type":"text","text":"role reviews them. The governed cycle may expose them as candidates or request"}
+{"type":"text","text":"their review, but scientific next actions cannot cite them as basis until they"}
+{"type":"text","text":"enter accepted memory."}
+{"type":"break"}
+{"type":"text","text":"`projectGovernedResearchCycle(records, { questionHash })` is a read-only,"}
+{"type":"text","text":"deterministic projection. Its `nextQuestion` output exposes whether the exact"}
+{"type":"text","text":"current task contract still requires approval or names the signed approval"}
+{"type":"text","text":"record that already satisfied it. It always has `executionAuthority: \"none\"`."}
+{"type":"text","text":"Approval never lets an agent allocate or execute work."}
+{"type":"break"}
+{"type":"text","text":"Research result v2 admits either a server-verifier acceptance or an authentic"}
+{"type":"text","text":"peer agreement whose embedded provider receipts are re-hashed and signature"}
+{"type":"text","text":"verified. Hash strings and provider labels without those signed receipts never"}
+{"type":"text","text":"establish independent execution. Legacy v1 approvals remain attributable"}
+{"type":"text","text":"history but cannot authorize an exact v2 task contract."}
+{"type":"break"}
+{"type":"text","text":"Poolday receipts are inference evidence. They are not self-improvement"}
+{"type":"text","text":"promotion evidence unless `/x` adds a separate validator gate."}
+{"type":"break"}
+{"type":"text","text":"*Merged 2026-11-26 from threat-model.md, receipt-schema.md, reputation-ledger.md,"}
+{"type":"text","text":"canary-and-challenge-policy.md, policy-classes.md and agent-api.md (last updated"}
+{"type":"text","text":"June to August 2026).*"}

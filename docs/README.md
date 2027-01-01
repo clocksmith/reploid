@@ -9,10 +9,10 @@ lists its contracts first, then designs, then evidence.
 | [Product](#product) | [Product contract](product-specification.json), [README.md#project-goals](../README.md#project-goals) |
 | [Mesh and partitions](#mesh-and-partitions) | [Open mesh architecture](open-mesh-architecture.json), [RD-CANON/1](roadmap/rd-canon-1.json) |
 | [Fleet and credits](#fleet-and-credits) | [Fleet service](fleet-service.json), [self-serve accounts](self-serve-credits.json), [Node server](native-participant.json) |
-| [Settlement replay](#settlement-replay) | [Settlement replay](settlement-replay.md) |
+| [Settlement replay](#settlement-replay) | [Settlement replay](settlement-replay.doc.jsonl) |
 | [Poolday](#poolday) | [Product code charter](../apps/poolday/catscan.json), [specialist routes](poolday/README.md) |
 | [Zero / X](#zero--x) | [X/Zero setup](zero-x-quick-start.json), [agent and VFS architecture](system-architecture.json) |
-| [Releases and evidence](#releases-and-evidence) | [Claim index](status/surface-claim-index.json), [evidence status](status-index.md), [0.1.5, the last qualified release](../reports/release-015-qualification/README.md) |
+| [Releases and evidence](#releases-and-evidence) | [Claim index](status/surface-claim-index.json), [evidence status](status-index.doc.jsonl), [0.1.5, the last qualified release](../reports/release-015-qualification/README.md) |
 | [Operations](#operations) | [Configuration](CONFIGURATION.json), [testing](TESTING.json) |
 | [Code organization](#code-organization) | [Ownership inventory](ownership-inventory.json), [component index](component-index.json) |
 
@@ -73,7 +73,7 @@ comparison and evidence selection.
 
 ### Change Passport (inactive alternative)
 - **[docs/change-passport/product-intent.json](./change-passport/product-intent.json)** - Inactive commercial alternative, independent proof, authority, and claim boundary
-- **[docs/archive/change-passport-pilot-charter.md](./archive/change-passport-pilot-charter.md)** - Archived frozen comparison protocol and external authority boundary (inactive)
+- **[docs/archive/change-passport-pilot-charter.doc.jsonl](./archive/change-passport-pilot-charter.doc.jsonl)** - Archived frozen comparison protocol and external authority boundary (inactive)
 - **[docs/change-passport/pilot-manifest.json](./change-passport/pilot-manifest.json)** - Machine-readable pilot readiness and fail-closed freeze gate
 - **[docs/change-passport/runtime-contract.json](./change-passport/runtime-contract.json)** - Hosted storage, authentication, GitHub App, endpoint, and deployment boundary
 - [Change Passport documentation charter](./change-passport/catscan.json)
@@ -117,7 +117,7 @@ Native computer identity, non-cash credits and placement: [Fleet service](fleet-
 
 ## Settlement replay
 
-Recomputing split charges and stage credits from signed records: [Settlement replay](settlement-replay.md).
+Recomputing split charges and stage credits from signed records: [Settlement replay](settlement-replay.doc.jsonl).
 
 Paying a peer from your own wallet: [Direct Solana USDC payments](solana-usdc-payments.json).
 
@@ -135,20 +135,20 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 ### Product (apps/poolday)
 - **[Poolday product code charter](../apps/poolday/catscan.json)** - Routes, UI, host and pool ownership for the replo.id product
 - **[docs/poolday-ui-architecture.json](./poolday-ui-architecture.json)** - Imperative DOM Poolday UI: the `@reploid/poolday-ui` and `@reploid/poolday-dom` design system, layers, and the boundary checks that enforce them
-- **[docs/poolday-panel-audit.md](./poolday-panel-audit.md)** - Audit of Poolday panels, dialogs and choice controls, and the choice primitives that replaced them
+- **[docs/poolday-panel-audit.doc.jsonl](./poolday-panel-audit.doc.jsonl)** - Audit of Poolday panels, dialogs and choice controls, and the choice primitives that replaced them
 
 ### Specialist routes: coordinator and research lane (docs/poolday/)
 - **[docs/poolday/README.md](./poolday/README.md)** - What the coordinator and research-lane files cover and which are current
 - **[docs/browser-inference-pool.json](./browser-inference-pool.json)** - Legacy coordinator-lane runtime, peer, coordinator and deployment reference; not the launch route
 - **[docs/poolday/claims-and-nonclaims.json](./poolday/claims-and-nonclaims.json)** - Poolday claim boundary
-- **[docs/poolday/coordinator-protocol.md](./poolday/coordinator-protocol.md)** - The hosted coordinator lane (journeys retired 2026-11-26; code remains on specialist routes): [threat model](./poolday/coordinator-protocol.md#threat-model), [receipt schema](./poolday/coordinator-protocol.md#receipt-schema), [reputation ledger](./poolday/coordinator-protocol.md#reputation-ledger), [canary and challenge policy](./poolday/coordinator-protocol.md#canary-and-challenge-policy), [policy classes](./poolday/coordinator-protocol.md#policy-classes) and [agent API](./poolday/coordinator-protocol.md#agent-api).
+- **[docs/poolday/coordinator-protocol.doc.jsonl](./poolday/coordinator-protocol.doc.jsonl)** - The hosted coordinator lane (journeys retired 2026-11-26; code remains on specialist routes): [threat model](./poolday/coordinator-protocol.doc.jsonl#threat-model), [receipt schema](./poolday/coordinator-protocol.doc.jsonl#receipt-schema), [reputation ledger](./poolday/coordinator-protocol.doc.jsonl#reputation-ledger), [canary and challenge policy](./poolday/coordinator-protocol.doc.jsonl#canary-and-challenge-policy), [policy classes](./poolday/coordinator-protocol.doc.jsonl#policy-classes) and [agent API](./poolday/coordinator-protocol.doc.jsonl#agent-api).
 - **[docs/poolday/artifact-manifest.json](./poolday/artifact-manifest.json)** - Hugging Face/GCS custody, exact model and adapter identity, and private delivery (journeys retired 2026-11-26; code remains on specialist routes)
-- **[docs/poolday/receipt-backed-retrieval.md](./poolday/receipt-backed-retrieval.md)** - Target strategy for receipt-backed embeddings, retrieval, reranking, and vector memory
+- **[docs/poolday/receipt-backed-retrieval.doc.jsonl](./poolday/receipt-backed-retrieval.doc.jsonl)** - Target strategy for receipt-backed embeddings, retrieval, reranking, and vector memory
 - **[docs/poolday/document-search.json](./poolday/document-search.json)** - Local document workflow, exact Pack configuration, privacy, and release prerequisites
 - **[docs/poolday/complete-pack-jobs.json](./poolday/complete-pack-jobs.json)** - Explicit public operation delegation, bounded recovery, signed streams and archived acceptance
 - **[docs/poolday/biological-sequence-lane.json](./poolday/biological-sequence-lane.json)** - Governed protein/DNA sequence execution, receipt, privacy, and AdapterPack boundary (journeys retired 2026-11-26; code remains on specialist routes)
-- **[docs/archive/room-1-pilot-charter.md](./archive/room-1-pilot-charter.md)** - Archived prospective protein annotation adjudication pilot charter (inactive)
-- **[docs/poolday/p2p-envelope-protocol.md](./poolday/p2p-envelope-protocol.md)** - Signed peer envelope contract
+- **[docs/archive/room-1-pilot-charter.doc.jsonl](./archive/room-1-pilot-charter.doc.jsonl)** - Archived prospective protein annotation adjudication pilot charter (inactive)
+- **[docs/poolday/p2p-envelope-protocol.doc.jsonl](./poolday/p2p-envelope-protocol.doc.jsonl)** - Signed peer envelope contract
 - **[docs/poolday/participation-identity-routing.json](./poolday/participation-identity-routing.json)** - Request/contribute modes, device identity, artifact authority, and deterministic routing
 - **[docs/poolday/discovery-contract.json](./poolday/discovery-contract.json)** - Target atomic active-science object, action-value boundary, epistemic updates, replication, and closure
 - [Network product intent](./poolday/product-intent.json) - Compatibility links only
@@ -165,7 +165,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 - [X/Zero setup](zero-x-quick-start.json) starts with the minimal Zero base and explicit X upgrades.
 - [Compact Zero capsules](zero-capsules.json) describes fresh boot, source reproduction and fully counted dependencies.
-- [Recorded run playback](x/run-replay.md) covers bounded trace export, review, import and side-effect-free accelerated playback.
+- [Recorded run playback](x/run-replay.doc.jsonl) covers bounded trace export, review, import and side-effect-free accelerated playback.
 - [Self-source contract](x/self-source.json) separates the exported source closure from hosting and inference prerequisites.
 - [Local X external reasoning](x/external-brain.json) connects a same-machine responder without a model API key.
 
@@ -196,7 +196,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 
 ## Releases and evidence
 
-- **[docs/status-index.md](status-index.md)** - What the status files are and which one to read for each surface
+- **[docs/status-index.doc.jsonl](status-index.doc.jsonl)** - What the status files are and which one to read for each surface
 - **[docs/status/surface-claim-index.json](./status/surface-claim-index.json)** - Machine-checked surface status, evidence, blockers, and claim permission
 - **[docs/critical-user-journeys.json](./critical-user-journeys.json)** - The one Reploid journey catalogue: journeys grouped by actor (requester, contributor, operator), shared privacy checks and network acceptance scenarios, each with acceptance criteria and evidence; the owner's four first-visit promises (FIRST-01 to FIRST-04) as a release checklist over them; and retired IDs. Specs and the public-page runner cite it by ID status, and coverage variants
 - **[docs/status/zero-critical-user-journeys.json](./status/zero-critical-user-journeys.json)** - Canonical Zero user outcomes, evidence, limitations, and remaining work
@@ -214,8 +214,8 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - Fleet reports are listed under [Fleet and credits](#fleet-and-credits).
 
 ### Reviews and history
-- [2026-11-15 review dispositions](review-resolution-2026-11-15.md): all 92 finding IDs, implementation evidence, corrections and retained contracts.
-- [Branch integration, September 2026](branch-integration-2026-09-26.md): repository integration record.
+- [2026-11-15 review dispositions](review-resolution-2026-11-15.doc.jsonl): all 92 finding IDs, implementation evidence, corrections and retained contracts.
+- [Branch integration, September 2026](branch-integration-2026-09-26.doc.jsonl): repository integration record.
 - [Historical scoped repair](https://github.com/clocksmith/reploid/blob/e543183bed54dfdf2b6e6139dd4c31c8686f47bd/scripts/repair_reploid.py): commit-specific recovery source, retained in history rather than the current tool set.
 
 ---
@@ -236,7 +236,7 @@ Poolday is the internal name for the product code in `apps/poolday`; the
 - [Development environment template](../examples/.env.example) and [configuration example](../examples/.reploidrc.json.example).
 - [Test configuration](../tests/vitest.config.js), [browser test configuration](../tests/playwright.config.js), and [browser type-check configuration](../tests/tsconfig.browser.json).
 - [Former Cloud Run image](../deploy/Dockerfile): not used by any deploy since a656bb0af (2026-11-30); the hosted API is the `reploid-api` Worker (`npm run deploy:api-cloudflare`).
-- [Security audit policy](SECURITY_AUDIT.md): cooperative self-audit scope and sanitized findings.
+- [Security audit policy](SECURITY_AUDIT.doc.jsonl): cooperative self-audit scope and sanitized findings.
 - [Approved symbols](EMOJI.json): presentation and documentation conventions.
 - [Primes example](../examples/primes.html): standalone HTML example.
 
@@ -350,3 +350,7 @@ against `sections[].heading`. The following records replace paths cited by retai
 | Wire visibility | [Wire visibility](wire-visibility.json) |
 
 *Last updated December 2026*
+
+## Original evidence and skills
+
+Use `node scripts/documents.mjs decode FILE.doc.jsonl` for original bytes, including final newlines. Frozen SHA-256 manifests keep historical names. Use `node scripts/document-view.mjs restore NEW_DIRECTORY` to recreate the historical input paths outside the checkout. Use `node scripts/document-view.mjs skills NEW_DIRECTORY` to prepare the public journeys skill for its loader. Both commands require a new directory.

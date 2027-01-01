@@ -1,0 +1,44 @@
+{"type":"document","version":1,"sha256":"b6192dcaefbcfbaba6af42511ef6552ec6605cc54cb027be2994b0d5bfa9aa36","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Single-peer protected generation benchmark"}
+{"type":"break"}
+{"type":"text","text":"The Node benchmark runs a pinned support-ticket task through the normal float64"}
+{"type":"text","text":"model, Doppler's HE-friendly plaintext circuit, and the same circuit on one"}
+{"type":"text","text":"WebGPU peer. It uses the signed Reploid protected route and the Doppler Node"}
+{"type":"text","text":"key-holder bridge. Both repositories need their normal dependencies installed."}
+{"type":"text","text":"Use a Doppler checkout that contains `tools/privacy-protected/triage-task.js`"}
+{"type":"text","text":"and a machine with a working Node WebGPU adapter."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"node scripts/protected-generation-benchmark.js --doppler ../doppler --report /tmp/ckks-triage.json"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The full command evaluates 64 held-out tickets. Use `--cases 2` for a diagnostic"}
+{"type":"text","text":"run that exercises cold key upload and warm key reuse. A diagnostic subset"}
+{"type":"text","text":"cannot establish full-task performance. The command checks plaintext quality"}
+{"type":"text","text":"before opening a GPU and emits JSON even when a gate fails."}
+{"type":"break"}
+{"type":"text","text":"The report includes the pinned task, model, circuit, and parameter digests,"}
+{"type":"text","text":"answer quality, shared-prefix and free-running diagnostics, CKKS logit"}
+{"type":"text","text":"error, elapsed time to the first token, and each decode interval. Timings"}
+{"type":"text","text":"include the requester's encryption and decryption calls and time from final"}
+{"type":"text","text":"decryption to emission. Cold key scheduling includes generating, forwarding"}
+{"type":"text","text":"and acknowledging the keys. It is reported separately from warm results."}
+{"type":"text","text":"Byte counts include the real lane and one trap lane. The signed frame totals"}
+{"type":"text","text":"include framing and exclude TCP/IP overhead. Peak RSS is reported separately"}
+{"type":"text","text":"for the requester, key holder and WebGPU evaluator. GPU buffer peaks reflect"}
+{"type":"text","text":"allocations tracked by Doppler. The benchmark uses synthetic tickets on a"}
+{"type":"text","text":"loopback connection and includes those tickets and their answers in its report."}
+{"type":"break"}
+{"type":"text","text":"Each session explicitly requests homomorphic execution and names the evaluator"}
+{"type":"text","text":"identity. The provider loads compiled constants before it starts listening."}
+{"type":"text","text":"The requester holds the secret key and supplies encrypted token representations."}
+{"type":"text","text":"The provider holds the weights and encrypted state. Decode sends one fresh"}
+{"type":"text","text":"encrypted token per lane and keeps the earlier state on the evaluator. The"}
+{"type":"text","text":"requester receives encrypted logits, decrypts locally, and selects the next"}
+{"type":"text","text":"token with argmax."}
+{"type":"break"}
+{"type":"text","text":"This tooling enables the research route only in the benchmark process. The"}
+{"type":"text","text":"production route is disabled pending review. Known-answer traps and signed"}
+{"type":"text","text":"receipts establish different properties from a security review. The benchmark"}
+{"type":"text","text":"exercises one peer and measures its numerical and resource margins before a"}
+{"type":"text","text":"separate split-route experiment."}

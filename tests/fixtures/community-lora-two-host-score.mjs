@@ -2,6 +2,7 @@
 // node tests/fixtures/community-lora-two-host-score.mjs probe --run-dir DIR   # first public training prompt only
 // node tests/fixtures/community-lora-two-host-score.mjs freeze --run-dir DIR
 // node tests/fixtures/community-lora-two-host-score.mjs score --run-dir DIR --freeze-sha256 HASH --key-file FILE
+import { decode } from '../../scripts/documents.mjs';
 import assert from 'node:assert/strict';
 import { createDecipheriv, createHash } from 'node:crypto';
 import { open, readFile, writeFile } from 'node:fs/promises';
@@ -27,7 +28,9 @@ async function captureInputs(runDir, modelUrl, policy) {
   const cases = {};
   const list = await readFile(new URL('frozen.sha256', study), 'utf8');
   for (const name of ['contract.json', 'holdout.sealed.json', 'train.jsonl', 'provenance.md']) {
-    const bytes = await readFile(new URL(name, study));
+    const bytes = name === 'provenance.md'
+      ? decode(await readFile(new URL('provenance.doc.jsonl', study), 'utf8'))
+      : await readFile(new URL(name, study));
     cases[name] = sha(bytes);
     assert(list.split('\n').includes(`${cases[name]}  ${name}`), `Study digest mismatch: ${name}`);
   }

@@ -1,3 +1,4 @@
+import { decode } from '../scripts/documents.mjs';
 import express from 'express';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -70,7 +71,7 @@ for (const [route, file] of PAGE_ROUTES) {
 
 app.get('/SECURITY_AUDIT.md', (req, res) => {
   res.type('text/markdown; charset=utf-8');
-  res.sendFile(path.join(__dirname, '..', 'docs', 'SECURITY_AUDIT.md'));
+  res.send(decode(fs.readFileSync(path.join(__dirname, '..', 'docs', 'SECURITY_AUDIT.doc.jsonl'), 'utf8')));
 });
 
 // Serve DOPPLER and runtime static trees

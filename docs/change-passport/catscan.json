@@ -25,7 +25,7 @@
     {
       "heading": "Contracts",
       "level": 2,
-      "body": "Inputs:\n- Repository strategy from [README.md#project-goals](../../README.md#project-goals).\n- Internal causal evidence mechanics from [RSI improvement episodes](../rsi-improvement-episodes.json).\n\nOutputs:\n- The alternative workflow in [product intent](product-intent.json).\n- Interface, custody, deployment, and release gates in the [runtime contract](runtime-contract.json).\n- The archived external comparison boundary in the [pilot charter](../archive/change-passport-pilot-charter.md)\n  and machine-readable [pilot manifest](pilot-manifest.json)."
+      "body": "Inputs:\n- Repository strategy from [README.md#project-goals](../../README.md#project-goals).\n- Internal causal evidence mechanics from [RSI improvement episodes](../rsi-improvement-episodes.json).\n\nOutputs:\n- The alternative workflow in [product intent](product-intent.json).\n- Interface, custody, deployment, and release gates in the [runtime contract](runtime-contract.json).\n- The archived external comparison boundary in the [pilot charter](../archive/change-passport-pilot-charter.doc.jsonl)\n  and machine-readable [pilot manifest](pilot-manifest.json)."
     },
     {
       "heading": "Invariants",

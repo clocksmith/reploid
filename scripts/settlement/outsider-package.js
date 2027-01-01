@@ -28,11 +28,12 @@
  *                         v3 failure cases with the coordinator's signed statement;
  *   verifier/             verify-records.js and the second verifier it imports (independent/replay.js): Node built-ins
  *                         only, none of the service's ledger or replay code;
- *   SPECIFICATION.md      docs/settlement-replay.md, the wire specification, from the same commit;
+ *   SPECIFICATION.md      docs/settlement-replay.doc.jsonl, the wire specification, from the same commit;
  *   inputs.mjs            prints the numbers each amount is worked out from (outsider-records-inputs.mjs);
  *   expected.json, verify.mjs (outsider-records-verify.mjs), outsider-result-compare.mjs, README.md and SHA256SUMS as above.
  * A manifest for it may list no receipts at all; the package then holds the simulated trades only.
  */
+import { decode } from '../documents.mjs';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -47,7 +48,7 @@ import { readTrade, verifyTrade } from './verify-trade.js';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const ENTRY = 'scripts/settlement/verify-trade.js';
 const RECORDS_ENTRY = 'scripts/settlement/verify-records.js';
-const SPECIFICATION = 'docs/settlement-replay.md';
+const SPECIFICATION = 'docs/settlement-replay.doc.jsonl';
 /** verify.mjs imports it from beside itself, in the repository and in the package alike. */
 const COMPARE = 'outsider-result-compare.mjs';
 const copyCompare = out => fs.copyFile(path.join(repoRoot, 'scripts/settlement', COMPARE), path.join(out, COMPARE));
@@ -415,7 +416,7 @@ export async function buildRecordsPackage({ manifest, out }) {
     await fs.mkdir(path.join(out, 'verifier', path.dirname(file)), { recursive: true });
     await fs.writeFile(path.join(out, 'verifier', file), committed(file));
   }
-  await fs.writeFile(path.join(out, 'SPECIFICATION.md'), committed(SPECIFICATION));
+  await fs.writeFile(path.join(out, 'SPECIFICATION.md'), decode(committed(SPECIFICATION).toString('utf8')));
   const trades = [];
   for (const item of manifest.receipts ?? []) {
     trades.push(exportFromReceipt({ id: item.id, label: item.label, ...readTrade(item.directory) }));

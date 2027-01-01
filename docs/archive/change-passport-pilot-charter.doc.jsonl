@@ -1,0 +1,89 @@
+{"type":"document","version":1,"sha256":"d401c8c5f90ed4d5329ad260582a775d8e536497213dc49d07091cf2e643b891","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Change Passport External Pilot Charter"}
+{"type":"break"}
+{"type":"text","text":"> Status: Archived (inactive pilot charter). Change Passport remains an inactive alternative; the external pilot has not started."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Product boundary"}
+{"type":"break"}
+{"type":"text","text":"The external pilot governs whether one exact production-agent"}
+{"type":"text","text":"release is eligible to proceed and when that eligibility must reopen. The"}
+{"type":"text","text":"supported pilot change classes are MCP server versions, agent tool manifests,"}
+{"type":"text","text":"agent permission policies, and production-agent configuration. Generic source"}
+{"type":"text","text":"patches, model promotion, prompt experiments, visual UI work, deployment"}
+{"type":"text","text":"execution, and rollback execution are outside this pilot."}
+{"type":"break"}
+{"type":"text","text":"GitHub retains merge authority. Deployment and identity systems retain effect"}
+{"type":"text","text":"authority. Reploid binds candidate identity, admitted and excluded evidence,"}
+{"type":"text","text":"evaluation, disagreement, human approval, rollback target, and reopening"}
+{"type":"text","text":"conditions into one replayable Passport."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Current status"}
+{"type":"break"}
+{"type":"text","text":"The implementation has completed one internally operated live GitHub cycle,"}
+{"type":"text","text":"but the external pilot is not frozen and has not started. The current GitHub"}
+{"type":"text","text":"App is owner-only and therefore cannot yet be installed by a design partner."}
+{"type":"text","text":"The [pilot manifest](../change-passport/pilot-manifest.json) deliberately leaves every external"}
+{"type":"text","text":"identity and candidate boundary empty."}
+{"type":"break"}
+{"type":"text","text":"Use `npm run verify:change-passport:pilot` to validate the template. Use"}
+{"type":"text","text":"`npm run verify:change-passport:pilot:frozen` only after a real adopter supplies"}
+{"type":"text","text":"the required identities, repository, agent program, candidate, budget,"}
+{"type":"text","text":"evaluator, rollback target, reopening sensors, and digest-bound approvals."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Admission sequence"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Make the least-privilege GitHub App installable by the named adopter."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Install it on exactly one selected repository."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Choose one agent program and one supported change class."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Bind the baseline and candidate artifact digests."}
+{"type":"item","indent":"","marker":"5.","space":" ","text":"Freeze admitted evidence, excluded evidence, evaluator, suite, contract,"}
+{"type":"text","text":"   evidence cutoff, outcome window, and resource budget."}
+{"type":"item","indent":"","marker":"6.","space":" ","text":"Name distinct proposer, operator, evaluator, reviewer, approval, observer,"}
+{"type":"text","text":"   and rollback authorities."}
+{"type":"item","indent":"","marker":"7.","space":" ","text":"Require the App-bound check only on a dedicated pilot branch or ruleset."}
+{"type":"item","indent":"","marker":"8.","space":" ","text":"Bind at least one executable reopening sensor and an exact rollback target."}
+{"type":"item","indent":"","marker":"9.","space":" ","text":"Record approval receipts over the frozen manifest hash."}
+{"type":"item","indent":"","marker":"10.","space":" ","text":"Run the frozen verifier before the first prospective case."}
+{"type":"break"}
+{"type":"field","key":"The default App remains check-only","space":" ","value":"metadata read, pull requests read, and"}
+{"type":"text","text":"checks write, with pull-request and pull-request-review webhooks. Content,"}
+{"type":"text","text":"deployment, credential, and rollback permissions require separately enabled"}
+{"type":"text","text":"effect adapters and are prohibited in the initial pilot."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Frozen comparison"}
+{"type":"break"}
+{"type":"text","text":"Both arms receive the same candidate, baseline, evidence cutoff, resource"}
+{"type":"text","text":"budget, and outcome window. The baseline arm uses the operator's existing"}
+{"type":"text","text":"workflow, frozen before any outcome is observed:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"text"}
+{"type":"code","text":"GitHub pull request and branch protection"}
+{"type":"code","text":"+ CI tests and model evaluations"}
+{"type":"code","text":"+ trace or monitoring output"}
+{"type":"code","text":"+ manual approval"}
+{"type":"code","text":"+ deployment and rollback records"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"The Reploid arm adds the Passport eligibility check in the required merge or"}
+{"type":"text","text":"promotion path and a verified export. At least one real or safely injected"}
+{"type":"text","text":"reopening trigger must be exercised, and the exported Passport must be verified"}
+{"type":"text","text":"independently."}
+{"type":"break"}
+{"type":"text","text":"Every attempted case remains counted, including missing evidence, failed CI,"}
+{"type":"text","text":"rejected and unresolved changes, false blocks, invalid triggers, activation"}
+{"type":"text","text":"failures, and rollback failures. Reploid may pass while another required check"}
+{"type":"text","text":"fails; eligibility never overrides another system's authority."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Measures and claim boundary"}
+{"type":"break"}
+{"type":"text","text":"Measure reconstruction minutes, source retrieval count, unresolved questions,"}
+{"type":"text","text":"missing evidence found before approval, review effort, prevented regressions,"}
+{"type":"text","text":"false blocks, escaped regressions,"}
+{"type":"text","text":"reopening precision, invalidation-to-reopening time, and rollback-target"}
+{"type":"text","text":"completeness. At least 20 prospective paired cases must reach their declared"}
+{"type":"text","text":"observation boundary. Every measure uses a definition frozen before the first"}
+{"type":"text","text":"case."}
+{"type":"break"}
+{"type":"text","text":"Internal dogfood, structural validation, installation, or a passing check proves"}
+{"type":"text","text":"none of customer value, incident reduction, qualification, adoption, deployment"}
+{"type":"text","text":"safety, or rollback success."}

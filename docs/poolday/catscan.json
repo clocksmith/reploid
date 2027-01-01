@@ -25,7 +25,7 @@
     {
       "heading": "Contracts",
       "level": 2,
-      "body": "Inputs: [goals](../../README.md#project-goals) and [runtime charter](../../apps/poolday/pool/catscan.json).\nOutputs: [public product contract](../product-specification.json), [bounded claims](claims-and-nonclaims.json), and [coordinator protocol](coordinator-protocol.md)."
+      "body": "Inputs: [goals](../../README.md#project-goals) and [runtime charter](../../apps/poolday/pool/catscan.json).\nOutputs: [public product contract](../product-specification.json), [bounded claims](claims-and-nonclaims.json), and [coordinator protocol](coordinator-protocol.doc.jsonl)."
     },
     {
       "heading": "Invariants",

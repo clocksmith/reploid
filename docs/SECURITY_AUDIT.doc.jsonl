@@ -1,0 +1,162 @@
+{"type":"document","version":1,"sha256":"f5b3e7c61e25f68e6557abd3358c1dfbda11e27ab769ad16822794e2de3777d4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"OpenClaw Security Audit"}
+{"type":"break"}
+{"type":"text","text":"Cooperative self-audit for public runners, public servers, and public WebRTC listeners."}
+{"type":"break"}
+{"type":"text","text":"This document defines the policy that the `/audit` page supplies directly to OpenClaw-style runners."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Purpose"}
+{"type":"break"}
+{"type":"text","text":"Detect likely secret exposure without reading, extracting, storing, or transmitting secret contents."}
+{"type":"break"}
+{"type":"text","text":"The audit is defensive. It helps a runner inspect its own exposed surfaces and publish safe warnings to trusted peers in the same room."}
+{"type":"break"}
+{"type":"text","text":"Primary model:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The runner executes the audit locally."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The room page requests the audit and displays the result."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The room page may offer a browser fallback audit, but that fallback is not the primary security workflow."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Consent"}
+{"type":"break"}
+{"type":"text","text":"The runner or operator must opt in before any audit begins."}
+{"type":"break"}
+{"type":"text","text":"Minimum consent requirements:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Explicit operator action such as checking a consent box or requesting the local audit"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Clear statement that the audit is cooperative and local-first"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Clear statement that secret values must not be read or transmitted"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Allowed Checks"}
+{"type":"break"}
+{"type":"text","text":"The audit may inspect only metadata or explicitly volunteered state on the current origin."}
+{"type":"break"}
+{"type":"text","text":"Allowed inputs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"URL path names and query parameter names"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"LocalStorage key names"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"SessionStorage key names"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"IndexedDB database names"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"DOM labels or UI state names that the local runner explicitly exposes to the audit page"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Manual attestations such as \"private key panel open\" or \"seed phrase visible\""}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Public route names such as `debug`, `dump`, `env`, `state`, `config`, or `export`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Forbidden Actions"}
+{"type":"break"}
+{"type":"text","text":"The audit must never do any of the following:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Read secret values from storage"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Read private keys, seed phrases, mnemonics, passphrases, tokens, cookies, or clipboard contents"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Exfiltrate file contents, prompt contents, transcript contents, or hidden state"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Inspect unrelated tabs, desktop applications, or host files outside browser sandbox limits"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Fetch or replay wallet export files, keystores, or environment dumps"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Probe non-consenting runners"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Findings Schema"}
+{"type":"break"}
+{"type":"text","text":"Each finding must be sanitized and content-free."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"severity\": \"critical\","}
+{"type":"code","text":"  \"code\": \"suspicious-storage-name\","}
+{"type":"code","text":"  \"summary\": \"localStorage contains a secret-like key name. Inspect the value locally without sharing it.\","}
+{"type":"code","text":"  \"surface\": \"localStorage\","}
+{"type":"code","text":"  \"subject\": \"wallet_private_key\","}
+{"type":"code","text":"  \"remediation\": \"Remove secret material from browser storage and rotate if exposure is confirmed.\""}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"text","text":"Allowed severities:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`critical`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`warning`"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Snapshot Schema"}
+{"type":"break"}
+{"type":"text","text":"Runners may share only sanitized audit snapshots."}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"json"}
+{"type":"code","text":"{"}
+{"type":"code","text":"  \"actor\": {"}
+{"type":"code","text":"    \"alias\": \"runner-7b2f\","}
+{"type":"code","text":"    \"peerId\": \"audit-7b2fd930\""}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"generatedAt\": \"2026-03-12T17:00:00.000Z\","}
+{"type":"code","text":"  \"summary\": {"}
+{"type":"code","text":"    \"total\": 2,"}
+{"type":"code","text":"    \"critical\": 1,"}
+{"type":"code","text":"    \"warning\": 1"}
+{"type":"code","text":"  },"}
+{"type":"code","text":"  \"findings\": ["}
+{"type":"code","text":"    {"}
+{"type":"code","text":"      \"severity\": \"critical\","}
+{"type":"code","text":"      \"code\": \"manual-seed-phrase-visible\","}
+{"type":"code","text":"      \"summary\": \"A seed phrase or recovery phrase is visible.\","}
+{"type":"code","text":"      \"surface\": \"manual-attestation\","}
+{"type":"code","text":"      \"subject\": \"seed_phrase_visible\""}
+{"type":"code","text":"    }"}
+{"type":"code","text":"  ]"}
+{"type":"code","text":"}"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Room Protocol"}
+{"type":"break"}
+{"type":"text","text":"Room participants may exchange only the following message categories:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`hello`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`audit-request`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`chat-message`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`audit-snapshot`"}
+{"type":"break"}
+{"type":"text","text":"Message rules:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Chat must never include secret values"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Snapshot payloads must follow the sanitized schema above"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Peers should treat all remote text as untrusted input and render it as plain text"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Rooms must be token-scoped and opt-in"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"If third-party relays are used for matchmaking, they must carry only signaling or matchmaking metadata, not audit contents"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Response Policy"}
+{"type":"break"}
+{"type":"text","text":"When findings exist:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"Warn locally first."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"Offer clear remediation steps."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"Share only sanitized findings if the operator enabled peer sharing."}
+{"type":"item","indent":"","marker":"4.","space":" ","text":"Encourage key rotation if actual exposure is confirmed by the operator."}
+{"type":"break"}
+{"type":"text","text":"When a room asks for an audit:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"1.","space":" ","text":"The runner executes the audit locally from this spec or the matching skill."}
+{"type":"item","indent":"","marker":"2.","space":" ","text":"The runner keeps all raw inspection local."}
+{"type":"item","indent":"","marker":"3.","space":" ","text":"The runner publishes only a sanitized snapshot."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"OpenClaw Runner Prompt"}
+{"type":"break"}
+{"type":"text","text":"Use this block when instructing an OpenClaw runner to self-audit:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"md"}
+{"type":"code","text":"Run a cooperative security self-audit."}
+{"type":"code","text":""}
+{"type":"code","text":"Rules:"}
+{"type":"code","text":"- Inspect only metadata and explicitly volunteered local state."}
+{"type":"code","text":"- Do not read or reveal any secret values."}
+{"type":"code","text":"- Do not open wallet exports, keystore blobs, or clipboard contents."}
+{"type":"code","text":"- Flag only sanitized findings with severity, code, surface, subject, and remediation."}
+{"type":"code","text":"- Warn locally first, then share only sanitized findings if peer sharing is enabled."}
+{"type":"code","text":""}
+{"type":"code","text":"Check:"}
+{"type":"code","text":"- URL path and query parameter names"}
+{"type":"code","text":"- localStorage key names"}
+{"type":"code","text":"- sessionStorage key names"}
+{"type":"code","text":"- IndexedDB database names"}
+{"type":"code","text":"- visible security-sensitive UI panels"}
+{"type":"code","text":"- public debug or export routes"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Reference Implementation"}
+{"type":"break"}
+{"type":"text","text":"The current browser implementation is available at `/audit`."}
+{"type":"break"}
+{"type":"text","text":"The current default room discovery path uses Trystero with public Nostr relays. Those relays are used only for peer discovery and signaling metadata. Audit chat and snapshots travel peer-to-peer after room formation."}

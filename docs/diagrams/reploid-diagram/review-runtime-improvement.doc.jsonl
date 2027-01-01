@@ -1,0 +1,66 @@
+{"type":"document","version":1,"sha256":"0c49c5118f1242cdbb2584aac8a94f97098633dc9cd43ca9e817fcf5b42105b4","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Runtime improvement diagram review"}
+{"type":"break"}
+{"type":"field","key":"Component","space":" ","value":"Reploid documentation (`docs/CATSCAN.md`)."}
+{"type":"field","key":"Intent","space":" ","value":"preserved."}
+{"type":"field","key":"Acceptance evidence","space":" ","value":"`test/unit-results.txt`, `test/browser-results.txt`; commands below."}
+{"type":"field","key":"Boundary effects","space":" ","value":"documentation viewer and its additive reference schema only. No runtime engine, evaluator, adoption grant, package API or product qualification changes."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Inspected"}
+{"type":"break"}
+{"type":"field","key":"Baseline","space":" ","value":"Reploid `49425e01e72d201168723290b20473d4a22f7a44`."}
+{"type":"text","text":"The review reads `GOALS.md`, `docs/work-collaboration.md`,"}
+{"type":"text","text":"`docs/rsi-improvement-episodes.md`, and"}
+{"type":"text","text":"`artifacts/continuing-improvement-2026-09-20/report.json`."}
+{"type":"text","text":"Cross-project links identify Doppler `473bb358` architecture and Doe `89ecba41` goals."}
+{"type":"break"}
+{"type":"text","text":"Reploid owns improvement during authorized product operation. Work documents"}
+{"type":"text","text":"bounded replacement of registered pure tools, protected host evaluation,"}
+{"type":"text","text":"separate adoption, pinned active tasks, retained failures and rollback."}
+{"type":"text","text":"Zero/X improvement episodes remain a distinct internal lane. Peer delivery"}
+{"type":"text","text":"does not transfer the sender's evaluation or adoption authority."}
+{"type":"break"}
+{"type":"text","text":"The retained report records fixture-based improvements separately from unsuccessful"}
+{"type":"text","text":"model-generated repair attempts. Independent-recipient adoption, unfamiliar-task"}
+{"type":"text","text":"transfer and causal recursion are not established by this diagram or its tests."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Changed"}
+{"type":"break"}
+{"type":"text","text":"The canonical `diagram.json` adds the Evolve view for Reploid's own lifecycle."}
+{"type":"text","text":"The existing Improve view retains both cross-project loops and identifies them"}
+{"type":"text","text":"as implementation improvement. The product, provider-alternative, independent"}
+{"type":"text","text":"consumer and native/browser adoption views remain in place."}
+{"type":"break"}
+{"type":"text","text":"The inspector links each improvement view to owning contracts and distinguishes"}
+{"type":"text","text":"intent, documented implementation and retained evidence. Links require HTTPS"}
+{"type":"text","text":"without credentials and are not fetched by importing JSON. The optional"}
+{"type":"text","text":"`references` field is additive to `box-arrow-diagram/v1`."}
+{"type":"break"}
+{"type":"text","text":"`index.html` and SVG exports are regenerated from the canonical source."}
+{"type":"text","text":"The runtime-loop screenshot was visually inspected for labels, routes and bounds."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Executed"}
+{"type":"break"}
+{"type":"text","text":"From this diagram directory:"}
+{"type":"break"}
+{"type":"startCode","indent":"","marker":"```","language":"sh"}
+{"type":"code","text":"npm run build"}
+{"type":"code","text":"npm test"}
+{"type":"code","text":"node test/browser-check.mjs"}
+{"type":"code","text":"node --check source/core.mjs"}
+{"type":"code","text":"node --check source/viewer.js"}
+{"type":"code","text":"node --check source/three-renderer.mjs"}
+{"type":"endCode","marker":"```"}
+{"type":"break"}
+{"type":"field","key":"From the repository root","space":" ","value":"`npm run verify:catscan` and `git diff --check`."}
+{"type":"text","text":"All final commands pass. The browser check runs Node Playwright (Reploid's"}
+{"type":"text","text":"`@playwright/test`) against Chromium's offline SVG path; it was ported from"}
+{"type":"text","text":"Python under the JavaScript-only rule. The first browser attempt"}
+{"type":"text","text":"targeted empty space inside an SVG group's bounds. The corrected"}
+{"type":"text","text":"test clicks the visible edge label, then checks the inspector's links."}
+{"type":"break"}
+{"type":"text","text":"Product inference, improvement episodes, model-generated candidates, peer"}
+{"type":"text","text":"adoption, Three.js/WebGL rendering, deployment and performance experiments"}
+{"type":"text","text":"were not rerun. Existing outcome evidence retains its original source and scope."}
+{"type":"break"}
+{"type":"text","text":"*Last updated: September 2026*"}

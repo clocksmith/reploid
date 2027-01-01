@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const TEXT = /\.(?:[cm]?js|ts|css|html|md|json|txt|ya?ml|sh|svg)$/;
+const TEXT = /\.(?:[cm]?js|ts|css|html|md|doc\.jsonl|json|txt|ya?ml|sh|svg)$/;
 // Retained evidence records what was observed; the Doppler mirror is its own project's source.
 const RECORDS = /^(?:artifacts|docs\/status|reports|shared\/vendor\/doppler)\//;
 // Files where an emoji code point is data rather than decoration, with the reason.

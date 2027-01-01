@@ -1,7 +1,7 @@
 {
   "schema": "reploid.document/v1",
   "title": "Change Passport Runtime Contract",
-  "intro": "Change Passport remains an inactive alternative. This page defines\nits implemented interfaces and required evidence; it does not select work.\n[Product intent](product-intent.json) and the archived [pilot charter](../archive/change-passport-pilot-charter.md)\nown their separate product and external-adoption boundaries.",
+  "intro": "Change Passport remains an inactive alternative. This page defines\nits implemented interfaces and required evidence; it does not select work.\n[Product intent](product-intent.json) and the archived [pilot charter](../archive/change-passport-pilot-charter.doc.jsonl)\nown their separate product and external-adoption boundaries.",
   "sections": [
     {
       "heading": "Local start",

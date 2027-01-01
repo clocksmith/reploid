@@ -1,0 +1,78 @@
+{"type":"document","version":1,"sha256":"88fdd30417bb0eddd048d44094fc2467c5c0745c505928e323c470acba2a19ed","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Recorded run playback"}
+{"type":"break"}
+{"type":"text","text":"X and Zero expose **Recordings** on the boot screen, before Awaken, and passive"}
+{"type":"text","text":"playback under runtime **Inspect**. Import a `reploid.run-trace.v1` JSON file,"}
+{"type":"text","text":"then Play, Pause, Step, Restart or seek by event. Speeds are 1x, 8x, 64x and 256x."}
+{"type":"text","text":"Playback applies every event in original order and batches rendering. The panel"}
+{"type":"text","text":"shows the latest 80 applied events; seek to inspect earlier records."}
+{"type":"break"}
+{"type":"text","text":"Playback is not a fresh run. It does not call a model, execute tools, restore a"}
+{"type":"text","text":"VFS, select a provider, replace the goal or approve an operation. Imported code"}
+{"type":"text","text":"and tool arguments are displayed as text. The older **Import setup JSON** control"}
+{"type":"text","text":"only fills setup for a new run; it is not playback."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Recording and export"}
+{"type":"break"}
+{"type":"text","text":"The existing agent adapter records completed visible model replies, ordered tool"}
+{"type":"text","text":"executor calls and their final results/errors, loop observations (including policy"}
+{"type":"text","text":"rejections), and status/error events. Executor calls have unique call IDs; final"}
+{"type":"text","text":"loop observations are distinguished from executor results. Timestamps, configured"}
+{"type":"text","text":"model/provider identities and available build/source/model revisions are retained."}
+{"type":"text","text":"Unknown revisions stay null. Token-level streaming timing, interrupted partial replies, and internal retry timing are not recorded."}
+{"type":"break"}
+{"type":"text","text":"The recorder retains a bounded in-memory prefix of the current run: at most 4096"}
+{"type":"text","text":"events, 128 KiB per event, less than 4 MiB total, and seven days of timestamps. The first overflow stops"}
+{"type":"text","text":"recording further events and increments the visible omitted-event count. It never"}
+{"type":"text","text":"silently evicts earlier evidence. The existing per-instance VFS saves the sanitized"}
+{"type":"text","text":"trace after at most 250 ms of coalescing and flushes it when a run settles, exports,"}
+{"type":"text","text":"or closes. Reloading the page does not erase a saved run. Abrupt tab termination"}
+{"type":"text","text":"can lose the current unflushed tail; browser storage is local, not a backup."}
+{"type":"break"}
+{"type":"text","text":"Each new run gets a separate recording, up to eight files (at most 32 MiB). No old"}
+{"type":"text","text":"recording is silently overwritten or evicted. At capacity, on storage or browser Web Locks failure, or"}
+{"type":"text","text":"if another writer changes the saved file, the current run remains in memory and a"}
+{"type":"text","text":"visible warning asks you to export it before leaving. **Refresh saved** and **Load"}
+{"type":"text","text":"saved** work from boot Recordings without awakening an agent. Imported files are"}
+{"type":"text","text":"playback-only and are not written into this instance's saved recordings."}
+{"type":"break"}
+{"type":"text","text":"**Export run JSON** opens a full preview. Download occurs only after **Download"}
+{"type":"text","text":"reviewed JSON**. Exports omit system prompts, hidden reasoning, private request"}
+{"type":"text","text":"context and raw VFS files. Credential-like keys and known credential patterns are"}
+{"type":"text","text":"redacted, but arbitrary text and tool output may still contain private information."}
+{"type":"text","text":"Review before downloading or sharing. Recording and playback are evidence, not"}
+{"type":"text","text":"independent evaluation, permission, promotion or a claim of recursive improvement."}
+{"type":"break"}
+{"type":"text","text":"Imports validate schema, UTF-8 size, nesting, event count, timestamps/order, event"}
+{"type":"text","text":"types and tool call/result identities before replacing the current recording. A"}
+{"type":"text","text":"malformed import leaves the previously loaded trace intact. No import is evaluated"}
+{"type":"text","text":"as JavaScript or dispatched as a live runtime event."}
+{"type":"break"}
+{"type":"text","text":"Existing version 1.1 state exports and earlier run-replay VFS timeline bundles"}
+{"type":"text","text":"also normalize to this passive trace format. Only timeline evidence is read;"}
+{"type":"text","text":"other saved files are not restored. Known request/context/reasoning records are"}
+{"type":"text","text":"omitted, unpaired tool results remain observations, and other event names become"}
+{"type":"text","text":"inert attributed evidence. The same bounds apply before replacing loaded state,"}
+{"type":"text","text":"including after redaction expands values. Oversized legacy exports are rejected,"}
+{"type":"text","text":"not silently truncated."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Focused evidence"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/unit/run-trace-playback.test.js`: validation, redaction, bounded omission,"}
+{"type":"text","text":"  exact ordered playback at all speeds, pause/seek/restart, inert content, export"}
+{"type":"text","text":"  preview, durable roundtrip, bounded saved-run preservation and imported re-execution rejection."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/unit/zero-boot-recordings.test.js`: import and playback before awakening,"}
+{"type":"text","text":"  without provider, goal or storage changes."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`tests/integration/replay-engine.test.js` and `tests/unit/proto-replay.test.js`:"}
+{"type":"text","text":"  bounded legacy normalization, retained-state rejection, and the existing"}
+{"type":"text","text":"  workbench caller using supported speeds and escaped passive event text."}
+{"type":"break"}
+{"type":"text","text":"These are synthetic tests, not live model or RSI qualification runs. The test that recorded"}
+{"type":"text","text":"a full agent loop was removed on 2026-11-29 (`12277fde1`)."}
+{"type":"break"}
+{"type":"text","text":"A separate warm-instance browser check played 18 saved synthetic events at 256x"}
+{"type":"text","text":"without fresh model calls. Fresh-file import through the browser picker remains"}
+{"type":"text","text":"unverified. Neither this playback check nor source publication establishes an"}
+{"type":"text","text":"L1, L2 or L3 pass."}
+{"type":"break"}
+{"type":"text","text":"*Last updated: October 2026*"}

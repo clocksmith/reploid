@@ -1,0 +1,140 @@
+{"type":"document","version":1,"sha256":"d39006b1af0cfcff5e8cc15e2db7ed85f766a818f54c0829fa406312a32d7064","eol":"\n"}
+{"type":"heading","level":1,"space":" ","title":"Poolday P2P Envelope Protocol"}
+{"type":"break"}
+{"type":"text","text":"Poolday state-changing peer messages are signed typed envelopes."}
+{"type":"text","text":"Raw JSON messages must not mutate protocol state."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Envelope Fields"}
+{"type":"break"}
+{"type":"text","text":"Required fields:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`peerControlVersion`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`network`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`type`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`fromPeerId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`toPeerId`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`publicKey`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`body`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`createdAt`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`expiresAt`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`nonce`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`causalRefs`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`messageHash`"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`signature`"}
+{"type":"break"}
+{"type":"text","text":"`network` must be `poolday`."}
+{"type":"text","text":"Peer-message signatures use the `poolday.peer_message.v1` domain."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"State Rules"}
+{"type":"break"}
+{"type":"text","text":"Every message type needs:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"schema"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"signature domain"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"required previous state"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"allowed next state"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"expiration rule"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"replay policy"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"audit event"}
+{"type":"break"}
+{"type":"text","text":"Duplicate exact messages are idempotent."}
+{"type":"text","text":"Nonce reuse with a different payload is invalid."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Relay Delivery Contract"}
+{"type":"break"}
+{"type":"text","text":"Poolday rendezvous relay delivery is durable, bounded at-least-once. It does not"}
+{"type":"text","text":"claim exactly-once delivery across browser, WebRTC, or Firestore restarts."}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"The server assigns a monotonic `relaySequence` transactionally per room or"}
+{"type":"text","text":"  signaling session. Client `createdAt` fields are envelope evidence only."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A publisher supplies an idempotency ID (`relayId` or signal `id`). Repeating"}
+{"type":"text","text":"  that ID returns the original stored relay record and does not allocate a new"}
+{"type":"text","text":"  sequence."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Consumers resume with `afterSequence`, retain a bounded dedupe window, and"}
+{"type":"text","text":"  suppress duplicate relay IDs."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"A record becomes dedupe-eligible only after its consumer dispatch succeeds."}
+{"type":"text","text":"  If a local consumer throws, the cursor remains at the preceding successfully"}
+{"type":"text","text":"  dispatched record and the failed record retries with bounded backoff. This is"}
+{"type":"text","text":"  a local delivery failure, not evidence that the relay circuit is unavailable."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Each participant owns one room subscription. Per-session WebRTC signaling"}
+{"type":"text","text":"  attaches filtered listeners to that bus rather than opening additional relay"}
+{"type":"text","text":"  pollers. This keeps polling, acknowledgements, cursor state, and relay health"}
+{"type":"text","text":"  independent of quorum size."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"`relay-ack` is a signed, target-bound peer proof for a durable relay record."}
+{"type":"text","text":"  It confirms relay receipt only. It does not confirm inference execution,"}
+{"type":"text","text":"  output validity, receipt acceptance, or hardware behavior."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Pending acknowledgement recovery is same-tab durable for its bounded replay"}
+{"type":"text","text":"  window. Every relay poll prunes expired entries, persists the new state, and"}
+{"type":"text","text":"  emits `relay-ack-expired`; stale acknowledgements cannot accumulate silently."}
+{"type":"item","indent":"","marker":"-","space":" ","text":"Relay records remain replayable only until their bounded expiry. A receiver"}
+{"type":"text","text":"  that resumes after expiry must re-run discovery or the applicable assignment"}
+{"type":"text","text":"  recovery flow."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Fault Matrix and SLOs"}
+{"type":"break"}
+{"type":"text","text":"Browser verification must induce provider reload during negotiation and active"}
+{"type":"text","text":"inference, requester reload before receipt acknowledgement, duplicate/delayed/"}
+{"type":"text","text":"out-of-order relays, ICE-before-offer and queue expiry, relay 429/5xx/timeout,"}
+{"type":"text","text":"listener and poll recovery, network switches, NAT-restricted peers, and stale"}
+{"type":"text","text":"or corrupted IndexedDB resume state."}
+{"type":"break"}
+{"type":"text","text":"For a requester reload during an in-flight public sequence request, Poolday"}
+{"type":"text","text":"keeps only a short-lived, same-tab session record. On reload it validates the"}
+{"type":"text","text":"room, relay, current model contract, explicit public-sequence sensitivity, and"}
+{"type":"text","text":"expiry before presenting an explicit retry-or-discard decision. It does not"}
+{"type":"text","text":"resume a WebRTC session, infer acceptance, or automatically publish a second"}
+{"type":"text","text":"request. Retrying creates a new request and receipt path; discard removes the"}
+{"type":"text","text":"same-tab record."}
+{"type":"break"}
+{"type":"text","text":"Provider capacity is released when an assigned transport reaches `closed` or"}
+{"type":"text","text":"`failed`, including a requester close before input delivery. A terminal"}
+{"type":"text","text":"transport must not retain an open-session slot and make later healthy requests"}
+{"type":"text","text":"appear unavailable."}
+{"type":"break"}
+{"type":"text","text":"Transport diagnostics record pending, expired, and queue-overflowed remote ICE"}
+{"type":"text","text":"candidates. Failure details expose those counters with connection state and"}
+{"type":"text","text":"TURN configuration so an expired early candidate is distinguishable from a"}
+{"type":"text","text":"relay outage or a network with no usable route."}
+{"type":"break"}
+{"type":"text","text":"SDK signaling polling uses the same bounded retry discipline as room relay"}
+{"type":"field","key":"polling","space":" ","value":"failures back off to a capped delay, cross a circuit threshold, and"}
+{"type":"text","text":"emit open, half-open, recovered, and closed status transitions. A signaling"}
+{"type":"text","text":"outage therefore cannot silently continue at the normal poll rate."}
+{"type":"break"}
+{"type":"text","text":"The relay rate limiter returns `429`, `retryable: true`, and an integer"}
+{"type":"text","text":"`Retry-After` value in both the response header and JSON body. The browser SDK"}
+{"type":"text","text":"preserves that value as `retryAfterMs`. Room and signaling pollers wait for the"}
+{"type":"text","text":"greater of their exponential delay and that server deadline, bounded by their"}
+{"type":"text","text":"configured maximum. A rate-limited browser therefore neither resumes normal"}
+{"type":"text","text":"cadence immediately nor accepts an unbounded delay from a malformed response."}
+{"type":"break"}
+{"type":"text","text":"Before a soak, record delivery-lag percentiles, oldest relay backlog age,"}
+{"type":"text","text":"reconnect success rate, ICE queue expirations, duplicate suppression count,"}
+{"type":"text","text":"relay publish retries/failures, acknowledgement latency, and job completion"}
+{"type":"text","text":"rate under each induced fault. Set service targets from measured baselines; do"}
+{"type":"text","text":"not infer them from successful unit tests."}
+{"type":"break"}
+{"type":"text","text":"The SDK relay bus exposes its bounded-run counters through `getStatus()` and"}
+{"type":"text","text":"the completed requester result records its snapshot as `relayMetrics`:"}
+{"type":"text","text":"publish and acknowledgement latency count/total/max, delivery-lag"}
+{"type":"text","text":"count/total/max, oldest backlog age count/total/max and latest sample, duplicate"}
+{"type":"text","text":"suppression, poll and dispatch failures, retry counts, acknowledgement expiry,"}
+{"type":"text","text":"and successful reconnects. Delivery lag uses"}
+{"type":"text","text":"the server relay timestamp observed by the browser, so it is an operational"}
+{"type":"text","text":"measurement rather than a cross-machine clock proof. Aggregate these snapshots"}
+{"type":"text","text":"outside the receipt before setting production SLOs."}
+{"type":"break"}
+{"type":"heading","level":2,"space":" ","title":"Server Boundary"}
+{"type":"break"}
+{"type":"text","text":"Signaling servers may relay:"}
+{"type":"break"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"offer"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"answer"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ICE candidate"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"close"}
+{"type":"item","indent":"","marker":"-","space":" ","text":"ping"}
+{"type":"break"}
+{"type":"text","text":"They must not carry prompts, biological sequences, outputs, token ids, full"}
+{"type":"text","text":"receipts, or model shards."}
+{"type":"break"}
+{"type":"text","text":"*Last updated: August 2026*"}

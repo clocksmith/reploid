@@ -130,7 +130,7 @@
       "evidencePaths": [
         "docs/change-passport/product-intent.json",
         "docs/change-passport/runtime-contract.json",
-        "docs/archive/change-passport-pilot-charter.md",
+        "docs/archive/change-passport-pilot-charter.doc.jsonl",
         "docs/change-passport/pilot-manifest.json",
         "docs/status/change-passport-github-installation-2026-08-23.json",
         "docs/status/change-passport-github-authority-boundary-2026-08-23.json",
