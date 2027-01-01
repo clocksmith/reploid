@@ -404,3 +404,59 @@ describe('parts that do not fit every computer (injected sizes)', () => {
     expect(mesh.placed()).toEqual(COMPLETE);
   });
 });
+
+describe('the reason of a failed observation', () => {
+  const LOST = 'Signaling connection lost';
+  const poll = () => vi.advanceTimersByTimeAsync(policy.pollMs);
+  const failOnce = c => c.discovery.refresh.mockRejectedValueOnce(new Error(LOST));
+  const joiner = async options => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const c = await contributor(options); c.discovery.observe = () => [offer('a', 0), offer('b', 1)]; return c;
+  };
+
+  it('is shown until the next observation succeeds', async () => {
+    const c = await joiner(); await c.mesh.contribute('model', true);
+    failOnce(c); await poll();
+    expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: LOST });
+    await poll();
+    expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: null });
+    expect(c.loadProgram).toHaveBeenCalledOnce();
+  });
+
+  it('neither covers nor ends the reason why no part fits', async () => {
+    const c = await joiner({ findUnfitStages: async () => [0, 1, 2].map(index => ({ index, reason: 'too large', missingBytes: 1 })) });
+    await c.mesh.contribute('model', true);
+    const { error } = c.mesh.getState(); expect(error).toContain('None of the 3 parts');
+    failOnce(c); await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'failed', error });
+    await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'failed', error });
+  });
+
+  it('neither covers nor ends the reason why a part failed to load', async () => {
+    const c = await joiner(), error = 'Model piece could not be read';
+    c.loadProgram.mockRejectedValueOnce(new Error(error)); await c.mesh.contribute('model', true);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'failed', error });
+    failOnce(c); await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'failed', error });
+    await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'failed', error });
+  });
+
+  it('ends when a part starts to load, not only once it is loaded', async () => {
+    const c = await joiner(), load = c.loadProgram.getMockImplementation();
+    let finish; const held = new Promise(resolve => { finish = resolve; });
+    c.loadProgram.mockImplementationOnce(async (...args) => { await held; return load(...args); });
+    failOnce(c); await expect(c.mesh.contribute('model', true)).rejects.toThrow(LOST);
+    failOnce(c); await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'waiting', error: LOST });
+    await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'loading', error: null });
+    finish(); await vi.advanceTimersByTimeAsync(0);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: null });
+  });
+
+  it('does not outlive a stop, nor a new start', async () => {
+    const c = await joiner(); await c.mesh.contribute('model', true);
+    failOnce(c); await poll(); expect(c.mesh.getState().error).toBe(LOST);
+    await c.mesh.stop(); expect(c.mesh.getState()).toMatchObject({ phase: 'idle', error: null });
+    failOnce(c); await poll(); expect(c.mesh.getState()).toMatchObject({ phase: 'idle', error: LOST });
+    const joining = c.mesh.contribute('model', true);
+    expect(c.mesh.getState()).toMatchObject({ phase: 'waiting', error: null });
+    await joining; expect(c.mesh.getState()).toMatchObject({ phase: 'ready', error: null });
+  });
+});

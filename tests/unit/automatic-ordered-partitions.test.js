@@ -365,6 +365,23 @@ describe('explicit ordered automatic participation (injected discovery and numer
     expect(f.mesh.getState()).toMatchObject({unsettledOwners:1,error:'Ordered route opening and settlement failed'});
     f.createNetwork.retireFailure = null; await f.mesh.stop();
   });
+  it.each([['settled', null, 'opening failed', 0, null],
+    ['unsettled', 1, 'Ordered route opening and settlement failed', 1, 'Ordered route opening and settlement failed'],
+  ])('opens a route after a failed opening and then reports the failure only while it is unsettled: %s', async (_name, unsettled, first, owners, later) => {
+    vi.useFakeTimers();
+    try {
+      const f = await fixture(); f.discovery.refresh.mockImplementation(async () => { f.discovery.capabilities = f.capabilities(); });
+      f.createNetwork.connectFailure = f.route.stages[2].transportId;
+      f.createNetwork.retireFailure = unsettled === null ? null : f.route.stages[unsettled].transportId;
+      await f.mesh.contribute('model', true);
+      expect(f.mesh.getState()).toMatchObject({ phase: 'ready', placement: null, unsettledOwners: owners, error: first });
+      f.createNetwork.connectFailure = null; await vi.advanceTimersByTimeAsync(60000);
+      expect(f.mesh.getState()).toMatchObject({ phase: 'ready', unsettledOwners: owners, error: later,
+        placement: f.route.stages.map(row => row.participantId) });
+      f.createNetwork.retireFailure = null; await f.mesh.stop();
+      expect(f.mesh.getState()).toMatchObject({ phase: 'idle', unsettledOwners: 0, error: null });
+    } finally { vi.useRealTimers(); }
+  });
   it('closes independent discovery and input owners despite resident cleanup failure', async () => {
     const f = await fixture(1); await f.mesh.contribute('model',true);
     f.stages[1].close.mockRejectedValueOnce(Error('resident unknown'));

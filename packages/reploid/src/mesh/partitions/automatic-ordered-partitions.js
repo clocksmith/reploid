@@ -83,6 +83,9 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
   let offer = null, program = null, execution = null, controller = null, loading = null, ticking = null;
   let phase = 'idle', error = null, progress = null, decision = null, currentKey = null, closed = false, stopping = null, closing = null;
   let moving = null, readyAt = 0, assignment = null;
+  // Why the last observation failed. Kept apart from `error`, the reason this contribution waits or failed: a later
+  // observation may end the first, never the second, and must not cover it.
+  let tickError = null;
   // Parts too large for this computer, from the host's sizes or an observed allocation failure, scoped to this approved contribution.
   // Never turn an identity/integrity failure into a different preparation.
   const unavailableStages = new Set();
@@ -115,7 +118,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
   const current = () => routes.get(currentKey);
   const getModels = () => [...discovery.getModels(), ...(offer && phase === 'ready' ? current()?.chat.getModels() || [] : [])]
     .filter(model => model.partition?.schema === 'reploid.partition-selection/v2' && !model.canonical);
-  const getState = () => ({ phase, error, progress: structuredClone(progress), offering: !!offer, modelId: offer?.id ?? null,
+  const getState = () => ({ phase, error: error ?? tickError, progress: structuredClone(progress), offering: !!offer, modelId: offer?.id ?? null,
     placement: current()?.route.stages.map(row => row.participantId) ?? null, placementDecision: structuredClone(decision),
     capabilities: discovery.getSnapshot(), descriptor: program?.resident.getState().descriptor ?? null,
     reservations: program?.resident.getState().reservations ?? null, acquisition: program?.getReceipt?.() ?? null,
@@ -226,7 +229,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
     const selected = offer, preparationOwners = new Set(), observeProgress = createPreparationProgressObserver();
     let observingPreparation = true;
     let candidate = null;
-    phase = 'loading'; error = null; notify();
+    phase = 'loading'; error = null; tickError = null; notify();
     loading = Promise.resolve().then(() => loadProgram(selected, stage.index, {
       signal: AbortSignal.any([lifetime.signal, controller.signal]), participantId: identity.peerId, ordered: { stage: structuredClone(stage) },
       ...(device ? { device, attemptBytes: admission.attemptBytes } : {}),
@@ -427,8 +430,13 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
     if (closed) return;
     if (ticking) return ticking;
     // Without autoStage the tick is exactly the Launch 1 sequence: refresh, then reconcile.
-    ticking = (async () => { if (auto) await measure(); await discovery.refresh(); if (auto) await reassess(); await reconcile(); notify(); })();
-    try { await ticking; } catch (cause) { error = cause.message; notify(); }
+    ticking = (async () => {
+      if (auto) await measure(); await discovery.refresh(); if (auto) await reassess(); await reconcile();
+      // An opening whose rollback failed still holds its owner: that reason stays until the owner is settled.
+      if (!debt.size) tickError = null;
+      notify();
+    })();
+    try { await ticking; } catch (cause) { tickError = cause.message; notify(); }
     finally { ticking = null; }
   }
   const localEntry = {
@@ -508,7 +516,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
           offer = null; throw new Error('Automatic stage assignment requires a declared ordered plan');
         }
       }
-      controller = new AbortController(); phase = 'waiting'; error = null; quicken();
+      controller = new AbortController(); phase = 'waiting'; error = null; tickError = null; quicken();
       if (auto) {
         // The contributor's own choice from what discovery observed; never a remote assignment.
         notify(); await measure();
@@ -525,7 +533,7 @@ export function createAutomaticOrderedPartitions({ identity, meshId, models, pol
       const wait = [loading, ticking, measuring];
       stopping = Promise.resolve().then(async () => {
         await Promise.allSettled(wait);
-        try { await retire(); phase = 'idle'; error = null; progress = null; if (auto) { stage = null; assignment = null; unavailableStages.clear(); } }
+        try { await retire(); phase = 'idle'; error = null; tickError = null; progress = null; if (auto) { stage = null; assignment = null; unavailableStages.clear(); } }
         catch (cause) { phase = 'failed'; error = cause.message; throw cause; }
         finally { notify(); }
       }).finally(() => { stopping = null; });
