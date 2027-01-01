@@ -4231,7 +4231,7 @@
     {
       "path": "self/host/tab-inference.js",
       "owner": "self",
-      "sha256": "sha256:1f0b639712f489c134b89498f9b341473c60b24c648e8727a6c401275a50cce6",
+      "sha256": "sha256:afa1a3e936d02d568866fc0b71d7f7134c6a90be74e0e74b872a7da847968552",
       "imports": [
         "../config/work-profile.json",
         "../vendor/reploid/inference/index.js",
@@ -5578,7 +5578,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:a8a891fa3a34fb5a2fac0e90c0fbeff5581dc1ebf6ff2c33984d5b6fe7bdc0c9",
+      "sha256": "sha256:ed84cdc4a87a14dacea27d4f67f5ce43177ab3862b4451af8bdb4692946d33fb",
       "imports": []
     },
     {

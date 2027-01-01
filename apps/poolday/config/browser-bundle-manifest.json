@@ -1496,7 +1496,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 663996,
-      "sha256": "sha256:06b8e4d02d6108c6da560a59ae34894ff720816548b2104380070c8a122c947d"
+      "sha256": "sha256:d7e22c74fd7301259aa862b63de62a38543d606034dd598fb3d401cf952cd335"
     },
     {
       "path": "config/module-registry.json",
@@ -2480,8 +2480,8 @@
     },
     {
       "path": "host/tab-inference.js",
-      "byteLength": 7715,
-      "sha256": "sha256:1f0b639712f489c134b89498f9b341473c60b24c648e8727a6c401275a50cce6"
+      "byteLength": 8750,
+      "sha256": "sha256:afa1a3e936d02d568866fc0b71d7f7134c6a90be74e0e74b872a7da847968552"
     },
     {
       "path": "host/tab-model.js",
@@ -2646,7 +2646,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:35276bbfe86955bd7961840d2ff58f1c52d524d30bec759e9af50aeb4ad2d3d5"
+      "sha256": "sha256:8ed38abcb8ccbe98569e2d9e87462d01e6b75d8ce34cebc7ddac2cd9bb69fcf3"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2891,7 +2891,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:c619f5a7e47cf9ee589d87c2614089ee6b6d5832ef2d0265350db185cf2980a7"
+      "sha256": "sha256:567dd2d3d80ee3727b479e37ae206589986e20bb8c26d74c8fa2f7dafee55da9"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4445,8 +4445,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 938242,
-      "sha256": "sha256:a8a891fa3a34fb5a2fac0e90c0fbeff5581dc1ebf6ff2c33984d5b6fe7bdc0c9"
+      "byteLength": 938627,
+      "sha256": "sha256:ed84cdc4a87a14dacea27d4f67f5ce43177ab3862b4451af8bdb4692946d33fb"
     },
     {
       "path": "ui/react/chunks/AskRoute-6SFDBADN.js",
@@ -13779,5 +13779,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:c363f4e85254d482c91181df99cc5132989849b10e07fbd5e7187060d8abb368"
+  "bundleHash": "sha256:834b19faff088f35738f5f3e1ab835536dd89858cb2092839166c28857fd8548"
 }
