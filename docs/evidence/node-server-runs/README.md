@@ -568,7 +568,7 @@ The GPU buffers peaked at 5.29, 6.37 and 4.54 GiB, and nothing was refused. Afte
 
 **On one prompt, the split took 1.39 and 1.47 s per token, and the Linux computer alone took 3.94 and 5.03 s.** That is 37% of the solo time in the
 first pair of runs and 28% in the second. **It holds only for this computer while it also serves its other models.** With 17.7 GiB available on
-2026-12-29, the same computer took 0.9 to 1.0 s per token alone in two short answers.
+2026-12-29, the same computer took 0.9 to 1.0 s per token alone in two short answers, and 3.6 and 5.3 s in the next two.
 
 Pack 39 ran the dense 27B four times in the order split, solo, solo, split. Each run loaded the model fresh and answered one uncounted
 warm-up first. The split was that of Pack 38 below: Linux, Windows Intel and Windows AMD over Wi-Fi, on Doppler `465771022`. Solo was
@@ -658,7 +658,7 @@ These are second answers of 21 tokens to one short question. They show which set
 
 - **The rule had a gap:** it chose the fastest setting without asking for room above the memory floor. Later solo runs use 40 layers.
 - **The computer can be faster alone.** On 2026-12-29, with the same model servers loaded and 17.7 GiB available, two short answers took 0.9 to
-  1.0 s per token with 32 layers on the GPU. These figures hold only for the memory that was available.
+  1.0 s per token with 32 layers on the GPU. The next two, from the same server with the same setting, took 3.6 and 5.3 s. So that much memory was not reliably enough.
 - **An earlier try, Pack 36, was lost to a bug in the solo script,** which stopped on a keep-alive line from the server.
 
 **Reproduction pins and private evidence digests (Pack 36b)**
