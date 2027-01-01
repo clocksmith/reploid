@@ -16,8 +16,8 @@ export function remotePermissionView(thread) {
   const recipient = [...new Set(pending.approval.privacyBinding?.route.hops.map(hop => hop.recipient))].join(', ') || pending.approval.recipientIdentity || 'another computer';
   const computerNames = pending.approval.privateDelegation?.computers || {};
   const executorName = computerNames[pending.approval.recipientIdentity] || computerNames[recipient] || recipient;
-  const hadDisconnect = (thread?.attempts || []).some(item => item.id !== pending.id
-    && /disconnect|interrupted|went away|lost/i.test(String(item.error || '')));
+  const previous = thread.attempts[thread.attempts.indexOf(pending) - 1];
+  const hadDisconnect = /disconnect|interrupted|went away|lost/i.test(String(previous?.error || ''));
   const costCap = creditCapText({ creditCap: pending.approval.creditCap }) || null;
   return {
     key: JSON.stringify([thread.id, pending.id, pending.approval.id]),

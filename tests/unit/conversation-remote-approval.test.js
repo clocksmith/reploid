@@ -2,6 +2,7 @@
 // the conversation controller): which attempt it is for, how it reads, and what Allow and Decline ask the session.
 import { afterEach, expect, it, vi } from 'vitest';
 import { createChatSession, CANONICAL_CHAT_MODELS } from '../../apps/poolday/host/chat-session.js';
+import { remotePermissionView } from '../../apps/poolday/host/decisions/remote-approval.js';
 import { openConversation } from '../fixtures/conversation-view.js';
 
 const cleanups = [];
@@ -26,4 +27,14 @@ it('asks once for the attempt waiting on permission, and Allow grants that need 
   expect(approve).not.toHaveBeenCalled();
   view.controller.declineRemote(view.snapshot().remotePermission.key);
   await vi.waitFor(() => expect(approve).toHaveBeenCalledWith('t', 'a2', 'p', false));
+});
+
+it('speaks of a lost computer only when the attempt directly before was lost', () => {
+  const lost = { id: 'lost', status: 'failed', error: 'Connection to stage 1 of 2 lost.' }, complete = { id: 'complete', status: 'completed' };
+  const waiting = { id: 'waiting', status: 'approval', approval: { id: 'p', permissionNeed: { networkId: 'net', sharingScope: 'mesh', routeId: 'route-2' }, recipientIdentity: 'peer:y' } };
+  const view = (...earlier) => remotePermissionView({ id: 't', attempts: [...earlier, waiting] });
+  expect(view(complete, lost).failoverNote).toEqual(expect.any(String));
+  for (const ordinary of [view(), view(complete), view(lost, complete)]) expect(ordinary).not.toHaveProperty('failoverNote');
+  expect(view(lost, complete).title).toBe(view().title);
+  expect(view(complete, lost).title).not.toBe(view().title);
 });
