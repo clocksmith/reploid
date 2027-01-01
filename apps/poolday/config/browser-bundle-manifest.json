@@ -1496,7 +1496,7 @@
     {
       "path": "config/module-inventory.json",
       "byteLength": 663326,
-      "sha256": "sha256:f74aab828c5216ae420ef90d0deb2069cd4973c3bf29e16c801e9e56d12dbd85"
+      "sha256": "sha256:7d6a05f4c06259128019602e04644a31db51bc8a88d1c5a3f0a69871f9f5f2e1"
     },
     {
       "path": "config/module-registry.json",
@@ -2641,7 +2641,7 @@
     {
       "path": "index.html",
       "byteLength": 12934,
-      "sha256": "sha256:93e9e36490f62689bcd7e640d8075b011a0b912b5265088ec2223224b7c875f2"
+      "sha256": "sha256:ddde640c44e791ded0a6d6117d3b466c735dec8c796bcae984a8f2e8864b2451"
     },
     {
       "path": "infrastructure/audit-logger.js",
@@ -2886,7 +2886,7 @@
     {
       "path": "pool-entry.html",
       "byteLength": 5218,
-      "sha256": "sha256:489bbc4b6f4d54863dac7ab9ee1b67e1812e2b1dae800f490288103d6d81bb53"
+      "sha256": "sha256:a5a8e7e37c409455fe364f0a79778403557278e69a77713bcc8bd784cdbac409"
     },
     {
       "path": "pool/acceptance-pricing.js",
@@ -4435,8 +4435,8 @@
     },
     {
       "path": "ui/react/app.js",
-      "byteLength": 939088,
-      "sha256": "sha256:c090b5d6c60e0a382d37e0bafe89edc9ba36b05942db205721be10e869e44f98"
+      "byteLength": 939227,
+      "sha256": "sha256:d3505240475f65e8fb5bfed3db0d58d83d88b004e432cbc8dab6f28117b040ab"
     },
     {
       "path": "ui/react/chunks/AskRoute-CMGSGMDV.js",
@@ -12555,8 +12555,8 @@
     },
     {
       "path": "vendor/reploid/artifacts/custody/exchange.js",
-      "byteLength": 43871,
-      "sha256": "sha256:35939fa0d18e8df30211e55abc99167724ed147cf11eeea369c7487fd263f789"
+      "byteLength": 44459,
+      "sha256": "sha256:5f1c4bd1a0fe520662c4556ce7b5df034181c340932ba8646cab10df3505648d"
     },
     {
       "path": "vendor/reploid/artifacts/custody/piece-acquisition.js",
@@ -13769,5 +13769,5 @@
       "sha256": "sha256:a97792340fa2816ee707104da6eb1372d784a54eaedc098185709d0a84982eee"
     }
   ],
-  "bundleHash": "sha256:96722bc681ec01cf64fb70bf51adfa8ae29cf93acb7466220d59f03776f21d51"
+  "bundleHash": "sha256:7c401b9848163ba4f791f78b17e291849e891b3213fbf4c56d52875fd9b9c44c"
 }
