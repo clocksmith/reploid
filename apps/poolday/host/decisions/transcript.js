@@ -68,7 +68,7 @@ function attemptSignature(attempt) {
   const execution = attempt.execution, retrieval = attempt.retrieval;
   return JSON.stringify([attempt.id, attempt.status, attempt.error ?? null, attempt.retryOf ?? null, attempt.createdAt ?? null, attempt.finishedAt ?? null,
     execution?.placement ?? null, execution?.peerId ?? null, execution?.generationPhase ?? null, execution?.delivery ?? null, execution?.stopReason ?? null, execution?.timing ?? null, execution?.completion?.generatedTokenCount ?? null,
-    execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null,
+    execution?.admission?.queuePosition ?? null, execution?.admission?.queuedCount ?? null, execution?.serviceCredit ?? null, execution?.stageGap ?? null,
     execution?.receipt?.route ?? null, attempt.authorization?.recipientIdentity ?? null, execution?.operationRoles?.provider?.participantId ?? null, execution?.operationRoles?.provider?.computerId ?? null, execution?.modelIdentity ?? null, execution?.executionReceipt?.modelIdentity ?? null, execution?.stepSummary?.count ?? null, execution?.steps?.length ?? null,
     retrieval?.outcome ?? null, retrieval?.partial ?? null, retrieval?.progress ?? null, retrieval?.sources?.length ?? null,
     attempt.provenance?.supply ?? null, attempt.activityHistory ?? null, attempt.thinking?.length ?? 0, hasRoomForLongRetry(attempt)]);
@@ -371,7 +371,7 @@ function withAnswerDetails(activity, attempt, measurements, state, failed, refus
   if (!activity || activity.active) return activity;
   const details = answerDetails(attempt, measurements, state);
   if (failed && activity.readable) details.unshift(activity.readable);
-  if (failed && !refusal && isDisconnectedAttempt(attempt)) details.push('Nothing was resent.');
+  if (failed && !refusal && (isDisconnectedAttempt(attempt) || attempt.execution?.stageGap)) details.push('Nothing was resent.');
   return { ...activity, details };
 }
 

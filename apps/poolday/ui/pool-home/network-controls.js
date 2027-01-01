@@ -1,6 +1,7 @@
 import { isDigest } from '../../../../packages/reploid/src/contracts/computer-records.js';
 import { modelReleaseMismatch } from '../../../../shared/config/model-release.js';
 import { ownPeers } from '../../../../shared/host/model-providers.js';
+import { stageRowDetail } from './stage-gap.js';
 import { preparationStatus } from './model-preparation.js';
 import { publicPreparationProgress } from '../../../../packages/reploid/src/mesh/index.js';
 
@@ -80,11 +81,11 @@ export function projectNetworkPeers(state) {
     else if (phase === 'waiting') {
       status = index === null ? 'Needs contributor' : 'Awaiting route';
       detail = index === null ? 'Connected. Waiting for another contributor before assigning a model stage.'
-        : 'Connected. Waiting for the other model stages to form a complete route.';
+        : stageRowDetail(state, { model: offered, stage: partition, index, phase });
     } else if (phase === 'ready') {
       const unreported = !partition && peer.availableSlots === null;
       status = unreported ? 'Capacity not reported' : 'Ready';
-      detail = partition ? 'Model stage prepared; a complete route is required to answer.'
+      detail = partition ? stageRowDetail(state, { model: offered, stage: partition, index, phase })
         : unreported ? 'Model loaded, but this computer has not reported a free slot, so no request is sent to it.' : 'Model loaded and ready to answer.';
     } else if (phase === 'executing') { status = 'Working'; detail = 'Answering a request.'; }
     else if (phase === 'busy') { status = 'At capacity'; detail = 'Model loaded; all request slots are occupied.'; }

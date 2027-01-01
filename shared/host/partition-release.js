@@ -81,6 +81,10 @@ export function matchesPartitionDisclosure(partition, preview) {
     Object.hasOwn(preview, key) && canonicalPartitionJson(preview[key]) === canonicalPartitionJson(partition[key]));
 }
 
+/** The split plans of this catalog row that an owner-reviewed approval names: the only ones a public room may use. */
+export const releasedPlanIds = (model, approvals = policy.approvals) => (Array.isArray(approvals) ? approvals : [])
+  .filter(approval => approval?.modelId === model.id && approval.modelIdentity === model.identity).map(approval => approval.partition?.planId);
+
 /** The page's catalog for split routes. A row that pins further named plans uses one of them only when an
  * owner-reviewed approval names that plan's digest for the same model; otherwise the row's default plan stands.
  * A requester matches routes by plan digest, so this is where a released pooled plan becomes selectable. */

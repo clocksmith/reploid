@@ -63,6 +63,13 @@ const recordActivity = (attempt, kind, at) => {
   if (!Number.isSafeInteger(elapsedMs)) return;
   attempt.activityHistory = [...history.slice(1 - ACTIVITY_LIMIT), { kind, elapsedMs }];
 };
+// Which stages of a split stopped serving, as the executor noted it: their count and indexes from 0, nothing else.
+const stageGapOf = gap => {
+  if (!Number.isSafeInteger(gap?.stages) || gap.stages < 2 || gap.stages > 64) return null;
+  const indexes = name => [...new Set(Array.isArray(gap[name]) ? gap[name] : [])]
+    .filter(index => Number.isSafeInteger(index) && index >= 0 && index < gap.stages);
+  return { stages: gap.stages, ready: indexes('ready'), loading: indexes('loading'), notServing: indexes('notServing'), missing: indexes('missing') };
+};
 const clearGenerationPhase = execution => {
   if (execution && Object.hasOwn(execution, 'generationPhase')) delete execution.generationPhase;
 };
@@ -523,8 +530,10 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
         attempt.execution = copy(result.execution || attempt.execution);
         if (attempt.execution) attempt.execution.adapterIdentities = copy(result.adapterIdentities);
       };
-      const keepCharge = error => {
+      const keepFailure = error => {
         if (error?.serviceCredit) attempt.execution = { ...attempt.execution, serviceCredit: copy(error.serviceCredit) };
+        const stageGap = stageGapOf(error?.stageGap);
+        if (stageGap) attempt.execution = { ...attempt.execution, stageGap };
       };
       const auxiliary = new Map(), auxiliaryOperations = new Map();
       const beforeRetrievalDisclosure = (detail, installedPath = null) => {
@@ -790,7 +799,7 @@ export function createChatWorkspace({ meshId, participantId, store, execute, req
             });
           }
         }).catch(error => {
-          keepCharge(error);
+          keepFailure(error);
           // The first turn reached that computer, so the mesh's "nothing was sent" would be untrue here.
           throw later && error?.code === 'PINNED_RECIPIENT_UNAVAILABLE' ? new Error(failureMessages.CONNECTION_LOST, { cause: error }) : error;
         });

@@ -17,6 +17,7 @@ import { allowsOpenPlaintext, namedPrivacyPreset } from '../../ui/pool-home/priv
 import { startingLocalModel } from '../../ui/pool-home/choice-availability.js';
 import { computerLabel, computerName, withComputerLabels } from '../../ui/pool-home/computer-labels.js';
 import { projectExecutionRibbon } from '../../ui/pool-home/execution-ribbon.js';
+import { splitGap, stageGapSentence, stagePreparing } from '../../ui/pool-home/stage-gap.js';
 import {
   hasBrowserModelOrigin, isDownloadableBaseModel, modelExecutionState, modelVariantLabel, unavailableModelChoice, modelFacts
 } from '../../ui/components/model-select.js';
@@ -948,11 +949,8 @@ export function createConversationController(session, {
       || catalogModels.find(model => modelKey(model) === current)
       || catalogModels.find(model => modelKey(model) === modelKey(state.defaultModel))
       || catalogModels[0];
-    const remotePreparing = (state.network?.partitionPeers || []).some(peer => peer.available
-      && peer.description?.phase === 'loading' && catalogModels.some(model => model.id === peer.description.offer?.id
-        && model.identity === peer.description.offer?.identity)
-      && (!requestedModel || requestedModel.id === peer.description.offer?.id
-        && requestedModel.identity === peer.description.offer?.identity));
+    const remotePreparing = stagePreparing(state, requestedModel ? [requestedModel] : catalogModels);
+    const stageGap = requestedModel ? splitGap(state, requestedModel) : null;
     const selectedPreparing = catalogModels.some(model => modelKey(model) === current && preparingStatus(model.availability));
     const preparing = localPreparing || remotePreparing || selectedPreparing;
     const acquiring = state.acquisition?.phase === 'downloading';
@@ -989,7 +987,7 @@ export function createConversationController(session, {
       else if (settling) statusText = 'Finding computers…';
       else if (usable) {
         if (execution.source === 'network') statusText = networkNote;
-      } else if (preparing) statusText = state.localModel?.progress?.message || 'Model preparing…';
+      } else if (preparing) statusText = state.localModel?.progress?.message || !localPreparing && stageGapSentence(stageGap) || 'Model preparing…';
       else if (ended) statusText = `Your invite to ${guest.hostLabel} has ended.`;
       else if (blocked) statusText = `${OWN_DESKTOP_TITLE} is offline. Open Reploid on ${OWN_DESKTOP}.`;
       else if (freshVisitor && phase === 'searching') statusText = 'Finding computers…';
@@ -997,7 +995,8 @@ export function createConversationController(session, {
         || (publicCanAnswer ? 'Not on this computer. A public computer can answer.' : notHereText);
       else if (phase === 'paused') statusText = 'Network paused.';
       else if (phase === 'searching') statusText = 'Finding computers…';
-      else if (!waitsForAnyModel(state) && phase === 'observed') statusText = `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
+      else if (!waitsForAnyModel(state) && phase === 'observed') statusText = stageGapSentence(stageGap, requestedModel && modelVariantLabel(requestedModel))
+        || `No eligible computer found for ${requestedModel ? modelVariantLabel(requestedModel) : 'this model'}.`;
       if (statusText && !usable && !blocked && location !== 'local' && state.localDownloadIssue && !shared && !canAcquire && exhausted) statusText += ' ' + state.localDownloadIssue;
     }
     // The conversation's computer, when it cannot take the next message: say so by name, never route around it.

@@ -50,6 +50,7 @@ describe('the stages a split plan is waiting for', () => {
 
   it('takes a ready route as complete before every description has arrived', () => {
     expect(gapText([stage(0)], [route(three)])).toEqual([]);
+    expect(gapText([stage(0)], [route(three, 'busy')])).toEqual([]);
     expect(gapText([stage(0)], [route(three, 'unavailable')])).toEqual(['three: stages 1 and 2 are missing; stage 0 is ready']);
     expect(gapText([stage(0)], [route(pooled)])).toEqual(['three: stages 1 and 2 are missing; stage 0 is ready']);
   });

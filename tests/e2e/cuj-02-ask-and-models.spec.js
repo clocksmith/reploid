@@ -14,39 +14,55 @@ const fixturePartition = { planId: 'fixture', participantA: 'peer:' + 'a'.repeat
 // journeys approve exactly the scripted route for this page only.
 const fixtureRelease = JSON.stringify({ approvals: [{ modelId: LOCAL_DOPPLER_MODELS[0].id, modelIdentity: LOCAL_DOPPLER_MODELS[0].identity,
   adapterIdentities: [], evidence: 'Scripted acceptance fixture only', partition: fixturePartition }] });
+// The 27B plan a public room may use, with two scripted computers in place of the approved ones.
+const stagedRow = LOCAL_DOPPLER_MODELS.find(model => model.partitionPlans?.pooled);
+const stagedPlan = stagedRow.partitionPlans.pooled.partitionPlanId, stagedIds = [fixturePartition.participantA, fixturePartition.participantB];
+const stagedPartition = { schema: 'reploid.partition-selection/v2', planId: stagedPlan, coordinatorId: stagedIds[0], route: { schema: 'reploid.partition-route/v1',
+  planId: stagedPlan, modelId: stagedRow.id, modelIdentity: stagedRow.identity, activation: { schema: 'doppler.activation-tensor/v1', dtype: 'f32', hiddenSize: 64, precision: 'f32', components: 1, elementStrideBytes: 4 },
+  stages: stagedIds.map((participantId, index) => ({ index, participantId, transportId: 'connection-' + index, residentId: 'resident-' + index, executionId: 'execution-' + index })) } };
+const stagedRelease = JSON.stringify({ approvals: [{ modelId: stagedRow.id, modelIdentity: stagedRow.identity, adapterIdentities: [],
+  evidence: 'Scripted acceptance fixture only', partition: { planId: stagedPlan, stages: stagedIds } }] });
 
 // Five scripted phone tasks, not human observations or inference qualification.
 // Production session, storage, permissions and UI; injected discovery/execution.
-async function mount(page, { available = true, attachment = null } = {}) {
-  await page.route('**/config/partition-releases.json', route => route.fulfill({ contentType: 'application/json', body: fixtureRelease }));
+async function mount(page, { available = true, attachment = null, staged = false } = {}) {
+  await page.route('**/config/partition-releases.json', route => route.fulfill({ contentType: 'application/json', body: staged ? stagedRelease : fixtureRelease }));
   await page.goto('/?view=chat');
   await page.locator('[data-chat-workspace]').waitFor();
-  await page.evaluate(async ({ available, partition, attachment }) => {
+  await page.evaluate(async ({ available, partition, recipients, modelId, attachment }) => {
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: false }));
     const { createChatSession, CANONICAL_CHAT_MODELS } = await import('/host/chat-session.js');
     const { createWorkSwarm } = await import('/host/work-swarm.js');
     const { mountPoolday } = await import('/ui/react/app.js');
     const { partitionPrivacyBinding } = await import('/vendor/reploid/chat/execution-policy.js');
     const listeners = new Set(), jobs = new Map();
-    const model = { ...CANONICAL_CHAT_MODELS[0], selectionId: 'test-partition',
+    const model = { ...CANONICAL_CHAT_MODELS.find(item => item.id === modelId), selectionId: 'test-partition',
       availability: 'ready', partition };
+    const [participantA, participantB] = recipients;
+    const { orderedPartitionDisclosure } = await import('/vendor/reploid/contracts/partition-disclosure.js');
+    const requesterId = 'peer:' + 'c'.repeat(24);
+    // What discovery sees of an ordered route: one computer for each stage, by its index.
+    let stages = partition.route ? recipients.map((_id, index) => index) : [];
+    const partitionPeers = () => stages.map(index => ({ available: true, transportId: 'connection-' + index, participantId: recipients[index],
+      description: { index, phase: 'ready', offer: { id: model.id, identity: model.identity },
+        models: [{ id: model.id, identity: model.identity, index, planId: partition.planId, availability: 'ready' }] } }));
     const partitions = {
       getModels: () => available ? [model] : [],
       subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); },
       async generate(request, controls) {
         const ids = { threadId: request.threadId, attemptId: request.attemptId };
-        const privacyBinding = await partitionPrivacyBinding(request, [model.partition.participantA, model.partition.participantB], model.partition);
-        const approved = await controls.requestApproval({ ...ids, id: crypto.randomUUID(), peerId: model.partition.participantA, privacyBinding,
-          recipientIdentity: model.partition.participantA, participantA: model.partition.participantA,
-          participantB: model.partition.participantB,
-          planId: model.partition.planId, operation: 'generate-partition', disclosure: 'partition-activations-and-tokens',
+        const privacyBinding = await partitionPrivacyBinding(request, recipients, partition.route ?? partition);
+        const disclosure = partition.route ? orderedPartitionDisclosure({ schema: 'reploid.partition-attempt/v2', ...ids, route: partition.route, requesterId, placementGeneration: 0 }, privacyBinding)
+          : 'partition-activations-and-tokens';
+        const approved = await controls.requestApproval({ ...ids, ...partition, id: crypto.randomUUID(), peerId: participantA, privacyBinding,
+          recipientIdentity: participantA, operation: 'generate-partition', disclosure,
           modelId: model.id, modelIdentity: model.identity, adapterIdentities: [],
-          input: { messages: request.messages, recipients: [model.partition.participantA, model.partition.participantB] },
+          input: { messages: request.messages, recipients: partition.route ? [...recipients, requesterId] : recipients },
           expiresAt: Date.now() + 60000 });
         if (!approved) throw Error('Disclosure declined');
         controls.signal.throwIfAborted();
         controls.onState({ ...ids, status: 'executing', execution: { provider: 'peer', placement: 'two-device-layer-partition',
-          participantA: model.partition.participantA, participantB: model.partition.participantB } });
+          participantA, participantB } });
         let content = '', sequence = 0;
         await new Promise((resolve, reject) => {
           const cleanup = () => { controls.signal.removeEventListener('abort', abort); jobs.delete(ids.threadId); };
@@ -65,7 +81,10 @@ async function mount(page, { available = true, attachment = null } = {}) {
     const leave = () => { available = false; listeners.forEach(fn => fn()); };
     // Script discovery and execution. The real swarm owns this browser's contribution preferences.
     const swarm = createWorkSwarm({ storage: localStorage });
-    const session = createChatSession({ partitions, swarm: { ...swarm, async connect() {} }, storage: localStorage });
+    const session = createChatSession({ partitions, swarm: { ...swarm, async connect() {}, ...(partition.route ? { getState: () => ({ ...swarm.getState(),
+      partitionPeers: partitionPeers(), consumer: { connectionState: 'connected', peers: [] } }) } : {}) }, storage: localStorage,
+      ...(partition.route ? { requesterIdentity: () => requesterId } : {}) });
+    const loseStage = index => { stages = stages.filter(item => item !== index); available = false; listeners.forEach(fn => fn()); session.refreshNetwork(); };
     if (attachment) await session.saveDraft(session.getState().selectedId, { text: '', files: [attachment] });
     // The React product over this session, in place of the page's own.
     const root = document.createElement('div'); document.body.replaceChildren(root);
@@ -75,8 +94,8 @@ async function mount(page, { available = true, attachment = null } = {}) {
     // The scripted route is the conversation's model, as if chosen in Answer on.
     mountPoolday(root, { host: { chat: session, async close() { await session.close(); await swarm.close(); } },
       viewState: { privacy, chosenModel: model, executionLocation: 'network' } });
-    window.journey = { session, jobs, arrive, leave };
-  }, { available, partition: fixturePartition, attachment });
+    window.journey = { session, jobs, arrive, leave, loseStage };
+  }, { available, attachment, partition: staged ? stagedPartition : fixturePartition, recipients: stagedIds, modelId: staged ? stagedRow.id : LOCAL_DOPPLER_MODELS[0].id });
 }
 // Stop is the composer's, or the answer's own while that answer is in view.
 const stop = page => page.locator('[data-composer-stop]:visible, [data-answer-stop]:visible').first();
@@ -195,6 +214,26 @@ test('scripted contributor loss with no computer left: the failed turn says why 
   await approve(page); await emit(page, 'Complete replacement answer.');
   await expect(page.locator('[data-message-role="assistant"]').last()).toContainText('Complete replacement answer.');
 });
+
+for (const width of [320, 390]) {
+  test(`a split answer that loses a stage names it in the chat and on the other computer at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mount(page, { staged: true }); await send(page, 'Explain this'); await approve(page); await emit(page, 'Partial before departure.', false);
+    await page.evaluate(() => { window.journey.loseStage(1); window.journey.jobs.get(window.journey.session.getState().selectedId).fail(); });
+    const turn = page.locator('[data-message-role="assistant"]');
+    await expect(turn).toContainText('Partial before departure.');
+    await expect(turn).toContainText('Connection to stage 2 of 2 lost. Partial answer unverified.');
+    await expect(turn.locator('[data-recovery-note]')).toContainText('No computer found for stage 2 of 2');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`lost-stage-${width}.png`) });
+    await navigateWorkspace(page, 'computers');
+    await page.locator('[data-quiet-computers]').click();
+    await page.locator('[data-computer-id="connection-0"]').click();
+    await expect(page.locator('[data-computer-details-dialog] [data-computer-detail]')).toHaveText('Stage prepared. No computer found for stage 2 of 2.');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(`lost-stage-computer-${width}.png`) });
+  });
+}
 
 test('scripted Send grants no future sharing and Stop preserves the partial answer', async ({ page }) => {
   await mount(page); await send(page, 'First message'); await approve(page); await emit(page, 'First answer.');

@@ -131,3 +131,18 @@ it.each(['stopped', 'failed'])('keeps the charge a %s answer reports with its er
     execution: { placement: 'local-webgpu', serviceCredit: { charged: 3 } } });
   await f.workspace.close();
 });
+
+it('keeps which stages a failed split answer lost, as numbers only, beside its charge', async () => {
+  const noted = { stages: 3, ready: [0], loading: [], notServing: [1], missing: [2] };
+  const run = async stageGap => {
+    const f = chargedWorkspace(async () => { throw Object.assign(new Error('Ended early'), { stageGap, serviceCredit: { id: 'hold', charged: 3, settledAt: 1 } }); });
+    const { execution } = await f.workspace.send(f.thread, 'Question');
+    expect(f.saved().execution).toEqual(execution);
+    expect(execution).toMatchObject({ placement: 'local-webgpu', serviceCredit: { charged: 3 } });
+    await f.workspace.close();
+    return execution.stageGap;
+  };
+  expect(await run(noted)).toEqual(noted);
+  expect(await run({ ...noted, missing: [2, 2, 3, -1, 'peer:x', null], notServing: 'text', peer: 'peer:x' })).toEqual({ ...noted, notServing: [] });
+  for (const malformed of [undefined, null, 'text', { ...noted, stages: 1 }, { ...noted, stages: 65 }, { ...noted, stages: '3' }]) expect(await run(malformed)).toBeUndefined();
+});

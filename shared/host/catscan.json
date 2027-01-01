@@ -20,7 +20,7 @@
     {
       "heading": "Scope",
       "level": 2,
-      "body": "This directory and the files [`browser-tab.js`](browser-tab.js) reaches in `shared/providers`, `shared/infrastructure` and `shared/pool`. Files a Node server imports here (`work-partition-*.js`, `partition-release.js`, `model-providers.js`, `earning/client.js`) run in both forms and load no browser storage."
+      "body": "This directory and the files [`browser-tab.js`](browser-tab.js) reaches in `shared/providers`, `shared/infrastructure` and `shared/pool`. Files a Node server imports here (`work-partition-*.js`, `partition-release.js`, `partition-stages.js`, `model-providers.js`, `earning/client.js`) run in both forms and load no browser storage."
     },
     {
       "heading": "Contracts",

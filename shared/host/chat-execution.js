@@ -10,6 +10,7 @@ import { readWorkGenerationCompletion } from '../infrastructure/generation-compl
 import { createWorkResidentProvider } from '../providers/work-resident-provider.js';
 import { generateOnPeer } from '../providers/peer-inference.js';
 import { currentPartitionRoute } from './partition-release.js';
+import { watchRoute } from './partition-stages.js';
 import { requirePeerAnswerText } from './work-peer-result.js';
 
 // This scheduler runs the device owner's own chats on their own GPU. The token budget and the queue allowance per
@@ -18,6 +19,24 @@ const ownerSchedulerPolicy = Object.freeze({ ...CHAT_SCHEDULER_POLICY, participa
   maxRequestsPerParticipant: CHAT_SCHEDULER_POLICY.maxConcurrentAttempts });
 
 const assert = (ok, message) => { if (!ok) throw new Error(message); };
+
+/**
+ * Runs a split answer and notes on its failure which stages stopped serving meanwhile (`stageGap`, indexes from 0).
+ * Nothing is noted for an answer that was stopped.
+ */
+async function withStageGap({ model, observe, controls }, run) {
+  const watch = watchRoute(model, observe);
+  let started = false;
+  try {
+    return await run({ ...controls,
+      requestApproval: preview => { watch.look(); return controls.requestApproval(preview); },
+      onDelta: envelope => { if (!started) { started = true; watch.look(); } return controls.onDelta?.(envelope); } });
+  } catch (error) {
+    const gap = controls.signal?.aborted ? null : watch.gap();
+    if (gap && error instanceof Error) error.stageGap = { stages: model.partition.route.stages.length, ...gap };
+    throw error;
+  }
+}
 
 /** The same chat result envelope for local and whole-request peer execution. */
 // The attempt's phase and thinking observers, bound to its ids. A peer's are accepted only after
@@ -182,7 +201,8 @@ export function createChatExecution({ localExecution = true, service, swarm, par
         assert(currentSplit(req.model), 'Selected distributed route is unavailable or not qualified for public use');
         return partitions.generate(req, ctl);
       };
-      return earning ? earning.run(request, controls, generate) : generate(request, controls);
+      return withStageGap({ model, controls, observe: () => swarm?.getState?.()?.partitionPeers },
+        watched => earning ? earning.run(request, watched, generate) : generate(request, watched));
     }
 
     if (request.privacy.placement === 'local-only' || runsHere(model, request.permissions?.sharingScope, request.permissions?.executionLocation)) {

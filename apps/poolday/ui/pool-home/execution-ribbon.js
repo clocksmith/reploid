@@ -1,4 +1,5 @@
 import { computerLabel } from './computer-labels.js';
+import { stagePreparing } from './stage-gap.js';
 import { publicProviderHardware } from '../../../../packages/reploid/src/mesh/index.js';
 const measured = value => Number.isFinite(value) && value >= 0;
 const sum = (steps, key) => steps?.length && steps.every(step => measured(step[key])) ? steps.reduce((n, step) => n + step[key], 0) : null;
@@ -105,8 +106,7 @@ export function projectExecutionRibbon(state) {
   const downloading = state.localModel?.phase === 'loading';
   const progress = state.localModel?.progress?.progress;
   const preparing = downloading || (state.models || []).some(model => ['loading', 'preparing'].includes(model.availability))
-    || (state.network?.partitionPeers || []).some(peer => peer.available && peer.description?.phase === 'loading'
-      && (state.models || []).some(model => model.id === peer.description.offer?.id && model.identity === peer.description.offer?.identity));
+    || stagePreparing(state, state.models || []);
   const availability = ready.length ? `${ready.length} model${ready.length === 1 ? '' : 's'} ready`
     : downloading ? 'Downloading model' + (measured(progress) ? ` ${Math.round(progress * 100)}%` : '')
     : preparing ? 'Preparing model' : state.network?.paused ? 'Disconnected' : state.network?.connecting || ['connecting', 'retrying'].includes(state.network?.consumer?.connectionState) ? 'Finding capacity' : 'No model ready';

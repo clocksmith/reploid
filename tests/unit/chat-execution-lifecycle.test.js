@@ -8,7 +8,7 @@ vi.mock('../../packages/reploid/src/chat/index.js', async importOriginal => ({
 }));
 import { createChatExecution } from '../../shared/host/chat-execution.js';
 
-import { createExecutionPolicy } from '../../packages/reploid/src/chat/execution-policy.js';
+import { createExecutionPolicy, partitionPrivacyBinding } from '../../packages/reploid/src/chat/execution-policy.js';
 import { createChatScheduler } from '../../packages/reploid/src/chat/scheduler.js';
 import { captureFailedRun, FAILURE_CASE_SCHEMA, serializeFailureForExport } from '../../apps/poolday/pool/failure-capture.js';
 
@@ -47,6 +47,40 @@ it('refuses a per-request output limit on a route that would drop it, before any
   // A whole-model peer applies the limit, so it is sent with the request.
   await execution.execute({ ...request, model }, controls).catch(() => {});
   expect(swarm.generate.mock.calls[0][1].settings).toMatchObject({ maxOutputTokens: 5 });
+});
+
+it.each([
+  ['a stage it saw has gone', { after: ['one'] }, { stages: 2, ready: [0], loading: [], notServing: [], missing: [1] }],
+  ['a stage it only saw at the first text has gone', { before: ['one'], meanwhile: ['one', 'two'], after: ['one'] }, { stages: 2, ready: [0], loading: [], notServing: [], missing: [1] }],
+  ['a stage it only saw at the approval has gone before any text', { before: ['one'], approval: ['one', 'two'], after: ['one'] }, { stages: 2, ready: [0], loading: [], notServing: [], missing: [1] }],
+  ['it never saw that stage', { before: ['one'], after: ['one'] }, undefined],
+  ['every stage still serves', { after: ['one', 'two'] }, undefined],
+  ['the answer was stopped', { after: ['one'], stop: true }, undefined]
+])('notes on a failed split answer which stage stopped serving: %s', async (_name, { before = ['one', 'two'], approval = null, meanwhile = before, after, stop = false }, expected) => {
+  const ids = ['peer:' + 'a'.repeat(24), 'peer:' + 'b'.repeat(24)], names = ['one', 'two'], identity = 'sha256:' + 'a'.repeat(64);
+  const model = { id: 'model', identity, provider: 'doppler', adapters: [], availability: 'ready', partition: { schema: 'reploid.partition-selection/v2', planId: 'plan', coordinatorId: ids[0],
+    route: { schema: 'reploid.partition-route/v1', planId: 'plan', modelId: 'model', modelIdentity: identity, stages: ids.map((participantId, index) => ({ index, participantId })) } } };
+  let seen = before;
+  const swarm = { getState: () => ({ discoveryScope: 'private', partitionPeers: seen.map(name => ({ available: true, participantId: ids[names.indexOf(name)],
+    description: { index: names.indexOf(name), phase: 'ready', models: [{ availability: 'ready' }] } })) }) };
+  const controller = new AbortController(), failure = Object.assign(Error('A contributor disconnected.'), { code: 'CONNECTION_LOST' }), onDelta = vi.fn();
+  const partitions = { async generate(asked, controls) {
+    if (approval) { seen = approval; await controls.requestApproval({ privacyBinding: await partitionPrivacyBinding(asked, ids, model.partition.route) }); }
+    else { seen = meanwhile; controls.onDelta({ text: 'Hel' }); }
+    seen = after; if (stop) controller.abort(Error('Response stopped'));
+    throw failure;
+  } };
+  createScheduler.mockReturnValue({ close: vi.fn() });
+  const execution = createChatExecution({ ...options(), swarm, partitions, getModels: () => [model] });
+  const privacy = createExecutionPolicy({ placement: 'network-allowed', recipients: { kind: 'open', ids: [] } });
+  const request = { threadId: 't', attemptId: 'a', model, messages: [{ role: 'user', content: 'x' }], privacy, permissions: { executionLocation: 'network', sharingScope: 'network' } };
+  await expect(execution.execute(request, { signal: controller.signal, requestApproval: vi.fn(), onState: vi.fn(), onDelta })).rejects.toBe(failure);
+  expect(failure).toMatchObject({ message: 'A contributor disconnected.', code: 'CONNECTION_LOST' });
+  expect(failure.stageGap).toEqual(expected);
+  expect(onDelta.mock.calls).toEqual(approval ? [] : [[{ text: 'Hel' }]]);
+  // A caller may take no text as it arrives: the same failure reaches it.
+  seen = before;
+  await expect(execution.execute(request, { requestApproval: vi.fn(), onState: vi.fn() })).rejects.toBe(failure);
 });
 
 it('never closes a borrowed scheduler', async () => {

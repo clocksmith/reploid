@@ -1,4 +1,5 @@
 import { BROWSER_TAB_SEARCH_PROVIDER } from '../../config/browser-search-copy.js';
+import { lostStageText } from './stage-gap.js';
 import { OUTPUT_LIMIT_STOP_REASONS } from '../../../../packages/reploid/src/chat/index.js';
 
 const outputLimit = 'Reached the output limit. The answer may be incomplete.';
@@ -71,11 +72,9 @@ const INTERRUPTED_CAUSES = new Map([
   ['Imported unfinished. Retry starts a new attempt.', 'The reply was unfinished when this conversation was exported.']
 ]);
 const interruptedCause = attempt => INTERRUPTED_CAUSES.get(attempt.error) ?? 'The reply stopped.';
-function disconnectedCopy(hasOutput) {
-  return hasOutput ? 'Connection lost. Partial answer unverified.' : 'Connection lost.';
-}
+const disconnectedCopy = (hasOutput, cause) => (cause || 'Connection lost.') + (hasOutput ? ' Partial answer unverified.' : '');
 function failureReason(attempt, retryReady, hasOutput, guest) {
-  const early = earlyFailureReason(attempt, hasOutput, guest);
+  const early = earlyFailureReason(attempt, hasOutput, guest), lostStage = lostStageText(attempt.execution?.stageGap);
   if (early) return early;
   if (attempt.retrieval?.error?.code === 'timeout' || /retrieval exceeded its time limit/i.test(attempt.error || '')) {
     const stage = attempt.retrieval?.error?.stage;
@@ -87,7 +86,7 @@ function failureReason(attempt, retryReady, hasOutput, guest) {
   // A disconnect is named as one whatever it interrupted; the retrieval branch below would quote the raw error.
   if (isDisconnectedAttempt(attempt)) {
     // The visible record, not the current host roster, decides whether there is partial text.
-    return disconnectedCopy(hasOutput);
+    return disconnectedCopy(hasOutput, lostStage);
   }
   if (attempt.retrieval?.outcome === 'failed' || /^Could not retrieve sources:/i.test(attempt.error || '')) {
     return `${attempt.error || 'Source retrieval failed.'} No model answer was generated.`;
@@ -115,5 +114,5 @@ function failureReason(attempt, retryReady, hasOutput, guest) {
   if (/acknowledgments are overdue/i.test(attempt.error || '')) return 'Stopped. This computer did not confirm the received output in time; only confirmed output is charged.';
   if (/quoted (first-output )?deadline passed/i.test(attempt.error || '')) return 'Stopped at the quoted deadline.';
   if (attempt.status === 'interrupted') return interruptedCause(attempt);
-  return 'This answer could not finish.';
+  return lostStage ? disconnectedCopy(hasOutput, lostStage) : 'This answer could not finish.';
 }

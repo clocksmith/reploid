@@ -10,6 +10,7 @@ import { openConversation } from '../fixtures/conversation-view.js';
 import { ANSWER_CHOICE_STORAGE_KEY } from '../../apps/poolday/ui/pool-home/answer-choice.js';
 import { selectAvailableChatModel } from '../../apps/poolday/host/chat-view.js';
 import profile from '../../shared/config/work-profile.json' with { type: 'json' };
+import { LOCAL_DOPPLER_MODELS } from '../../shared/config/doppler-local-models.js';
 import { memoryStorage } from '../helpers/memory-storage.js';
 import { computerName, participantLabel } from '../../apps/poolday/ui/pool-home/computer-labels.js';
 import { createExecutionPolicy } from '../../packages/reploid/src/chat/index.js';
@@ -690,6 +691,24 @@ it('waits for a remembered public pick during the discovery wait: Finding comput
   // A computer that turns up later still makes it the model that answers.
   g.publish({ models: [served(SMALL), served(MEDIUM)] });
   expect([chip(g).selectionId, chip(g).availability]).toEqual([key(MEDIUM), 'ready']);
+});
+
+it('names the stage a picked split model waits for, by the message box', async () => {
+  const row = LOCAL_DOPPLER_MODELS.find(model => model.partitionPlans?.pooled), model = CANONICAL_CHAT_MODELS.find(item => item.id === row.id);
+  const offer = { id: row.id, identity: row.identity }, planId = row.partitionPlans.pooled.partitionPlanId;
+  const stage = (index, phase = 'ready') => ({ available: true, transportId: 't' + index, participantId: 'p' + index,
+    description: { index, phase, offer, models: phase === 'ready' ? [{ ...offer, index, planId, availability: 'ready' }] : [] } });
+  const f = fixture({ storage: memoryStorage() });
+  f.publish({ ...observed, models: [served(SMALL), served(model)] });
+  f.c.openSheet(); f.c.pickModel(key(model));
+  await vi.waitFor(() => expect(f.view.sheet().open).toBe(false));
+  const status = (...partitionPeers) => {
+    f.publish({ models: [served(SMALL), model], network: { ...observed.network, discoveryScope: 'private', models: LOCAL_DOPPLER_MODELS, partitionPeers } });
+    return [f.view.composer().status.text, chip(f).availability];
+  };
+  expect(status()).toEqual([`No eligible computer found for ${model.name}.`, 'unavailable']);
+  expect(status(stage(0))).toEqual([`No computer found for stage 2 of 2 of ${model.name}.`, 'unavailable']);
+  expect(status(stage(0), stage(1, 'loading'))).toEqual(['Stage 2 of 2 is preparing…', 'waiting']);
 });
 
 it('drops a held Send when the draft changes, the sheet opens or the thread changes', async () => {
