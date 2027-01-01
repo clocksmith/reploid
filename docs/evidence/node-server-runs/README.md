@@ -4,9 +4,49 @@ Dated runs of the [Node server](../../native-participant.json), newest first, as
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
-## The web page named the missing part of a split 27B and kept a conversation going with another computer after one was killed, 2027-01-01
+## The Linux computer read long prompts for its part of the 27B in about 70% less time with 16 tokens at a time instead of 4, 2027-01-01
 
-**Two computers held one part each of the 27B, and a person's side was played in the real web page. The page said which part was missing, offered the split once both were ready, and showed right answers. Then the computer with the first part was killed in the middle of an
+**A part of a split model reads a prompt in groups of tokens. In groups of 16 the Linux computer needed 71 to 72% less time for long prompts than in groups of 4, and in groups of 8 about 63% less. The answers were the same, token for token.** The
+measured part was layers 1 to 63 of the 27B, which had read in groups of 4 in the run below. The rule was fixed beforehand, and all 19 checks held. There was one run and no repeat.
+
+One process after the other opened both parts on this one computer and read the same prompts, with the groups in the order 4, 8, 16, 16, 8, 4. Each cell shows the two processes with that size, and each saving compares processes of the same half.
+
+| Prompt | 4 at a time | 8 at a time | 16 at a time | Less time with 8 | Less time with 16 |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 32 tokens | 2.06 / 2.04 s | 1.15 / 1.15 s | 0.77 / 0.79 s | 43.4 to 44.1% | 61.4 to 62.9% |
+| 71 tokens | 4.46 / 4.60 s | 1.75 / 1.75 s | 1.47 / 1.48 s | 60.9 to 61.9% | 67.0 to 67.8% |
+| 119 tokens | 7.66 / 7.66 s | 2.87 / 2.88 s | 2.35 / 2.25 s | 62.4 to 62.6% | 69.4 to 70.7% |
+| 236 tokens | 15.28 / 15.19 s | 5.69 / 5.67 s | 4.21 / 4.26 s | 62.7 to 62.8% | 72.0 to 72.5% |
+| 362 tokens | 23.26 / 23.11 s | 8.61 / 8.57 s | 6.46 / 6.62 s | 62.9 to 63.0% | 71.4 to 72.2% |
+
+- **The prompts.** Those with 71 to 362 tokens are the four questions of the conversation below. In every process all four answers were word for word the ones the page had shown there. The 32 tokens were made up.
+- **Steady.** The two processes with groups of 4 differed by about 0.6% at 236 and 362 tokens. The rule allowed 10%.
+- **Less to hand over.** For 362 tokens the program gave the GPU 55,976 pieces of work with groups of 4, 34,061 with 8 and 17,190 with 16.
+- **Fewer groups are not the whole reason.** With the four questions a group of 8 took less time than a group of 4, about 190 instead of 255 ms, although it needed more pieces. With the 32 made-up tokens it took more, 288 ms. The cause was not investigated.
+- **Answers themselves came no faster.** Each further token took a median of 134 to 136 ms in this part with every size.
+- **Pieces of GPU work stayed short.** Before the timed prompts, each process ran the same work with every single piece timed. The longest took 388.6 ms with groups of 4, 426.0 ms with 8 and 318.5 ms with 16, with a limit of 500 ms. The first of these fell into a
+  pause of 390.3 ms of the program itself. The other two were answer steps, which do not depend on the group size.
+- **The computer.** Linux, Vulkan, AMD RDNA 3. Free memory never fell below 88.38 GiB, and the GPU buffers peaked at 16.09 GiB in every process. The kernel log, read about twice a second, showed no new line. Other work on the computer was paused by agreement; its load was not recorded.
+
+**Limits**
+
+- One computer, one model, one division (plan `default`), one run of 12 minutes. Nothing was sent over a network, and no web page took part.
+- Nothing here says how much sooner a person sees an answer from a split. That needs a run with several computers.
+- Nothing here is about the GPUs of the two Windows computers.
+- The longest prompt had 362 tokens. Groups of more than 16 tokens were not tested.
+- **The normal setting has not changed, and it is 256.** Without `--prefill-token-chunk-size` a computer with a part of the 27B reads up to 256 tokens at once. In the two runs below, the Linux and the Windows AMD computer were set to 4. The Windows Intel computer had no such
+  setting, and its prompts there had at most 236 tokens. On 2026-10-14 a group of 256 tokens hung the Intel GPU of another Linux computer, with a smaller model and an older version of Doppler. We have no test of such long groups with many layers of the 27B.
+
+**Reproduction pins and private evidence digests (Pack 51)**
+
+- Reploid `a073b62ba4af80c9ab8ea0b8c136dc98b1247d4f` with the `dopplerx` 0.3.1 it names, `webgpu` 0.6.2.
+- Model `qwen-3-8-27b-text-q4k-ef16-af32`, manifest SHA-256 `74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972`, plan `default` with SHA-256 `a000b91dd404ff328a0deaa2f5e3ff89b5c73c9a93001d1870c145df4fdd882c`.
+- 20-file manifest SHA-256 `be95df377728c18b7687dfe01685055795ac518b800e15df3c5ea6a7c0ff9d7a`, test kit `0b21b11a0ee5c5a8a2212d376db32ba3ba7c0e6e81ffb7331de639ece9c1fca5`, watcher of the kernel log `4e90ce614d8e1e6ec9e6c7e2f7a55947b38a02c5aa7bb53bdc8ef1e4f53bfe84`.
+- The raw files stay private, because they contain folder names of the computer. Left out here: those names.
+
+## The web page named the missing part of a split 27B and kept a conversation going with another computer after one Node server was killed, 2027-01-01
+
+**Two computers held one part each of the 27B, and a person's side was played in the real web page. The page said which part was missing, offered the split once both were ready, and showed right answers. Then the Node server with the first part was killed in the middle of an
 answer. After 9 s the page ended that answer and said which connection was lost. Another computer fetched the same part from nothing, and Retry and one more question were answered in the same conversation, each after the page had asked for permission.** The checks were fixed before the session, and all 17 held. There was one session and no repeat.
 
 | Step | What happened |
@@ -36,10 +76,10 @@ answer. After 9 s the page ended that answer and said which connection was lost.
 
 - **Nothing here is about memory that only several computers have together.** The Linux computer held 63 of the 64 layers and could hold the whole model. The run of 2026-12-30 with plan `three`, further below, is about that.
 - Nothing here is a speed claim. The completed answers took 14, 35, 38 and 32 s on the page, and the first text appeared after 8 to 28 s.
-- One model, one division named by the operator, one session in a private room, three computers in one home network, one sudden death of the first part.
+- One model, one division named by the operator, one session in a private room, three computers in one home network, one killed Node server, the one with the first part. Its computer kept running.
 - The interrupted answer is lost. Retry asks the whole question again.
-- Not tested: the public site, a browser on another computer, computers of other people, the death of the second part, and a lost network connection.
-- For about 2 s after both parts were ready, the page said "No eligible computer found for Qwen 3.8 27B." before it offered the split. That is a flaw of the page and still open.
+- Not tested: the public site, a browser on another computer, computers of other people, the loss of the second part, the failure of a whole computer, and a lost network connection.
+- For about 2 s after both parts were ready, the page said "No eligible computer found for Qwen 3.8 27B." before it offered the split. That flaw of the page was corrected afterwards in `b7aa07a22`, which has been tested with scripted computers only.
 - The page tried to reach two outside hosts, `www.gstatic.com` and the project's own relay service. The test browser could not look up any outside name, so neither was reached. The Node programs had a guard against every `fetch` to an address outside the private network, and it had nothing to refuse. WebRTC in the Node programs could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
 - A first launch stopped by itself before the session, because its check for leftover programs had found a helper of the runner. No program of the test had been started and no piece of the model had been fetched, so it does not count as an attempt.
 - Rehearsals with the real page and a stand-in for the model came before the session. They turned up two faults of the page, which were corrected first: a conversation could not go on after a part had moved to another computer, and the page called the model unavailable although the split was ready.
@@ -52,9 +92,9 @@ answer. After 9 s the page ended that answer and said which connection was lost.
 - 73-file manifest SHA-256 `7b587da66f35f662abf99e15a057fc4964391466c2ee9d058d1ba671315784cd`, test kit `4bc222af01b577a8b6744ab8abf9aed03c7e6497d4d992359772091b82a5e326`, test of the Linux GPU `d97445c4a5f33b123f9759582192d98a558eea25c620c4a0536603f6f1e3ced5`.
 - The raw files stay private. Left out here: the address in the home network, the name of the room, the identities of the participants and the names of the computers.
 
-## Three computers divided the 27B among themselves and went on after one was killed in the middle of an answer, 2027-01-01
+## Three computers divided the 27B among themselves and went on after one Node server was killed in the middle of an answer, 2027-01-01
 
-**Three computers started without any data of the 27B, and nobody told them which part to take. They took the three parts by themselves, fetched only their own part from a supplier of ours and answered together. Then one was killed in the middle of an
+**Three computers started without any data of the 27B, and nobody told them which part to take. They took the three parts by themselves, fetched only their own part from a supplier of ours and answered together. Then the Node server on one of them was killed in the middle of an
 answer. That question ended after 10 s with a message that named the missing part. The same computer came back, took its part again and fetched nothing twice, and the other two did not have to start again.** The checks were fixed before the session, and all of them held. There was one session and no repeat.
 
 | Step | What happened |
@@ -85,11 +125,11 @@ answer. That question ended after 10 s with a message that named the missing par
 - The operator limited the piece cache of each computer (6, 7 and 5 GiB), and with these limits only one division was possible. The computers worked it out themselves, but they had no choice between several.
 - Nothing here is about memory that only several computers have together. This Linux computer could hold the whole model. The run of 2026-12-30 with the same plan, further below, is about that.
 - Nothing here is a speed claim. The times until ready depend on this network and compare clocks that differed by about 0.2 s.
-- One model, one division, three computers in one home network, one session, one sudden death, and the same computer came back.
+- One model, one division, three computers in one home network, one session, one killed Node server, and the same computer came back. It had kept running.
 - The interrupted answer is lost. Nothing takes it over, and the question has to be asked again.
-- Not tested: another computer as the replacement, a lost network connection, the death of the first or the middle part, the loss of the supplier, computers of other people, and the browser page.
+- Not tested: another computer as the replacement, a lost network connection, the failure of a whole computer, the loss of the first or the middle part, the loss of the supplier, computers of other people, and the browser page.
 - The journey NET-04 as a whole stays "not shown".
-- The rule replaced a sealed first version that was never run. Practice on single computers came before it and turned up three faults, which were corrected before the session: in waiting for the supplier's file list, in stopping a program that is still loading, and in freeing a dead computer's transfer places.
+- The rule replaced a sealed first version that was never run. Practice on single computers came before it and turned up three faults, which were corrected before the session: in waiting for the supplier's file list, in stopping a program that is still loading, and in freeing a killed server's transfer places.
 - The Windows programs that were stopped properly were stopped by a small helper that raises the normal stop signal inside them.
 - WebRTC could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
 
@@ -100,9 +140,9 @@ answer. That question ended after 10 s with a message that named the missing par
 - 39-file manifest SHA-256 `02069e6f114f0bbfce76182cd2c82dc6b3674a9933d14209fcde15c1e92b96df`, test kit `5b7cc82eac31fe6b511e7e99eebb102825743181b18a1964757dab72c223500b`.
 - The parts, pieces, bytes, answers and times above were recounted from the raw logs by a second script.
 
-## A computer left a split model and came back, then the other one died and was replaced, 2026-12-31
+## A computer left a split model and came back, then the Node server on the other one was killed and replaced, 2026-12-31
 
-**Two Windows computers each held one part of a small model. One left and returned: it found its old part again and fetched nothing twice. Then the other one was killed without warning: a new participant that had never seen the model took over exactly
+**Two Windows computers each held one part of a small model. One left and returned: it found its old part again and fetched nothing twice. Then the Node server on the other one was killed without warning: a new participant that had never seen the model took over exactly
 the missing part, and the computer that stayed did not have to start again.** While a part was missing, questions ended with an error and without a wrong or half answer. The checks were fixed before the session, and all of them held. There was one session and no repeat.
 
 | Step | What happened |
@@ -119,8 +159,8 @@ the missing part, and the computer that stayed did not have to start again.** Wh
 | Supplier | 600 transfers with 879,001,024 bytes, which is exactly what the three caches held afterwards: 198 pieces on the AMD computer, 201 each for the Intel computer and the new participant |
 | Shutdown | The returned computer, the new participant and the supplier ended with exit code 0 within 2 s, and so had the AMD computer before its return. No process was left and there was no new crash report |
 
-- **The replacement was not a third machine.** The new participant ran on the same Intel computer as the killed one, with a new identity and its own empty folders. It was new to the model and to the room, not to the hardware.
-- **A sudden death is noticed later than a proper leave.** For 18 s the AMD computer still listed the split model. A question in that time ended with a message about missing capacity instead of "No ready provider".
+- **The replacement was not a third machine.** The new participant ran on the same Intel computer as the killed server, with a new identity and its own empty folders. It was new to the model and to the room, not to the hardware.
+- **A killed server is noticed later than a proper leave.** For 18 s the AMD computer still listed the split model. A question in that time ended with a message about missing capacity instead of "No ready provider".
 - **Who did what.** A Linux computer supplied the pieces and asked the questions, without using its GPU. The two Windows computers did the work, each with Direct3D 12 on its own GPU. Every answered question is recorded as settled without a
   failure on the computers that ran it.
 - **The model.** Qwen 3.5 0.8B for text only, 433,879,200 bytes, cut after layer 12 of 24, as in the session below. The configuration again came from the operator with `--model-config`.
@@ -130,8 +170,8 @@ the missing part, and the computer that stayed did not have to start again.** Wh
 **Limits**
 
 - One small model that would also fit on one computer, two parts, two computers in one home network, one session. Nothing here is a speed claim. The times until ready compare two clocks that differed by about 0.3 s.
-- One proper leave and one sudden death, both while no question was running.
-- Not tested: leaving in the middle of an answer, a third machine as the replacement, a large model, more than two parts, a lost network connection, the loss of the supplier, and the browser page.
+- One proper leave and one killed Node server, both while no question was running. Both computers kept running.
+- Not tested: leaving in the middle of an answer, a third machine as the replacement, a large model, more than two parts, the failure of a whole computer, a lost network connection, the loss of the supplier, and the browser page.
 - The journey NET-04 as a whole stays "not shown".
 - The rule was fixed after practice runs on a single computer without a GPU. A practice run and a review led to changes in the checks, not in the questions or time limits.
 - The Windows programs were stopped by a small helper that raises the normal stop signal inside them.
@@ -416,10 +456,10 @@ third here. Between the two commits, no server code that loads or runs a model c
 
 **Limits**
 
-- **A lost computer is not noticed at once.** Two `peers` calls in the first 17 s after the forced stop still listed all three computers as ready.
+- **A lost server is not noticed at once.** Two `peers` calls in the first 17 s after the forced stop still listed all three computers as ready.
 - "Missing" means that no computer seen in the room describes that stage. It does not say why.
 - Only the Node server's `peers` and `ask` name the stage. The web page does not.
-- One run, one model, one plan and one short question. A network failure was not tested.
+- One run, one model, one plan and one short question. Only Node servers were stopped. The failure of a whole computer or of the network was not tested.
 
 **Reproduction pins and private evidence digests (Pack 42)**
 
@@ -450,7 +490,7 @@ The GPU buffers peaked at 5.29, 6.37 and 4.54 GiB, and nothing was refused. Afte
 - 21 times 15 and the capital of Italy: "21 times 15 is 315, and the capital of Italy is Rome." The whole model had given the same answer on 2026-12-29.
 - Count from 1 to 25: all 25 numbers in order and nothing else.
 
-**One computer lost:** the count was asked again, and the AMD server was stopped by force after the first visible text.
+**One server lost:** the count was asked again, and the AMD server was stopped by force after the first visible text.
 
 | After the stop | What happened |
 | ---: | --- |
@@ -467,8 +507,8 @@ The GPU buffers peaked at 5.29, 6.37 and 4.54 GiB, and nothing was refused. Afte
 - **Part one is about these GPU limits.** It does not say that a computer cannot run the model with a higher limit, on the CPU or from disk. The Linux computer can, as the entry below shows.
 - **The interrupted answer is lost.** Nothing takes it over. The question has to be asked again.
 - **This version did not name the missing stage.** `peers` listed the stages that were there, and the refusal said only that no provider was ready. The run above shows the version that names it.
-- **The lost computer cannot confirm its own cleanup.** The Linux server therefore recorded that request as `cleanup-failed`, although its own GPU buffers were freed.
-- One run, two counted questions, one model and one way to lose a computer. A network failure was not tested.
+- **The lost server cannot confirm its own cleanup.** The Linux server therefore recorded that request as `cleanup-failed`, although its own GPU buffers were freed.
+- One run, two counted questions, one model and one way to lose a part: its Node server was stopped by force. The failure of a whole computer or of the network was not tested.
 - It is slow: counting to 25 took 144 s, and 150 s after the restart.
 
 **Reproduction pins and private evidence digests (Pack 40)**
