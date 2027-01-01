@@ -3643,7 +3643,7 @@
     {
       "path": "self/host/decisions/remote-approval.js",
       "owner": "self",
-      "sha256": "sha256:69f41641e37c4ecb21ccb64fd7248a8bbbb3f034f4f1b4763f7f4efcde04ced7",
+      "sha256": "sha256:0a657882649a25621d73a9b197722fbbaca0abd8a276078cf5f92b5a47e4ec6a",
       "imports": [
         "../../ui/pool-home/remote-permission.js",
         "../../ui/pool-home/service-credit-text.js"
@@ -5578,7 +5578,7 @@
     {
       "path": "ui/react/app.js",
       "owner": "ui",
-      "sha256": "sha256:159ec24e75d95840566052a38b16c5983672bcc8efdb7cd55dbc7c8ea908e3c3",
+      "sha256": "sha256:eec61faf9e59628cb65ad14108dbf668b2846d01efb17b88db70dd5ed69b0d0d",
       "imports": []
     },
     {
