@@ -522,6 +522,7 @@
     "self/host/model-selection.js",
     "self/host/network-choices.js",
     "self/host/partition-release.js",
+    "self/host/partition-stages.js",
     "self/host/reploid-launch.js",
     "self/host/seed-vfs.js",
     "self/host/start-app.js",

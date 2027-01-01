@@ -15,9 +15,9 @@
     "repair-smoke.html"
   ],
   "counts": {
-    "apps/poolday": 319,
+    "apps/poolday": 320,
     "self": 474,
-    "shared": 1746,
+    "shared": 1747,
     "packages/reploid/src": 261
   },
   "pendingMoves": 0,
@@ -2974,6 +2974,12 @@
       "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
     },
     {
+      "served": "host/partition-stages.js",
+      "source": "shared/host/partition-stages.js",
+      "owner": "shared",
+      "basis": "Browser tab host: its own node (intent.json), whichever surface loads it."
+    },
+    {
       "served": "host/peer-execution-config.js",
       "source": "apps/poolday/host/peer-execution-config.js",
       "owner": "apps/poolday",
@@ -5542,6 +5548,12 @@
       "basis": "Reached only from product entries."
     },
     {
+      "served": "ui/pool-home/stage-gap.js",
+      "source": "apps/poolday/ui/pool-home/stage-gap.js",
+      "owner": "apps/poolday",
+      "basis": "Reached only from product entries."
+    },
+    {
       "served": "ui/pool-home/view-markup.js",
       "source": "apps/poolday/ui/pool-home/view-markup.js",
       "owner": "apps/poolday",
@@ -5626,20 +5638,20 @@
       "basis": "Reached only from product entries."
     },
     {
-      "served": "ui/react/chunks/AskRoute-5OCFWANE.js",
-      "source": "apps/poolday/ui/react/chunks/AskRoute-5OCFWANE.js",
+      "served": "ui/react/chunks/AskRoute-XRCTY6HW.js",
+      "source": "apps/poolday/ui/react/chunks/AskRoute-XRCTY6HW.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ComputeRoute-LVMLUPDQ.js",
-      "source": "apps/poolday/ui/react/chunks/ComputeRoute-LVMLUPDQ.js",
+      "served": "ui/react/chunks/ComputeRoute-BHIJJKCK.js",
+      "source": "apps/poolday/ui/react/chunks/ComputeRoute-BHIJJKCK.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ExamplesRoute-VAWKDVPC.js",
-      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-VAWKDVPC.js",
+      "served": "ui/react/chunks/ExamplesRoute-GNCESYJJ.js",
+      "source": "apps/poolday/ui/react/chunks/ExamplesRoute-GNCESYJJ.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5650,26 +5662,26 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ImproveRoute-UENGT3SO.js",
-      "source": "apps/poolday/ui/react/chunks/ImproveRoute-UENGT3SO.js",
+      "served": "ui/react/chunks/ImproveRoute-KZLBF6TJ.js",
+      "source": "apps/poolday/ui/react/chunks/ImproveRoute-KZLBF6TJ.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/ModelsRoute-XBHZGLS2.js",
-      "source": "apps/poolday/ui/react/chunks/ModelsRoute-XBHZGLS2.js",
+      "served": "ui/react/chunks/ModelsRoute-3EFD4ZX7.js",
+      "source": "apps/poolday/ui/react/chunks/ModelsRoute-3EFD4ZX7.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/OperatorRoute-QR6Y3GNG.js",
-      "source": "apps/poolday/ui/react/chunks/OperatorRoute-QR6Y3GNG.js",
+      "served": "ui/react/chunks/OperatorRoute-Q25VPU2X.js",
+      "source": "apps/poolday/ui/react/chunks/OperatorRoute-Q25VPU2X.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/RecordsRoute-7QEKF2A2.js",
-      "source": "apps/poolday/ui/react/chunks/RecordsRoute-7QEKF2A2.js",
+      "served": "ui/react/chunks/RecordsRoute-IAUMAFTJ.js",
+      "source": "apps/poolday/ui/react/chunks/RecordsRoute-IAUMAFTJ.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5686,14 +5698,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-2GD7VLF6.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-2GD7VLF6.js",
+      "served": "ui/react/chunks/chunk-32GSUCCY.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-32GSUCCY.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-32GSUCCY.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-32GSUCCY.js",
+      "served": "ui/react/chunks/chunk-33JS3OAO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-33JS3OAO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5704,8 +5716,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-6W2N3HGO.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-6W2N3HGO.js",
+      "served": "ui/react/chunks/chunk-5FVS3VWN.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-5FVS3VWN.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-5PJR4UF7.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-5PJR4UF7.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5716,8 +5734,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-A3MFW4ZX.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-A3MFW4ZX.js",
+      "served": "ui/react/chunks/chunk-ATQU27MR.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-ATQU27MR.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5728,26 +5746,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-D5QNBVXK.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-D5QNBVXK.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-DXKJNL2K.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-DXKJNL2K.js",
+      "served": "ui/react/chunks/chunk-CWKT3KAS.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-CWKT3KAS.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
       "served": "ui/react/chunks/chunk-EY7E7D5D.js",
       "source": "apps/poolday/ui/react/chunks/chunk-EY7E7D5D.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-F57BKSS7.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-F57BKSS7.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5770,20 +5776,20 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-HX4AOJOB.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-HX4AOJOB.js",
+      "served": "ui/react/chunks/chunk-GMRYXLVF.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-GMRYXLVF.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-IJLFV6WG.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-IJLFV6WG.js",
+      "served": "ui/react/chunks/chunk-GTISDA6D.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-GTISDA6D.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-ILDKUUWG.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-ILDKUUWG.js",
+      "served": "ui/react/chunks/chunk-GVRUMRHV.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-GVRUMRHV.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5794,14 +5800,26 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-KAULL7ET.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-KAULL7ET.js",
+      "served": "ui/react/chunks/chunk-J3N6M64G.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-J3N6M64G.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-KFPG4M4K.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-KFPG4M4K.js",
+      "served": "ui/react/chunks/chunk-J3WFEIS3.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-J3WFEIS3.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-K2DQTTZD.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-K2DQTTZD.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-KAULL7ET.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-KAULL7ET.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5812,14 +5830,14 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-LP5M5PWH.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-LP5M5PWH.js",
+      "served": "ui/react/chunks/chunk-N25E7NYM.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-N25E7NYM.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-N36ZXFHA.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-N36ZXFHA.js",
+      "served": "ui/react/chunks/chunk-N6E7NL5X.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-N6E7NL5X.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5830,26 +5848,20 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
+      "served": "ui/react/chunks/chunk-NMBIJHKB.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-NMBIJHKB.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
       "served": "ui/react/chunks/chunk-OA22GYM7.js",
       "source": "apps/poolday/ui/react/chunks/chunk-OA22GYM7.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-REJKZLBN.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-REJKZLBN.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-SIRRN3T2.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-SIRRN3T2.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-SX3NURVE.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-SX3NURVE.js",
+      "served": "ui/react/chunks/chunk-RSJ4S6AP.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-RSJ4S6AP.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5862,12 +5874,6 @@
     {
       "served": "ui/react/chunks/chunk-TYZQ7OUC.js",
       "source": "apps/poolday/ui/react/chunks/chunk-TYZQ7OUC.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-UTJVRMIJ.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-UTJVRMIJ.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5902,6 +5908,12 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
+      "served": "ui/react/chunks/chunk-VYP4Z44S.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-VYP4Z44S.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
       "served": "ui/react/chunks/chunk-WAJLWCJX.js",
       "source": "apps/poolday/ui/react/chunks/chunk-WAJLWCJX.js",
       "owner": "apps/poolday",
@@ -5914,14 +5926,8 @@
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
     {
-      "served": "ui/react/chunks/chunk-XXW6CMPA.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-XXW6CMPA.js",
-      "owner": "apps/poolday",
-      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
-    },
-    {
-      "served": "ui/react/chunks/chunk-YYHRNWLK.js",
-      "source": "apps/poolday/ui/react/chunks/chunk-YYHRNWLK.js",
+      "served": "ui/react/chunks/chunk-Y2WYRYFB.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-Y2WYRYFB.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
@@ -5940,6 +5946,12 @@
     {
       "served": "ui/react/chunks/chunk-ZSVFCFAB.js",
       "source": "apps/poolday/ui/react/chunks/chunk-ZSVFCFAB.js",
+      "owner": "apps/poolday",
+      "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
+    },
+    {
+      "served": "ui/react/chunks/chunk-ZYFG2VXO.js",
+      "source": "apps/poolday/ui/react/chunks/chunk-ZYFG2VXO.js",
       "owner": "apps/poolday",
       "basis": "Poolday runtime, interface and earning code used by hosted services, scripts and tests."
     },
