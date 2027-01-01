@@ -4,6 +4,54 @@ Dated runs of the [Node server](../../native-participant.json), newest first, as
 what it did and did not show; none qualifies a release. Runs without a cloud are in
 [independence runs](../independence-runs/README.md).
 
+## The web page named the missing part of a split 27B and kept a conversation going with another computer after one was killed, 2027-01-01
+
+**Two computers held one part each of the 27B, and a person's side was played in the real web page. The page said which part was missing, offered the split once both were ready, and showed right answers. Then the computer with the first part was killed in the middle of an
+answer. After 9 s the page ended that answer and said which connection was lost. Another computer fetched the same part from nothing, and Retry and one more question were answered in the same conversation, each after the page had asked for permission.** The checks were fixed before the session, and all 17 held. There was one session and no repeat.
+
+| Step | What happened |
+| --- | --- |
+| Before the start | Only `manifest.json` and an empty piece cache on both Windows computers. Linux read its part from a complete copy on its own disk |
+| Windows Intel started with the first part (word table and layer 0) | The page heard from it within 5 s and said that the model was being prepared |
+| Windows Intel ready after 11 min 44 s | The page said "No computer found for stage 2 of 2 of Qwen 3.8 27B." Only then was Linux started with the second part (layers 1 to 63) |
+| Linux ready after 48 s | The page said "Qwen 3.8 27B is ready split across 2 computers." It changed nothing until "Use split model" was pressed |
+| First question | "21 times 15 is 315, and the capital of Italy is Rome.", word for word the answer the whole model had given on 2026-12-29 |
+| Count from 1 to 25 | All 25 numbers in order and nothing else |
+| The process on Windows Intel was killed during a second count, after "1, 2, 3" | The page ended the answer 9.0 s later, kept the text and said "Connection to stage 1 of 2 lost. Partial answer unverified." and "No computer found for stage 1 of 2 of Qwen 3.8 27B." It sent nothing again by itself |
+| Windows AMD started 23 s after the kill, with an identity of its own | The page said "Stage 1 of 2 is preparing…". The computer fetched the same part from the supplier and was ready after 10 min 43 s |
+| Retry in the same conversation | The page asked "Approve replacement computer?" and named both recipients. After "Allow once": all 25 numbers in order and nothing else |
+| The first question once more | The page asked "Send to another computer?", without speaking of a loss. After "Allow once": the same right answer |
+| Supplier | 2,108 confirmed transfers with 5,536,515,608 bytes. That is exactly what both caches held at the end: the same 1,054 pieces each, 1,051 of them weights |
+| Shutdown | All remaining programs ended with exit code 0 within 1 s. No process was left and there was no new crash report |
+
+- **The page names the computers.** The two answers before the kill stand with the names of the Intel and the Linux computer, the two after it with those of the AMD and the Linux computer. The saved conversation holds four questions and five attempts: completed, completed, failed, completed, completed.
+- **Linux went on.** It stayed ready from its first ready state until it was stopped, and had settled the interrupted question 10.5 s after the kill.
+- **Chrome reached both Windows computers directly**, without a relay and without a change to browser or firewall. It was an unmodified Chrome without a graphics chip, on the Linux computer.
+- **The Linux computer did more than its part.** The supplier, the room, the page's server and the browser ran there too, as separate processes.
+- **GPUs.** Linux used Vulkan, both Windows computers Direct3D 12. The GPU buffers peaked at 13.52 GiB on Linux, 2.69 GiB on Intel and 2.58 GiB on AMD, and nothing was refused. The kernel log of the Linux computer showed no new line during the session.
+- **Memory.** Free memory never fell below 80.47 GiB on Linux, 5.81 GiB on Intel and 2.04 GiB on AMD.
+- **A test of the Linux GPU came first.** An answer step of the second part is one piece of GPU work for 63 layers, and a piece that runs for seconds can make the driver reset the GPU. In 644 steps of both parts on that one computer the longest piece took 336.6 ms, with a limit of 500 ms. That computer was not quiet then.
+
+**Limits**
+
+- **Nothing here is about memory that only several computers have together.** The Linux computer held 63 of the 64 layers and could hold the whole model. The run of 2026-12-30 with plan `three`, further below, is about that.
+- Nothing here is a speed claim. The completed answers took 14, 35, 38 and 32 s on the page, and the first text appeared after 8 to 28 s.
+- One model, one division named by the operator, one session in a private room, three computers in one home network, one sudden death of the first part.
+- The interrupted answer is lost. Retry asks the whole question again.
+- Not tested: the public site, a browser on another computer, computers of other people, the death of the second part, and a lost network connection.
+- For about 2 s after both parts were ready, the page said "No eligible computer found for Qwen 3.8 27B." before it offered the split. That is a flaw of the page and still open.
+- The page tried to reach two outside hosts, `www.gstatic.com` and the project's own relay service. The test browser could not look up any outside name, so neither was reached. The Node programs had a guard against every `fetch` to an address outside the private network, and it had nothing to refuse. WebRTC in the Node programs could still ask a public server for its own address. That carries no model data, and the guard does not cover it.
+- A first launch stopped by itself before the session, because its check for leftover programs had found a helper of the runner. No program of the test had been started and no piece of the model had been fetched, so it does not count as an attempt.
+- Rehearsals with the real page and a stand-in for the model came before the session. They turned up two faults of the page, which were corrected first: a conversation could not go on after a part had moved to another computer, and the page called the model unavailable although the split was ready.
+- The Windows program that was stopped properly was stopped by a small helper that raises the normal stop signal inside it.
+
+**Reproduction pins and private evidence digests (Pack 50)**
+
+- Reploid `9a4603c5bd540e7ba08183098027a304c02f14f0` with the `dopplerx` 0.3.1 it names, `webgpu` 0.6.2.
+- Model `qwen-3-8-27b-text-q4k-ef16-af32`, manifest SHA-256 `74ea5e226e688388f8e4575d8c795c6132a5f2006046763305c6932321141972`, plan `default` with SHA-256 `a000b91dd404ff328a0deaa2f5e3ff89b5c73c9a93001d1870c145df4fdd882c`.
+- 73-file manifest SHA-256 `7b587da66f35f662abf99e15a057fc4964391466c2ee9d058d1ba671315784cd`, test kit `4bc222af01b577a8b6744ab8abf9aed03c7e6497d4d992359772091b82a5e326`, test of the Linux GPU `d97445c4a5f33b123f9759582192d98a558eea25c620c4a0536603f6f1e3ced5`.
+- The raw files stay private. Left out here: the address in the home network, the name of the room, the identities of the participants and the names of the computers.
+
 ## Three computers divided the 27B among themselves and went on after one was killed in the middle of an answer, 2027-01-01
 
 **Three computers started without any data of the 27B, and nobody told them which part to take. They took the three parts by themselves, fetched only their own part from a supplier of ours and answered together. Then one was killed in the middle of an
