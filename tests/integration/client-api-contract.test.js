@@ -114,7 +114,38 @@ const shape = events => events.map(event => {
   return event.type === 'delivery' ? event.state : event.type;
 });
 const sent = f => f.wire.filter(row => row.i === 0 && row.type === 'reploid:generation-request');
+const signed = f => f.wire.filter(row => row.i === 1 && row.type === 'reploid:generation-result').map(row => row.payload.receipt);
 const leaked = f => f.wire.filter(row => JSON.stringify(row.payload).includes(messages[0].content));
+
+/** `provider`, which also keeps the request and the route it was given for each run. */
+function recording(provider) {
+  const ran = [];
+  return { ...provider, ran, execute(asked, update, controls) {
+    ran.push({ requestId: controls.requestId, routeId: controls.privacyBinding.routeId });
+    return provider.execute(asked, update, controls);
+  } };
+}
+/**
+ * One request, attempt, model and route: in every event of each reading, every frame sent, the provider's run, its signed
+ * receipt and the result. The frames carry their own request id, not the caller's.
+ */
+async function expectOneIdentity({ f, provider, run, requestId, readings }) {
+  const result = await run.result, frames = sent(f).map(row => row.payload), [wire] = frames;
+  const recipient = f.identities[1].peerId, [admitted] = readings[0], { route } = admitted;
+  for (const id of [requestId, run.attemptId, run.planId, route.id, route.planRouteId, recipient, wire.requestId]) expect(id).toMatch(/\S/);
+  for (const events of readings) {
+    expect(events.filter(event => event.type === 'admitted')).toEqual([admitted]);
+    for (const event of events) expect(event.result ?? event).toMatchObject({ requestId, attemptId: run.attemptId });
+    for (const event of events.filter(item => item.type === 'completed')) expect(event.result).toEqual(result);
+  }
+  expect(wire).toMatchObject({ model: pin.id, modelIdentity: pin.identity, adapterIdentities: [] });
+  for (const frame of frames) expect({ ...frame, delivery: null }).toEqual({ ...wire, delivery: null });
+  expect(route).toMatchObject({ id: wire.privacyBinding.routeId, participants: [recipient] });
+  expect(provider.ran).toEqual([{ requestId: wire.requestId, routeId: route.id }]);
+  expect(signed(f)).toMatchObject([{ jobHash: `request:${wire.requestId}`, provider: recipient, model: pin.id, modelIdentity: pin.identity }]);
+  expect(result.executionReceipt).toMatchObject({ requestId, attemptId: run.attemptId, planId: run.planId, requested: { model: pin },
+    route: { planRouteId: route.planRouteId, admittedRouteId: route.id, participants: [recipient] } });
+}
 
 describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) => {
   const start = async (inference, requestId, { participants, generation, ...options } = {}) => {
@@ -178,28 +209,37 @@ describe.each(Object.entries(hosts))('the client API on the %s', (_name, boot) =
 
   it('reports a lost connection and its return, and the provider runs the request once', async () => {
     let lost = 0;
-    const { f, inference } = await boot({ ...streaming(['one ', 'two']), drop: (type, _payload, i) => i === 0 && type === 'reploid:generation-request' && lost++ === 0 });
+    const provider = recording(streaming(['one ', 'two']));
+    const { f, inference } = await boot({ ...provider, drop: (type, _payload, i) => i === 0 && type === 'reploid:generation-request' && lost++ === 0 });
     const run = await start(inference, 'reconnect');
-    expect(shape(await collect(run.events))).toEqual(['admitted', 'reconnecting', 'connected', '0:one ', '1:two', 'completed']);
+    const events = await collect(run.events);
+    expect(shape(events)).toEqual(['admitted', 'reconnecting', 'connected', '0:one ', '1:two', 'completed']);
     expect(sent(f)).toHaveLength(2);
     expect(new Set(sent(f).map(row => row.payload.requestId)).size).toBe(1);
     expect(f.executions).toBe(1);
+    expect(sent(f).map(row => row.payload.delivery.attempt)).toEqual([1, 2]);
+    await expectOneIdentity({ f, provider, run, requestId: 'reconnect', readings: [events] });
   });
 
   it('lets a client that dropped off rejoin the same request and miss nothing', async () => {
-    const gate = deferred(), { f, inference } = await boot(streaming(['one ', 'two ', 'three'], gate.promise));
+    const gate = deferred(), provider = recording(streaming(['one ', 'two ', 'three'], gate.promise)), { f, inference } = await boot(provider);
     const run = await start(inference, 'rejoin');
-    expect(shape(await collect(run.events, event => event.type === 'output.delta'))).toEqual(['admitted', '0:one ']);
+    const first = await collect(run.events, event => event.type === 'output.delta');
+    expect(shape(first)).toEqual(['admitted', '0:one ']);
     const again = await inference.attach({ requestId: 'rejoin', afterSequence: 0 });
-    expect(again).toMatchObject({ requestId: 'rejoin', attemptId: run.attemptId });
+    expect(again).toMatchObject({ requestId: 'rejoin', attemptId: run.attemptId, planId: run.planId });
     const rest = collect(again.events);
     gate.resolve();
-    expect(shape(await rest)).toEqual(['admitted', '1:two ', '2:three', 'completed']);
+    const rejoined = await rest;
+    expect(shape(rejoined)).toEqual(['admitted', '1:two ', '2:three', 'completed']);
     // After it ended, the whole run can still be read, and starting it again joins it instead of sending it twice.
-    expect(shape(await collect((await inference.attach({ requestId: 'rejoin' })).events))).toEqual(['admitted', '0:one ', '1:two ', '2:three', 'completed']);
+    const replayed = await collect((await inference.attach({ requestId: 'rejoin' })).events);
+    expect(shape(replayed)).toEqual(['admitted', '0:one ', '1:two ', '2:three', 'completed']);
     expect(await inference.run({ planId: run.planId, requestId: 'rejoin', input: { messages } })).toBe(run);
     expect(sent(f)).toHaveLength(1);
     expect(f.executions).toBe(1);
+    expect(await again.result).toEqual(await run.result);
+    await expectOneIdentity({ f, provider, run, requestId: 'rejoin', readings: [first, rejoined, replayed] });
     await expect(inference.attach({ requestId: 'never-ran' })).rejects.toMatchObject({ code: 'EXECUTION_RUN_UNKNOWN' });
     // Rejoining while that start is being refused finds no run; the refusal itself goes to whoever started it.
     const refused = inference.run({ planId: 'no-such-plan', requestId: 'refused-start', input: { messages } });
