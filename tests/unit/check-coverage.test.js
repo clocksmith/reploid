@@ -2,7 +2,7 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { expect, it } from 'vitest';
-import { coverageProblems, matchesInventory, readCoverage } from '../../server/checks/check-coverage.js';
+import { coverageProblems, fileFindings, matchesInventory, readCoverage } from '../../server/checks/check-coverage.js';
 import { verifyOutput } from '../../server/checks/check-report.js';
 import { checkedSuites, offeredSuites } from '../../server/checks/suites.js';
 
@@ -84,4 +84,25 @@ it('replays failure, skip and browser records within the signed command boundary
   for (const change of [{ failed: [] }, { skippedFiles: [] }, { browsers: [] }, { total: 3 }]) {
     expect(() => verifyOutput({ policy, coverage: { ...coverage, ...change }, log }, contents)).toThrow('differ');
   }
+});
+
+it('names each required file that failed, skipped work or has no result, then the repeated and unexpected ones', () => {
+  const [a, b, c] = inventory.map(file => file.script), other = 'tests/kernels/other.test.js';
+  const findings = (...lines) => {
+    const observer = readCoverage([a, b, c]);
+    observer.write(Buffer.from(lines.join('\n')));
+    return fileFindings(inventory, observer.end()).map(({ script, result }) => [script, result]);
+  };
+  const ok = file => '[node-tests] ok: ' + file, fail = file => '[node-tests] fail: ' + file, skips = 'GPU part skipped (no f16)';
+  expect(fileFindings(inventory, observed())).toEqual([]);
+  expect(findings(ok(a), skips, ok(b), fail(c))).toEqual([[b, 'skipped'], [c, 'failed']]);
+  // One file can both skip work and fail. Its skip is no second result.
+  expect(findings(skips, fail(a), ok(b), ok(c))).toEqual([[a, 'failed'], [a, 'skipped']]);
+  expect(findings(ok(c))).toEqual([[a, 'missing'], [b, 'missing']]);
+  expect(findings(ok(c), ok(a), ok(other), fail(b), ok(a))).toEqual([[b, 'failed'], [a, 'repeated'], [other, 'unexpected']]);
+  // The suite never ran, so nothing is known of any file.
+  expect(fileFindings(inventory, null)).toEqual([a, b, c].map(script => ({ script, result: 'missing' })));
+  // A whole list with other faults has no finding and still does not pass.
+  expect(fileFindings(inventory, { ...observed(), total: null })).toEqual([]);
+  expect(problems({ ...observed(), total: null })).not.toEqual([]);
 });

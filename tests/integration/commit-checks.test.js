@@ -39,13 +39,19 @@ const local = path.join(HOME, 'AppData', 'Local');
 if (LOCALAPPDATA !== local || (process.platform === 'win32' && !fs.statSync(local).isDirectory())) process.exit(1);
 console.log('ENV ' + JSON.stringify([Object.keys(process.env).sort(), HOME.startsWith(process.cwd().replace(/source$/, ''))]));`;
 const fileName = 'tests/kernels/gpu.test.js';
-const runner = `if (process.argv.includes('--list')) {
+/** Stands in for the project's runner. A suite's first step may leave other files and their results: ok, fail, skip or null for none. */
+const runner = `const results = fs.existsSync('results.json') ? JSON.parse(fs.readFileSync('results.json', 'utf8')) : { '${fileName}': 'ok' };
+if (process.argv.includes('--list')) {
   if (process.env.REPLOID_GPU_RECEIPTS || !process.env.REPLOID_CHECK_CHILDREN) process.exit(2);
-  console.log(JSON.stringify(['${fileName}'])); process.exit(0);
+  console.log(JSON.stringify(Object.keys(results))); process.exit(0);
 }
 ${gpuScript.replace('gpu.mjs', fileName).replace('process.argv.slice(2)', '[]')}
-console.log('[node-tests] ok: ${fileName}');
-console.log('[node-tests] ok: 1 files');`;
+for (const [file, result] of Object.entries(results).filter(([, value]) => value)) {
+  if (result === 'skip') console.log('GPU part skipped (no f16)');
+  console.log('[node-tests] ' + (result === 'fail' ? 'fail: ' : 'ok: ') + file);
+}
+if (Object.values(results).every(result => result === 'ok' || result === 'skip')) console.log('[node-tests] ok: ' + Object.keys(results).length + ' files');
+else process.exitCode = 1;`;
 
 beforeAll(async () => {
   base = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'reploid-checks-')));
@@ -89,6 +95,11 @@ function reploid(args, { computer = MAC } = {}) {
 }
 
 const suite = (steps, more = {}) => ({ minutes: 1, gpu: true, steps, checked: [{ script: 'gpu.mjs', says: 'answers match', work: 3 }], skipped: ['skipped ('], ...more });
+/** A suite that lists each file of `results` (see `runner`) after an install step, which here writes them down. */
+const listed = (results, install = `require('fs').writeFileSync('results.json', ${JSON.stringify(JSON.stringify(results))})`) => suite(
+  [['node', '-e', install], ['node', 'tools/run-node-tests.js', '--suite', 'gpu']],
+  { inventory: Object.keys(results).map(script => ({ script, kind: script === fileName ? 'node' : 'reference' })), checked: [{ script: fileName, says: 'answers match', work: 3 }] });
+const [ranges, rows, shapes] = ['ranges', 'rows', 'shapes'].map(name => `tests/kernels/${name}.test.js`);
 /** An asking computer paired with one provider for each of `computers`. */
 async function paired(computers, pids = '') {
   const root = path.join(base, String(made += 1)), asker = ['--state', path.join(root, 'asker')];
@@ -98,6 +109,8 @@ async function paired(computers, pids = '') {
   await fs.writeFile(suites, JSON.stringify({ schema: 'reploid.check-suites/v1', repositories: { app: { source: path.join(base, 'repository'), ref: 'refs/heads/main', suites: {
     full: suite([['node', '-e', 'if (process.env.REPLOID_GPU_RECEIPTS) process.exit(2); console.log("[node-tests] fail: install")'], ['node', 'tools/run-node-tests.js', '--suite', 'gpu']],
       { inventory: [{ script: fileName, kind: 'node' }], checked: [{ script: fileName, says: 'answers match', work: 3 }] }),
+    mixed: listed({ [fileName]: 'ok', [ranges]: 'fail', [rows]: 'skip', [shapes]: null }), skipping: listed({ [fileName]: 'ok', [rows]: 'skip' }),
+    whole: listed({ [fileName]: 'ok', [rows]: 'ok' }), uninstalled: listed({ [fileName]: 'ok', [rows]: 'ok' }, 'process.exit(1)'),
     good: suite([['node', 'gpu.mjs']]), other: suite([['node', 'gpu.mjs', 'other']]), software: suite([['node', 'gpu.mjs', 'darwin', 'true']]),
     unknown: suite([['node', 'gpu.mjs', 'darwin', 'null']]), silent: suite([['node', 'env.mjs']]), broken: suite([['node', 'gpu.mjs'], ['node', '-e', 'process.exit(3)'], ['node', 'gpu.mjs']]),
     skips: suite([['node', 'gpu.mjs'], ['node', '-e', 'console.log("x.test: skipped (no GPU)")']]), slow: suite([['node', 'slow.mjs', pids || 'pids.json']]),
@@ -264,6 +277,45 @@ describe('checks of one commit on paired computers', () => {
     }
     await fs.appendFile(path.join(logs, (await fs.readdir(logs))[0]), 'changed');
     expect(await verify(planHash)).toMatchObject({ code: 1 });
+  }, 60_000);
+
+  it('names offline the files that failed, skipped work or have no result, and leaves the signed record as it was', async () => {
+    const { run, root } = await paired([MAC]), logs = path.join(root, 'owner0', 'providing', 'logs');
+    const verify = async name => {
+      const { planHash, file } = (await run(name).ended).lines.at(-1), signed = JSON.parse(await fs.readFile(file, 'utf8'));
+      const { code, lines: [{ passed, checks: [check] }] } = await reploid(['verify', file, '--expect', planHash, '--logs', logs]).ended;
+      const { outcome, reasons } = signed.body.checks[0].ending.body.progress.report;
+      // The reasons are signed and compared word for word; the findings are only worked out from the evidence.
+      expect(check.reasons).toEqual(reasons);
+      expect(JSON.stringify(signed)).not.toContain('"findings"');
+      return { file, signed, code, passed, outcome, reasons, findings: check.findings?.map(({ script, result }) => [script, result]) };
+    };
+    expect(await verify('whole')).toMatchObject({ code: 0, passed: true, outcome: 'passed', reasons: [], findings: [] });
+    const mixed = await verify('mixed');
+    expect(mixed).toMatchObject({ code: 1, passed: false, outcome: 'failed', reasons: ['node tools/run-node-tests.js --suite gpu ended with 1'],
+      findings: [[ranges, 'failed'], [rows, 'skipped'], [shapes, 'missing']] });
+    expect(await verify('skipping')).toMatchObject({ code: 1, passed: false, outcome: 'unverified',
+      reasons: ['The suite skipped work', '1 lines of output report a skipped test'], findings: [[rows, 'skipped']] });
+    // The install step failed, so the suite never started and no file has a result.
+    expect(await verify('uninstalled')).toMatchObject({ code: 1, passed: false, outcome: 'failed', reasons: ['node -e process.exit(1) ended with 1'],
+      findings: [[fileName, 'missing'], [rows, 'missing']] });
+    // A suite without a list of files has nothing to name.
+    expect((await verify('good')).findings).toBeUndefined();
+
+    const { signed, file } = mixed, { job, ending } = signed.body.checks[0], requester = await openJobKey(path.join(root, 'asker', 'asking', 'job-key.json'));
+    const replay = async checks => verifyReport(await signCheck(requester, { kind: 'report', to: requester.keyId, body: { ...signed.body, checks } }));
+    const [absent] = (await replay([{ job, ending: null }])).checks;
+    expect(absent).toMatchObject({ status: 'no signed ending', passed: false, reasons: [] });
+    expect(absent).not.toHaveProperty('findings');
+    // Nobody but the provider can take a name out of the record, and its own log contradicts it if it does.
+    const edited = structuredClone(ending);
+    edited.body.progress.report.coverage.failed = [];
+    await expect(replay([{ job, ending: edited }])).rejects.toThrow('message hash differs');
+    const provider = await openJobKey(path.join(root, 'owner0', 'providing', 'job-key.json'));
+    const resigned = await signCheck(provider, { kind: 'update', to: requester.keyId, body: edited.body });
+    const forged = await signCheck(requester, { kind: 'report', to: requester.keyId, body: { ...signed.body, checks: [{ job, ending: resigned }] } });
+    await fs.writeFile(file, JSON.stringify(forged));
+    expect(await reploid(['verify', file, '--logs', logs]).ended).toMatchObject({ code: 1, lines: [], errors: expect.stringContaining('suite results differ from the complete output') });
   }, 60_000);
 
   it('passes only where each asked system ran it on its own physical GPU, in one report anyone can check', async () => {

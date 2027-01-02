@@ -7,7 +7,7 @@
 import { createHash } from 'node:crypto';
 import { checkDigest, checkedRun, CLOCK_SKEW_MS, ENDED, hasExactly, isObject, requireCheck, signCheck, verifyCheck, verifyUpdate } from './check-messages.js';
 import { checkPlan } from './check-plan.js';
-import { matchesInventory, readCoverage } from './check-coverage.js';
+import { fileFindings, matchesInventory, readCoverage } from './check-coverage.js';
 import { judgeCheck } from './check-verdict.js';
 import { checkedSuite, isChecked, policyHash } from './suites.js';
 import { doeSteps } from './doe-suite.js';
@@ -134,7 +134,7 @@ function evaluate(job, report) {
   return { outcome, reasons };
 }
 
-/** What the evidence in `ending` shows for its own `job`: { passed, reasons }. */
+/** What the evidence in `ending` shows for its own `job`: { passed, reasons }, and `findings` for a suite that names its files. */
 export async function judged(job, ending) {
   await verifyCheck(ending, { kinds: ['update'], from: job.to, to: job.from, now: null });
   const { jobHash, progress } = ending.body;
@@ -144,7 +144,10 @@ export async function judged(job, ending) {
   if (progress.status !== 'completed' && !progress.report) return { passed: false, reasons: [progress.reason ?? progress.status], ...cleanup };
   const { outcome, reasons } = evaluate(job, progress.report);
   if (progress.status !== 'completed') reasons.unshift(progress.reason ?? progress.status);
-  return { passed: progress.status === 'completed' && outcome === 'passed', reasons, ...cleanup };
+  // Worked out here and never signed: the signed reasons keep their words, so older reports still verify.
+  const inventory = job.body.lease && progress.report.policy.inventory;
+  const findings = inventory ? { findings: fileFindings(inventory, progress.report.coverage) } : {};
+  return { passed: progress.status === 'completed' && outcome === 'passed', reasons, ...findings, ...cleanup };
 }
 
 /** Checks a report offline and returns { repository, commit, suite, passed, checks }; throws when any part of it does not hold. */

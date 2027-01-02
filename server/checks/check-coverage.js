@@ -88,3 +88,24 @@ export function coverageProblems(inventory, coverage, backend, worked) {
   }
   return reasons;
 }
+
+/**
+ * The files that keep a suite from passing, read from its signed results: `failed`, `skipped` (skipped work was reported
+ * before its result) or `missing` (no reported result) in inventory order, then files reported more than once or not required.
+ * `failed` is the project runner's word, which may cover a crash. Output and failures arrive on two streams, so a skip beside a
+ * failed file can be its neighbour's. An empty list is not a pass: GPU work and browser results are judged apart.
+ */
+export function fileFindings(inventory, coverage) {
+  const [completed, failed, skipped] = ['completed', 'failed', 'skippedFiles'].map(field => (coverage?.[field] ?? []).map(slash));
+  const results = [...completed, ...failed], required = inventory.map(file => file.script), findings = [];
+  for (const script of required) {
+    if (failed.includes(script)) findings.push({ script, result: 'failed' });
+    if (skipped.includes(script)) findings.push({ script, result: 'skipped' });
+    if (!results.includes(script)) findings.push({ script, result: 'missing' });
+  }
+  for (const script of new Set(results)) {
+    if (results.indexOf(script) !== results.lastIndexOf(script)) findings.push({ script, result: 'repeated' });
+    if (!required.includes(script)) findings.push({ script, result: 'unexpected' });
+  }
+  return findings;
+}
